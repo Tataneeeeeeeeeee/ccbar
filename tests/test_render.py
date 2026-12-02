@@ -87,9 +87,50 @@ class Narrow(unittest.TestCase):
         self.assertEqual(spy.call_count, len(self.ITEMS))
 
 
+class ShrinkBars(unittest.TestCase):
+    """Bars get narrower before anything is hidden, and get back what hiding frees."""
+
+    QUOTA = {"type": "quota_5h", "reset": False, "remaining": False}
+
+    def row(self, items, width):
+        cfg = {"separator": " | ", "lines": [ccbar.make_line(items)]}
+        return plain(render(cfg, width)).rstrip("\n")
+
+    def bar_width(self, row):
+        return sum(1 for ch in row if ch in "█░")
+
+    def test_bars_shrink_before_hiding(self):
+        items = [self.QUOTA, {"type": "cost", "hide": 1}]
+        self.assertEqual(self.bar_width(self.row(items, 36)), 20)  # fits as is
+        row = self.row(items, 30)
+        self.assertEqual((self.bar_width(row), ccbar.text_width(row)), (14, 30))
+        self.assertTrue(row.endswith("63% | $1.84"))
+
+    def test_bars_take_back_what_hiding_frees(self):
+        row = self.row([self.QUOTA, {"type": "cost", "hide": 1}], 20)
+        self.assertNotIn("$", row)
+        self.assertEqual((self.bar_width(row), ccbar.text_width(row)), (12, 20))
+
+    def test_never_below_the_minimum(self):
+        row = self.row([self.QUOTA], 5)
+        self.assertEqual(self.bar_width(row), ccbar.BAR_MIN)
+
+    def test_widest_first(self):
+        self.assertEqual(ccbar._shrink_widths({"a": 20, "b": 8}, 10), {"a": 10, "b": 8})
+        self.assertEqual(ccbar._shrink_widths({"a": 10, "b": 9}, 4), {"a": 7, "b": 8})
+        self.assertEqual(ccbar._shrink_widths({"a": 6, "b": 6}, 5), {"a": 5, "b": 5})
+
+    def test_editor_view_keeps_full_bars(self):
+        cfg = ccbar.normalize_config({"lines": [ccbar.make_line([self.QUOTA])]})
+        with frozen_time():
+            ctx = ccbar.Ctx(ccbar.sample_data(), cfg, "", True)
+        placed, _cut = ccbar.layout_rows(ctx, cfg, cfg["lines"][0], 10, placeholders=True)[0]
+        self.assertEqual(self.bar_width("".join(t for p in placed for t, *_rest in p["segs"])), 20)
+
+
 class Invariants(unittest.TestCase):
     def test_framed_rows_fill_the_width(self):
-        for width in (60, 90, 140):
+        for width in WIDTHS:
             for row in plain(render(preset("framed"), width)).splitlines():
                 with self.subTest(width=width, row=row):
                     self.assertEqual(ccbar.text_width(row), width)
