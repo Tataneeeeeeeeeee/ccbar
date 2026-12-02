@@ -1249,13 +1249,25 @@ def _shrink_widths(bars, over):
     return widths
 
 
-def _fit_row(ctx, cfg, row, width, placeholders, shrink):
+def _fit_row(ctx, cfg, row, width, placeholders, shrink, caps=None, report=None):
     """Lay out the zones of a row so that it fits, when shrink is on.
 
     First the bars get narrower (down to BAR_MIN). When that is not enough, the elements of the lowest
     'hide' level are hidden and the bars start again from their own width, so they keep what hiding frees.
+    caps: {full width: width} bars of that full width start at most that wide (see layout_all).
+    report: filled with {full width: [final widths]} of the bars shown.
     """
     cache, hidden = {}, set()
+    full = {(z, i): int(item_opts(it)["width"]) for z in ZONES for i, it in row[z] if shrinkable_bar(it)}
+    if caps:
+        row = {z: [(i, dict(it, width=caps[full[z, i]]) if caps.get(full.get((z, i))) else it)
+                   for i, it in row[z]] for z in ZONES}
+
+    def done(zones, widths):
+        if shrink and report is not None:
+            for k, w in widths.items():
+                report.setdefault(full[k], []).append(w)
+        return zones
 
     def lay_out(rendered):
         return {z: _zone_pieces(ctx, cfg, [(i, it) for i, it in row[z] if (z, i) not in hidden], z,
@@ -1264,19 +1276,19 @@ def _fit_row(ctx, cfg, row, width, placeholders, shrink):
     while True:
         zones = lay_out(cache)
         over = _row_width(zones) - width
-        if not shrink or over <= 0:
-            return zones
         visible = {(z, i): it for z in ZONES for i, it in row[z] if (z, i) not in hidden and cache.get((z, i))}
         bars = {k: int(item_opts(it)["width"]) for k, it in visible.items() if shrinkable_bar(it)}
+        if not shrink or over <= 0:
+            return done(zones, bars)
         levels = {hide_level(it) for it in visible.values()} - {0}
         if bars and (sum(w - BAR_MIN for w in bars.values()) >= over or not levels):
-            narrower = dict(cache)
-            for k, w in _shrink_widths(bars, over).items():
+            narrower, widths = dict(cache), _shrink_widths(bars, over)
+            for k, w in widths.items():
                 if w != bars[k]:
                     narrower[k] = render_item(ctx, dict(visible[k], width=w), None) or cache[k]
-            return lay_out(narrower)
+            return done(lay_out(narrower), widths)
         if not levels:
-            return zones  # nothing left to shrink or hide: Claude Code cuts the end of the row
+            return done(zones, bars)  # nothing left to shrink or hide: Claude Code cuts the end of the row
         low = min(levels)
         hidden |= {(z, i) for z in ZONES for i, it in row[z] if hide_level(it) == low}
 
@@ -1312,7 +1324,7 @@ def _place(zones, width):
     return out
 
 
-def layout_rows(ctx, cfg, line, width, placeholders=False, shrink=None):
+def layout_rows(ctx, cfg, line, width, placeholders=False, shrink=None, caps=None, report=None):
     """Split a line at its line breaks, then lay out each row.
 
     Returns [(placed, cut)]: placed = [{x, segs, ref, ph}] where ref = (zone, index), or None for a
@@ -1332,7 +1344,7 @@ def layout_rows(ctx, cfg, line, width, placeholders=False, shrink=None):
                 cuts.append(False)
     out = []
     for row, cut in zip(rows, cuts):
-        zones = _fit_row(ctx, cfg, row, width, placeholders, shrink)
+        zones = _fit_row(ctx, cfg, row, width, placeholders, shrink, caps, report)
         _stretch_rules(ctx, zones, width)
         out.append((_place(zones, width), cut))
     return out
@@ -1395,12 +1407,29 @@ def output_width(cfg, columns=None):
     return max(20, cols - 4 - 2 * int(cfg.get("padding") or 0))
 
 
+def layout_all(ctx, cfg, width):
+    """(rows of every line, caps) as Claude Code shows them.
+
+    Bars that have the same width at full size stay the same width when some of them shrink: they all
+    take the width of the narrowest, so stacked bars (5h above 7d) stay lined up. Nothing is laid out
+    twice unless bars of the same width came out different."""
+    caps = {}
+    for _attempt in range(6):
+        report = {}
+        rows = [layout_rows(ctx, cfg, line, width, caps=caps, report=report) for line in cfg.get("lines", [])]
+        narrowest = {w: min(ws) for w, ws in report.items() if min(ws) < max(ws)}
+        if not narrowest:
+            break
+        caps.update(narrowest)  # widths only go down, so this ends
+    return rows, caps
+
+
 def render_text(data, cfg, raw="", sample=False):
     ctx = Ctx(data, cfg, raw, sample)
     width = output_width(cfg)
     out = []
-    for line in cfg.get("lines", []):
-        for placed, cut in layout_rows(ctx, cfg, line, width):
+    for laid in layout_all(ctx, cfg, width)[0]:
+        for placed, cut in laid:
             if placed:
                 out.append(protect_blanks(placed_to_ansi(placed, cfg.get("theme"))))
             elif cut:
@@ -2189,9 +2218,11 @@ class Editor:
     def hidden_at_width(self, ctx, width):
         """[(line index, element name)] shown at full width but hidden at `width`."""
         out = []
+        caps = layout_all(ctx, self.cfg, width)[1]
         for li, line in enumerate(self.lines()):
             def refs(w, shrink):
-                return {p["ref"] for placed, _cut in layout_rows(ctx, self.cfg, line, w, shrink=shrink)
+                return {p["ref"] for placed, _cut in layout_rows(ctx, self.cfg, line, w, shrink=shrink,
+                                                                 caps=caps if shrink else None)
                         for p in placed if p["ref"]}
             gone = refs(1000, False) - refs(width, True)
             out += [(li, item_name(line[z][i])) for z, i in sorted(gone, key=lambda r: (ZONES.index(r[0]), r[1]))]
@@ -2241,9 +2272,13 @@ class Editor:
         faithful = self.clean or bool(self.preview_width)
         lw = self.preview_width[1] if self.preview_width else cw
         rows = []  # (li, k, placed)
+        try:
+            caps = layout_all(ctx, self.cfg, lw)[1] if faithful else None
+        except Exception:
+            caps = None
         for li, line in enumerate(self.lines()):
             try:
-                laid = layout_rows(ctx, self.cfg, line, lw, placeholders=not faithful, shrink=faithful)
+                laid = layout_rows(ctx, self.cfg, line, lw, placeholders=not faithful, shrink=faithful, caps=caps)
             except Exception as e:
                 laid = [([{"x": 0, "segs": [seg(f"error: {e}", "red")], "ref": None, "ph": False}], False)]
             for k, (placed, cut) in enumerate(laid):
