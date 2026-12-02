@@ -2764,11 +2764,18 @@ def cmd_theme(args):
         return
     if sub == "add" and 1 <= len(rest) <= 2:
         src = rest[0]
-        text = http_get(src, limit=100_000) if src.startswith(("https://", "http://")) else None
-        if text is None:
+        url = src.startswith(("https://", "http://"))
+        if url:
+            text = http_get(src, limit=100_000)
+        else:
             with open(os.path.expanduser(src), encoding="utf-8") as f:
                 text = f.read()
-        name = rest[1] if len(rest) > 1 else re.sub(r"\.json$", "", src.rstrip("/").rsplit("/", 1)[-1].split("?")[0])
+        if len(rest) > 1:
+            name = rest[1]
+        elif url:  # its last part, without the query
+            name = re.sub(r"\.json$", "", src.split("?")[0].rstrip("/").rsplit("/", 1)[-1])
+        else:  # a file: its name, whatever the separator
+            name = re.sub(r"\.json$", "", os.path.basename(os.path.expanduser(src)))
         check_theme_name(name, force)
         try:
             data = json.loads(text)

@@ -87,6 +87,9 @@ class Themes(unittest.TestCase):
         self.assertIn("sunset", ccbar.custom_themes())
         run(ccbar.cmd_theme, "add", path, "other")
         self.assertIn("other", ccbar.custom_themes())
+        with mock.patch("os.path.basename", return_value="from-windows.json"):  # C:\\…\\from-windows.json
+            run(ccbar.cmd_theme, "add", path)
+        self.assertIn("from-windows", ccbar.custom_themes())
 
     def test_add_refuses_bad_themes(self):
         path = os.path.join(ccbar.CONF_DIR, "bad.json")
