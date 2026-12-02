@@ -7,6 +7,12 @@ Usage:
   ccbar preview [-s]    print the status line in this terminal (-s: sample data)
   ccbar install         hook ccbar into ~/.claude/settings.json
   ccbar uninstall       restore the status line you had before ccbar
+  ccbar presets         list saved and built-in presets
+  ccbar save NAME       save the current layout as a preset
+  ccbar load NAME|FILE  switch to a preset or a layout file (the current one goes to 'autosave')
+  ccbar delete NAME     delete a saved preset
+  ccbar export FILE     write the current layout to a file, to share it
+  ccbar preview NAME    preview a preset without loading it
   ccbar modules         list the available elements
   ccbar path            print the config file path
 
@@ -19,19 +25,21 @@ import datetime
 import json
 import locale
 import os
+import re
 import shlex
 import subprocess
 import sys
 import time
 import unicodedata
 
-__version__ = "1.0.0"
+__version__ = "1.1.0"
 
 HOME = os.path.expanduser("~")
 # A fixed path (not XDG_CONFIG_HOME): the editor and Claude Code must read the same file.
 CONF_DIR = os.environ.get("CCBAR_HOME") or os.path.join(HOME, ".config", "ccbar")
 CONF_PATH = os.path.join(CONF_DIR, "config.json")
 LAST_INPUT = os.path.join(CONF_DIR, "last-input.json")
+PRESETS_DIR = os.path.join(CONF_DIR, "presets")
 SETTINGS = os.path.join(os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join(HOME, ".claude"), "settings.json")
 SELF = os.path.realpath(__file__)
 
@@ -634,6 +642,12 @@ def load_config():
             cfg = json.load(f)
     except Exception:
         cfg = copy.deepcopy(DEFAULT_CONFIG)
+    return normalize_config(cfg)
+
+
+def normalize_config(cfg):
+    if not isinstance(cfg, dict):
+        cfg = {}
     for key, value in GLOBAL_DEFAULTS.items():
         cfg.setdefault(key, value)
     if not isinstance(cfg.get("lines"), list):
@@ -656,6 +670,160 @@ def write_json(path, obj):
         json.dump(obj, f, indent=2, ensure_ascii=False)
         f.write("\n")
     os.replace(tmp, path)
+
+
+# --------------------------------------------------------------------------- presets
+
+
+def _t(text, **o):
+    return {"type": "text", "text": text, **o}
+
+
+def _framed_line(*left, right=()):
+    return make_line([_t("│"), *left], (), [*right, _t("│", join="space") if right else _t("│")])
+
+
+BUILTIN_PRESETS = {
+    "default": DEFAULT_CONFIG,
+    "framed": {
+        "separator": " · ", "lines": [
+            make_line([_t("╭─"), {"type": "deco"}, {"type": "model"}, {"type": "effort"},
+                       {"type": "rule", "color": "claude"}, {"type": "dir"}, {"type": "branch"},
+                       _t("─╮", join="space")]),
+            _framed_line({"type": "context", "join": "space"}, {"type": "tokens"}),
+            _framed_line({"type": "cost", "join": "space"}, {"type": "duration"}, {"type": "lines"},
+                         right=[{"type": "pr"}]),
+            make_line([_t("├"), {"type": "rule", "color": "claude", "title": "quotas", "join": "none"},
+                       _t("┤", join="none")]),
+            _framed_line({"type": "quota_5h", "join": "space"}),
+            _framed_line({"type": "quota_7d", "join": "space"}),
+            make_line([_t("╰"), {"type": "rule", "color": "claude", "join": "none"}, {"type": "version"},
+                       _t("──╯", join="space")]),
+        ],
+    },
+    "minimal": {
+        "separator": "  ", "lines": [
+            make_line([{"type": "model"}, {"type": "dir"}, {"type": "branch"}],
+                      (),
+                      [{"type": "context", "show_tokens": False},
+                       {"type": "quota_5h", "width": 8, "bar": "pills", "reset": False, "remaining": False},
+                       {"type": "cost"}]),
+        ],
+    },
+    "sections": {
+        "separator": " · ", "lines": [
+            make_line([{"type": "rule", "title": "session", "title_color": "claude", "width": 3}, {"type": "model"},
+                       {"type": "effort"}, {"type": "rule", "join": "space"}],
+                      (), [{"type": "dir"}, {"type": "branch"}, {"type": "pr"}]),
+            make_line([{"type": "context"}, {"type": "tokens"}],
+                      (), [{"type": "cost"}, {"type": "duration"}, {"type": "lines"}]),
+            make_line([{"type": "rule", "title": "usage", "title_color": "claude"}]),
+            make_line([{"type": "quota_5h", "remaining": False}],
+                      (), [{"type": "quota_7d", "remaining": False}]),
+        ],
+    },
+}
+LAYOUT_ONLY = ("previous_statusline", "preset")  # config keys that are not part of a layout
+PRESET_NAME = re.compile(r"^[\w][\w.-]{0,63}$")
+
+
+def layout_of(cfg):
+    """The part of a config that makes a preset: settings + lines."""
+    c = pruned(cfg)
+    for key in LAYOUT_ONLY:
+        c.pop(key, None)
+    return c
+
+
+def apply_layout(cfg, layout, name=None):
+    """A new config with the layout of a preset, keeping what is not part of the layout."""
+    new = copy.deepcopy(layout)
+    for key in LAYOUT_ONLY:
+        new.pop(key, None)
+    if cfg.get("previous_statusline"):
+        new["previous_statusline"] = cfg["previous_statusline"]
+    if name:
+        new["preset"] = name
+    return normalize_config(new)
+
+
+def preset_path(name):
+    return os.path.join(PRESETS_DIR, name + ".json")
+
+
+def saved_presets():
+    try:
+        files = sorted(f for f in os.listdir(PRESETS_DIR) if f.endswith(".json"))
+    except OSError:
+        return []
+    return [f[:-5] for f in files]
+
+
+def list_presets():
+    """[(name, kind)] with kind 'saved' or 'built-in'; a saved preset hides a built-in one of the same name."""
+    saved = saved_presets()
+    return [(n, "saved") for n in saved] + [(n, "built-in") for n in BUILTIN_PRESETS if n not in saved]
+
+
+def read_preset(ref):
+    """Layout of a preset name or of a JSON file path. Raises ValueError with a readable message."""
+    is_file = os.sep in ref or ref.endswith(".json") or ref.startswith(".")
+    path = os.path.expanduser(ref) if is_file else preset_path(ref)
+    if os.path.exists(path):
+        try:
+            with open(path, encoding="utf-8") as f:
+                layout = json.load(f)
+        except (OSError, ValueError) as e:
+            raise ValueError(_(f"cannot read {path}: {e}", f"impossible de lire {path} : {e}"))
+        if not isinstance(layout, dict) or not isinstance(layout.get("lines"), list):
+            raise ValueError(_(f"{path} is not a ccbar layout (no \"lines\")",
+                               f"{path} n'est pas une disposition ccbar (pas de \"lines\")"))
+        return layout
+    if not is_file and ref in BUILTIN_PRESETS:
+        return copy.deepcopy(BUILTIN_PRESETS[ref])
+    raise ValueError(_(f"no preset or file named '{ref}'", f"aucun preset ni fichier nommé « {ref} »"))
+
+
+def check_preset_name(name):
+    if not PRESET_NAME.match(name or ""):
+        raise ValueError(_("preset names use letters, digits, '.', '-' and '_'",
+                           "un nom de preset contient des lettres, chiffres, « . », « - » et « _ »"))
+    return name
+
+
+def write_preset(name, cfg):
+    write_json(preset_path(check_preset_name(name)), layout_of(cfg))
+
+
+def delete_preset(name):
+    path = preset_path(check_preset_name(name))
+    if not os.path.exists(path):
+        raise ValueError(_(f"no saved preset named '{name}'", f"aucun preset sauvé nommé « {name} »"))
+    os.remove(path)
+
+
+def preset_status(cfg):
+    """(name, modified) for the preset last loaded or saved, or (None, False)."""
+    name = cfg.get("preset")
+    if not name:
+        return None, False
+    try:
+        return name, layout_of(normalize_config(read_preset(name))) != layout_of(cfg)
+    except ValueError:
+        return name, True
+
+
+def autosave(cfg):
+    """Keep the current layout as the 'autosave' preset before replacing it (unless it is already a preset)."""
+    layout = layout_of(cfg)
+    for name, _kind in list_presets():
+        try:
+            if layout_of(normalize_config(read_preset(name))) == layout:
+                return None
+        except ValueError:
+            pass
+    write_json(preset_path("autosave"), layout)
+    return "autosave"
 
 
 def item_opts(item):
@@ -981,12 +1149,14 @@ def cmd_render():
 
 def cmd_preview(args):
     set_time_locale()
+    names = [a for a in args if not a.startswith("-")]
+    cfg = apply_layout({}, read_preset(names[0])) if names else load_config()
     data, raw = (None, "") if ("-s" in args or "--sample" in args) else load_last_input()
     sample = data is None
     if sample:
         data = sample_data()
         raw = json.dumps(data)
-    sys.stdout.write(render_text(data, load_config(), raw, sample))
+    sys.stdout.write(render_text(data, cfg, raw, sample))
     if sample:
         print("\033[2m" + _("(sample data)", "(données d'exemple)") + "\033[0m")
 
@@ -1014,6 +1184,63 @@ def cmd_uninstall():
     write_json(SETTINGS, settings)
 
 
+def cmd_presets():
+    current, modified = preset_status(load_config())
+    for name, kind in list_presets():
+        mark = ("◐" if modified else "●") if name == current else " "
+        label = _("saved", "sauvé") if kind == "saved" else _("built-in", "fourni")
+        print(f"  {mark} \033[1m{name:<20}\033[0m \033[2m{label}\033[0m")
+    if modified:
+        print("\033[2m  ◐ " + _("loaded, then modified", "chargé puis modifié") + "\033[0m")
+    print("\033[2m  " + _(f"saved presets live in {PRESETS_DIR}", f"les presets sauvés sont dans {PRESETS_DIR}")
+          + "\033[0m")
+
+
+def cmd_save(args):
+    if not args:
+        raise ValueError(_("usage: ccbar save NAME", "usage : ccbar save NOM"))
+    name = args[0]
+    existed = os.path.exists(preset_path(check_preset_name(name)))
+    cfg = load_config()
+    write_preset(name, cfg)
+    cfg["preset"] = name
+    write_json(CONF_PATH, pruned(cfg))
+    print("✓ " + (_("preset updated:", "preset mis à jour :") if existed else _("preset saved:", "preset sauvé :"))
+          + f" {name}  \033[2m{preset_path(name)}\033[0m")
+
+
+def cmd_load(args):
+    if not args:
+        raise ValueError(_("usage: ccbar load NAME|FILE", "usage : ccbar load NOM|FICHIER"))
+    ref = args[0]
+    layout = read_preset(ref)
+    cfg = load_config()
+    backup = autosave(cfg)
+    name = None if (os.sep in ref or ref.endswith(".json")) else ref
+    new = apply_layout(cfg, layout, name)
+    write_json(CONF_PATH, pruned(new))
+    sync_if_installed(new)
+    print("✓ " + _("loaded", "chargé") + f" {ref}")
+    if backup:
+        print("  " + _("the previous layout was kept as preset 'autosave' (ccbar load autosave)",
+                       "l'ancienne disposition est gardée dans le preset « autosave » (ccbar load autosave)"))
+
+
+def cmd_delete(args):
+    if not args:
+        raise ValueError(_("usage: ccbar delete NAME", "usage : ccbar delete NOM"))
+    delete_preset(args[0])
+    print("✓ " + _("deleted", "supprimé") + f" {args[0]}")
+
+
+def cmd_export(args):
+    if not args:
+        raise ValueError(_("usage: ccbar export FILE", "usage : ccbar export FICHIER"))
+    path = os.path.abspath(os.path.expanduser(args[0]))
+    write_json(path, layout_of(load_config()))
+    print("✓ " + _("exported to", "exporté dans") + f" {path}")
+
+
 def cmd_modules():
     for key, m in MODULES.items():
         print(f"  \033[1m{key:<13}\033[0m {m['name']:<16} \033[2m{m['desc']}\033[0m")
@@ -1038,10 +1265,10 @@ def fmt_value(key, kind, value):
 
 class Editor:
     HELP = [
-        _("←→↑↓ select · ⇧+arrows/m move · a add · y duplicate · d delete · ⏎ options · c color · b bg",
-          "←→↑↓ sélection · ⇧+flèches/m déplacer · a ajouter · y dupliquer · d suppr. · ⏎ options · c couleur · b fond"),
-        _("n new line · D delete line · u undo · g settings · v raw · p real data · s save · i install · q quit",
-          "n nouv. ligne · D suppr. ligne · u annuler · g réglages · v brut · p réel · s sauver · i installer · q quitter"),
+        _("←→↑↓ select · ⇧+arrows/m move · a add · y duplicate · d delete · ⏎ options · c/b color/bg · n/D line +/-",
+          "←→↑↓ sélection · ⇧+flèches bouger · a ajout · y dupl. · d suppr. · ⏎ options · c/b couleur/fond · n/D ligne +/-"),
+        _("u undo · g settings · v raw · p real data · o presets · s save · S save as · i install · q quit",
+          "u annuler · g réglages · v brut · p réel · o presets · s sauver · S sauver sous · i installer · q quitter"),
     ]
     GUTTER = 5
 
@@ -1066,6 +1293,8 @@ class Editor:
         self.ctop = 0
         self.overlay_top = 2
         self.dialog = False  # a dialog covers the selection panel
+        self.previewing = False  # the canvas shows a preset, not the layout being edited
+        self._preset_cache = (None, (None, False))
         curses.curs_set(0)
         if curses.has_colors():
             curses.start_color()
@@ -1093,6 +1322,12 @@ class Editor:
         self.cfg, self.sel = self.history.pop()
         self.fix_sel()
         self.msg = "↶ " + _("undone", "annulé")
+
+    def preset_status(self):
+        key = (self.snapshot(), self.cfg.get("preset"))
+        if self._preset_cache[0] != key:
+            self._preset_cache = (key, preset_status(self.cfg))
+        return self._preset_cache[1]
 
     def flat(self, li):
         line = self.lines()[li]
@@ -1210,13 +1445,17 @@ class Editor:
 
         # header
         x = self.put(0, 1, "✻ ccbar", self.attr("claude", "bold"))
-        self.put(0, 2 + x, _("Claude Code status line", "status line de Claude Code"), dim)
+        x += 1 + self.put(0, 2 + x, _("Claude Code status line", "status line de Claude Code"), dim)
+        name, modified = self.preset_status()
+        if name and not self.previewing:
+            label = f"   ◆ {name}" + (_(" (modified)", " (modifié)") if modified else "")
+            self.put(0, 2 + x, label, self.attr("claude"))
         right = _("preview: ", "aperçu : ") + (_("sample", "exemple") if sample else _("real data", "données réelles"))
         if self.clean:
             right += _(" · raw", " · brut")
-        if self.dirty():
+        if self.dirty() and not self.previewing:
             right = "● " + _("unsaved", "non sauvé") + "   " + right
-        self.put(0, w - text_width(right) - 2, right, self.attr("yellow") if self.dirty() else dim)
+        self.put(0, w - text_width(right) - 2, right, self.attr("yellow") if self.dirty() and not self.previewing else dim)
         self.put(1, 0, "─" * w, dim)
 
         # zone ruler
@@ -1249,12 +1488,12 @@ class Editor:
         y = 3
         for r in range(self.ctop, min(len(rows), self.ctop + max_rows)):
             li, k, placed = rows[r]
-            on_line = li == li_sel and not self.clean
+            on_line = li == li_sel and not self.clean and not self.previewing
             if k == 0:
                 self.put(y, 0, f"{li + 1:>3}", self.attr("claude", "bold") if on_line else dim)
             else:
                 self.put(y, 2, "↳", self.attr("claude") if on_line else dim)
-            if r == self.sel_row and not self.clean:
+            if r == self.sel_row and not self.clean and not self.previewing:
                 self.put(y, 3, "▸", self.attr("claude", "bold"))
             if not placed and not self.clean:
                 self.put(y, G, _("(empty line · a to add an element)", "(ligne vide · a pour y ajouter un élément)"), dim)
@@ -1275,7 +1514,7 @@ class Editor:
         self.overlay_top = y
         title = _("── Selection ", "── Sélection ")
         self.put(y, 0, title + "─" * (w - len(title)), self.attr("claude"))
-        item = self.sel_item()
+        item = None if self.dialog else self.sel_item()
         li, zone, i = self.sel
         if self.dialog:
             pass
@@ -1420,6 +1659,99 @@ class Editor:
             elif isinstance(k, str) and k.isprintable():
                 query += k
                 sel = 0
+
+    def save_as(self):
+        name, _modified = self.preset_status()
+        name = self.prompt(_("Save the layout as preset:", "Sauver la disposition comme preset :"),
+                           name if name and name in saved_presets() else "")
+        if not name:
+            return
+        try:
+            check_preset_name(name)
+        except ValueError as e:
+            self.msg = str(e)
+            return
+        if name in saved_presets() and name != self.cfg.get("preset") and \
+                not self.confirm(_(f"Replace preset '{name}'?", f"Remplacer le preset « {name} » ?")):
+            return
+        write_preset(name, self.cfg)
+        self.cfg["preset"] = name
+        self.save()
+        self.msg = "✓ " + _("preset saved:", "preset sauvé :") + f" {name}"
+
+    def presets(self):
+        """Preset browser: the canvas previews the highlighted preset."""
+        own = self.cfg
+        self.dialog = True
+        try:
+            choice = self._presets(own)
+        finally:
+            self.cfg, self.dialog, self.previewing = own, False, False
+        if choice:
+            name, layout = choice
+            autosave(self.cfg)
+            self.checkpoint()
+            self.cfg = apply_layout(self.cfg, layout, name)
+            self.sel = [0, None, None]
+            self.fix_sel()
+            self.msg = "✓ " + _(f"preset '{name}' loaded · s to keep it · u to undo",
+                                f"preset « {name} » chargé · s pour le garder · u pour annuler")
+
+    def _presets(self, own):
+        sel = 0
+        while True:
+            entries = [(None, None)] + list_presets()  # first row: save the current layout
+            sel = max(0, min(sel, len(entries) - 1))
+            name, kind = entries[sel]
+            layout = None
+            if name:
+                try:
+                    layout = read_preset(name)
+                except ValueError:
+                    pass
+            self.previewing = layout is not None
+            self.cfg = apply_layout(own, layout) if layout else own
+            self.draw()
+            by, bx, bh, bw = self.overlay_geom(len(entries) + 4, 64)
+            self.box(by, bx, bh, bw, _("Presets", "Presets"))
+            current, modified = preset_status(own)
+            visible = max(1, bh - 3)
+            off = max(0, sel - visible + 1)
+            for i, (n, k) in enumerate(entries[off:off + visible]):
+                y = by + 1 + i
+                on = off + i == sel
+                if on:
+                    self.put(y, bx + 2, "❯", self.attr("claude", "bold"))
+                if n is None:
+                    self.put(y, bx + 4, _("+ save the current layout as…", "+ sauver la disposition actuelle sous…"),
+                             self.attr("claude", "bold" if on else ""))
+                    continue
+                self.put(y, bx + 4, n, self.attr(None, "bold") | (self.c.A_REVERSE if on else 0))
+                tag = _("saved", "sauvé") if k == "saved" else _("built-in", "fourni")
+                if n == current:
+                    tag += _(" · current", " · actuel") + (_(" (modified)", " (modifié)") if modified else "")
+                self.put(y, bx + 26, tag, self.attr("claude" if n == current else None, "dim"))
+            hint = _(" ↑↓ preview · ⏎ load · d delete · esc close ", " ↑↓ aperçu · ⏎ charger · d supprimer · échap fermer ")
+            self.put(by + bh - 1, bx + 3, hint, self.attr("claude"))
+            self.scr.refresh()
+            k = self.key()
+            if k in ("\x1b", "q", "o"):
+                return None
+            if k == self.c.KEY_UP:
+                sel -= 1
+            elif k == self.c.KEY_DOWN:
+                sel += 1
+            elif self.is_enter(k):
+                if name is None:
+                    self.cfg, self.previewing = own, False
+                    self.save_as()
+                    return None
+                if layout is not None:
+                    return name, layout
+            elif k == "d" and kind == "saved":
+                self.cfg, self.previewing = own, False
+                if self.confirm(_(f"Delete preset '{name}'?", f"Supprimer le preset « {name} » ?")):
+                    delete_preset(name)
 
     def edit_fields(self, title, target, fields, defaults):
         self.dialog = True
@@ -1700,6 +2032,10 @@ class Editor:
                              "pas encore de données réelles : installe (i) puis envoie un message dans Claude Code")
         elif k == "s":
             self.save()
+        elif k == "S":
+            self.save_as()
+        elif k == "o":
+            self.presets()
         elif k == "i":
             install(self.cfg)
             self.saved = self.snapshot()
@@ -1754,8 +2090,14 @@ def main():
             cmd_render()
         except Exception as e:  # never break the status line
             print(f"ccbar: {e}")
-    elif cmd == "preview":
-        cmd_preview(args[1:])
+    elif cmd in ("preview", "presets", "save", "load", "delete", "export"):
+        commands = {"preview": cmd_preview, "save": cmd_save, "load": cmd_load, "delete": cmd_delete,
+                    "export": cmd_export, "presets": lambda _args: cmd_presets()}
+        try:
+            commands[cmd](args[1:])
+        except ValueError as e:
+            print(f"ccbar: {e}", file=sys.stderr)
+            sys.exit(1)
     elif cmd == "install":
         cmd_install()
     elif cmd == "uninstall":
