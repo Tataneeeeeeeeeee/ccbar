@@ -75,7 +75,7 @@ The top of the screen is the status line itself, drawn with sample data (or with
 | `d` | Delete the element |
 | `n` / `D` | New line / delete the line |
 | `u` | Undo |
-| `g` | Settings: separator, color thresholds, width, refresh interval |
+| `g` | Settings: separator, color thresholds, width, refresh interval, budgets |
 | `v` | Raw preview (exactly what Claude Code will show) |
 | `w` | Preview width: editor, Claude Code's last width, 40, 60, 80, 100, 120 columns |
 | `p` | Toggle sample data / your real session data |
@@ -182,6 +182,8 @@ The editor keeps every element on its canvas so you can select it. Press `w` to 
 The 5-hour and weekly quotas can show a **forecast** at the current pace (usage so far ÷ time elapsed in the window): `⚠ full 16:40` in red when that pace hits the limit before the reset, otherwise `→ 54%`, the usage expected at the reset. There is no forecast in the first 10% of a window, where the pace means little.
 
 **Spent** adds up every session, not only the current one: each time Claude Code renders the status line, ccbar notes what the session spent since its previous render and adds it to that day (`~/.config/ccbar/history.json`, safe with sessions running side by side). Periods: today, this week (from Monday), the last 7 days, this month. It counts from the day you start using a ccbar that has it. `ccbar usage` prints the daily totals of the last 4 weeks (`ccbar usage 8` for 8).
+
+Set a **budget** in the settings (`g`: daily, weekly, monthly; the last 7 days use the weekly one) and Spent shows how much of it is gone: `today $12.40/$20 ██████░░░░ 62%`, green, yellow or red like the quotas. Its **forecast** works like theirs, from what was spent since the start of the period: `→ $28` by the end of it, or `⚠ budget 16:40` in red when the pace passes the budget before then.
 
 **Trend** draws how a value moved during the session: the context, the cost rate (between two minutes), the 5-hour or the weekly quota. The history keeps a point a minute for the last 4 hours of each session; the sparkline squeezes them into its number of characters (12 by default), ends with the live value, and is green, yellow or red like that value (the cost rate is yellow). It shows once a session has two minutes of history.
 
@@ -300,7 +302,7 @@ The layout lives in `~/.config/ccbar/config.json` (set `CCBAR_HOME` to use anoth
 }
 ```
 
-Settings: `separator`, `separator_color`, `separator_style`, `warn` / `crit` (thresholds for `auto` colors, in %), `width` (0 = terminal width), `refresh` (seconds between automatic refreshes, written to Claude Code's `refreshInterval`; 0 = only on events), `padding`.
+Settings: `separator`, `separator_color`, `separator_style`, `warn` / `crit` (thresholds for `auto` colors, in %), `width` (0 = terminal width), `refresh` (seconds between automatic refreshes, written to Claude Code's `refreshInterval`; 0 = only on events), `padding`, `budget_day` / `budget_week` / `budget_month` (in $, 0 = none).
 
 Element options only need to be present when they differ from the defaults; `ccbar modules` lists the element types.
 
