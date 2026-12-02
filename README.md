@@ -28,7 +28,23 @@ ccbar           # open the editor
 
 `ccbar install` keeps your previous status line (and a backup of `settings.json` as `settings.json.bak-ccbar`); `ccbar uninstall` puts it back.
 
+To install a specific version, pass its tag (see the [releases](https://github.com/Tataneeeeeeeeeee/ccbar/releases) and the [changelog](CHANGELOG.md)):
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/Tataneeeeeeeeeee/ccbar/main/install.sh | CCBAR_REF=v1.1.0 sh
+```
+
 Requirements: Python 3.8+ and a terminal with Unicode and 256 colors. The editor uses `curses`, so it runs on Linux and macOS (on Windows, use WSL).
+
+### Update
+
+```sh
+ccbar update                 # install the latest version
+ccbar update --check         # only tell whether there is one
+ccbar update --ref v1.0.0    # install a given version (downgrades included)
+```
+
+`ccbar update` downloads `ccbar.py`, checks it and replaces the installed file; your config and presets are not touched. In a git checkout of this repository, use `git pull` instead.
 
 ## The editor
 
@@ -150,6 +166,7 @@ ccbar load NAME|FILE  switch to a preset or a layout file
 ccbar delete NAME     delete a saved preset
 ccbar export FILE     write the current layout to a file
 ccbar preview NAME    preview a preset without loading it
+ccbar update          update ccbar (--check, --ref TAG)
 ccbar modules         list the available elements
 ccbar path            print the config file path
 ccbar --version
@@ -214,6 +231,12 @@ UPDATE_GOLDEN=1 python3 -m unittest      # accept rendering changes, then review
 ```
 
 The snapshot tests in `tests/golden/` render every built-in preset with the sample data at several widths, at a frozen time, in UTC and in English. CI runs the tests on Python 3.8 to 3.13 and macOS, lints with pyflakes, checks `install.sh` with shellcheck and runs the curl installer on the commit being tested.
+
+### Releasing
+
+1. Bump `__version__` in `ccbar.py` and turn `## [Unreleased]` in `CHANGELOG.md` into `## [X.Y.Z] - date`.
+2. Merge to `main`, then tag it: `git tag vX.Y.Z && git push origin vX.Y.Z`.
+3. The release workflow checks that the tag matches `__version__` and publishes a GitHub release with the changelog section.
 
 ## License
 
