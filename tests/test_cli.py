@@ -1,12 +1,15 @@
 """The real script, run as Claude Code runs it."""
+import io
 import json
 import os
 import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stdout
+from unittest import mock
 
-from .helpers import SCRIPT, ccbar, plain
+from .helpers import SCRIPT, ccbar, isolated, plain
 
 
 def ccbar_run(*args, stdin="", columns="100"):
@@ -25,6 +28,13 @@ class Cli(unittest.TestCase):
         self.assertIn("Opus 5.5", plain(r.stdout))
         for row in r.stdout.splitlines():
             self.assertLessEqual(ccbar.text_width(plain(row)), 96)  # COLUMNS - 4
+
+    def test_render_remembers_claude_codes_width(self):
+        with isolated(), mock.patch.dict(os.environ, {"COLUMNS": "123"}), \
+                mock.patch("sys.stdin", io.StringIO(json.dumps(ccbar.sample_data()))), \
+                redirect_stdout(io.StringIO()):
+            ccbar.cmd_render()
+            self.assertEqual(ccbar.load_last_columns(), 123)
 
     def test_render_never_fails(self):
         for stdin in ("", "not json", "[]", "null", '{"model": 3, "rate_limits": "x"}'):

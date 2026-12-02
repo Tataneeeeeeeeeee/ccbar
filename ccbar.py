@@ -41,6 +41,7 @@ HOME = os.path.expanduser("~")
 CONF_DIR = os.environ.get("CCBAR_HOME") or os.path.join(HOME, ".config", "ccbar")
 CONF_PATH = os.path.join(CONF_DIR, "config.json")
 LAST_INPUT = os.path.join(CONF_DIR, "last-input.json")
+LAST_COLUMNS = os.path.join(CONF_DIR, "last-columns")  # Claude Code's terminal width at the last render
 PRESETS_DIR = os.path.join(CONF_DIR, "presets")
 SETTINGS = os.path.join(os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join(HOME, ".claude"), "settings.json")
 SELF = os.path.realpath(__file__)
@@ -1190,13 +1191,15 @@ def protect_blanks(s):
     return s
 
 
-def output_width(cfg):
+def output_width(cfg, columns=None):
     if int(cfg.get("width") or 0) > 0:
         return int(cfg["width"])
-    try:
-        cols = int(os.environ.get("COLUMNS", ""))
-    except ValueError:
-        cols = 0
+    cols = columns
+    if cols is None:
+        try:
+            cols = int(os.environ.get("COLUMNS", ""))
+        except ValueError:
+            cols = 0
     if cols <= 0:
         return 100
     # Claude Code truncates with "…" without this margin (see its status line docs)
@@ -1323,9 +1326,25 @@ def cmd_render():
             with open(tmp, "w") as f:
                 f.write(raw)
             os.replace(tmp, LAST_INPUT)
+            cols = os.environ.get("COLUMNS", "")
+            if cols.isdigit() and cols != load_last_columns(raw=True):
+                with open(LAST_COLUMNS, "w") as f:
+                    f.write(cols)
         except Exception:
             pass
     sys.stdout.write(render_text(data, load_config(), raw))
+
+
+def load_last_columns(raw=False):
+    """Terminal width Claude Code gave the last render (None if unknown)."""
+    try:
+        with open(LAST_COLUMNS) as f:
+            text = f.read().strip()
+    except OSError:
+        return None
+    if raw:
+        return text
+    return int(text) if text.isdigit() else None
 
 
 def cmd_preview(args):
@@ -1508,8 +1527,8 @@ class Editor:
     HELP = [
         _("←→↑↓ select · ⇧+arrows/m move · a add · y duplicate · d delete · ⏎ options · c/b color/bg · n/D line +/-",
           "←→↑↓ sélection · ⇧+flèches bouger · a ajout · y dupl. · d suppr. · ⏎ options · c/b couleur/fond · n/D ligne +/-"),
-        _("u undo · g settings · v raw · p real data · o presets · s save · S save as · i install · q quit",
-          "u annuler · g réglages · v brut · p réel · o presets · s sauver · S sauver sous · i installer · q quitter"),
+        _("u undo · g settings · v raw · w width · p real data · o presets · s save · S save as · i install · q quit",
+          "u annuler · g réglages · v brut · w largeur · p réel · o presets · s/S sauver/sous · i installer · q quitter"),
     ]
     GUTTER = 5
 
@@ -1535,6 +1554,7 @@ class Editor:
         self.overlay_top = 2
         self.dialog = False  # a dialog covers the selection panel
         self.previewing = False  # the canvas shows a preset, not the layout being edited
+        self.preview_width = None  # None: the editor's width; else render like Claude Code at that width
         self._preset_cache = (None, (None, False))
         curses.curs_set(0)
         if curses.has_colors():
@@ -1670,6 +1690,42 @@ class Editor:
                 for k in COMMON + mod["opts"] if k in item]
         return " · ".join(bits) if bits else _("default settings", "réglages par défaut")
 
+    WIDTHS = (40, 60, 80, 100, 120)
+
+    def width_steps(self):
+        """None (editor width), Claude Code's last width when known, then fixed widths."""
+        steps = [None]
+        cols = load_last_columns()
+        if cols:
+            steps.append(("claude", output_width(self.cfg, cols)))
+        return steps + [("fixed", w) for w in self.WIDTHS]
+
+    def cycle_width(self):
+        steps = self.width_steps()
+        i = steps.index(self.preview_width) if self.preview_width in steps else 0
+        self.preview_width = steps[(i + 1) % len(steps)]
+        if self.preview_width is None:
+            self.msg = _("preview at the editor's width", "aperçu à la largeur de l'éditeur")
+        else:
+            self.msg = _("preview at", "aperçu à") + " " + self.width_label() + " · " + _(
+                "elements are shrunk and hidden as in Claude Code", "éléments réduits et masqués comme dans Claude Code")
+
+    def width_label(self):
+        kind, w = self.preview_width
+        cols = _(f"{w} columns", f"{w} colonnes")
+        return _(f"Claude Code's width ({cols})", f"la largeur de Claude Code ({cols})") if kind == "claude" else cols
+
+    def hidden_at_width(self, ctx, width):
+        """[(line index, element name)] shown at full width but hidden at `width`."""
+        out = []
+        for li, line in enumerate(self.lines()):
+            def refs(w, shrink):
+                return {p["ref"] for placed, _cut in layout_rows(ctx, self.cfg, line, w, shrink=shrink)
+                        for p in placed if p["ref"]}
+            gone = refs(1000, False) - refs(width, True)
+            out += [(li, item_name(line[z][i])) for z, i in sorted(gone, key=lambda r: (ZONES.index(r[0]), r[1]))]
+        return out
+
     def draw(self):
         s = self.scr
         s.erase()
@@ -1694,6 +1750,8 @@ class Editor:
         right = _("preview: ", "aperçu : ") + (_("sample", "exemple") if sample else _("real data", "données réelles"))
         if self.clean:
             right += _(" · raw", " · brut")
+        if self.preview_width:
+            right += f" · {self.preview_width[1]} cols"
         if self.dirty() and not self.previewing:
             right = "● " + _("unsaved", "non sauvé") + "   " + right
         self.put(0, w - text_width(right) - 2, right, self.attr("yellow") if self.dirty() and not self.previewing else dim)
@@ -1706,14 +1764,17 @@ class Editor:
 
         # canvas: one row per piece of line (line breaks split lines)
         li_sel, sel_ref = self.sel[0], (self.sel[1], self.sel[2])
+        # at a preview width the canvas renders as Claude Code would: no placeholders, shrinking and hiding
+        faithful = self.clean or bool(self.preview_width)
+        lw = self.preview_width[1] if self.preview_width else cw
         rows = []  # (li, k, placed)
         for li, line in enumerate(self.lines()):
             try:
-                laid = layout_rows(ctx, self.cfg, line, cw, placeholders=not self.clean)
+                laid = layout_rows(ctx, self.cfg, line, lw, placeholders=not faithful, shrink=faithful)
             except Exception as e:
                 laid = [([{"x": 0, "segs": [seg(f"error: {e}", "red")], "ref": None, "ph": False}], False)]
             for k, (placed, cut) in enumerate(laid):
-                if placed or (cut if self.clean else k == 0):
+                if placed or (cut if faithful else k == 0):
                     rows.append((li, k, placed))
         self.rowpos = [(li, [(p["ref"], p["x"] + segs_width(p["segs"]) // 2) for p in placed if p["ref"]])
                        for li, _k, placed in rows]
@@ -1743,11 +1804,22 @@ class Editor:
                 extra = self.c.A_REVERSE if selected else 0
                 if selected and self.moving:
                     extra |= self.c.A_BOLD
-                self.put_segs(y, G + p["x"], p["segs"], extra, G + cw)
-            self.put(y, G + cw + 1, "┊", dim)
+                self.put_segs(y, G + p["x"], p["segs"], extra, G + min(lw, cw))
+            edge = min(lw, cw)
+            self.put(y, G + edge + 1, "┊" if lw <= cw else "›", dim)
             y += 1
         if len(rows) > max_rows:
             self.put(y, G, _(f"… {len(rows)} rows (↑↓ to scroll)", f"… {len(rows)} rangées (↑↓ pour défiler)"), dim)
+            y += 1
+
+        hidden = self.hidden_at_width(ctx, lw) if self.preview_width else []
+        if self.preview_width:
+            note = _(f"at {lw} columns, hidden: ", f"à {lw} colonnes, masqués : ") + (
+                ", ".join(f"{name} ({_('line', 'ligne')} {li + 1})" for li, name in hidden) if hidden
+                else _("nothing", "rien"))
+            if lw > cw:
+                note += _(" · wider than the editor: the end is cut here", " · plus large que l'éditeur : la fin est coupée ici")
+            self.put(y, G, clip(note, w - G - 1), self.attr("claude"))
             y += 1
 
         # selection panel
@@ -1765,6 +1837,9 @@ class Editor:
             where = _(f"   line {li + 1} · {VALUE_LABELS[zone]} zone · position {i + 1}/{len(self.lines()[li][zone])}",
                       f"   ligne {li + 1} · zone {VALUE_LABELS[zone]} · position {i + 1}/{len(self.lines()[li][zone])}")
             xx += self.put(y + 1, xx, where, self.attr("claude"))
+            if self.preview_width and not any(ref == sel_ref for _li, refs in self.rowpos if _li == li for ref, _x in refs):
+                xx += self.put(y + 1, xx, _("  (not shown at this width)", "  (pas affiché à cette largeur)"),
+                               self.attr("yellow"))
             self.put(y + 1, xx + 3, mod["desc"], dim)
             self.put(y + 2, 2, clip(self.item_summary(item), w - 4), dim)
         else:
@@ -2265,6 +2340,8 @@ class Editor:
             self.edit_fields(_("Settings", "Réglages généraux"), self.cfg, GLOBAL_FIELDS, GLOBAL_DEFAULTS)
         elif k == "v":
             self.clean = not self.clean
+        elif k == "w":
+            self.cycle_width()
         elif k == "p":
             self.real = not self.real
             if self.real and not os.path.exists(LAST_INPUT):
