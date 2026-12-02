@@ -10,6 +10,8 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 - **Spent** element: what all sessions spent today, this week, in the last 7 days or this month.
   `ccbar render` keeps a usage history (`history.json`: spending per day, a trend point a minute per
   recent session), safe with sessions rendering at the same time. `ccbar usage` prints the daily totals.
+- **Trend** element: a sparkline `▁▂▅▇` of the context, the cost rate, the 5h or the weekly quota over the
+  session, N characters wide, ending with the live value, colored like it.
 
 ## [1.6.0] - 2026-12-02
 

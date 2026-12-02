@@ -1,5 +1,5 @@
 pkgbase = ccbar
-	pkgdesc = Build your own Claude Code status line: a visual editor, 36 elements, presets and themes
+	pkgdesc = Build your own Claude Code status line: a visual editor, 37 elements, presets and themes
 	pkgver = 1.6.0
 	pkgrel = 1
 	url = https://github.com/Tataneeeeeeeeeee/ccbar
