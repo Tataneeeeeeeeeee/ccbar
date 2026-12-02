@@ -43,7 +43,7 @@ import sys
 import time
 import unicodedata
 
-__version__ = "1.6.0"
+__version__ = "1.7.0"
 REPO = "Tataneeeeeeeeeee/ccbar"
 
 HOME = os.path.expanduser("~")
@@ -347,6 +347,7 @@ class Ctx:
         self.sample = sample
         self.now = time.time()
         self._history = None
+        self.levels = None  # (yellow from, red from) of the element being rendered, when it has its own
 
     def history(self):
         if self._history is None:
@@ -359,12 +360,10 @@ class Ctx:
             return name
         if pct is None:
             return None
-        p = float(pct)
-        if p >= self.cfg.get("crit", 80):
-            return "red"
-        if p >= self.cfg.get("warn", 50):
-            return "yellow"
-        return "green"
+        warn, crit = self.cfg.get("warn", 50), self.cfg.get("crit", 80)
+        if self.levels:
+            warn, crit = self.levels[0] or warn, self.levels[1] or crit
+        return level_color(float(pct), float(warn), float(crit))
 
 
 # --------------------------------------------------------------------------- usage history
@@ -1012,6 +1011,30 @@ METRICS = {
 for _key in METRICS:
     MODULES[_key]["opts"].append("show_from")
     MODULES[_key]["defaults"]["show_from"] = 0
+# own yellow / red thresholds; not the cache (higher is better) nor lines (green / red already)
+LEVEL_METRICS = [k for k in METRICS if k not in ("cache", "lines")]
+for _key in LEVEL_METRICS:
+    MODULES[_key]["opts"] += ["warn_at", "crit_at"]
+    MODULES[_key]["defaults"].update(warn_at=0, crit_at=0)
+
+
+def own_levels(item, o):
+    """(yellow from, red from) of an element that has its own thresholds, else None."""
+    if item.get("type") not in LEVEL_METRICS:
+        return None
+    try:
+        levels = (max(0.0, float(o.get("warn_at") or 0)), max(0.0, float(o.get("crit_at") or 0)))
+    except (TypeError, ValueError):
+        return None
+    return levels if any(levels) else None
+
+
+def level_color(value, warn, crit):
+    if crit > 0 and value >= crit:
+        return "red"
+    if warn > 0 and value >= warn:
+        return "yellow"
+    return "green"
 
 
 def fmt_num(v):
@@ -1066,6 +1089,8 @@ OPTS = {
     "show_value": (_("Show the current value", "Afficher la valeur actuelle"), "bool", None),
     "period_name": (_("Show the period", "Afficher la période"), "bool", None),
     "show_from": (_("Show from (0 = always)", "Afficher à partir de (0 = toujours)"), "num", None),
+    "warn_at": (_("Yellow from", "Jaune à partir de"), "num", None),
+    "crit_at": (_("Red from", "Rouge à partir de"), "num", None),
     "changes": (_("Changed files ●", "Fichiers modifiés ●"), "bool", None),
     "sync": (_("Ahead ↑ / behind ↓", "Avance ↑ / retard ↓"), "bool", None),
     "stash": (_("Stash ⚑", "Stash ⚑"), "bool", None),
@@ -1389,10 +1414,22 @@ def render_item(ctx, item, fill_width=None):
     o["_fill"] = fill_width
     if not condition_met(ctx, item, o):
         return None
+    levels = own_levels(item, o)
+    if levels and METRICS[item["type"]][1] == "%":
+        o["color"], ctx.levels = "auto", levels  # its own thresholds instead of the global ones
+    elif levels:
+        try:
+            value = METRICS[item["type"]][0](ctx, o)
+        except (TypeError, ValueError, ZeroDivisionError):
+            value = None
+        if value is not None:
+            o["color"] = level_color(value, *levels)
     try:
         r = mod["fn"](ctx, o)
     except Exception:
         return None
+    finally:
+        ctx.levels = None
     if not r:
         return None
     if isinstance(r, str):
@@ -2333,6 +2370,8 @@ def fmt_value(key, kind, value):
         return f'"{value}"' if value else _("(empty)", "(vide)")
     if key == "hide" and not value:
         return _("never", "jamais")
+    if kind == "num" and key in ("warn_at", "crit_at"):
+        return _("off", "non") if not value else fmt_num(value)
     if kind == "num":
         return _("always", "toujours") if not value else fmt_num(value)
     if key == "char" and value in RULE_CHARS:
@@ -3169,8 +3208,11 @@ class Editor:
         mod = MODULES[item["type"]]
         fields = [(f, OPTS[f][:2] + (mod["choices"].get(f, OPTS[f][2]),)) for f in COMMON + mod["opts"]]
         unit = METRICS.get(item["type"], (None, ""))[1]
-        fields = [(f, (f"{d[0].split(' (')[0]} ({unit}, 0 = {_('always', 'toujours')})",) + d[1:]
-                   if f == "show_from" else d) for f, d in fields]
+        zero = {"show_from": _("always", "toujours"),
+                "warn_at": _("global", "global") if unit == "%" else _("never", "jamais")}
+        zero["crit_at"] = zero["warn_at"]
+        fields = [(f, (f"{d[0].split(' (')[0]} ({unit}, 0 = {zero[f]})",) + d[1:]
+                   if f in zero else d) for f, d in fields]
         self.edit_fields(_("Options · ", "Options · ") + mod["name"], item, fields, {**COMMON_DEFAULTS, **mod["defaults"]})
 
     # -- actions
