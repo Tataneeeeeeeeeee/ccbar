@@ -15,6 +15,7 @@ Usage:
   ccbar gallery         list the presets of the online gallery (ccbar load gallery/NAME)
   ccbar export FILE     write the current layout to a file, to share it
   ccbar share NAME [PRESET]  propose your layout (or a preset) for the gallery
+  ccbar themes          list the themes, yours too (ccbar theme new|add|use|delete)
   ccbar preview NAME    preview a preset without loading it (--theme NAME to try a theme)
   ccbar project         which config applies in this folder (a .ccbar.json here or above)
   ccbar project init [PRESET]  create ./.ccbar.json from your layout or a preset
@@ -47,7 +48,7 @@ import sys
 import time
 import unicodedata
 
-__version__ = "1.9.0"
+__version__ = "1.10.0"
 REPO = "Tataneeeeeeeeeee/ccbar"
 
 HOME = os.path.expanduser("~")
@@ -59,7 +60,8 @@ LAST_INPUT = os.path.join(CONF_DIR, "last-input.json")
 LAST_COLUMNS = os.path.join(CONF_DIR, "last-columns")  # Claude Code's terminal width at the last render
 PRESETS_DIR = os.path.join(CONF_DIR, "presets")
 TRUST_PATH = os.path.join(CONF_DIR, "trusted.json")
-HISTORY = os.path.join(CONF_DIR, "history.json")  # cost per day, last cost and trend points per session  # project files allowed to run commands: path -> sha256
+HISTORY = os.path.join(CONF_DIR, "history.json")
+THEMES_DIR = os.path.join(CONF_DIR, "themes")  # your own themes, NAME.json  # cost per day, last cost and trend points per session  # project files allowed to run commands: path -> sha256
 PROJECT_FILE = ".ccbar.json"
 SETTINGS = os.path.join(os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join(HOME, ".claude"), "settings.json")
 SELF = os.path.realpath(__file__)
@@ -146,13 +148,98 @@ def is_color(value):
     return value in COLORS or hex_rgb(value) is not None
 
 
+THEMEABLE = [c for c in COLOR_NAMES if c not in ("default", "auto")]  # the 19 names a theme shades
+XTERM16 = ["#000000", "#cd0000", "#00cd00", "#cdcd00", "#0000ee", "#cd00cd", "#00cdcd", "#e5e5e5",
+           "#7f7f7f", "#ff0000", "#00ff00", "#ffff00", "#5c5cff", "#ff00ff", "#00ffff", "#ffffff"]
+
+
+def xterm_hex(index):
+    """The usual shade of a 256-color index."""
+    if index < 16:
+        return XTERM16[index]
+    if index >= 232:
+        v = 8 + (index - 232) * 10
+        return f"#{v:02x}{v:02x}{v:02x}"
+    i = index - 16
+    steps = [0, 95, 135, 175, 215, 255]
+    return "#" + "".join(f"{steps[c]:02x}" for c in (i // 36, i // 6 % 6, i % 6))
+
+
+def theme_path(name):
+    return os.path.join(THEMES_DIR, name + ".json")
+
+
+def custom_themes():
+    try:
+        files = os.listdir(THEMES_DIR)
+    except OSError:
+        return []
+    return sorted(f[:-5] for f in files if f.endswith(".json") and PRESET_NAME.match(f[:-5]) and f[:-5] not in THEMES)
+
+
+def all_themes():
+    return list(THEMES) + custom_themes()
+
+
+def check_theme(data):
+    """(palette, problems) of a theme's JSON: its base's shades with its own colors over them."""
+    if not isinstance(data, dict):
+        return {}, [_("a theme is a JSON object", "un thème est un objet JSON")]
+    problems = []
+    base = data.get("base", "none")
+    if base not in THEMES:
+        problems.append(_(f"unknown base '{base}' (bases: {', '.join(THEMES)})",
+                          f"base inconnue « {base} » (bases : {', '.join(THEMES)})"))
+        base = "none"
+    palette = dict(THEMES[base])
+    colors = data.get("colors", {})
+    if not isinstance(colors, dict):
+        return palette, problems + [_("\"colors\" is not an object", "\"colors\" n'est pas un objet")]
+    for key, value in colors.items():
+        if key not in THEMEABLE:
+            problems.append(_(f"unknown color name '{key}'", f"nom de couleur inconnu « {key} »"))
+        elif not isinstance(value, str) or not HEX.match(value):
+            problems.append(_(f"{key}: '{value}' is not a #rrggbb color", f"{key} : « {value} » n'est pas une couleur #rrvvbb"))
+        else:
+            palette[key] = value
+    return palette, problems
+
+
+_theme_cache = {}
+
+
+def read_theme(name):
+    """(palette, problems) of one of your themes; ({}, [why]) when it cannot be read."""
+    path = theme_path(name)
+    try:
+        mtime = os.stat(path).st_mtime_ns
+    except OSError:
+        return {}, [_(f"no theme named '{name}'", f"aucun thème nommé « {name} »")]
+    hit = _theme_cache.get(path)
+    if hit and hit[0] == mtime:
+        return hit[1]
+    try:
+        with open(path, encoding="utf-8") as f:
+            result = check_theme(json.load(f))
+    except (OSError, ValueError) as e:
+        result = ({}, [_(f"cannot read {path}: {e}", f"impossible de lire {path} : {e}")])
+    _theme_cache[path] = (mtime, result)
+    return result
+
+
+def theme_palette(theme):
+    if theme in THEMES or not isinstance(theme, str) or not PRESET_NAME.match(theme):
+        return THEMES.get(theme, {})
+    return read_theme(theme)[0]
+
+
 def resolve_color(name, theme=None):
     """What the terminal gets for a color: a 256-color index, an (r, g, b) tuple, or None (its default)."""
     if not isinstance(name, str):
         return None
     if name.startswith("#"):
         return hex_rgb(name)
-    themed = THEMES.get(theme or "none", {}).get(name)
+    themed = theme_palette(theme or "none").get(name)
     if themed:
         return hex_rgb(themed)
     c = COLORS.get(name)
@@ -1493,6 +1580,11 @@ GLOBAL_FIELDS = [
 ]
 
 
+def settings_fields():
+    """The settings, with your own themes among the theme choices."""
+    return [(key, (f[0], f[1], all_themes()) if key == "theme" else f) for key, f in GLOBAL_FIELDS]
+
+
 def make_line(left=(), center=(), right=()):
     return {"left": list(left), "center": list(center), "right": list(right)}
 
@@ -2447,9 +2539,9 @@ def theme_arg(args):
             theme = a.split("=", 1)[1]
         else:
             rest.append(a)
-    if theme is not None and theme not in THEMES:
-        raise ValueError(_(f"no theme named '{theme}' (themes: {', '.join(THEMES)})",
-                           f"aucun thème nommé « {theme} » (thèmes : {', '.join(THEMES)})"))
+    if theme is not None and theme not in all_themes():
+        raise ValueError(_(f"no theme named '{theme}' (themes: {', '.join(all_themes())})",
+                           f"aucun thème nommé « {theme} » (thèmes : {', '.join(all_themes())})"))
     return theme, rest
 
 
@@ -2612,6 +2704,106 @@ def fetch_gallery(timeout=20):
         raise ValueError(_("the gallery index is not JSON", "l'index de la galerie n'est pas du JSON"))
     return [(str(e["name"]), str(e.get("description", ""))) for e in (index if isinstance(index, list) else [])
             if isinstance(e, dict) and PRESET_NAME.match(str(e.get("name", "")))]
+
+
+# --------------------------------------------------------------------------- your own themes
+
+SWATCH = ["black", "red", "green", "yellow", "blue", "magenta", "cyan", "white", "gray", "claude", "orange",
+          "gold", "lime", "teal", "sky", "navy", "purple", "pink"]
+
+
+def swatch(theme):
+    return "".join(ansi_code(c, 30, theme) + "■\033[0m" for c in SWATCH)
+
+
+def cmd_themes(args=()):
+    current = load_config().get("theme", "none")
+    for name in all_themes():
+        mark = "●" if name == current else " "
+        kind = "" if name in THEMES else "\033[2m" + _("yours", "à toi") + "\033[0m"
+        problems = [] if name in THEMES else read_theme(name)[1]
+        warn = f" \033[33m⚠ {problems[0]}\033[0m" if problems else ""
+        print(f"  {mark} {name:<16} {swatch(name)}  {kind}{warn}")
+    print("\033[2m  " + _("ccbar theme use NAME · ccbar theme new NAME [BASE] · ccbar theme add FILE|URL [NAME]",
+                           "ccbar theme use NOM · ccbar theme new NOM [BASE] · ccbar theme add FICHIER|URL [NOM]")
+          + "\033[0m")
+
+
+def check_theme_name(name, force=False):
+    check_preset_name(name)
+    if name in THEMES:
+        raise ValueError(_(f"'{name}' is a built-in theme: pick another name",
+                           f"« {name} » est un thème intégré : choisis un autre nom"))
+    if os.path.exists(theme_path(name)) and not force:
+        raise ValueError(_(f"you already have a theme named '{name}': add --force to replace it",
+                           f"tu as déjà un thème nommé « {name} » : ajoute --force pour le remplacer"))
+
+
+def write_theme(name, base, colors):
+    write_json(theme_path(name), {"base": base, "colors": colors})
+    _theme_cache.pop(theme_path(name), None)
+
+
+def cmd_theme(args):
+    args = list(args)
+    force = "--force" in args
+    args = [a for a in args if a != "--force"]
+    sub, rest = (args[0], args[1:]) if args else ("list", [])
+    if sub == "list":
+        return cmd_themes()
+    if sub == "new" and 1 <= len(rest) <= 2:
+        name, base = rest[0], rest[1] if len(rest) > 1 else "none"
+        check_theme_name(name, force)
+        if base not in all_themes():
+            raise ValueError(_(f"no theme named '{base}'", f"aucun thème nommé « {base} »"))
+        palette = theme_palette(base)
+        colors = {c: palette.get(c) or xterm_hex(COLORS[c]) for c in THEMEABLE}
+        write_theme(name, base if base in THEMES else "none", colors)
+        print("✓ " + _(f"theme '{name}' created: edit {theme_path(name)}, then ccbar theme use {name}",
+                       f"thème « {name} » créé : modifie {theme_path(name)}, puis ccbar theme use {name}"))
+        return
+    if sub == "add" and 1 <= len(rest) <= 2:
+        src = rest[0]
+        text = http_get(src, limit=100_000) if src.startswith(("https://", "http://")) else None
+        if text is None:
+            with open(os.path.expanduser(src), encoding="utf-8") as f:
+                text = f.read()
+        name = rest[1] if len(rest) > 1 else re.sub(r"\.json$", "", src.rstrip("/").rsplit("/", 1)[-1].split("?")[0])
+        check_theme_name(name, force)
+        try:
+            data = json.loads(text)
+        except ValueError as e:
+            raise ValueError(_(f"{src} is not JSON: {e}", f"{src} n'est pas du JSON : {e}"))
+        _palette, problems = check_theme(data)
+        if problems:
+            raise ValueError(_(f"{src} is not a ccbar theme:", f"{src} n'est pas un thème ccbar :")
+                             + "".join("\n  ✗ " + p for p in problems))
+        write_theme(name, data.get("base", "none"), data.get("colors", {}))
+        print("✓ " + _(f"theme '{name}' added: ccbar theme use {name}", f"thème « {name} » ajouté : ccbar theme use {name}"))
+        print(f"  {swatch(name)}")
+        return
+    if sub == "use" and len(rest) == 1:
+        name = rest[0]
+        if name not in all_themes():
+            raise ValueError(_(f"no theme named '{name}' (themes: {', '.join(all_themes())})",
+                               f"aucun thème nommé « {name} » (thèmes : {', '.join(all_themes())})"))
+        cfg = load_config()
+        cfg["theme"] = name
+        write_json(CONF_PATH, pruned(cfg))
+        print("✓ " + _(f"theme: {name}", f"thème : {name}") + f"  {swatch(name)}")
+        return
+    if sub == "delete" and len(rest) == 1:
+        name = rest[0]
+        if name in THEMES or not PRESET_NAME.match(name) or not os.path.exists(theme_path(name)):
+            raise ValueError(_(f"you have no theme named '{name}'", f"tu n'as pas de thème nommé « {name} »"))
+        os.remove(theme_path(name))
+        print("✓ " + _(f"theme '{name}' deleted", f"thème « {name} » supprimé"))
+        if load_config().get("theme") == name:
+            print(_("  your config still names it: its colors are your terminal's until you pick another",
+                    "  ta config le nomme encore : ses couleurs sont celles du terminal tant que tu n'en choisis pas un autre"))
+        return
+    raise ValueError(_("usage: ccbar theme [list | new NAME [BASE] | add FILE|URL [NAME] | use NAME | delete NAME]",
+                       "usage : ccbar theme [list | new NOM [BASE] | add FICHIER|URL [NOM] | use NOM | delete NOM]"))
 
 
 # --------------------------------------------------------------------------- sharing to the gallery
@@ -3902,7 +4094,7 @@ class Editor:
             self.undo()
         elif k == "g":
             self.checkpoint()
-            self.edit_fields(_("Settings", "Réglages généraux"), self.cfg, GLOBAL_FIELDS, GLOBAL_DEFAULTS)
+            self.edit_fields(_("Settings", "Réglages généraux"), self.cfg, settings_fields(), GLOBAL_DEFAULTS)
         elif k == "v":
             self.clean = not self.clean
         elif k == "w":
@@ -4171,6 +4363,15 @@ def doctor_checks(folder=None):
     if unknown:
         add("warn", _("unknown elements are skipped: ", "éléments inconnus ignorés : ") + ", ".join(map(str, unknown)),
             _("written by a newer ccbar? ccbar update", "écrits par un ccbar plus récent ? ccbar update"))
+    theme = str(cfg.get("theme") or "none")
+    if theme not in THEMES:
+        if not PRESET_NAME.match(theme) or not os.path.exists(theme_path(theme)):
+            add("warn", _(f"no theme named '{theme}': your terminal's colors are used",
+                          f"aucun thème nommé « {theme} » : les couleurs du terminal sont utilisées"),
+                _("ccbar themes lists them", "ccbar themes les liste"))
+        elif read_theme(theme)[1]:
+            add("warn", _(f"theme '{theme}': ", f"thème « {theme} » : ") + "; ".join(read_theme(theme)[1]),
+                theme_path(theme))
     for it in (it for line in cfg["lines"] for z in ZONES for it in line[z] if it.get("when")):
         try:
             parse_when(it["when"])
@@ -4262,12 +4463,12 @@ def main():
         except Exception as e:  # never break the status line
             print(f"ccbar: {e}")
     elif cmd in ("preview", "presets", "save", "load", "delete", "export", "update", "gallery", "project", "trust",
-                 "edit", "doctor", "usage", "share"):
+                 "edit", "doctor", "usage", "share", "theme", "themes"):
         commands = {"preview": cmd_preview, "save": cmd_save, "load": cmd_load, "delete": cmd_delete,
                     "export": cmd_export, "update": cmd_update, "presets": lambda _args: cmd_presets(),
                     "gallery": lambda _args: cmd_gallery(), "project": cmd_project, "trust": cmd_trust,
                     "edit": cmd_edit, "doctor": cmd_doctor, "usage": cmd_usage,
-                    "share": cmd_share}
+                    "share": cmd_share, "theme": cmd_theme, "themes": cmd_themes}
         try:
             commands[cmd](args[1:])
         except ValueError as e:
