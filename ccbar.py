@@ -20,7 +20,7 @@ Usage:
   ccbar project init [PRESET]  create ./.ccbar.json from your layout or a preset
   ccbar trust [FILE]    let a project's .ccbar.json run its commands
   ccbar edit [FILE]     open the editor on a layout file (default: this project's .ccbar.json)
-  ccbar usage           what your sessions cost, day by day (--projects: per project)
+  ccbar usage           what your sessions cost, day by day (--projects, --models: per project, model)
   ccbar doctor          find out why the status line does not show (or is slow)
   ccbar update          update ccbar (--check: only look · --ref TAG: install that version)
   ccbar modules         list the available elements
@@ -389,7 +389,7 @@ def read_history():
         h = {}
     if not isinstance(h, dict):
         h = {}
-    for key in ("days", "sessions", "projects"):
+    for key in ("days", "sessions", "projects", "models"):
         if not isinstance(h.get(key), dict):
             h[key] = {}
     return h
@@ -451,6 +451,19 @@ def project_key(data):
     return folder.rstrip("/") or "/" if isinstance(folder, str) and folder else None
 
 
+def model_key(data):
+    """The model a session runs, as Claude Code names it (Opus 5.5…)."""
+    model = get(data, "model.display_name") or get(data, "model.id")
+    return str(model).strip() or None if model else None
+
+
+def _add_to(group, key, day, delta):
+    days = group.get(key)
+    days = days if isinstance(days, dict) else {}
+    days[day] = round(float(days.get(day) or 0) + delta, 6)
+    group[key] = days
+
+
 def record_usage(data, now=None):
     """Note a render of a real session: its new spending and, once a minute, a trend point."""
     sid = data.get("session_id") if isinstance(data, dict) else None
@@ -475,24 +488,22 @@ def record_usage(data, now=None):
         if delta > 0:
             today = day_key(now)
             h["days"][today] = round(float(h["days"].get(today) or 0) + delta, 6)
-            project = project_key(data)
-            if project:
-                days = h["projects"].get(project)
-                days = days if isinstance(days, dict) else {}
-                days[today] = round(float(days.get(today) or 0) + delta, 6)
-                h["projects"][project] = days
+            for group, key in (("projects", project_key(data)), ("models", model_key(data))):
+                if key:
+                    _add_to(h[group], key, today, delta)
         if new_point:
             points = (points + [_point(data, now)])[-HISTORY_POINTS:]
         h["sessions"][sid] = {"cost": cost, "seen": int(now), "points": points}
         # forget what is old
         oldest_day = day_key(now - DAYS_KEEP * 86400)
         h["days"] = {d: v for d, v in h["days"].items() if d >= oldest_day}
-        for project, days in list(h["projects"].items()):
-            days = {d: v for d, v in days.items() if d >= oldest_day} if isinstance(days, dict) else {}
-            if days:
-                h["projects"][project] = days
-            else:
-                del h["projects"][project]
+        for group in ("projects", "models"):
+            for key, days in list(h[group].items()):
+                days = {d: v for d, v in days.items() if d >= oldest_day} if isinstance(days, dict) else {}
+                if days:
+                    h[group][key] = days
+                else:
+                    del h[group][key]
         for key, sess in list(h["sessions"].items()):
             seen = sess.get("seen", 0) if isinstance(sess, dict) else 0
             if now - seen > SESSION_KEEP:
@@ -508,9 +519,9 @@ def record_usage(data, now=None):
 PERIODS = ["today", "week", "7d", "month"]
 
 
-def spent(history, period, now, project=None):
-    """What all sessions (or those of a project) spent in the period: today, this week (from Monday), the last
-    7 days, this month."""
+def spent(history, period, now, project=None, model=None):
+    """What all sessions (or those of a project, or a model) spent in the period: today, this week (from
+    Monday), the last 7 days, this month."""
     today = datetime.date.fromtimestamp(now)
     if period == "week":
         first = today - datetime.timedelta(days=today.weekday())
@@ -521,24 +532,33 @@ def spent(history, period, now, project=None):
     else:
         first = today
     lo, hi = first.isoformat(), today.isoformat()
-    days = history["days"] if project is None else history["projects"].get(project)
+    if project is not None:
+        days = history["projects"].get(project)
+    elif model is not None:
+        days = history["models"].get(model)
+    else:
+        days = history["days"]
     return sum(float(v or 0) for d, v in (days if isinstance(days, dict) else {}).items() if lo <= d <= hi)
 
 
 SAMPLE_SPENT = {"today": 12.40, "week": 58.10, "7d": 61.35, "month": 214.80}
 SAMPLE_PROJECT_SPENT = {"today": 3.20, "week": 17.45, "7d": 18.90, "month": 64.30}
-SCOPES = ["all", "project"]
+SAMPLE_MODEL_SPENT = {"today": 8.20, "week": 41.75, "7d": 44.10, "month": 158.60}
+SCOPES = ["all", "project", "model"]
 
 
 def spent_value(c, o):
     o = o or {}
     period = o.get("period", "today")
-    project = o.get("scope") == "project"
+    scope = o.get("scope")
     if c.sample:
-        return (SAMPLE_PROJECT_SPENT if project else SAMPLE_SPENT).get(period, 12.40)
-    if project:
+        return {"project": SAMPLE_PROJECT_SPENT, "model": SAMPLE_MODEL_SPENT}.get(scope, SAMPLE_SPENT).get(period, 12.40)
+    if scope == "project":
         key = project_key(c.d)
-        return None if key is None else spent(c.history(), period, c.now, key)
+        return None if key is None else spent(c.history(), period, c.now, project=key)
+    if scope == "model":
+        key = model_key(c.d)
+        return None if key is None else spent(c.history(), period, c.now, model=key)
     return spent(c.history(), period, c.now)
 
 
@@ -595,8 +615,8 @@ def m_spent(c, o):
     if v is None:
         return None
     period = o.get("period") if o.get("period") in PERIODS else "today"
-    project = o.get("scope") == "project"
-    budget = 0.0 if project else budget_for(c.cfg, period)  # the budgets are for all sessions
+    scope = o.get("scope") if o.get("scope") in SCOPES else "all"
+    budget = budget_for(c.cfg, period) if scope == "all" else 0.0  # the budgets are for all sessions
     pct = v * 100 / budget if budget else None
     color = c.color(o["color"], pct)
     if o["color"] == "auto" and pct is None:
@@ -605,7 +625,8 @@ def m_spent(c, o):
     if o.get("period_name", True):
         word = {"today": _("today", "aujourd'hui"), "week": _("this week", "cette semaine"), "7d": _("7 days", "7 jours"),
                 "month": _("this month", "ce mois")}[period]
-        parts.append([seg(f"{_('project', 'projet')} {word}" if project else word, None, "dim")])
+        prefix = {"project": _("project", "projet"), "model": model_key(c.d) or ("Opus 5.5" if c.sample else "")}
+        parts.append([seg(f"{prefix[scope]} {word}" if scope in prefix else word, None, "dim")])
     amount = [seg(f"${v:.2f}", color, o["style"])]
     if budget:
         amount.append(seg("/" + fmt_money(budget), None, "dim"))
@@ -703,6 +724,8 @@ def cmd_usage(args):
         return
     if any(a in ("--projects", "-p") for a in args):
         return usage_by_project(h, now)
+    if any(a in ("--models", "-m") for a in args):
+        return usage_table(h, now, "models", _("model", "modèle"))
     weeks = 4
     for a in args:
         if a.isdigit():
@@ -811,15 +834,22 @@ def check_alerts(data, cfg, now=None):
 
 def usage_by_project(h, now, top=20):
     """Today / this week / this month per project, the most expensive this month first."""
-    rows = [(p, [spent(h, period, now, p) for period in ("today", "week", "month")]) for p in h["projects"]]
+    usage_table(h, now, "projects", _("project", "projet"), top)
+
+
+def usage_table(h, now, group, heading, top=20):
+    """Today / this week / this month per project or model, the most expensive this month first."""
+    key = "project" if group == "projects" else "model"
+    rows = [(k, [spent(h, period, now, **{key: k}) for period in ("today", "week", "month")]) for k in h[group]]
     rows = sorted((r for r in rows if r[1][2] > 0), key=lambda r: -r[1][2])
     if not rows:
         print(_("No spending this month.", "Aucune dépense ce mois-ci."))
         return
-    names = [("~" + p[len(HOME):] if p == HOME or p.startswith(HOME + "/") else p) for p, _v in rows[:top]]
-    w = min(50, max(text_width(n) for n in names + [_("project", "projet")]))
+    names = [("~" + p[len(HOME):] if group == "projects" and (p == HOME or p.startswith(HOME + "/")) else p)
+             for p, _v in rows[:top]]
+    w = min(50, max(text_width(n) for n in names + [heading]))
     heads = [_("today", "aujourd'hui"), _("week", "semaine"), _("month", "mois")]
-    print(f"  {_('project', 'projet'):<{w}}  " + "  ".join(f"{t:>11}" for t in heads))
+    print(f"  {heading:<{w}}  " + "  ".join(f"{t:>11}" for t in heads))
     for name, (_p, values) in zip(names, rows[:top]):
         name = name if text_width(name) <= w else "…" + name[-(w - 1):]
         print(f"  {name:<{w}}  " + "  ".join(f"\033[33m{'$%.2f' % v:>11}\033[0m" if v else f"{'·':>11}"
@@ -1140,8 +1170,8 @@ MODULES = {
     "burn": module(_("Cost rate", "Coût horaire"), _("Session cost per hour ($/h)", "Coût de la session par heure ($/h)"),
                    m_burn, color="yellow", style="dim"),
     "spent": module(_("Spent", "Dépensé"),
-                    _("All sessions or this project: today, this week, 7 days or this month",
-                      "Toutes les sessions ou ce projet : aujourd'hui, la semaine, 7 jours ou le mois"),
+                    _("All sessions, this project or this model: today, this week, 7 days or this month",
+                      "Toutes les sessions, ce projet ou ce modèle : aujourd'hui, la semaine, 7 jours ou le mois"),
                     m_spent, ["period", "scope", "period_name", "width", "bar", "pct", "forecast"], color="auto",
                     period="today", scope="all", period_name=True, width=10, bar="blocks", pct=True, forecast=False),
     "trend": module(_("Trend", "Tendance"), _("Sparkline ▁▂▅▇ of context, cost rate or a quota over the session",
@@ -1412,7 +1442,7 @@ COMMON_DEFAULTS = {"color": "default", "bg": "default", "style": "normal", "labe
 VALUE_LABELS = {
     "today": _("today", "aujourd'hui"), "week": _("this week (from Monday)", "cette semaine (depuis lundi)"),
     "7d": _("last 7 days", "7 derniers jours"), "month": _("this month", "ce mois"),
-    "all": _("all", "toutes"), "project": _("this project", "ce projet"),
+    "all": _("all", "toutes"), "project": _("this project", "ce projet"), "model": _("this model", "ce modèle"),
     "context": _("context", "contexte"), "burn": _("cost rate", "coût horaire"), "quota_5h": _("5h quota", "quota 5h"),
     "quota_7d": _("weekly quota", "quota semaine"),
     "sep": _("separator", "séparateur"), "space": _("space", "espace"), "none": _("none", "aucun"),
