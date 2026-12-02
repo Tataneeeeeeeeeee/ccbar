@@ -13,6 +13,7 @@ Usage:
   ccbar delete NAME     delete a saved preset
   ccbar export FILE     write the current layout to a file, to share it
   ccbar preview NAME    preview a preset without loading it
+  ccbar update          update ccbar (--check: only look · --ref TAG: install that version)
   ccbar modules         list the available elements
   ccbar path            print the config file path
 
@@ -33,6 +34,7 @@ import time
 import unicodedata
 
 __version__ = "1.1.0"
+REPO = "Tataneeeeeeeeeee/ccbar"
 
 HOME = os.path.expanduser("~")
 # A fixed path (not XDG_CONFIG_HOME): the editor and Claude Code must read the same file.
@@ -1246,6 +1248,64 @@ def cmd_export(args):
     print("✓ " + _("exported to", "exporté dans") + f" {path}")
 
 
+def parse_version(v):
+    return tuple(int(x) for x in re.findall(r"\d+", v.split("-")[0])[:3])
+
+
+def fetch_source(ref):
+    import urllib.error
+    import urllib.request
+    url = f"https://raw.githubusercontent.com/{REPO}/{ref}/ccbar.py"
+    req = urllib.request.Request(url, headers={"User-Agent": f"ccbar/{__version__}"})
+    try:
+        with urllib.request.urlopen(req, timeout=20) as r:
+            return r.read().decode("utf-8")
+    except (urllib.error.URLError, OSError, UnicodeDecodeError) as e:
+        raise ValueError(_(f"cannot download {url}: {e}", f"téléchargement impossible de {url} : {e}"))
+
+
+def is_git_checkout(path):
+    return os.path.exists(os.path.join(os.path.dirname(path), ".git"))
+
+
+def cmd_update(args):
+    check, force, ref = "--check" in args, "--force" in args, None
+    for i, a in enumerate(args):
+        if a.startswith("--ref="):
+            ref = a.split("=", 1)[1]
+        elif a == "--ref" and i + 1 < len(args):
+            ref = args[i + 1]
+    if is_git_checkout(SELF) and not force:
+        raise ValueError(_(f"{os.path.dirname(SELF)} is a git checkout: update it with git pull",
+                           f"{os.path.dirname(SELF)} est un dépôt git : mets-le à jour avec git pull"))
+    src = fetch_source(ref or "main")
+    m = re.search(r'^__version__ = "([^"]+)"', src, re.M)
+    if not m:
+        raise ValueError(_("the downloaded file is not ccbar", "le fichier téléchargé n'est pas ccbar"))
+    try:
+        compile(src, "ccbar.py", "exec")
+    except SyntaxError as e:
+        raise ValueError(_(f"the downloaded file does not compile: {e}", f"le fichier téléchargé ne compile pas : {e}"))
+    new, old = m.group(1), __version__
+    newer = parse_version(new) > parse_version(old)
+    if not force and (new == old or (not ref and not newer)):
+        print("✓ " + _(f"ccbar {old} is up to date", f"ccbar {old} est à jour"))
+        return
+    if check:
+        print(_(f"update available: {old} → {new}   (ccbar update)", f"mise à jour disponible : {old} → {new}   (ccbar update)"))
+        return
+    tmp = f"{SELF}.download"
+    try:
+        with open(tmp, "w", encoding="utf-8") as f:
+            f.write(src)
+        os.chmod(tmp, os.stat(SELF).st_mode)
+        os.replace(tmp, SELF)
+    except OSError as e:
+        raise ValueError(_(f"cannot write {SELF}: {e}", f"impossible d'écrire {SELF} : {e}"))
+    print("✓ " + _(f"ccbar {old} → {new}", f"ccbar {old} → {new}"))
+    print("  " + _("what's new:", "nouveautés :") + f" https://github.com/{REPO}/releases")
+
+
 def cmd_modules():
     for key, m in MODULES.items():
         print(f"  \033[1m{key:<13}\033[0m {m['name']:<16} \033[2m{m['desc']}\033[0m")
@@ -2095,9 +2155,9 @@ def main():
             cmd_render()
         except Exception as e:  # never break the status line
             print(f"ccbar: {e}")
-    elif cmd in ("preview", "presets", "save", "load", "delete", "export"):
+    elif cmd in ("preview", "presets", "save", "load", "delete", "export", "update"):
         commands = {"preview": cmd_preview, "save": cmd_save, "load": cmd_load, "delete": cmd_delete,
-                    "export": cmd_export, "presets": lambda _args: cmd_presets()}
+                    "export": cmd_export, "update": cmd_update, "presets": lambda _args: cmd_presets()}
         try:
             commands[cmd](args[1:])
         except ValueError as e:

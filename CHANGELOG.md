@@ -1,0 +1,42 @@
+# Changelog
+
+All notable changes to ccbar. Versions follow [semantic versioning](https://semver.org); each one is a
+[GitHub release](https://github.com/Tataneeeeeeeeeee/ccbar/releases) and a git tag (`v1.1.0`).
+
+## [Unreleased]
+
+### Added
+
+- `ccbar update` replaces the installed ccbar with the latest release; `--check` only looks,
+  `--ref v1.1.0` installs a given version.
+- Tagged releases with this changelog, published by CI when a `v*` tag is pushed.
+- A test suite (snapshot tests of every built-in preset, unit and CLI tests) and CI on Python 3.8 to 3.13
+  and macOS.
+- `install.sh`: `CCBAR_REPO` to install from another repository.
+
+### Fixed
+
+- A row starting with a colored space lost that space in Claude Code.
+
+## [1.1.0] - 2026-12-02
+
+### Added
+
+- Presets: `ccbar presets`, `save`, `load`, `delete`, `export`, `preview NAME`.
+- Preset browser in the editor (`o`) with a live preview, and save as (`S`).
+- Built-in presets: `default`, `framed`, `minimal`, `sections`.
+- Loading a preset from the command line keeps the previous layout as `autosave`.
+
+## [1.0.0] - 2026-12-02
+
+First release.
+
+- Visual editor for Claude Code's status line: 33 elements on three-zone lines, line breaks, rules,
+  separators, ornaments, frames, colors and backgrounds, live preview with sample or real data, undo.
+- `ccbar install` / `uninstall` hook into Claude Code's settings and restore the previous status line.
+- English interface, French when the locale is French.
+- One-line curl installer.
+
+[Unreleased]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.0.0...v1.1.0
+[1.0.0]: https://github.com/Tataneeeeeeeeeee/ccbar/releases/tag/v1.0.0
