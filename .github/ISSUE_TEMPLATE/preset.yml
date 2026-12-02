@@ -1,0 +1,38 @@
+name: Gallery preset
+description: Propose a status line for the gallery (ccbar share NAME fills this in)
+title: "Preset: "
+labels: [preset]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        `ccbar share NAME` fills this form in from your layout. A bot checks it and comments with a preview; a maintainer then adds it to the [gallery](https://github.com/Tataneeeeeeeeeee/ccbar/tree/main/presets).
+  - type: input
+    id: name
+    attributes:
+      label: Name
+      description: Letters, digits, `.`, `-` and `_`. People load it with `ccbar load gallery/NAME`.
+    validations:
+      required: true
+  - type: input
+    id: description
+    attributes:
+      label: Description
+      description: One line, at most 100 characters.
+    validations:
+      required: true
+  - type: textarea
+    id: layout
+    attributes:
+      label: Layout
+      description: The layout as JSON (`ccbar export FILE` writes it). No `cmd` elements.
+      render: json
+    validations:
+      required: true
+  - type: checkboxes
+    id: public
+    attributes:
+      label: Public
+      options:
+        - label: This layout holds nothing private (texts, folder names) and may be shared under the MIT license.
+          required: true

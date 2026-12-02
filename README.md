@@ -252,7 +252,14 @@ The [gallery](presets/) collects status lines made with ccbar. In the editor, `o
 
 ![The gallery in the editor's preset browser](docs/screenshots/editor-gallery.png)
 
-From the command line, `ccbar gallery` lists them, `ccbar preview gallery/NAME -s` shows one, and `ccbar load gallery/NAME` downloads it as a preset and switches to it. Any layout file on the web loads the same way: `ccbar load https://…/my-bar.json` (for a gist, use its "Raw" link). To share yours, `ccbar export my-bar.json` and post the file, or add it to the gallery with a pull request.
+From the command line, `ccbar gallery` lists them, `ccbar preview gallery/NAME -s` shows one, and `ccbar load gallery/NAME` downloads it as a preset and switches to it. Any layout file on the web loads the same way: `ccbar load https://…/my-bar.json` (for a gist, use its "Raw" link). To share yours, `ccbar export my-bar.json` and post the file, or propose it for the gallery:
+
+```sh
+ccbar share my-bar                       # your current layout
+ccbar share my-bar minimal -d "One calm line"   # or a preset, with its description
+```
+
+`ccbar share` checks the layout (no `cmd` elements, a name the gallery does not have yet), shows it with sample data, and opens a prefilled GitHub issue in your browser: you only press Submit. A bot comments with a check and a preview. Once a maintainer labels it `accepted`, the preset, its screenshot and its test are added on a branch, ready for a pull request. Only the layout and its look are shared: not your theme, budgets or alerts.
 
 A `cmd` element runs a shell command at every render, so a downloaded layout that contains one is not loaded until you have seen the commands and agreed (`--allow-commands` when not in a terminal), and a preview never runs them. Gallery presets contain none.
 
@@ -377,7 +384,7 @@ python3 -m unittest -v                   # run the tests
 UPDATE_GOLDEN=1 python3 -m unittest      # accept rendering changes, then review tests/golden/ in the diff
 ```
 
-The snapshot tests in `tests/golden/` render every built-in preset with the sample data at several widths, at a frozen time, in UTC and in English. The editor is tested by driving it with keys against a fake curses screen (`tests/fake_curses.py`), which records what it draws. CI runs the tests on Python 3.8 to 3.13 and macOS, lints with pyflakes, checks `install.sh` with shellcheck and runs the curl installer on the commit being tested.
+The snapshot tests in `tests/golden/` render every built-in preset with the sample data at several widths, at a frozen time, in UTC and in English. The editor is tested by driving it with keys against a fake curses screen (`tests/fake_curses.py`), which records what it draws. CI runs the tests on Python 3.8 to 3.13, macOS and Windows, lints with pyflakes, checks `install.sh` with shellcheck and runs the curl installer on the commit being tested. `tools/screenshot.py` turns `ccbar preview -s` output into the PNG screenshots of the gallery (it needs pyte, Pillow, fontTools and the DejaVu fonts).
 
 ### Releasing
 

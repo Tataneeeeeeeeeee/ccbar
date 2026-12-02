@@ -34,6 +34,10 @@ A gauge per resource, aligned, with the pace. `ccbar load gallery/gauges`
 
 ## Add yours
 
+The easy way: make your layout in the editor, then run `ccbar share NAME`. It checks the layout and opens a prefilled issue here; once it is accepted, a bot adds the preset, its screenshot and its test.
+
+By hand, with a pull request:
+
 1. Make your layout in the editor, then `ccbar export presets/NAME.json` in a clone of this repository.
 2. Add it to `index.json` with a one-line description and your GitHub name.
 3. Add a screenshot as `screenshots/NAME.png` (your status line in a terminal, about 90 columns wide, sample data: `ccbar preview presets/NAME.json -s`).
