@@ -1,0 +1,96 @@
+"""A fake curses screen for driving ccbar's editor in tests, without a terminal.
+
+FakeScreen records what is drawn in a character grid (with the attributes of each cell) and hands the
+editor keys from a list; when the list runs out it raises OutOfKeys, which ends the editor's loop.
+"""
+import curses as _curses
+
+from .helpers import ccbar
+
+K = _curses  # key codes: K.KEY_UP, K.KEY_SRIGHT...
+ENTER, ESC = "\n", "\x1b"
+
+
+class OutOfKeys(Exception):
+    pass
+
+
+class FakeCurses:
+    """Stands in for the curses module: real constants, no terminal."""
+
+    error = _curses.error
+    COLORS = 256
+    COLOR_PAIRS = 256
+
+    def __getattr__(self, name):  # KEY_*, A_* constants
+        return getattr(_curses, name)
+
+    def has_colors(self):
+        return True
+
+    def start_color(self):
+        pass
+
+    def use_default_colors(self):
+        pass
+
+    def init_pair(self, n, fg, bg):
+        pass
+
+    def color_pair(self, n):
+        return n << 8
+
+    def curs_set(self, visible):
+        pass
+
+
+class FakeScreen:
+    def __init__(self, rows, cols, keys):
+        self.rows, self.cols = rows, cols
+        self.keys = list(keys)
+        self.erase()
+
+    def erase(self):
+        self.chars = [[" "] * self.cols for _ in range(self.rows)]
+        self.attrs = [[0] * self.cols for _ in range(self.rows)]
+
+    def getmaxyx(self):
+        return self.rows, self.cols
+
+    def addstr(self, y, x, text, attr=0):
+        for ch in text:
+            w = ccbar.char_width(ch)
+            if x + w > self.cols:
+                raise _curses.error("addstr out of the screen")
+            if w:
+                self.chars[y][x], self.attrs[y][x] = ch, attr
+                if w == 2:
+                    self.chars[y][x + 1], self.attrs[y][x + 1] = "", attr
+            x += w
+
+    def move(self, y, x):
+        pass
+
+    def refresh(self):
+        pass
+
+    def keypad(self, flag):
+        pass
+
+    def get_wch(self):
+        if not self.keys:
+            raise OutOfKeys
+        return self.keys.pop(0)
+
+    # -- reading the screen
+    def text(self):
+        return "\n".join("".join(row).rstrip() for row in self.chars)
+
+    def highlighted(self):
+        """Text drawn in reverse video (the selected element), row by row."""
+        out = []
+        for row, attrs in zip(self.chars, self.attrs):
+            s = "".join(ch for ch, a in zip(row, attrs) if a & _curses.A_REVERSE).strip()
+            if s:
+                out.append(s)
+        return out

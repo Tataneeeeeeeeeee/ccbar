@@ -1,0 +1,261 @@
+"""The editor, driven with keys against a fake screen."""
+import contextlib
+import json
+import sys
+import unittest
+from unittest import mock
+
+from .fake_curses import ENTER, ESC, K, FakeCurses, FakeScreen, OutOfKeys
+from .helpers import ccbar, frozen_time, isolated
+
+
+def items(line, zone="left"):
+    return [item["type"] for item in line[zone]]
+
+
+class EditorTest(unittest.TestCase):
+    rows, cols = 32, 110
+
+    def setUp(self):
+        stack = contextlib.ExitStack()
+        self.addCleanup(stack.close)
+        self.tmp = stack.enter_context(isolated())
+        stack.enter_context(frozen_time())
+        stack.enter_context(mock.patch.dict(sys.modules, {"curses": FakeCurses()}))
+
+    def write_config(self, cfg):
+        ccbar.write_json(ccbar.CONF_PATH, cfg)
+
+    def saved(self):
+        with open(ccbar.CONF_PATH) as f:
+            return json.load(f)
+
+    def run_editor(self, *keys, rows=None, cols=None):
+        """Open the editor, press the keys; returns (editor, screen) as they are after the last key."""
+        self.screen = FakeScreen(rows or self.rows, cols or self.cols, keys)
+        self.editor = ccbar.Editor(self.screen)
+        try:
+            self.finished = not self.editor.run()
+        except OutOfKeys:  # the screen is as the editor drew it before waiting for the next key
+            self.finished = False
+        return self.editor, self.screen
+
+
+class Screen(EditorTest):
+    def test_first_screen(self):
+        ed, scr = self.run_editor()
+        text = scr.text()
+        for expected in ("✻ ccbar", "preview: sample", "◂ left", "center", "right ▸", "Opus 5.5", "── Selection",
+                         "a add", "q quit"):
+            self.assertIn(expected, text)
+        self.assertEqual(scr.highlighted(), ["Opus 5.5"])
+        self.assertIn("Model   line 1 · left zone · position 1/", text)
+
+    def test_terminal_too_small(self):
+        ed, scr = self.run_editor(rows=10, cols=50)
+        self.assertIn("Terminal too small", scr.text())
+
+    def test_raw_preview_hides_placeholders(self):
+        self.write_config({"lines": [ccbar.make_line([{"type": "model"}, {"type": "agent"}, {"type": "vim"}])]})
+        sample = dict(ccbar.sample_data())
+        sample.pop("agent")
+        with mock.patch.object(ccbar, "sample_data", return_value=sample):
+            _ed, scr = self.run_editor()
+            self.assertIn("‹Agent›", scr.text())
+            _ed, scr = self.run_editor("v")
+            self.assertNotIn("‹Agent›", scr.text())
+            self.assertIn("preview: sample · raw", scr.text())
+
+
+class Selection(EditorTest):
+    def test_left_right_within_a_line(self):
+        ed, scr = self.run_editor(K.KEY_RIGHT, K.KEY_RIGHT)
+        self.assertEqual(ed.sel, [0, "left", 2])
+        self.assertEqual(scr.highlighted(), ["my-app"])
+        self.assertIn("Folder", scr.text())
+        ed, _scr = self.run_editor(K.KEY_LEFT)  # stays on the first element
+        self.assertEqual(ed.sel, [0, "left", 0])
+
+    def test_up_down_between_lines(self):
+        # down goes to the element closest in column: the context bar, then the cost rate below it
+        ed, scr = self.run_editor(K.KEY_DOWN, K.KEY_DOWN)
+        self.assertEqual(ed.sel, [2, "left", 1])
+        self.assertEqual(scr.highlighted(), ["$4.36/h"])
+        ed, _scr = self.run_editor(K.KEY_DOWN, K.KEY_UP)
+        self.assertEqual(ed.sel[0], 0)
+
+    def test_vim_keys(self):
+        ed, _scr = self.run_editor("l", "j")
+        self.assertEqual(ed.sel[0], 1)
+
+
+class Editing(EditorTest):
+    def setUp(self):
+        super().setUp()
+        self.write_config({"lines": [ccbar.make_line([{"type": "model"}, {"type": "cost"}], [], [{"type": "dir"}]),
+                                     ccbar.make_line([{"type": "duration"}])]})
+
+    def test_add_with_the_filter(self):
+        ed, scr = self.run_editor("a", "c", "l", "o", "c", "k")
+        self.assertIn("Add an element", scr.text())
+        self.assertIn("Clock", scr.text())
+        ed, scr = self.run_editor("a", "c", "l", "o", "c", "k", ENTER)
+        self.assertEqual(items(ed.lines()[0]), ["model", "clock", "cost"])
+        self.assertEqual(ed.sel, [0, "left", 1])
+        self.assertIn("Clock added", scr.text())
+
+    def test_add_cancelled(self):
+        ed, _scr = self.run_editor("a", "x", ESC)
+        self.assertEqual(items(ed.lines()[0]), ["model", "cost"])
+
+    def test_move_along_the_line_and_across_zones(self):
+        ed, _scr = self.run_editor(K.KEY_SRIGHT)
+        self.assertEqual(items(ed.lines()[0]), ["cost", "model"])
+        ed, _scr = self.run_editor(K.KEY_SRIGHT, K.KEY_SRIGHT)  # past the end of left: into center
+        self.assertEqual((items(ed.lines()[0]), items(ed.lines()[0], "center")), (["cost"], ["model"]))
+        ed, _scr = self.run_editor(K.KEY_SRIGHT, K.KEY_SRIGHT, K.KEY_SRIGHT)  # then into right, first
+        self.assertEqual(items(ed.lines()[0], "right"), ["model", "dir"])
+
+    def test_move_to_another_line(self):
+        ed, _scr = self.run_editor(K.KEY_SF)
+        self.assertEqual(items(ed.lines()[1]), ["model", "duration"])
+        self.assertEqual(ed.sel, [1, "left", 0])
+        ed, _scr = self.run_editor(K.KEY_SR)  # above the first line: a new line is created
+        self.assertEqual(len(ed.lines()), 3)
+        self.assertEqual(items(ed.lines()[0]), ["model"])
+
+    def test_move_mode(self):
+        ed, scr = self.run_editor("m")
+        self.assertIn("MOVING", scr.text())
+        ed, _scr = self.run_editor("m", K.KEY_RIGHT, ENTER)
+        self.assertEqual(items(ed.lines()[0]), ["cost", "model"])
+        self.assertFalse(ed.moving)
+
+    def test_duplicate_delete_undo(self):
+        ed, _scr = self.run_editor("y")
+        self.assertEqual(items(ed.lines()[0]), ["model", "model", "cost"])
+        ed, _scr = self.run_editor("d")
+        self.assertEqual(items(ed.lines()[0]), ["cost"])
+        ed, scr = self.run_editor("d", "y", "u", "u")
+        self.assertEqual(items(ed.lines()[0]), ["model", "cost"])
+        self.assertIn("undone", scr.text())
+
+    def test_color_and_background(self):
+        ed, _scr = self.run_editor("c")
+        self.assertNotEqual(ed.lines()[0]["left"][0].get("color"), None)
+        ed, _scr = self.run_editor("b")
+        self.assertIn("bg", ed.lines()[0]["left"][0])
+
+    def test_new_and_delete_line(self):
+        ed, scr = self.run_editor("n")
+        self.assertEqual(len(ed.lines()), 3)
+        self.assertIn("(empty line · a to add an element)", scr.text())
+        ed, scr = self.run_editor("D")
+        self.assertIn("Delete line 1 and its 3 elements? (y/n)", scr.text())
+        ed, _scr = self.run_editor("D", "n")
+        self.assertEqual(len(ed.lines()), 2)
+        ed, _scr = self.run_editor("D", "y")
+        self.assertEqual([items(line) for line in ed.lines()], [["duration"]])
+
+
+class Dialogs(EditorTest):
+    def setUp(self):
+        super().setUp()
+        self.write_config({"lines": [ccbar.make_line([{"type": "quota_5h"}, {"type": "cost"}])]})
+
+    def test_options_dialog(self):
+        ed, scr = self.run_editor(ENTER)
+        self.assertIn("Options · 5h quota", scr.text())
+        self.assertIn("Forecast at the current pace", scr.text())
+        # first row is the color: ← → change it, esc closes
+        ed, _scr = self.run_editor(ENTER, K.KEY_RIGHT, ESC)
+        self.assertNotEqual(ed.lines()[0]["left"][0].get("color", "auto"), "auto")
+        # r puts the default back
+        ed, _scr = self.run_editor(ENTER, K.KEY_RIGHT, "r", ESC)
+        self.assertNotIn("color", ed.lines()[0]["left"][0])
+
+    def test_typing_a_value(self):
+        # the label (prefix) is a text field: ⏎ opens a prompt
+        ed, _scr = self.run_editor(ENTER, K.KEY_DOWN, K.KEY_DOWN, K.KEY_DOWN, ENTER, "\x15", "Q", ENTER, ESC)
+        self.assertEqual(ed.lines()[0]["left"][0]["label"], "Q")
+
+    def test_settings(self):
+        ed, scr = self.run_editor("g")
+        self.assertIn("Settings", scr.text())
+        ed, _scr = self.run_editor("g", K.KEY_RIGHT, ESC)
+        self.assertNotEqual(ed.cfg["separator"], ccbar.DEFAULT_CONFIG["separator"])
+
+
+class Saving(EditorTest):
+    def setUp(self):
+        super().setUp()
+        self.write_config({"lines": [ccbar.make_line([{"type": "model"}])]})
+
+    def test_save(self):
+        ed, scr = self.run_editor("y", "s")
+        self.assertEqual(items(self.saved()["lines"][0]), ["model", "model"])
+        self.assertIn("saved to", scr.text())
+        self.assertFalse(ed.dirty())
+
+    def test_quit(self):
+        self.run_editor("q")
+        self.assertTrue(self.finished)
+
+    def test_quit_with_unsaved_changes(self):
+        _ed, scr = self.run_editor("y", "q")
+        self.assertIn("Unsaved changes", scr.text())
+        self.run_editor("y", "q", ESC)  # cancel: still open
+        self.assertFalse(self.finished)
+        self.run_editor("y", "q", "q")  # quit without saving
+        self.assertTrue(self.finished)
+        self.assertEqual(items(self.saved()["lines"][0]), ["model"])
+        self.run_editor("y", "q", "s")  # save and quit
+        self.assertTrue(self.finished)
+        self.assertEqual(items(self.saved()["lines"][0]), ["model", "model"])
+
+    def test_install(self):
+        self.run_editor("i")
+        with open(ccbar.SETTINGS) as f:
+            self.assertTrue(ccbar.is_ours(json.load(f)["statusLine"]))
+
+
+class Presets(EditorTest):
+    def setUp(self):
+        super().setUp()
+        self.write_config({"lines": [ccbar.make_line([{"type": "model"}])]})
+
+    def test_browser_previews_without_changing_the_layout(self):
+        # rows: "+ save…", default, framed, minimal, sections
+        ed, scr = self.run_editor("o", K.KEY_DOWN, K.KEY_DOWN)
+        self.assertIn("Presets", scr.text())
+        self.assertIn("╭─", scr.text())  # canvas shows framed
+        self.assertNotIn("unsaved", scr.text())
+        ed, scr = self.run_editor("o", K.KEY_DOWN, K.KEY_DOWN, ESC)
+        self.assertEqual(items(ed.lines()[0]), ["model"])
+        self.assertNotIn("╭─", scr.text())
+
+    def test_load_then_undo(self):
+        ed, scr = self.run_editor("o", K.KEY_DOWN, K.KEY_DOWN, K.KEY_DOWN, ENTER)
+        self.assertEqual(ed.cfg["preset"], "minimal")
+        self.assertIn("◆ minimal", scr.text())
+        ed, _scr = self.run_editor("o", K.KEY_DOWN, K.KEY_DOWN, K.KEY_DOWN, ENTER, "u")
+        self.assertEqual(items(ed.lines()[0]), ["model"])
+
+    def test_save_as_and_delete(self):
+        self.run_editor("S", "m", "i", "n", "e", ENTER)
+        self.assertIn("mine", ccbar.saved_presets())
+        self.assertEqual(self.saved()["preset"], "mine")
+        # the saved preset is the first one listed after "+ save…"
+        _ed, scr = self.run_editor("o", K.KEY_DOWN)
+        self.assertIn("saved · current", scr.text())
+        self.run_editor("o", K.KEY_DOWN, "d", "y")
+        self.assertNotIn("mine", ccbar.saved_presets())
+
+    def test_bad_preset_name(self):
+        _ed, scr = self.run_editor("S", "a", " ", "b", ENTER)
+        self.assertIn("preset names use", scr.text())
+        self.assertEqual(ccbar.saved_presets(), [])
+
+
+if __name__ == "__main__":
+    unittest.main()

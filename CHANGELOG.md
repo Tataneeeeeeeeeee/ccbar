@@ -5,6 +5,11 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 
 ## [Unreleased]
 
+### Added
+
+- Tests for the editor: it is driven with keys against a fake curses screen (selection, add, move, options,
+  settings, undo, lines, save, quit, presets, save as).
+
 ## [1.3.0] - 2026-12-02
 
 ### Added
