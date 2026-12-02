@@ -5,6 +5,12 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 
 ## [Unreleased]
 
+### Added
+
+- **Show from** option on every element with a value (quotas, spend, context, cache, cost, cost rate,
+  durations, tokens, lines): the element appears only once its value reaches the threshold. The editor's
+  canvas shows the condition on a hidden element, e.g. `‹Weekly quota ≥ 50 %›`.
+
 ## [1.4.0] - 2026-12-02
 
 ### Added

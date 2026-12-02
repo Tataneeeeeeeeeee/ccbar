@@ -179,6 +179,20 @@ class Dialogs(EditorTest):
         ed, _scr = self.run_editor(ENTER, K.KEY_DOWN, K.KEY_DOWN, K.KEY_DOWN, ENTER, "\x15", "Q", ENTER, ESC)
         self.assertEqual(ed.lines()[0]["left"][0]["label"], "Q")
 
+    def test_show_from(self):
+        row = (ccbar.COMMON + ccbar.MODULES["quota_5h"]["opts"]).index("show_from")
+        down = [K.KEY_DOWN] * row
+        ed, scr = self.run_editor(ENTER, *down)
+        self.assertIn("Show from (%, 0 = always)", scr.text())
+        self.assertIn("‹ always ›", scr.text())
+        ed, _scr = self.run_editor(ENTER, *down, ENTER, "\x15", "4", "0", ",", "5", ENTER, ESC)
+        self.assertEqual(ed.lines()[0]["left"][0]["show_from"], 40.5)
+        ed, _scr = self.run_editor(ENTER, *down, K.KEY_RIGHT, K.KEY_RIGHT, ESC)
+        self.assertEqual(ed.lines()[0]["left"][0]["show_from"], 2)
+        # the canvas keeps a hidden element visible, with its condition
+        ed, scr = self.run_editor(ENTER, *down, ENTER, "\x15", "9", "9", ENTER, ESC)
+        self.assertIn("‹5h quota ≥ 99 %›", scr.text())
+
     def test_settings(self):
         ed, scr = self.run_editor("g")
         self.assertIn("Settings", scr.text())
