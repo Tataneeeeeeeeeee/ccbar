@@ -33,7 +33,7 @@ import sys
 import time
 import unicodedata
 
-__version__ = "1.2.0"
+__version__ = "1.3.0"
 REPO = "Tataneeeeeeeeeee/ccbar"
 
 HOME = os.path.expanduser("~")
@@ -207,6 +207,39 @@ def git_branch(path):
     return branch
 
 
+_status_cache = {}
+
+
+def _git(path, *args, timeout=1.0):
+    env = dict(os.environ, GIT_OPTIONAL_LOCKS="0")  # never take the index lock a running git command needs
+    return subprocess.run(["git", "-C", path, *args], capture_output=True, text=True, timeout=timeout, env=env)
+
+
+def git_status(path):
+    """{changed, ahead, behind, stash} for the repository at path (cached 2 s), or None outside a repository."""
+    hit = _status_cache.get(path)
+    if hit and time.time() - hit[0] < 2:
+        return hit[1]
+    status = None
+    try:
+        r = _git(path, "status", "--porcelain=v2", "--branch")
+        if r.returncode == 0:
+            status = {"changed": 0, "ahead": 0, "behind": 0, "stash": 0}
+            for line in r.stdout.splitlines():
+                if line.startswith("# branch.ab "):
+                    ahead, behind = line.split()[2:4]
+                    status["ahead"], status["behind"] = int(ahead), -int(behind)
+                elif line[:1] in ("1", "2", "u", "?"):
+                    status["changed"] += 1
+            s = _git(path, "rev-list", "--walk-reflogs", "--count", "refs/stash")
+            if s.returncode == 0 and s.stdout.strip().isdigit():
+                status["stash"] = int(s.stdout.strip())
+    except (OSError, subprocess.SubprocessError, ValueError, IndexError):
+        status = None
+    _status_cache[path] = (time.time(), status)
+    return status
+
+
 class Ctx:
     """What a module needs to render: the session JSON, the config, the clock."""
 
@@ -355,6 +388,27 @@ def m_branch(c, o):
         return "main"
     d = _current_dir(c)
     return git_branch(d) if d and os.path.isdir(d) else None
+
+
+def m_git_status(c, o):
+    if c.sample:
+        st = {"changed": 3, "ahead": 1, "behind": 0, "stash": 1}
+    else:
+        d = _current_dir(c)
+        st = git_status(d) if d and os.path.isdir(d) else None
+    if not st:
+        return None
+    own = o["color"] if o["color"] not in ("default", "auto") else None
+    parts = []
+    if o.get("changes") and st["changed"]:
+        parts.append([seg(f"●{st['changed']}", own or "yellow", o["style"])])
+    if o.get("sync") and st["ahead"]:
+        parts.append([seg(f"↑{st['ahead']}", own or "green", o["style"])])
+    if o.get("sync") and st["behind"]:
+        parts.append([seg(f"↓{st['behind']}", own or "red", o["style"])])
+    if o.get("stash") and st["stash"]:
+        parts.append([seg(f"⚑{st['stash']}", own, "dim")])
+    return join_spaced(parts) or None
 
 
 def m_repo(c, o):
@@ -530,6 +584,9 @@ MODULES = {
     "dir": module(_("Folder", "Dossier"), _("Current folder", "Dossier courant"), m_dir, ["full"], color="magenta"),
     "branch": module(_("Git branch", "Branche git"), _("Current git branch", "Branche git courante"), m_branch,
                      color="green", join="space"),
+    "git_status": module(_("Git status", "Statut git"),
+                         _("Changed files ●, ahead ↑ / behind ↓, stash ⚑", "Fichiers modifiés ●, avance ↑ / retard ↓, stash ⚑"),
+                         m_git_status, ["changes", "sync", "stash"], join="space", changes=True, sync=True, stash=True),
     "repo": module(_("Repository", "Dépôt"), _("owner/name of the origin remote", "owner/nom du dépôt (remote origin)"),
                    m_repo, style="dim"),
     "worktree": module("Worktree", _("Session worktree", "Worktree de la session"), field("worktree.name", "⎇ {}"),
@@ -592,6 +649,9 @@ OPTS = {
     "reset": (_("Reset time", "Heure de reset"), "bool", None),
     "remaining": (_("Time left", "Temps restant"), "bool", None),
     "forecast": (_("Forecast at the current pace", "Prévision au rythme actuel"), "bool", None),
+    "changes": (_("Changed files ●", "Fichiers modifiés ●"), "bool", None),
+    "sync": (_("Ahead ↑ / behind ↓", "Avance ↑ / retard ↓"), "bool", None),
+    "stash": (_("Stash ⚑", "Stash ⚑"), "bool", None),
     "full": (_("Full path", "Chemin complet"), "bool", None),
     "format": (_("Date format (strftime, empty = auto)", "Format de date (strftime, vide = auto)"), "text", None),
     "text": (_("Text", "Texte"), "text", None),
@@ -638,7 +698,7 @@ DEFAULT_CONFIG = {
     "warn": 50, "crit": 80, "width": 0, "refresh": 60, "padding": 0,
     "lines": [
         make_line([{"type": "model"}, {"type": "effort", "hide": 3}, {"type": "dir"}, {"type": "branch"},
-                   {"type": "pr", "hide": 2}]),
+                   {"type": "git_status", "hide": 2}, {"type": "pr", "hide": 2}]),
         make_line([{"type": "context"}, {"type": "tokens", "hide": 1}]),
         make_line([{"type": "cost"}, {"type": "burn", "hide": 1}, {"type": "duration", "hide": 2},
                    {"type": "lines", "hide": 1}]),
@@ -755,7 +815,8 @@ BUILTIN_PRESETS = {
         "separator": " · ", "lines": [
             make_line([{"type": "rule", "title": "session", "title_color": "claude", "width": 3}, {"type": "model"},
                        {"type": "effort", "hide": 1}, {"type": "rule", "join": "space"}],
-                      (), [{"type": "dir", "hide": 2}, {"type": "branch"}, {"type": "pr", "hide": 1}]),
+                      (), [{"type": "dir", "hide": 2}, {"type": "branch"}, {"type": "git_status", "hide": 2},
+                           {"type": "pr", "hide": 1}]),
             make_line([{"type": "context"}, {"type": "tokens", "hide": 1}],
                       (), [{"type": "cost"}, {"type": "burn", "hide": 1}, {"type": "duration", "hide": 2},
                            {"type": "lines", "hide": 1}]),

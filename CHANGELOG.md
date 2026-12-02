@@ -5,8 +5,13 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-02
+
 ### Added
 
+- **Git status** element (`git_status`): `●3 ↑1 ↓2 ⚑1` for changed files, commits ahead / behind the
+  upstream and stash entries; each part can be turned off, nothing is shown when clean and in sync. Used by
+  `default` and `sections`.
 - Quota **forecast** option (5-hour and weekly): `⚠ full 16:40` when the current pace hits the limit before
   the reset, else `→ 54%`, the usage expected at the reset. Used by the `default` preset.
 - **Cost rate** element (`burn`): session cost per hour, e.g. `$4.36/h`. Used by `default` and `sections`.
@@ -59,7 +64,8 @@ First release.
 - English interface, French when the locale is French.
 - One-line curl installer.
 
-[Unreleased]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/Tataneeeeeeeeeee/ccbar/releases/tag/v1.0.0
