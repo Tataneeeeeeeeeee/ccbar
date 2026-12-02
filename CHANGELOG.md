@@ -5,12 +5,18 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-02
+
 ### Added
 
 - **Show from** option on every element with a value (quotas, spend, context, cache, cost, cost rate,
   durations, tokens, lines): the element appears only once its value reaches the threshold. The editor's
   canvas shows the condition on a hidden element, e.g. `‹Weekly quota ≥ 50 %›`.
 - **Hex colors** (`#d97757`) wherever a color is set, in 24-bit color; ⏎ on a color field types one.
+- **Per-project config**: a `.ccbar.json` in a project folder or a parent overrides your config there (a
+  preset, settings, or a layout of its own). `ccbar project` shows which one applies, `ccbar project init`
+  creates one, `ccbar edit [FILE]` opens the editor on it, `ccbar preview` uses it. Its `cmd` elements only
+  run once you `ccbar trust` that exact content; a change to the file withdraws the trust.
 - **Themes** (`catppuccin`, `nord`, `dracula`, `gruvbox`, `light`) that recolor the named colors, chosen in
   the settings; `ccbar preview --theme NAME` tries one. Loading a preset keeps your theme.
 
@@ -88,7 +94,8 @@ First release.
 - English interface, French when the locale is French.
 - One-line curl installer.
 
-[Unreleased]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.4.0...HEAD
+[Unreleased]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.1.0...v1.2.0

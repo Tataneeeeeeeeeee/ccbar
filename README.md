@@ -11,6 +11,7 @@ Build your own [Claude Code](https://code.claude.com) status line in a visual te
 - **Styling**: 20 colors (with automatic green / yellow / red thresholds), backgrounds, margins, bar styles, frames like `[ ]` or `⟨ ⟩`, separators, ornaments.
 - **Visual editor**: move elements with the arrow keys, live preview with your real session data, undo.
 - **Your colors**: 19 named colors, any hex color (`#d97757`), and themes (catppuccin, nord, dracula, gruvbox, light) that recolor any layout.
+- **Per project**: a `.ccbar.json` in a repository gives it its own status line, or just its own theme.
 - **Shows what matters when it matters**: an element can wait until its value reaches a threshold, e.g. the weekly quota from 50%.
 - **Fits narrow panes**: bars get narrower, then the least important elements (your hide order) drop out when a row does not fit.
 - **Presets**: save as many layouts as you want, switch between them, share them as JSON files; four built-in presets and an online [gallery](presets/) to start from.
@@ -196,6 +197,20 @@ A `cmd` element runs a shell command at every render, so a downloaded layout tha
 
 Saved presets are JSON files in `~/.config/ccbar/presets/`, in the same format as the config file. Loading a preset from the command line first keeps the layout you had as the `autosave` preset, unless it is already saved as a preset, so `ccbar load autosave` takes you back.
 
+## Per-project config
+
+A `.ccbar.json` in a project folder (or one of its parents) applies whenever Claude Code runs there. It overrides your config, key by key:
+
+```jsonc
+{ "preset": "minimal" }                       // start from one of your presets (by name)
+{ "theme": "gruvbox", "separator": " · " }    // only change settings, keep your layout
+{ "lines": [ … ] }                            // a layout of its own
+```
+
+`ccbar project init [PRESET]` creates one from your current layout or from a preset, and `ccbar edit` opens the editor on it (saving there, not to your config). `ccbar project` tells which file applies in the current folder and what it changes; `ccbar preview` shows the result.
+
+A `.ccbar.json` comes with the repository, so its `cmd` elements could run anything: they are shown as `‹cmd: ccbar trust›` until you have read them (`ccbar project`) and run `ccbar trust`. The trust is for that exact content: when the file changes, after a `git pull` for instance, its commands stop running until you trust it again. Files you create or save with ccbar are trusted. A project's `preset` must be a preset name, never a file path.
+
 ## The default layout
 
 ![The default layout](docs/screenshots/statusline-default.png)
@@ -217,6 +232,10 @@ ccbar gallery         list the presets of the online gallery
 ccbar delete NAME     delete a saved preset
 ccbar export FILE     write the current layout to a file
 ccbar preview NAME    preview a preset without loading it (--theme NAME to try a theme)
+ccbar project         which config applies in this folder (a .ccbar.json here or above)
+ccbar project init [PRESET]  create ./.ccbar.json from your layout or a preset
+ccbar trust [FILE]    let a project's .ccbar.json run its commands
+ccbar edit [FILE]     open the editor on a layout file (default: this project's .ccbar.json)
 ccbar update          update ccbar (--check, --ref TAG)
 ccbar modules         list the available elements
 ccbar path            print the config file path
