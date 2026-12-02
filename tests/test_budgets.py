@@ -85,7 +85,8 @@ class Element(unittest.TestCase):
 class Settings(unittest.TestCase):
     def test_labels(self):
         keys = [k for k, _f in ccbar.GLOBAL_FIELDS]
-        self.assertEqual(keys[-3:], ["budget_day", "budget_week", "budget_month"])
+        i = keys.index("budget_day")
+        self.assertEqual(keys[i:i + 3], ["budget_day", "budget_week", "budget_month"])
         self.assertEqual(ccbar.fmt_value("budget_day", "num", 0), "none")
         self.assertEqual(ccbar.fmt_value("budget_day", "num", 20), "$20")
 

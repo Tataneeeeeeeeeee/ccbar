@@ -75,7 +75,7 @@ The top of the screen is the status line itself, drawn with sample data (or with
 | `d` | Delete the element |
 | `n` / `D` | New line / delete the line |
 | `u` | Undo |
-| `g` | Settings: separator, color thresholds, width, refresh interval, budgets |
+| `g` | Settings: separator, color thresholds, width, refresh interval, budgets, alerts |
 | `v` | Raw preview (exactly what Claude Code will show) |
 | `w` | Preview width: editor, Claude Code's last width, 40, 60, 80, 100, 120 columns |
 | `p` | Toggle sample data / your real session data |
@@ -186,6 +186,8 @@ The 5-hour and weekly quotas can show a **forecast** at the current pace (usage 
 With **Sessions: this project**, Spent counts only the sessions started in the same folder as the current one (Claude Code's project folder): `project today $3.20`. `ccbar usage --projects` lists today, this week and this month per project, the most expensive first.
 
 Set a **budget** in the settings (`g`: daily, weekly, monthly; the last 7 days use the weekly one) and Spent shows how much of it is gone: `today $12.40/$20 ██████░░░░ 62%`, green, yellow or red like the quotas. Its **forecast** works like theirs, from what was spent since the start of the period: `→ $28` by the end of it, or `⚠ budget 16:40` in red when the pace passes the budget before then. Budgets are for all sessions: a Spent for this project shows no bar.
+
+**Desktop alerts** (settings, off by default): one notification when the 5-hour or weekly quota reaches the alert level (90% by default) or a budget is passed, e.g. `5h quota at 91%, resets 16:40`. Once per quota window or budget period, however many sessions are open. It uses `notify-send` on Linux and `osascript` on macOS; elsewhere nothing is sent.
 
 **Trend** draws how a value moved during the session: the context, the cost rate (between two minutes), the 5-hour or the weekly quota. The history keeps a point a minute for the last 4 hours of each session; the sparkline squeezes them into its number of characters (12 by default), ends with the live value, and is green, yellow or red like that value (the cost rate is yellow). It shows once a session has two minutes of history.
 
@@ -304,7 +306,7 @@ The layout lives in `~/.config/ccbar/config.json` (set `CCBAR_HOME` to use anoth
 }
 ```
 
-Settings: `separator`, `separator_color`, `separator_style`, `warn` / `crit` (thresholds for `auto` colors, in %), `width` (0 = terminal width), `refresh` (seconds between automatic refreshes, written to Claude Code's `refreshInterval`; 0 = only on events), `padding`, `budget_day` / `budget_week` / `budget_month` (in $, 0 = none).
+Settings: `separator`, `separator_color`, `separator_style`, `warn` / `crit` (thresholds for `auto` colors, in %), `width` (0 = terminal width), `refresh` (seconds between automatic refreshes, written to Claude Code's `refreshInterval`; 0 = only on events), `padding`, `budget_day` / `budget_week` / `budget_month` (in $, 0 = none), `alerts` (desktop notifications, `false` by default), `alert_at` (quota level for them, %).
 
 Element options only need to be present when they differ from the defaults; `ccbar modules` lists the element types.
 

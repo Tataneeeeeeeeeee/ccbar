@@ -5,6 +5,8 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-02
+
 ### Added
 
 - **Budgets**: daily, weekly and monthly budgets in the settings. With one, Spent shows
@@ -12,6 +14,8 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
   (`→ $28`, or `⚠ budget 16:40` when the pace passes the budget before the end of the period).
 - **Spending per project**: the usage history adds each session's spending to its project (the folder
   Claude Code was started in). Spent can count only this project; `ccbar usage --projects` lists them.
+- **Desktop alerts** (off by default): one notification when a quota reaches the alert level (90%) or a
+  budget is passed, once per quota window or budget period (notify-send on Linux, osascript on macOS).
 
 ## [1.7.0] - 2026-12-02
 
@@ -138,7 +142,8 @@ First release.
 - English interface, French when the locale is French.
 - One-line curl installer.
 
-[Unreleased]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.7.0...HEAD
+[Unreleased]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.8.0...HEAD
+[1.8.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.4.0...v1.5.0
