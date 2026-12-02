@@ -631,6 +631,68 @@ MODULES = {
                    m_deco, ["symbol", "count"], color="claude", symbol="✻", count=1),
 }
 
+# The value of an element, for its "show from" condition: (function of the context, unit)
+
+
+def _num(*paths, scale=1.0):
+    def fn(c):
+        values = [get(c.d, p) for p in paths]
+        if all(v is None for v in values):
+            return None
+        return sum(float(v or 0) for v in values) * scale
+    return fn
+
+
+def _burn_value(c):
+    cost, ms = get(c.d, "cost.total_cost_usd"), get(c.d, "cost.total_duration_ms")
+    if cost is None or not ms or float(ms) < 60_000:
+        return None
+    return float(cost) * 3_600_000 / float(ms)
+
+
+METRICS = {
+    "context": (_num("context_window.used_percentage"), "%"),
+    "quota_5h": (_num("rate_limits.five_hour.used_percentage"), "%"),
+    "quota_7d": (_num("rate_limits.seven_day.used_percentage"), "%"),
+    "spend": (_num("rate_limits.spend_limit.used_percentage"), "%"),
+    "cache": (_num("prompt_cache.hit_ratio", scale=100), "%"),
+    "cost": (_num("cost.total_cost_usd"), "$"),
+    "burn": (_burn_value, "$/h"),
+    "duration": (_num("cost.total_duration_ms", scale=1 / 60_000), "min"),
+    "api_duration": (_num("cost.total_api_duration_ms", scale=1 / 60_000), "min"),
+    "tokens": (_num("context_window.total_input_tokens", "context_window.total_output_tokens", scale=1 / 1000),
+               _("k tokens", "k tokens")),
+    "lines": (_num("cost.total_lines_added", "cost.total_lines_removed"), _("lines", "lignes")),
+}
+for _key in METRICS:
+    MODULES[_key]["opts"].append("show_from")
+    MODULES[_key]["defaults"]["show_from"] = 0
+
+
+def fmt_num(v):
+    v = float(v)
+    return str(int(v)) if v == int(v) else f"{v:g}"
+
+
+def condition_met(ctx, item, o):
+    """False when the element has a "show from" threshold that its value does not reach."""
+    threshold = o.get("show_from") or 0
+    metric = METRICS.get(item.get("type"))
+    if not metric:
+        return True
+    try:
+        threshold = float(threshold)
+    except (TypeError, ValueError):
+        return True
+    if threshold <= 0:
+        return True
+    try:
+        value = metric[0](ctx)
+    except (TypeError, ValueError, ZeroDivisionError):
+        value = None
+    return value is not None and value >= threshold
+
+
 # --------------------------------------------------------------------------- options & config
 
 # key -> (label, kind, choices); kinds: choice, combo (choice or free text), bool, int, text
@@ -652,6 +714,7 @@ OPTS = {
     "reset": (_("Reset time", "Heure de reset"), "bool", None),
     "remaining": (_("Time left", "Temps restant"), "bool", None),
     "forecast": (_("Forecast at the current pace", "Prévision au rythme actuel"), "bool", None),
+    "show_from": (_("Show from (0 = always)", "Afficher à partir de (0 = toujours)"), "num", None),
     "changes": (_("Changed files ●", "Fichiers modifiés ●"), "bool", None),
     "sync": (_("Ahead ↑ / behind ↓", "Avance ↑ / retard ↓"), "bool", None),
     "stash": (_("Stash ⚑", "Stash ⚑"), "bool", None),
@@ -966,6 +1029,8 @@ def render_item(ctx, item, fill_width=None):
     o = item_opts(item)
     o["style"] = "" if o.get("style") == "normal" else o.get("style", "")
     o["_fill"] = fill_width
+    if not condition_met(ctx, item, o):
+        return None
     try:
         r = mod["fn"](ctx, o)
     except Exception:
@@ -1028,6 +1093,16 @@ def hide_level(item):
         return 0
 
 
+def placeholder_name(item):
+    name = item_name(item)
+    metric = METRICS.get(item.get("type"))
+    try:
+        threshold = float(item.get("show_from") or 0)
+    except (TypeError, ValueError):
+        threshold = 0
+    return f"{name} ≥ {fmt_num(threshold)} {metric[1]}" if metric and threshold > 0 else name
+
+
 def _zone_pieces(ctx, cfg, pairs, zone, placeholders, cache):
     pieces, prev = [], None
     for i, item in pairs:
@@ -1038,7 +1113,7 @@ def _zone_pieces(ctx, cfg, pairs, zone, placeholders, cache):
         if not r:
             if not placeholders:
                 continue
-            r = [seg("↵", "claude")] if is_break(item) else [seg(f"‹{item_name(item)}›", None, "dim")]
+            r = [seg("↵", "claude")] if is_break(item) else [seg(f"‹{placeholder_name(item)}›", None, "dim")]
             placeholder = True
         if pieces:
             j = joiner(cfg, auto_join(prev, item) or item_opts(item).get("join", "sep"))
@@ -1628,6 +1703,8 @@ def fmt_value(key, kind, value):
         return f'"{value}"' if value else _("(empty)", "(vide)")
     if key == "hide" and not value:
         return _("never", "jamais")
+    if kind == "num":
+        return _("always", "toujours") if not value else fmt_num(value)
     if key == "char" and value in RULE_CHARS:
         return f"{VALUE_LABELS.get(value, value)}  {RULE_CHARS[value] * 3}"
     if key in TRANSLATED_CHOICES:
@@ -2211,7 +2288,7 @@ class Editor:
                 else:
                     a = self.attr("claude" if on else None, "" if key in target else "dim")
                 shown = fmt_value(key, kind, value)
-                if kind in ("choice", "int", "combo") and on:
+                if kind in ("choice", "int", "num", "combo") and on:
                     shown = f"‹ {shown} ›"
                 self.put(y, col_x, clip(shown, bx + bw - col_x - 2), a)
             self.put(by + bh - 1, bx + 3, _(" ↑↓ pick · ←→ change · ⏎ edit · r default · esc close ",
@@ -2251,6 +2328,17 @@ class Editor:
                             set_value(int(v))
                     else:
                         set_value(max(0, int(current or 0) + step))
+                elif kind == "num":
+                    if self.is_enter(k):
+                        v = self.prompt(label, fmt_num(current or 0))
+                        try:
+                            n = float((v or "").strip().replace(",", "."))
+                        except ValueError:
+                            n = None
+                        if n is not None and n >= 0:
+                            set_value(int(n) if n == int(n) else n)
+                    else:
+                        set_value(max(0, int(float(current or 0)) + step))
                 elif kind == "combo":
                     if self.is_enter(k):
                         v = self.prompt(label.split(" (")[0], current or "")
@@ -2267,6 +2355,9 @@ class Editor:
     def edit_item(self, item):
         mod = MODULES[item["type"]]
         fields = [(f, OPTS[f][:2] + (mod["choices"].get(f, OPTS[f][2]),)) for f in COMMON + mod["opts"]]
+        unit = METRICS.get(item["type"], (None, ""))[1]
+        fields = [(f, (f"{d[0].split(' (')[0]} ({unit}, 0 = {_('always', 'toujours')})",) + d[1:]
+                   if f == "show_from" else d) for f, d in fields]
         self.edit_fields(_("Options · ", "Options · ") + mod["name"], item, fields, {**COMMON_DEFAULTS, **mod["defaults"]})
 
     # -- actions

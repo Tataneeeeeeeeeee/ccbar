@@ -10,6 +10,7 @@ Build your own [Claude Code](https://code.claude.com) status line in a visual te
 - **Free layout**: as many lines as you want, each with a left, center and right zone; line breaks, spacers, rules that stretch to fill the width.
 - **Styling**: 20 colors (with automatic green / yellow / red thresholds), backgrounds, margins, bar styles, frames like `[ ]` or `⟨ ⟩`, separators, ornaments.
 - **Visual editor**: move elements with the arrow keys, live preview with your real session data, undo.
+- **Shows what matters when it matters**: an element can wait until its value reaches a threshold, e.g. the weekly quota from 50%.
 - **Fits narrow panes**: bars get narrower, then the least important elements (your hide order) drop out when a row does not fit.
 - **Presets**: save as many layouts as you want, switch between them, share them as JSON files; four built-in presets and an online [gallery](presets/) to start from.
 - **No dependencies**: a single Python file (3.8+).
@@ -83,6 +84,19 @@ Every element has a color, a background, a style (normal, dim, bold), a prefix, 
 ![Element options](docs/screenshots/editor-options.png)
 
 Tip: duplicate an element (`y`) and show different parts on each copy, e.g. a quota's bar on the left and its reset time on the right.
+
+### Show only from a value
+
+Elements with a value (quotas, spend, context, prompt cache, cost, cost rate, duration, API time, tokens, lines) have a **Show from** option: the element stays hidden until its value reaches the threshold, and its separator goes with it. `0`, the default, always shows it. Decimals work (`0.5`).
+
+| Element | Unit |
+|---|---|
+| 5h / weekly quota, spend, context, prompt cache | % |
+| cost · cost rate | $ · $/h |
+| duration, API time | minutes |
+| tokens · lines | thousands of tokens · lines added + removed |
+
+For example, the weekly quota from 50%, the cost from $5, the cost rate from $10/h. On the editor's canvas a hidden element stays visible with its condition, e.g. `‹Weekly quota ≥ 50 %›`.
 
 ### Narrow terminals
 
