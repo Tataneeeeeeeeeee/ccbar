@@ -74,5 +74,7 @@ jobs:
           echo '{"model":{"display_name":"Opus 5.5"}}' | COLUMNS=80 ccbar render | grep -q "Opus 5.5"
           ccbar update 2>&1 | grep -q "pipx upgrade ccbar-statusline"
           ccbar install
-          grep -q '"command": ".*/bin/ccbar render"' "$CLAUDE_CONFIG_DIR/settings.json"
+          # the launcher pipx put on the PATH, not a file inside the package's venv
+          grep '"command"' "$CLAUDE_CONFIG_DIR/settings.json"
+          grep -q "\"command\": \"$(command -v ccbar) render\"" "$CLAUDE_CONFIG_DIR/settings.json"
           ccbar doctor
