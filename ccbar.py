@@ -15,16 +15,22 @@ Usage:
   ccbar gallery         list the presets of the online gallery (ccbar load gallery/NAME)
   ccbar export FILE     write the current layout to a file, to share it
   ccbar preview NAME    preview a preset without loading it (--theme NAME to try a theme)
+  ccbar project         which config applies in this folder (a .ccbar.json here or above)
+  ccbar project init [PRESET]  create ./.ccbar.json from your layout or a preset
+  ccbar trust [FILE]    let a project's .ccbar.json run its commands
+  ccbar edit [FILE]     open the editor on a layout file (default: this project's .ccbar.json)
   ccbar update          update ccbar (--check: only look · --ref TAG: install that version)
   ccbar modules         list the available elements
   ccbar path            print the config file path
 
 Every line has three zones (left, center, right). Elements can be moved
 anywhere, duplicated and styled (colors, background, margins, frames...).
-Config: ~/.config/ccbar/config.json (override the folder with CCBAR_HOME).
+Config: ~/.config/ccbar/config.json (override the folder with CCBAR_HOME);
+a .ccbar.json in a project folder overrides it there.
 """
 import copy
 import datetime
+import hashlib
 import json
 import locale
 import os
@@ -35,7 +41,7 @@ import sys
 import time
 import unicodedata
 
-__version__ = "1.4.0"
+__version__ = "1.5.0"
 REPO = "Tataneeeeeeeeeee/ccbar"
 
 HOME = os.path.expanduser("~")
@@ -45,6 +51,8 @@ CONF_PATH = os.path.join(CONF_DIR, "config.json")
 LAST_INPUT = os.path.join(CONF_DIR, "last-input.json")
 LAST_COLUMNS = os.path.join(CONF_DIR, "last-columns")  # Claude Code's terminal width at the last render
 PRESETS_DIR = os.path.join(CONF_DIR, "presets")
+TRUST_PATH = os.path.join(CONF_DIR, "trusted.json")  # project files allowed to run commands: path -> sha256
+PROJECT_FILE = ".ccbar.json"
 SETTINGS = os.path.join(os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join(HOME, ".claude"), "settings.json")
 SELF = os.path.realpath(__file__)
 
@@ -1493,6 +1501,166 @@ def set_time_locale():
         pass
 
 
+# --------------------------------------------------------------------------- per-project config
+
+
+def find_project(start):
+    """The .ccbar.json that applies in folder `start`: in it or in the closest parent. None if there is none."""
+    if not isinstance(start, str) or not start:
+        return None
+    d = os.path.abspath(os.path.expanduser(start))
+    while True:
+        path = os.path.join(d, PROJECT_FILE)
+        if os.path.isfile(path):
+            return path
+        parent = os.path.dirname(d)
+        if parent == d:
+            return None
+        d = parent
+
+
+def file_hash(path):
+    with open(path, "rb") as f:
+        return hashlib.sha256(f.read()).hexdigest()
+
+
+def read_trust():
+    try:
+        with open(TRUST_PATH) as f:
+            trusted = json.load(f)
+        return trusted if isinstance(trusted, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def is_trusted(path):
+    try:
+        return read_trust().get(os.path.realpath(path)) == file_hash(path)
+    except OSError:
+        return False
+
+
+def trust(path):
+    trusted = read_trust()
+    trusted[os.path.realpath(path)] = file_hash(path)
+    write_json(TRUST_PATH, trusted)
+
+
+def read_project(path):
+    try:
+        with open(path, encoding="utf-8") as f:
+            proj = json.load(f)
+    except (OSError, ValueError) as e:
+        raise ValueError(_(f"cannot read {path}: {e}", f"impossible de lire {path} : {e}"))
+    if not isinstance(proj, dict):
+        raise ValueError(_(f"{path} is not a JSON object", f"{path} n'est pas un objet JSON"))
+    if "lines" in proj and not isinstance(proj["lines"], list):
+        raise ValueError(_(f"{path}: \"lines\" must be a list", f"{path} : « lines » doit être une liste"))
+    return proj
+
+
+def project_config(cfg, path):
+    """(config, commands, trusted): the global config with the project file applied over it.
+
+    "preset" starts from one of your presets (by name only), "lines" replaces the layout, and display
+    settings replace yours. Commands of an untrusted file are shown as text, never run."""
+    proj = read_project(path)
+    new = copy.deepcopy(cfg)
+    if proj.get("preset"):
+        name = str(proj["preset"])
+        check_preset_name(name)
+        new = apply_layout(cfg, read_preset(name), name)
+    if "lines" in proj:
+        new["lines"] = copy.deepcopy(proj["lines"])
+        new.pop("preset", None)
+    for key, value in proj.items():
+        if key in GLOBAL_DEFAULTS:
+            new[key] = value
+    new = normalize_config(new)
+    commands = layout_commands({"lines": proj.get("lines", [])})
+    trusted = not commands or is_trusted(path)
+    if not trusted:
+        new = without_commands(new, _("‹cmd: ccbar trust›", "‹cmd : ccbar trust›"))
+    return new, commands, trusted
+
+
+def effective_config(folder):
+    """(config, project file or None) for a session running in `folder`. A broken project file is ignored."""
+    cfg = load_config()
+    path = find_project(folder)
+    if path:
+        try:
+            return project_config(cfg, path)[0], path
+        except (ValueError, OSError):
+            pass
+    return cfg, None
+
+
+def session_folder(data):
+    return get(data, "workspace.current_dir") or get(data, "cwd") or get(data, "workspace.project_dir")
+
+
+def cmd_project(args):
+    if args[:1] == ["init"]:
+        return cmd_project_init(args[1:])
+    path = find_project(os.getcwd())
+    if not path:
+        print(_(f"No {PROJECT_FILE} here or in a parent folder: your config applies ({CONF_PATH}).",
+                f"Aucun {PROJECT_FILE} ici ni plus haut : ta config s'applique ({CONF_PATH})."))
+        print("\033[2m  " + _("ccbar project init [PRESET] creates one", "ccbar project init [PRESET] en crée un")
+              + "\033[0m")
+        return
+    proj = read_project(path)
+    print(_("Project config: ", "Config du projet : ") + path)
+    if proj.get("preset"):
+        print("  " + _("starts from preset ", "part du preset ") + str(proj["preset"]))
+    if "lines" in proj:
+        n = len(proj["lines"])
+        print("  " + _(f"its own layout ({n} line{'s' * (n != 1)})", f"sa propre disposition ({n} ligne{'s' * (n > 1)})"))
+    settings = [k for k in proj if k in GLOBAL_DEFAULTS]
+    if settings:
+        print("  " + _("settings: ", "réglages : ") + ", ".join(f"{k}={proj[k]}" for k in settings))
+    _cfg, commands, trusted = project_config(load_config(), path)
+    if commands:
+        state = _("trusted: they run", "approuvées : elles tournent") if trusted else \
+            _("not trusted: shown as text (ccbar trust)", "non approuvées : affichées en texte (ccbar trust)")
+        print("  " + _(f"commands ({state}):", f"commandes ({state}) :"))
+        for c in commands:
+            print(f"    $ {c}")
+
+
+def cmd_project_init(args):
+    names = [a for a in args if not a.startswith("--")]
+    path = os.path.abspath(PROJECT_FILE)
+    if os.path.exists(path) and "--force" not in args:
+        raise ValueError(_(f"{path} already exists (--force to replace it)", f"{path} existe déjà (--force pour le remplacer)"))
+    if names:
+        check_preset_name(names[0])
+        read_preset(names[0])  # must exist
+        proj = {"preset": names[0]}
+    else:
+        proj = layout_of(load_config())
+    write_json(path, proj)
+    if layout_commands(proj):
+        trust(path)  # you wrote it
+    print("✓ " + _("created", "créé") + f" {path}")
+    print("\033[2m  " + _("ccbar edit .ccbar.json to change it; commit it to share it",
+                           "ccbar edit .ccbar.json pour le modifier ; commite-le pour le partager") + "\033[0m")
+
+
+def cmd_trust(args):
+    path = os.path.abspath(args[0]) if args else find_project(os.getcwd())
+    if not path or not os.path.isfile(path):
+        raise ValueError(_(f"no {PROJECT_FILE} here or in a parent folder", f"aucun {PROJECT_FILE} ici ni plus haut"))
+    commands = layout_commands({"lines": read_project(path).get("lines", [])})
+    trust(path)
+    print("✓ " + _("trusted", "approuvé") + f" {path}")
+    for c in commands:
+        print(f"    $ {c}")
+    print("\033[2m  " + _("a change to the file withdraws the trust", "une modification du fichier retire l'approbation")
+          + "\033[0m")
+
+
 def cmd_render():
     set_time_locale()
     raw = sys.stdin.read()
@@ -1513,7 +1681,7 @@ def cmd_render():
                     f.write(cols)
         except Exception:
             pass
-    sys.stdout.write(render_text(data, load_config(), raw))
+    sys.stdout.write(render_text(data, effective_config(session_folder(data))[0], raw))
 
 
 def load_last_columns(raw=False):
@@ -1555,7 +1723,11 @@ def cmd_preview(args):
                   + "\033[0m")
         cfg = apply_layout(load_config(), without_commands(layout))
     else:
-        cfg = apply_layout(load_config(), read_preset(names[0])) if names else load_config()
+        cfg = apply_layout(load_config(), read_preset(names[0])) if names else None
+    if cfg is None:
+        cfg, project = effective_config(os.getcwd())
+        if project:
+            print("\033[2m" + _("(project config: ", "(config du projet : ") + project + ")\033[0m")
     if theme is not None:
         cfg["theme"] = theme
     data, raw = (None, "") if ("-s" in args or "--sample" in args) else load_last_input()
@@ -1716,14 +1888,14 @@ def fetch_layout(ref):
     return name, check_layout(layout, url)
 
 
-def without_commands(layout):
+def without_commands(layout, label="‹cmd›"):
     """Copy of a layout whose cmd elements are shown as text instead of being run."""
     layout = copy.deepcopy(layout)
     for line in layout.get("lines", []):
         for zone in ZONES:
             for k, item in enumerate(line.get(zone, []) if isinstance(line, dict) else []):
                 if isinstance(item, dict) and item.get("type") == "cmd":
-                    line[zone][k] = {"type": "text", "text": "‹cmd›", "style": "dim"}
+                    line[zone][k] = {"type": "text", "text": label, "style": "dim"}
     return layout
 
 
@@ -1828,11 +2000,12 @@ class Editor:
     ]
     GUTTER = 5
 
-    def __init__(self, scr):
+    def __init__(self, scr, path=None):
         import curses
         self.c = curses
         self.scr = scr
-        self.cfg = load_config()
+        self.path = path  # a layout file (e.g. a project's .ccbar.json) instead of your config
+        self.cfg = editable_config(path) if path else load_config()
         if not self.cfg["lines"]:
             self.cfg["lines"].append(make_line())
         self.saved = self.snapshot()
@@ -2042,7 +2215,9 @@ class Editor:
         x = self.put(0, 1, "✻ ccbar", self.attr("claude", "bold"))
         x += 1 + self.put(0, 2 + x, _("Claude Code status line", "status line de Claude Code"), dim)
         name, modified = self.preset_status()
-        if name and not self.previewing:
+        if self.path and not self.previewing:
+            self.put(0, 2 + x, "   ◆ " + clip(os.path.basename(self.path), 30), self.attr("claude"))
+        elif name and not self.previewing:
             label = f"   ◆ {name}" + (_(" (modified)", " (modifié)") if modified else "")
             self.put(0, 2 + x, label, self.attr("claude"))
         right = _("preview: ", "aperçu : ") + (_("sample", "exemple") if sample else _("real data", "données réelles"))
@@ -2604,6 +2779,11 @@ class Editor:
         self.msg = f"{OPTS[key][0].lower()}: {nxt}"
 
     def save(self):
+        if self.path:
+            write_layout_file(self.path, self.cfg)
+            self.saved = self.snapshot()
+            self.msg = "✓ " + _("saved to", "sauvegardé dans") + f" {self.path}"
+            return
         write_json(CONF_PATH, pruned(self.cfg))
         self.saved = self.snapshot()
         sync_if_installed(self.cfg)
@@ -2710,14 +2890,46 @@ class Editor:
                 return
 
 
-def cmd_editor():
+def editable_config(path):
+    """The config the editor shows for a layout file: yours with the file applied, or yours if it is new."""
+    if not os.path.exists(path):
+        return load_config()
+    cfg, commands, trusted = project_config(load_config(), path)
+    if not trusted:
+        raise ValueError(_(f"{path} runs commands you have not trusted: check them with ccbar project, then ccbar trust",
+                           f"{path} lance des commandes non approuvées : vérifie-les avec ccbar project, puis ccbar trust"))
+    return cfg
+
+
+def write_layout_file(path, cfg):
+    """Write a layout file from the editor: the full layout, the theme only when it differs from yours."""
+    layout = layout_of(cfg)
+    if cfg.get("theme") != load_config().get("theme"):
+        layout["theme"] = cfg["theme"]
+    path = os.path.abspath(path)
+    write_json(path, layout)
+    if layout_commands(layout):
+        trust(path)  # you just wrote it
+
+
+def cmd_editor(path=None):
     import curses
     if not sys.stdin.isatty() or not sys.stdout.isatty():
         print(__doc__)
         return
+    if path:
+        editable_config(path)  # refuse before the screen opens
     locale.setlocale(locale.LC_ALL, "")
     os.environ.setdefault("ESCDELAY", "25")
-    curses.wrapper(lambda scr: Editor(scr).run())
+    curses.wrapper(lambda scr: Editor(scr, path).run())
+
+
+def cmd_edit(args):
+    path = args[0] if args else find_project(os.getcwd())
+    if not path:
+        raise ValueError(_(f"usage: ccbar edit FILE (no {PROJECT_FILE} here or in a parent folder)",
+                           f"usage : ccbar edit FICHIER (aucun {PROJECT_FILE} ici ni plus haut)"))
+    cmd_editor(path)
 
 
 def main():
@@ -2728,10 +2940,12 @@ def main():
             cmd_render()
         except Exception as e:  # never break the status line
             print(f"ccbar: {e}")
-    elif cmd in ("preview", "presets", "save", "load", "delete", "export", "update", "gallery"):
+    elif cmd in ("preview", "presets", "save", "load", "delete", "export", "update", "gallery", "project", "trust",
+                 "edit"):
         commands = {"preview": cmd_preview, "save": cmd_save, "load": cmd_load, "delete": cmd_delete,
                     "export": cmd_export, "update": cmd_update, "presets": lambda _args: cmd_presets(),
-                    "gallery": lambda _args: cmd_gallery()}
+                    "gallery": lambda _args: cmd_gallery(), "project": cmd_project, "trust": cmd_trust,
+                    "edit": cmd_edit}
         try:
             commands[cmd](args[1:])
         except ValueError as e:
