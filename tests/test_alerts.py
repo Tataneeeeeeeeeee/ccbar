@@ -88,9 +88,10 @@ class Notifier(unittest.TestCase):
             bindir = os.path.join(ccbar.CONF_DIR, "bin")
             os.makedirs(bindir)
             log = os.path.join(ccbar.CONF_DIR, "notified")
-            with open(os.path.join(bindir, "notify-send"), "w") as f:
-                f.write(f'#!/bin/sh\necho "$4" >> {log}\n')
-            os.chmod(os.path.join(bindir, "notify-send"), 0o755)
+            for name, arg in (("notify-send", "$4"), ("osascript", "$2")):  # Linux, macOS
+                with open(os.path.join(bindir, name), "w") as f:
+                    f.write(f'#!/bin/sh\necho "{arg}" >> {log}\n')
+                os.chmod(os.path.join(bindir, name), 0o755)
             ccbar.write_json(ccbar.CONF_PATH, dict(ccbar.DEFAULT_CONFIG, alerts=True))
             env = dict(os.environ, CCBAR_HOME=ccbar.CONF_DIR, PATH=bindir + os.pathsep + os.environ["PATH"])
             payload = json.dumps(quota_data(q5=93))
@@ -102,7 +103,9 @@ class Notifier(unittest.TestCase):
                     break
                 subprocess.run(["sleep", "0.1"])
             with open(log) as f:
-                self.assertEqual(f.read().splitlines(), ["5h quota at 93%, resets 15:00"])
+                lines = f.read().splitlines()
+        self.assertEqual(len(lines), 1)
+        self.assertIn("5h quota at 93%, resets 15:00", lines[0])
 
 
 if __name__ == "__main__":
