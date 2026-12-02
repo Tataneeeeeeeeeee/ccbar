@@ -49,6 +49,7 @@ __version__ = "1.8.0"
 REPO = "Tataneeeeeeeeeee/ccbar"
 
 HOME = os.path.expanduser("~")
+WINDOWS = os.name == "nt"
 # A fixed path (not XDG_CONFIG_HOME): the editor and Claude Code must read the same file.
 CONF_DIR = os.environ.get("CCBAR_HOME") or os.path.join(HOME, ".config", "ccbar")
 CONF_PATH = os.path.join(CONF_DIR, "config.json")
@@ -403,7 +404,7 @@ class locked:
         try:
             os.makedirs(os.path.dirname(self.path), exist_ok=True)
             self.f = open(self.path, "a+")
-            if os.name == "nt":
+            if WINDOWS:
                 import msvcrt
                 self.f.seek(0)
                 msvcrt.locking(self.f.fileno(), msvcrt.LK_LOCK, 1)  # retries for 10 s, then OSError
@@ -418,7 +419,7 @@ class locked:
 
     def __exit__(self, *exc):
         if self.f:
-            if os.name == "nt":
+            if WINDOWS:
                 import msvcrt
                 try:
                     self.f.seek(0)
@@ -2123,7 +2124,7 @@ def statusline_command():
         launcher = shutil.which("ccbar")
         if launcher:
             return f"{quote_path(launcher)} render"
-    if os.name == "nt":
+    if WINDOWS:
         return f"{quote_path(sys.executable)} {quote_path(SELF)} render"
     return f"python3 {shlex.quote(SELF)} render"
 
@@ -2131,7 +2132,7 @@ def statusline_command():
 def quote_path(path):
     """A path for a command line: shell quoting, or on Windows double quotes and forward slashes, which both
     cmd.exe and the bash Claude Code uses there understand."""
-    if os.name == "nt":
+    if WINDOWS:
         return '"' + path.replace("\\", "/") + '"'
     return shlex.quote(path)
 
@@ -3909,10 +3910,11 @@ def doctor_checks(folder=None):
     elif entry:
         command = str(entry.get("command", ""))
         try:
-            words = shlex.split(command)
+            # Windows paths: backslashes are separators there, not escapes
+            words = shlex.split(command.replace("\\", "/") if WINDOWS else command)
         except ValueError:
             words = command.split()
-        scripts = [w for w in words if w.endswith(".py") or os.path.basename(w) == "ccbar"]
+        scripts = [w for w in words if w.endswith(".py") or os.path.basename(w) in ("ccbar", "ccbar.exe")]
         missing = [w for w in scripts if not os.path.exists(os.path.expanduser(w))]
         if missing:
             add("fail", _(f"the status line command points at a missing file: {missing[0]}",
@@ -4068,7 +4070,7 @@ def cmd_edit(args):
 
 
 def main():
-    if os.name == "nt":  # the console and pipes default to the ANSI code page there: █, ✻ and ● need UTF-8
+    if WINDOWS:  # the console and pipes default to the ANSI code page there: █, ✻ and ● need UTF-8
         for stream in (sys.stdout, sys.stderr):
             try:
                 stream.reconfigure(encoding="utf-8", errors="replace")

@@ -1,6 +1,7 @@
 """Packages (pipx / pip, AUR, Homebrew): how ccbar recognizes them, and the packaging files."""
 import os
 import re
+import sys
 import unittest
 from unittest import mock
 
@@ -34,6 +35,7 @@ class Managed(unittest.TestCase):
             with mock.patch.object(ccbar.sys, "prefix", tmp):
                 self.assertEqual(ccbar.managed_by(path), "pipx")
 
+    @mock.patch.object(ccbar, "WINDOWS", False)
     def test_status_line_command(self):
         with mock.patch.object(ccbar, "SELF", "/home/u/.local/share/ccbar/ccbar.py"):
             self.assertEqual(ccbar.statusline_command(), "python3 /home/u/.local/share/ccbar/ccbar.py render")
@@ -52,6 +54,28 @@ class Managed(unittest.TestCase):
                     ccbar.cmd_update([])
                 self.assertIn(hint, str(e.exception))
 
+    @mock.patch.object(ccbar, "WINDOWS", True)
+    def test_status_line_command_on_windows(self):
+        with mock.patch.object(ccbar, "SELF", "C:\\Users\\me\\.local\\share\\ccbar\\ccbar.py"), \
+                mock.patch.object(sys, "executable", "C:\\Program Files\\Python313\\python.exe"):
+            self.assertEqual(ccbar.statusline_command(),
+                             '"C:/Program Files/Python313/python.exe" "C:/Users/me/.local/share/ccbar/ccbar.py" render')
+        pipx = "C:\\Users\\me\\pipx\\venvs\\ccbar-statusline\\Lib\\site-packages\\ccbar.py"
+        with mock.patch.object(ccbar, "SELF", pipx), \
+                mock.patch("shutil.which", return_value="C:\\Users\\me\\.local\\bin\\ccbar.exe"):
+            self.assertEqual(ccbar.managed_by(), "pipx")
+            self.assertEqual(ccbar.statusline_command(), '"C:/Users/me/.local/bin/ccbar.exe" render')
+        self.assertEqual(ccbar.managed_by("C:\\Python\\Lib\\site-packages\\ccbar.py"), "pip")
+
+    @mock.patch.object(ccbar, "WINDOWS", True)
+    def test_doctor_reads_windows_paths(self):
+        with isolated():
+            ccbar.write_json(ccbar.SETTINGS, {"statusLine": {"type": "command",
+                                                             "command": '"C:\\nope\\ccbar.py" render'}})
+            fails = [t for level, t, _h in ccbar.doctor_checks(os.getcwd()) if level == "fail"]
+        self.assertIn("the status line command points at a missing file: C:/nope/ccbar.py", fails)
+
+    @unittest.skipIf(os.name == "nt", "a script run by its shebang")
     def test_doctor_accepts_a_launcher(self):
         with isolated():
             ccbar.write_json(ccbar.SETTINGS, {"statusLine": {"type": "command", "command": f"{ccbar.SELF} render"}})
