@@ -9,6 +9,7 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 
 - **Spending per model**: the usage history adds each session's spending to the model it runs. Spent can
   count only this model (`Opus 5.5 today $8.20`); `ccbar usage --models` lists them.
+- **Desktop alerts on Windows**: a toast from Windows PowerShell, without a console window.
 
 ## [1.9.0] - 2026-12-02
 

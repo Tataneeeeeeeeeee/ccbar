@@ -31,6 +31,7 @@ anywhere, duplicated and styled (colors, background, margins, frames...).
 Config: ~/.config/ccbar/config.json (override the folder with CCBAR_HOME);
 a .ccbar.json in a project folder overrides it there.
 """
+import base64
 import copy
 import datetime
 import fnmatch
@@ -749,8 +750,27 @@ def cmd_usage(args):
 # or budget period, whatever the number of sessions (the state is in the history, under its lock). There is
 # no custom command on purpose: settings can come from a project's .ccbar.json, which never runs anything.
 
+# A Windows toast from Windows PowerShell (on every Windows 10 and 11). The message comes from CCBAR_MESSAGE,
+# never from the script's text, and the toast is sent as PowerShell, an app Windows already knows.
+TOAST = r"""$ErrorActionPreference = 'Stop'
+[Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] | Out-Null
+$xml = [Windows.UI.Notifications.ToastNotificationManager]::GetTemplateContent([Windows.UI.Notifications.ToastTemplateType]::ToastText02)
+$texts = $xml.GetElementsByTagName('text')
+$texts.Item(0).AppendChild($xml.CreateTextNode('ccbar')) | Out-Null
+$texts.Item(1).AppendChild($xml.CreateTextNode($env:CCBAR_MESSAGE)) | Out-Null
+$app = '{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\WindowsPowerShell\v1.0\powershell.exe'
+[Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier($app).Show([Windows.UI.Notifications.ToastNotification]::new($xml))
+"""
+
+
 def notifier(message):
-    """The command that shows a desktop notification here, or None."""
+    """The command that shows a desktop notification here, or None. The message is also in CCBAR_MESSAGE."""
+    if WINDOWS:
+        powershell = shutil.which("powershell")  # Windows PowerShell: pwsh cannot load the toast classes
+        if not powershell:
+            return None
+        encoded = base64.b64encode(TOAST.encode("utf-16-le")).decode()
+        return [powershell, "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-EncodedCommand", encoded]
     if sys.platform == "darwin" and shutil.which("osascript"):
         text = json.dumps(message, ensure_ascii=False)  # an AppleScript string: same quotes and escapes
         return ["osascript", "-e", f'display notification {text} with title "ccbar"']
@@ -762,9 +782,11 @@ def notifier(message):
 def notify(message):
     cmd = notifier(message)
     if cmd:
+        # detached, without a console window on Windows: the status line never waits for it
+        extra = {"creationflags": 0x08000000} if WINDOWS else {"start_new_session": True}  # CREATE_NO_WINDOW
         try:
             subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                             start_new_session=True)
+                             env=dict(os.environ, CCBAR_MESSAGE=message), **extra)
         except OSError:
             pass
 
