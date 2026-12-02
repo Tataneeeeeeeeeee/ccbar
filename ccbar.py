@@ -311,6 +311,13 @@ def m_cost(c, o):
     return None if v is None else f"${float(v):.2f}"
 
 
+def m_burn(c, o):
+    cost, ms = get(c.d, "cost.total_cost_usd"), get(c.d, "cost.total_duration_ms")
+    if cost is None or not ms or float(ms) < 60_000:  # meaningless during the first minute
+        return None
+    return f"${float(cost) * 3_600_000 / float(ms):.2f}/h"
+
+
 def m_duration(c, o):
     v = get(c.d, "cost.total_duration_ms")
     return None if v is None else fmt_duration(float(v) / 1000)
@@ -370,7 +377,23 @@ def m_pr(c, o):
     return out
 
 
-def quota(path, datefmt):
+def forecast(pct, resets, now, window):
+    """Where the current pace leads: ("full", when) if it hits 100% before the reset, else ("end", pct at reset).
+
+    None when it means little: start of the window (under 10% elapsed), nothing used yet, already full.
+    """
+    pct, resets = float(pct), float(resets)
+    elapsed = now - (resets - window)
+    if elapsed < window * 0.1 or pct <= 0 or pct >= 100 or resets <= now:
+        return None
+    rate = pct / elapsed  # % per second
+    full_at = now + (100 - pct) / rate
+    if full_at < resets:
+        return "full", full_at
+    return "end", min(100.0, pct + rate * (resets - now))
+
+
+def quota(path, datefmt, window=None):
     def fn(c, o):
         p = get(c.d, path + ".used_percentage")
         if p is None:
@@ -389,6 +412,13 @@ def quota(path, datefmt):
         if resets and o.get("remaining"):
             txt = f"{_('in', 'dans')} {fmt_remaining(resets, c.now)}"
             parts.append([seg(f"({txt})" if o.get("reset") else txt, None, "dim")])
+        f = forecast(p, resets, c.now, window) if (resets and window and o.get("forecast")) else None
+        if f and f[0] == "full":
+            when = datetime.datetime.fromtimestamp(f[1]).strftime(o.get("format") or datefmt)
+            parts.append([seg(f"⚠ {_('full', 'plein')} {when}", "red")])
+        elif f:
+            end_color = c.color("auto", f[1]) if o["color"] == "auto" else None
+            parts.append([seg(f"→ {f[1]:.0f}%", end_color, "" if end_color else "dim")])
         return join_spaced(parts)
     return fn
 
@@ -453,6 +483,7 @@ def module(name, desc, fn, opts=(), choices=None, **defaults):
 
 
 QUOTA_OPTS = ["width", "bar", "pct", "reset", "remaining", "format"]
+WINDOW_OPTS = QUOTA_OPTS[:5] + ["forecast"] + QUOTA_OPTS[5:]
 
 MODULES = {
     # session
@@ -488,6 +519,8 @@ MODULES = {
                     m_cache, color="auto"),
     "cost": module(_("Cost", "Coût"), _("Estimated session cost", "Coût estimé de la session"), m_cost,
                    color="yellow"),
+    "burn": module(_("Cost rate", "Coût horaire"), _("Session cost per hour ($/h)", "Coût de la session par heure ($/h)"),
+                   m_burn, color="yellow", style="dim"),
     "duration": module(_("Duration", "Durée"), _("Session duration", "Durée de la session"), m_duration,
                        style="dim"),
     "api_duration": module(_("API time", "Durée API"), _("Time spent waiting for the API", "Temps passé à attendre l'API"),
@@ -505,11 +538,12 @@ MODULES = {
                  color="blue"),
     # limits
     "quota_5h": module(_("5h quota", "Quota 5h"), _("5-hour window usage + reset", "Usage de la fenêtre de 5h + reset"),
-                       quota("rate_limits.five_hour", "%H:%M"), QUOTA_OPTS, color="auto", label="5h", width=20,
-                       bar="blocks", pct=True, reset=True, remaining=True, format=""),
+                       quota("rate_limits.five_hour", "%H:%M", 5 * 3600), WINDOW_OPTS, color="auto", label="5h",
+                       width=20, bar="blocks", pct=True, reset=True, remaining=True, forecast=False, format=""),
     "quota_7d": module(_("Weekly quota", "Quota semaine"), _("Weekly usage + reset", "Usage hebdomadaire + reset"),
-                       quota("rate_limits.seven_day", "%a %Hh"), QUOTA_OPTS, color="auto", label=_("7d", "7j"),
-                       width=20, bar="blocks", pct=True, reset=True, remaining=True, format=""),
+                       quota("rate_limits.seven_day", "%a %Hh", 7 * 86400), WINDOW_OPTS, color="auto",
+                       label=_("7d", "7j"), width=20, bar="blocks", pct=True, reset=True, remaining=True,
+                       forecast=False, format=""),
     "spend": module(_("Spend", "Budget"), _("Spend vs limit (Claude apps gateway)", "Dépense vs limite (gateway Claude apps)"),
                     quota("rate_limits.spend_limit", "%d/%m"), QUOTA_OPTS, color="auto", label=_("spend", "budget"),
                     width=20, bar="blocks", pct=True, reset=True, remaining=False, format=""),
@@ -557,6 +591,7 @@ OPTS = {
     "show_tokens": (_("Show tokens", "Afficher les tokens"), "bool", None),
     "reset": (_("Reset time", "Heure de reset"), "bool", None),
     "remaining": (_("Time left", "Temps restant"), "bool", None),
+    "forecast": (_("Forecast at the current pace", "Prévision au rythme actuel"), "bool", None),
     "full": (_("Full path", "Chemin complet"), "bool", None),
     "format": (_("Date format (strftime, empty = auto)", "Format de date (strftime, vide = auto)"), "text", None),
     "text": (_("Text", "Texte"), "text", None),
@@ -605,9 +640,10 @@ DEFAULT_CONFIG = {
         make_line([{"type": "model"}, {"type": "effort", "hide": 3}, {"type": "dir"}, {"type": "branch"},
                    {"type": "pr", "hide": 2}]),
         make_line([{"type": "context"}, {"type": "tokens", "hide": 1}]),
-        make_line([{"type": "cost"}, {"type": "duration", "hide": 2}, {"type": "lines", "hide": 1}]),
-        make_line([{"type": "quota_5h"}]),
-        make_line([{"type": "quota_7d"}]),
+        make_line([{"type": "cost"}, {"type": "burn", "hide": 1}, {"type": "duration", "hide": 2},
+                   {"type": "lines", "hide": 1}]),
+        make_line([{"type": "quota_5h", "forecast": True}]),
+        make_line([{"type": "quota_7d", "forecast": True}]),
     ],
 }
 GLOBAL_DEFAULTS = {k: v for k, v in DEFAULT_CONFIG.items() if k != "lines"}
@@ -721,7 +757,8 @@ BUILTIN_PRESETS = {
                        {"type": "effort", "hide": 1}, {"type": "rule", "join": "space"}],
                       (), [{"type": "dir", "hide": 2}, {"type": "branch"}, {"type": "pr", "hide": 1}]),
             make_line([{"type": "context"}, {"type": "tokens", "hide": 1}],
-                      (), [{"type": "cost"}, {"type": "duration", "hide": 2}, {"type": "lines", "hide": 1}]),
+                      (), [{"type": "cost"}, {"type": "burn", "hide": 1}, {"type": "duration", "hide": 2},
+                           {"type": "lines", "hide": 1}]),
             make_line([{"type": "rule", "title": "usage", "title_color": "claude"}]),
             make_line([{"type": "quota_5h", "width": 10, "remaining": False}],
                       (), [{"type": "quota_7d", "width": 10, "remaining": False, "hide": 1}]),

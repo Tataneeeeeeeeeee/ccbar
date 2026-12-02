@@ -12,7 +12,7 @@ sys.path.insert(0, ROOT)
 import ccbar  # noqa: E402
 
 SCRIPT = os.path.join(ROOT, "ccbar.py")
-NOW = 1_796_220_000  # Sun 2026-12-01 13:20 UTC: every test renders at this instant
+NOW = 1_796_220_000  # Wed 2026-12-02 14:00 UTC: every test renders at this instant
 ANSI = re.compile(r"\x1b\[[0-9;]*m|\x1b\]8;;[^\x07]*\x07")
 
 

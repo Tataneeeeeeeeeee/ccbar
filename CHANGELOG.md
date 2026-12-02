@@ -5,6 +5,12 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 
 ## [Unreleased]
 
+### Added
+
+- Quota **forecast** option (5-hour and weekly): `⚠ full 16:40` when the current pace hits the limit before
+  the reset, else `→ 54%`, the usage expected at the reset. Used by the `default` preset.
+- **Cost rate** element (`burn`): session cost per hour, e.g. `$4.36/h`. Used by `default` and `sections`.
+
 ## [1.2.0] - 2026-12-02
 
 ### Added
