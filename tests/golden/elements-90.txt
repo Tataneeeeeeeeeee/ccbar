@@ -12,6 +12,7 @@ in 152.3k out 9.9k
 cache warm 91% (40m)
 $1.84
 $4.36/h
+today $12.40
 25m20s
 api 10m10s
 +156/-23

@@ -4,7 +4,7 @@
 pkgname=ccbar
 pkgver=1.6.0
 pkgrel=1
-pkgdesc="Build your own Claude Code status line: a visual editor, 35 elements, presets and themes"
+pkgdesc="Build your own Claude Code status line: a visual editor, 36 elements, presets and themes"
 arch=('any')
 url="https://github.com/Tataneeeeeeeeeee/ccbar"
 license=('MIT')
