@@ -10,6 +10,9 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 - **Show only if** on every element: `branch=main`, `model=*opus*`, `dir=~/work/*`, `branch!=main|master`,
   `worktree`, `!agent`, several with commas. Globs, case-insensitive. The doctor reports conditions it cannot
   read, which hide nothing.
+- **Windows**: install with pipx or pip (the package brings `windows-curses` for the editor). Text files
+  and the render's input and output are UTF-8 there, the history lock uses `msvcrt`, `ccbar install` writes
+  a command both cmd.exe and bash run, and the doctor reads Windows paths. CI tests Windows.
 
 ## [1.8.0] - 2026-12-02
 

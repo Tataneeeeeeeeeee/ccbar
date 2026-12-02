@@ -46,7 +46,19 @@ pipx install git+https://github.com/Tataneeeeeeeeeee/ccbar
 
 A copy installed by a package manager is updated by it (`pipx upgrade ccbar-statusline`), not by `ccbar update`, and `ccbar install` then points Claude Code at its `ccbar` command, which keeps working across upgrades. Packaging files for the AUR and a Homebrew tap are in [packaging/](packaging/).
 
-Requirements: Python 3.8+ and a terminal with Unicode and 256 colors. The editor uses `curses`, so it runs on Linux and macOS (on Windows, use WSL).
+Requirements: Python 3.8+ and a terminal with Unicode and 256 colors.
+
+#### Windows
+
+The shell installer is for Linux and macOS (and WSL). On Windows, install the package with pipx or pip, which also brings `windows-curses` for the editor, then hook it in:
+
+```powershell
+pipx install git+https://github.com/Tataneeeeeeeeeee/ccbar   # or: py -m pip install --user git+https://github.com/Tataneeeeeeeeeee/ccbar
+ccbar install
+ccbar
+```
+
+`ccbar install` writes the full path of `ccbar.exe` in double quotes, which both cmd.exe and the Git Bash that Claude Code uses on Windows can run. Everything works as on the other systems, except two things. Desktop alerts are not sent (there is no notifier to call). `cmd` elements run their command with cmd.exe, so use commands it understands. Use Windows Terminal, whose fonts have the bar and block characters.
 
 ### Update
 
