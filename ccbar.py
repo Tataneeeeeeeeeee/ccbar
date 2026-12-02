@@ -19,6 +19,7 @@ Usage:
   ccbar project init [PRESET]  create ./.ccbar.json from your layout or a preset
   ccbar trust [FILE]    let a project's .ccbar.json run its commands
   ccbar edit [FILE]     open the editor on a layout file (default: this project's .ccbar.json)
+  ccbar doctor          find out why the status line does not show (or is slow)
   ccbar update          update ccbar (--check: only look · --ref TAG: install that version)
   ccbar modules         list the available elements
   ccbar path            print the config file path
@@ -1697,7 +1698,7 @@ def cmd_render():
         data = json.loads(raw) if raw.strip() else {}
     except Exception:
         data = {}
-    if data:  # keep the last real input so the editor can preview with it
+    if data and not os.environ.get("CCBAR_DOCTOR"):  # keep the last real input so the editor can preview with it
         try:
             os.makedirs(CONF_DIR, exist_ok=True)
             tmp = f"{LAST_INPUT}.tmp{os.getpid()}"
@@ -2959,6 +2960,241 @@ def cmd_editor(path=None):
     curses.wrapper(lambda scr: Editor(scr, path).run())
 
 
+# --------------------------------------------------------------------------- doctor
+
+
+def ago(seconds):
+    seconds = max(0, int(seconds))
+    if seconds < 90:
+        return _(f"{seconds} s ago", f"il y a {seconds} s")
+    if seconds < 5400:
+        return _(f"{seconds // 60} min ago", f"il y a {seconds // 60} min")
+    if seconds < 172800:
+        return _(f"{seconds // 3600} h ago", f"il y a {seconds // 3600} h")
+    return _(f"{seconds // 86400} days ago", f"il y a {seconds // 86400} jours")
+
+
+class kept_files:
+    """Put files back as they were (content and dates) after running something that may write them."""
+
+    def __init__(self, *paths):
+        self.paths = paths
+
+    def __enter__(self):
+        self.saved = {}
+        for path in self.paths:
+            try:
+                with open(path, "rb") as f:
+                    self.saved[path] = (f.read(), os.stat(path))
+            except OSError:
+                self.saved[path] = None
+
+    def __exit__(self, *exc):
+        for path, kept in self.saved.items():
+            try:
+                if kept is None:
+                    if os.path.exists(path):
+                        os.remove(path)
+                    continue
+                with open(path, "wb") as f:
+                    f.write(kept[0])
+                os.utime(path, ns=(kept[1].st_atime_ns, kept[1].st_mtime_ns))
+            except OSError:
+                pass
+
+
+def project_settings_overrides(folder):
+    """Claude Code settings files of a project (folder or its parents) that set their own statusLine."""
+    out, d = [], os.path.abspath(folder)
+    home = os.path.realpath(HOME)
+    while True:
+        for name in ("settings.json", "settings.local.json"):
+            path = os.path.join(d, ".claude", name)
+            if os.path.realpath(path) == os.path.realpath(SETTINGS):
+                continue
+            try:
+                with open(path) as f:
+                    if "statusLine" in json.load(f):
+                        out.append(path)
+            except (OSError, ValueError, TypeError):
+                pass
+        parent = os.path.dirname(d)
+        if parent == d or os.path.realpath(d) == home:
+            return out
+        d = parent
+
+
+def doctor_checks(folder=None):
+    """[(level, title, hint)] with level in ok / warn / fail / info."""
+    folder = folder or os.getcwd()
+    out = []
+
+    def add(level, title, hint=""):
+        out.append((level, title, hint))
+
+    add("info", f"ccbar {__version__} · {SELF}", f"Python {sys.version.split()[0]} · {sys.executable}")
+
+    # Claude Code settings
+    try:
+        settings = read_settings()
+    except (OSError, ValueError) as e:
+        settings = None
+        add("fail", _(f"{SETTINGS} is not valid JSON", f"{SETTINGS} n'est pas du JSON valide"),
+            _(f"Claude Code ignores it: fix it ({e})", f"Claude Code l'ignore : corrige-le ({e})"))
+    entry = (settings or {}).get("statusLine")
+    if settings is not None and not entry:
+        add("fail", _("ccbar is not installed in Claude Code", "ccbar n'est pas installé dans Claude Code"),
+            _(f"no statusLine in {SETTINGS}: run ccbar install", f"pas de statusLine dans {SETTINGS} : lance ccbar install"))
+    elif entry and not is_ours(entry):
+        add("fail", _("Claude Code runs another status line", "Claude Code lance une autre status line"),
+            f"{entry.get('command') if isinstance(entry, dict) else entry}  →  ccbar install")
+    elif entry:
+        command = str(entry.get("command", ""))
+        try:
+            words = shlex.split(command)
+        except ValueError:
+            words = command.split()
+        scripts = [w for w in words if w.endswith(".py") or os.path.basename(w) == "ccbar"]
+        missing = [w for w in scripts if not os.path.exists(os.path.expanduser(w))]
+        if missing:
+            add("fail", _(f"the status line command points at a missing file: {missing[0]}",
+                          f"la commande de la status line vise un fichier absent : {missing[0]}"),
+                _("run ccbar install again from the copy you use", "relance ccbar install depuis la copie que tu utilises"))
+        else:
+            add("ok", _("installed in ", "installé dans ") + SETTINGS, command)
+            other = [w for w in scripts if os.path.realpath(os.path.expanduser(w)) != SELF]
+            if other:
+                add("warn", _(f"Claude Code runs another copy of ccbar: {other[0]}",
+                              f"Claude Code lance une autre copie de ccbar : {other[0]}"),
+                    _(f"this one is {SELF}; ccbar install makes Claude Code use it",
+                      f"celle-ci est {SELF} ; ccbar install la fait utiliser par Claude Code"))
+        if settings.get("disableAllHooks"):
+            add("fail", _("disableAllHooks is on: Claude Code shows no custom status line",
+                          "disableAllHooks est activé : Claude Code n'affiche aucune status line perso"),
+                _(f"remove it from {SETTINGS}", f"retire-le de {SETTINGS}"))
+        for path in project_settings_overrides(folder):
+            add("warn", _(f"this project sets its own status line: {path}", f"ce projet définit sa propre status line : {path}"),
+                _("it replaces yours here: remove its statusLine to see ccbar", "elle remplace la tienne ici : retire son statusLine pour voir ccbar"))
+        # the exact command, as Claude Code runs it
+        sample = sample_data()
+        sample["workspace"]["current_dir"] = sample["cwd"] = folder
+        try:
+            with kept_files(LAST_INPUT, LAST_COLUMNS):  # Claude Code's last input is not ours to replace
+                t0 = time.time()
+                r = subprocess.run(command, shell=True, input=json.dumps(sample), capture_output=True, text=True,
+                                   timeout=10, env=dict(os.environ, COLUMNS="104", CCBAR_DOCTOR="1"))
+                took = time.time() - t0
+            lines = [ln for ln in r.stdout.splitlines() if ln.strip()]
+            first = re.sub(r"\x1b\[[0-9;]*m|\x1b\]8;;[^\x07]*\x07", "", lines[0]).strip() if lines else ""
+            if r.returncode != 0:
+                add("fail", _(f"the status line command fails (exit {r.returncode})", f"la commande de la status line échoue (code {r.returncode})"),
+                    (r.stderr or r.stdout).strip().splitlines()[-1] if (r.stderr or r.stdout).strip() else command)
+            elif not lines:
+                add("fail", _("the status line command prints nothing", "la commande de la status line n'affiche rien"),
+                    _("check your layout: ccbar preview -s", "vérifie ta disposition : ccbar preview -s"))
+            elif first.startswith("ccbar:"):
+                add("fail", _("ccbar fails while rendering", "ccbar échoue pendant le rendu"), first)
+            else:
+                add("ok", _(f"the command works: {len(lines)} lines in {took * 1000:.0f} ms",
+                            f"la commande marche : {len(lines)} lignes en {took * 1000:.0f} ms"), first[:100])
+                if took > 1:
+                    add("warn", _("the status line is slow", "la status line est lente"),
+                        _("Claude Code waits for it at each update: see the slow elements below",
+                          "Claude Code l'attend à chaque mise à jour : vois les éléments lents plus bas"))
+        except subprocess.TimeoutExpired:
+            add("fail", _("the status line command takes more than 10 s", "la commande de la status line prend plus de 10 s"),
+                _("a cmd element probably hangs", "un élément cmd bloque sans doute"))
+        except OSError as e:
+            add("fail", _("the status line command cannot start", "la commande de la status line ne démarre pas"), str(e))
+
+    # config
+    if os.path.exists(CONF_PATH):
+        try:
+            with open(CONF_PATH) as f:
+                json.load(f)
+        except (OSError, ValueError) as e:
+            add("fail", _(f"{CONF_PATH} is not valid JSON: the default layout is shown",
+                          f"{CONF_PATH} n'est pas du JSON valide : la disposition par défaut s'affiche"), str(e))
+    else:
+        add("info", _("no config yet: the default layout is shown (ccbar opens the editor)",
+                      "pas encore de config : la disposition par défaut s'affiche (ccbar ouvre l'éditeur)"))
+    cfg, project = effective_config(folder)
+    if project:
+        try:
+            _cfg, commands, trusted = project_config(load_config(), project)
+            add("info", _("project config: ", "config du projet : ") + project)
+            if not trusted:
+                add("warn", _("its commands are not trusted, so they are not run", "ses commandes ne sont pas approuvées, donc pas lancées"),
+                    _("ccbar project to read them, ccbar trust to allow them", "ccbar project pour les lire, ccbar trust pour les autoriser"))
+        except (ValueError, OSError) as e:
+            add("warn", _(f"{project} is ignored: {e}", f"{project} est ignoré : {e}"))
+    unknown = sorted({it.get("type") for line in cfg["lines"] for z in ZONES for it in line[z]
+                      if isinstance(it, dict) and it.get("type") not in MODULES})
+    if unknown:
+        add("warn", _("unknown elements are skipped: ", "éléments inconnus ignorés : ") + ", ".join(map(str, unknown)),
+            _("written by a newer ccbar? ccbar update", "écrits par un ccbar plus récent ? ccbar update"))
+    if not any(line[z] for line in cfg["lines"] for z in ZONES):
+        add("fail", _("the layout is empty", "la disposition est vide"), _("ccbar to add elements", "ccbar pour ajouter des éléments"))
+
+    # slow elements, timed with the last real input
+    data = load_last_input()[0] or sample_data()
+    ctx = Ctx(data, cfg, "", False)
+    for line in cfg["lines"]:
+        for z in ZONES:
+            for it in line[z]:
+                t0 = time.time()
+                render_item(ctx, it, None)
+                took = time.time() - t0
+                if took > 0.3:
+                    add("warn", _(f"slow element: {item_name(it)} ({took * 1000:.0f} ms)",
+                                  f"élément lent : {item_name(it)} ({took * 1000:.0f} ms)"),
+                        it.get("command", "") if it.get("type") == "cmd" else "")
+
+    # what Claude Code last sent
+    try:
+        when = os.path.getmtime(LAST_INPUT)
+        last = load_last_input()[0] or {}
+        cols = load_last_columns()
+        extra = " · ".join(x for x in (f"Claude Code {last['version']}" if last.get("version") else "",
+                                       _(f"{cols} columns", f"{cols} colonnes") if cols else "") if x)
+        add("ok", _("last call from Claude Code ", "dernier appel de Claude Code ") + ago(time.time() - when), extra)
+    except OSError:
+        add("warn", _("Claude Code has not run ccbar yet", "Claude Code n'a pas encore lancé ccbar"),
+            _("restart Claude Code: it reads the status line setting when it starts",
+              "redémarre Claude Code : il lit le réglage de la status line au démarrage"))
+
+    # terminal
+    enc = (locale.getpreferredencoding(False) or "").lower().replace("-", "")
+    if enc != "utf8":
+        add("warn", _(f"the locale is not UTF-8 ({enc or '?'}): bars and symbols may show as '?'",
+                      f"la locale n'est pas en UTF-8 ({enc or '?'}) : barres et symboles peuvent s'afficher en « ? »"),
+            "export LANG=en_US.UTF-8")
+    colors = [it.get(k) for line in cfg["lines"] for z in ZONES for it in line[z] for k in COLOR_KEYS]
+    if (cfg.get("theme", "none") != "none" or any(hex_rgb(c) for c in colors)) and \
+            os.environ.get("COLORTERM", "").lower() not in ("truecolor", "24bit"):
+        add("warn", _("hex colors or a theme are used, but this terminal does not say it shows 24-bit color",
+                      "des couleurs hex ou un thème sont utilisés, mais ce terminal n'annonce pas les couleurs 24 bits"),
+            _("if colors look wrong, use theme none and named colors", "si les couleurs sont fausses, prends le thème none et des couleurs nommées"))
+    return out
+
+
+def cmd_doctor(args):
+    checks = doctor_checks()
+    marks = {"ok": ("✓", "green"), "warn": ("⚠", "yellow"), "fail": ("✗", "red"), "info": ("·", None)}
+    for level, title, hint in checks:
+        mark, color = marks[level]
+        print(f"{ansi_code(color, 30)}{mark}\033[0m {title}")
+        if hint:
+            print(f"  \033[2m{hint}\033[0m")
+    fails = sum(1 for c in checks if c[0] == "fail")
+    warns = sum(1 for c in checks if c[0] == "warn")
+    print()
+    if fails:
+        print(_(f"{fails} problem(s) to fix", f"{fails} problème(s) à corriger"))
+        sys.exit(1)
+    print(_("everything looks fine", "tout a l'air bon") + (_(f" ({warns} warning(s))", f" ({warns} avertissement(s))") if warns else ""))
+
+
 def cmd_edit(args):
     path = args[0] if args else find_project(os.getcwd())
     if not path:
@@ -2976,11 +3212,11 @@ def main():
         except Exception as e:  # never break the status line
             print(f"ccbar: {e}")
     elif cmd in ("preview", "presets", "save", "load", "delete", "export", "update", "gallery", "project", "trust",
-                 "edit"):
+                 "edit", "doctor"):
         commands = {"preview": cmd_preview, "save": cmd_save, "load": cmd_load, "delete": cmd_delete,
                     "export": cmd_export, "update": cmd_update, "presets": lambda _args: cmd_presets(),
                     "gallery": lambda _args: cmd_gallery(), "project": cmd_project, "trust": cmd_trust,
-                    "edit": cmd_edit}
+                    "edit": cmd_edit, "doctor": cmd_doctor}
         try:
             commands[cmd](args[1:])
         except ValueError as e:

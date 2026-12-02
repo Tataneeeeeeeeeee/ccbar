@@ -5,6 +5,12 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 
 ## [Unreleased]
 
+### Added
+
+- `ccbar doctor`: checks Claude Code's settings, runs the exact status line command and times it, checks
+  the config and the project's, slow elements, the last call from Claude Code and the terminal, with a fix
+  for each problem. It leaves Claude Code's last input as it was.
+
 ### Changed
 
 - Bars that have the same width at full size keep the same width when they shrink: stacked bars (5h above
