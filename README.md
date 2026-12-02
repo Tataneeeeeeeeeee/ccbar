@@ -248,7 +248,7 @@ python3 -m unittest -v                   # run the tests
 UPDATE_GOLDEN=1 python3 -m unittest      # accept rendering changes, then review tests/golden/ in the diff
 ```
 
-The snapshot tests in `tests/golden/` render every built-in preset with the sample data at several widths, at a frozen time, in UTC and in English. CI runs the tests on Python 3.8 to 3.13 and macOS, lints with pyflakes, checks `install.sh` with shellcheck and runs the curl installer on the commit being tested.
+The snapshot tests in `tests/golden/` render every built-in preset with the sample data at several widths, at a frozen time, in UTC and in English. The editor is tested by driving it with keys against a fake curses screen (`tests/fake_curses.py`), which records what it draws. CI runs the tests on Python 3.8 to 3.13 and macOS, lints with pyflakes, checks `install.sh` with shellcheck and runs the curl installer on the commit being tested.
 
 ### Releasing
 
