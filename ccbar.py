@@ -9,8 +9,10 @@ Usage:
   ccbar uninstall       restore the status line you had before ccbar
   ccbar presets         list saved and built-in presets
   ccbar save NAME       save the current layout as a preset
-  ccbar load NAME|FILE  switch to a preset or a layout file (the current one goes to 'autosave')
+  ccbar load NAME|FILE|URL  switch to a preset, a layout file, gallery/NAME or a URL
+                        (the current layout goes to 'autosave')
   ccbar delete NAME     delete a saved preset
+  ccbar gallery         list the presets of the online gallery (ccbar load gallery/NAME)
   ccbar export FILE     write the current layout to a file, to share it
   ccbar preview NAME    preview a preset without loading it
   ccbar update          update ccbar (--check: only look · --ref TAG: install that version)
@@ -33,7 +35,7 @@ import sys
 import time
 import unicodedata
 
-__version__ = "1.3.0"
+__version__ = "1.4.0"
 REPO = "Tataneeeeeeeeeee/ccbar"
 
 HOME = os.path.expanduser("~")
@@ -879,13 +881,29 @@ def read_preset(ref):
                 layout = json.load(f)
         except (OSError, ValueError) as e:
             raise ValueError(_(f"cannot read {path}: {e}", f"impossible de lire {path} : {e}"))
-        if not isinstance(layout, dict) or not isinstance(layout.get("lines"), list):
-            raise ValueError(_(f"{path} is not a ccbar layout (no \"lines\")",
-                               f"{path} n'est pas une disposition ccbar (pas de \"lines\")"))
-        return layout
+        return check_layout(layout, path)
     if not is_file and ref in BUILTIN_PRESETS:
         return copy.deepcopy(BUILTIN_PRESETS[ref])
     raise ValueError(_(f"no preset or file named '{ref}'", f"aucun preset ni fichier nommé « {ref} »"))
+
+
+def check_layout(layout, source):
+    if not isinstance(layout, dict) or not isinstance(layout.get("lines"), list):
+        raise ValueError(_(f"{source} is not a ccbar layout (no \"lines\")",
+                           f"{source} n'est pas une disposition ccbar (pas de \"lines\")"))
+    return layout
+
+
+def layout_commands(layout):
+    """Shell commands a layout would run (cmd elements)."""
+    out = []
+    for line in layout.get("lines", []):
+        zones = line if isinstance(line, dict) else {"left": line}
+        for zone in ZONES:
+            for item in zones.get(zone, []) if isinstance(zones.get(zone), list) else []:
+                if isinstance(item, dict) and item.get("type") == "cmd":
+                    out.append(str(item.get("command") or MODULES["cmd"]["defaults"]["command"]))
+    return out
 
 
 def check_preset_name(name):
@@ -1350,7 +1368,14 @@ def load_last_columns(raw=False):
 def cmd_preview(args):
     set_time_locale()
     names = [a for a in args if not a.startswith("-")]
-    cfg = apply_layout({}, read_preset(names[0])) if names else load_config()
+    if names and is_remote(names[0]):
+        layout = fetch_layout(names[0])[1]
+        if layout_commands(layout):
+            print("\033[2m" + _("(commands are not run in a preview)", "(les commandes ne sont pas lancées en aperçu)")
+                  + "\033[0m")
+        cfg = apply_layout({}, without_commands(layout))
+    else:
+        cfg = apply_layout({}, read_preset(names[0])) if names else load_config()
     data, raw = (None, "") if ("-s" in args or "--sample" in args) else load_last_input()
     sample = data is None
     if sample:
@@ -1410,9 +1435,22 @@ def cmd_save(args):
 
 
 def cmd_load(args):
-    if not args:
-        raise ValueError(_("usage: ccbar load NAME|FILE", "usage : ccbar load NOM|FICHIER"))
-    ref = args[0]
+    refs = [a for a in args if not a.startswith("--")]
+    if not refs:
+        raise ValueError(_("usage: ccbar load NAME|FILE|URL", "usage : ccbar load NOM|FICHIER|URL"))
+    ref = refs[0]
+    if is_remote(ref):
+        # a download becomes a saved preset, then loads like one
+        name, layout = fetch_layout(ref)
+        confirm_commands(layout_commands(layout), "--allow-commands" in args)
+        layout = layout_of(normalize_config(layout))
+        if name in saved_presets() and "--force" not in args and \
+                layout_of(normalize_config(read_preset(name))) != layout:
+            raise ValueError(_(f"you already have a different preset named '{name}': add --force to replace it",
+                               f"tu as déjà un autre preset nommé « {name} » : ajoute --force pour le remplacer"))
+        write_json(preset_path(name), layout)
+        print("✓ " + _("downloaded as preset", "téléchargé dans le preset") + f" {name}")
+        ref = name
     layout = read_preset(ref)
     cfg = load_config()
     backup = autosave(cfg)
@@ -1445,16 +1483,90 @@ def parse_version(v):
     return tuple(int(x) for x in re.findall(r"\d+", v.split("-")[0])[:3])
 
 
-def fetch_source(ref):
+def http_get(url, limit=2_000_000):
+    """Text at url (http or https only, at most `limit` bytes). Raises ValueError with a readable message."""
     import urllib.error
     import urllib.request
-    url = f"https://raw.githubusercontent.com/{REPO}/{ref}/ccbar.py"
+    if not url.startswith(("https://", "http://")):
+        raise ValueError(_(f"not a web address: {url}", f"pas une adresse web : {url}"))
     req = urllib.request.Request(url, headers={"User-Agent": f"ccbar/{__version__}"})
     try:
         with urllib.request.urlopen(req, timeout=20) as r:
-            return r.read().decode("utf-8")
-    except (urllib.error.URLError, OSError, UnicodeDecodeError) as e:
+            body = r.read(limit + 1)
+    except (urllib.error.URLError, OSError, ValueError) as e:
         raise ValueError(_(f"cannot download {url}: {e}", f"téléchargement impossible de {url} : {e}"))
+    if len(body) > limit:
+        raise ValueError(_(f"{url} is too big", f"{url} est trop gros"))
+    try:
+        return body.decode("utf-8")
+    except UnicodeDecodeError:
+        raise ValueError(_(f"{url} is not text", f"{url} n'est pas du texte"))
+
+
+def fetch_source(ref):
+    return http_get(f"https://raw.githubusercontent.com/{REPO}/{ref}/ccbar.py")
+
+
+GALLERY = f"https://raw.githubusercontent.com/{REPO}/main/presets"
+
+
+def is_remote(ref):
+    return ref.startswith(("gallery/", "https://", "http://"))
+
+
+def fetch_layout(ref):
+    """(preset name, layout) for gallery/NAME or a URL to a layout JSON file."""
+    if ref.startswith("gallery/"):
+        name = check_preset_name(ref.split("/", 1)[1])
+        url = f"{GALLERY}/{name}.json"
+    else:
+        url = ref
+        from urllib.parse import unquote
+        base = os.path.basename(unquote(url.split("?")[0].split("#")[0]).rstrip("/"))
+        base = base[:-5] if base.endswith(".json") else base
+        name = re.sub(r"[^\w.-]+", "-", base).strip(".-")[:64] or "downloaded"
+    try:
+        layout = json.loads(http_get(url))
+    except ValueError as e:
+        if isinstance(e, json.JSONDecodeError):
+            raise ValueError(_(f"{url} is not JSON", f"{url} n'est pas du JSON"))
+        raise
+    return name, check_layout(layout, url)
+
+
+def without_commands(layout):
+    """Copy of a layout whose cmd elements are shown as text instead of being run."""
+    layout = copy.deepcopy(layout)
+    for line in layout.get("lines", []):
+        for zone in ZONES:
+            for k, item in enumerate(line.get(zone, []) if isinstance(line, dict) else []):
+                if isinstance(item, dict) and item.get("type") == "cmd":
+                    line[zone][k] = {"type": "text", "text": "‹cmd›", "style": "dim"}
+    return layout
+
+
+def confirm_commands(commands, allowed):
+    if not commands or allowed:
+        return
+    listing = "\n".join(f"    $ {c}" for c in commands)
+    warning = _(f"this preset runs shell commands at every render:\n{listing}",
+                f"ce preset exécute des commandes shell à chaque rendu :\n{listing}")
+    if not sys.stdin.isatty():
+        raise ValueError(warning + "\n" + _("load it with --allow-commands if you trust them",
+                                             "charge-le avec --allow-commands si tu leur fais confiance"))
+    print("⚠ " + warning)
+    if input(_("Load it anyway? [y/N] ", "Le charger quand même ? [o/N] ")).strip().lower() not in ("y", "yes", "o", "oui"):
+        raise ValueError(_("cancelled", "annulé"))
+
+
+def cmd_gallery():
+    index = json.loads(http_get(f"{GALLERY}/index.json"))
+    for entry in index if isinstance(index, list) else []:
+        if isinstance(entry, dict) and entry.get("name"):
+            print(f"  \033[1m{entry['name']:<14}\033[0m {entry.get('description', '')}")
+    print("\033[2m  " + _("ccbar preview gallery/NAME -s to look · ccbar load gallery/NAME to use",
+                           "ccbar preview gallery/NOM -s pour voir · ccbar load gallery/NOM pour l'utiliser"))
+    print(f"  https://github.com/{REPO}/tree/main/presets\033[0m")
 
 
 def is_git_checkout(path):
@@ -2408,9 +2520,10 @@ def main():
             cmd_render()
         except Exception as e:  # never break the status line
             print(f"ccbar: {e}")
-    elif cmd in ("preview", "presets", "save", "load", "delete", "export", "update"):
+    elif cmd in ("preview", "presets", "save", "load", "delete", "export", "update", "gallery"):
         commands = {"preview": cmd_preview, "save": cmd_save, "load": cmd_load, "delete": cmd_delete,
-                    "export": cmd_export, "update": cmd_update, "presets": lambda _args: cmd_presets()}
+                    "export": cmd_export, "update": cmd_update, "presets": lambda _args: cmd_presets(),
+                    "gallery": lambda _args: cmd_gallery()}
         try:
             commands[cmd](args[1:])
         except ValueError as e:

@@ -1,0 +1,77 @@
+{
+  "separator": " ",
+  "lines": [
+    {
+      "left": [
+        {
+          "type": "model",
+          "bg": "claude",
+          "color": "black",
+          "pad_left": 1,
+          "pad_right": 1,
+          "join": "none",
+          "style": "bold"
+        },
+        {
+          "type": "dir",
+          "bg": "navy",
+          "color": "white",
+          "pad_left": 1,
+          "pad_right": 1,
+          "join": "none"
+        },
+        {
+          "type": "branch",
+          "bg": "teal",
+          "color": "white",
+          "pad_left": 1,
+          "pad_right": 1,
+          "join": "none",
+          "hide": 2
+        },
+        {
+          "type": "git_status",
+          "bg": "darkgray",
+          "color": "default",
+          "pad_left": 1,
+          "pad_right": 1,
+          "join": "none",
+          "hide": 1
+        }
+      ],
+      "center": [],
+      "right": [
+        {
+          "type": "context",
+          "bg": "darkgray",
+          "color": "default",
+          "pad_left": 1,
+          "pad_right": 1,
+          "join": "none",
+          "show_tokens": false,
+          "hide": 1
+        },
+        {
+          "type": "cost",
+          "bg": "gold",
+          "color": "black",
+          "pad_left": 1,
+          "pad_right": 1,
+          "join": "none"
+        },
+        {
+          "type": "quota_5h",
+          "bg": "darkgray",
+          "color": "default",
+          "pad_left": 1,
+          "pad_right": 1,
+          "join": "none",
+          "width": 8,
+          "bar": "pills",
+          "reset": false,
+          "remaining": false
+        }
+      ]
+    }
+  ]
+}
