@@ -10,6 +10,8 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 - **Budgets**: daily, weekly and monthly budgets in the settings. With one, Spent shows
   `$12.40/$20 ██████░░░░ 62%`, colored by the share used, and an optional forecast at the current pace
   (`→ $28`, or `⚠ budget 16:40` when the pace passes the budget before the end of the period).
+- **Spending per project**: the usage history adds each session's spending to its project (the folder
+  Claude Code was started in). Spent can count only this project; `ccbar usage --projects` lists them.
 
 ## [1.7.0] - 2026-12-02
 

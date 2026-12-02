@@ -19,7 +19,7 @@ Usage:
   ccbar project init [PRESET]  create ./.ccbar.json from your layout or a preset
   ccbar trust [FILE]    let a project's .ccbar.json run its commands
   ccbar edit [FILE]     open the editor on a layout file (default: this project's .ccbar.json)
-  ccbar usage           what your sessions cost, day by day
+  ccbar usage           what your sessions cost, day by day (--projects: per project)
   ccbar doctor          find out why the status line does not show (or is slow)
   ccbar update          update ccbar (--check: only look · --ref TAG: install that version)
   ccbar modules         list the available elements
@@ -385,7 +385,7 @@ def read_history():
         h = {}
     if not isinstance(h, dict):
         h = {}
-    for key in ("days", "sessions"):
+    for key in ("days", "sessions", "projects"):
         if not isinstance(h.get(key), dict):
             h[key] = {}
     return h
@@ -427,6 +427,12 @@ def _point(data, now):
             num("rate_limits.five_hour.used_percentage"), num("rate_limits.seven_day.used_percentage")]
 
 
+def project_key(data):
+    """The project a session belongs to: the folder Claude Code was started in."""
+    folder = get(data, "workspace.project_dir") or session_folder(data)
+    return folder.rstrip("/") or "/" if isinstance(folder, str) and folder else None
+
+
 def record_usage(data, now=None):
     """Note a render of a real session: its new spending and, once a minute, a trend point."""
     sid = data.get("session_id") if isinstance(data, dict) else None
@@ -451,12 +457,24 @@ def record_usage(data, now=None):
         if delta > 0:
             today = day_key(now)
             h["days"][today] = round(float(h["days"].get(today) or 0) + delta, 6)
+            project = project_key(data)
+            if project:
+                days = h["projects"].get(project)
+                days = days if isinstance(days, dict) else {}
+                days[today] = round(float(days.get(today) or 0) + delta, 6)
+                h["projects"][project] = days
         if new_point:
             points = (points + [_point(data, now)])[-HISTORY_POINTS:]
         h["sessions"][sid] = {"cost": cost, "seen": int(now), "points": points}
         # forget what is old
         oldest_day = day_key(now - DAYS_KEEP * 86400)
         h["days"] = {d: v for d, v in h["days"].items() if d >= oldest_day}
+        for project, days in list(h["projects"].items()):
+            days = {d: v for d, v in days.items() if d >= oldest_day} if isinstance(days, dict) else {}
+            if days:
+                h["projects"][project] = days
+            else:
+                del h["projects"][project]
         for key, sess in list(h["sessions"].items()):
             seen = sess.get("seen", 0) if isinstance(sess, dict) else 0
             if now - seen > SESSION_KEEP:
@@ -472,8 +490,9 @@ def record_usage(data, now=None):
 PERIODS = ["today", "week", "7d", "month"]
 
 
-def spent(history, period, now):
-    """What all sessions spent in the period: today, this week (from Monday), the last 7 days, this month."""
+def spent(history, period, now, project=None):
+    """What all sessions (or those of a project) spent in the period: today, this week (from Monday), the last
+    7 days, this month."""
     today = datetime.date.fromtimestamp(now)
     if period == "week":
         first = today - datetime.timedelta(days=today.weekday())
@@ -484,16 +503,24 @@ def spent(history, period, now):
     else:
         first = today
     lo, hi = first.isoformat(), today.isoformat()
-    return sum(float(v or 0) for d, v in history["days"].items() if lo <= d <= hi)
+    days = history["days"] if project is None else history["projects"].get(project)
+    return sum(float(v or 0) for d, v in (days if isinstance(days, dict) else {}).items() if lo <= d <= hi)
 
 
 SAMPLE_SPENT = {"today": 12.40, "week": 58.10, "7d": 61.35, "month": 214.80}
+SAMPLE_PROJECT_SPENT = {"today": 3.20, "week": 17.45, "7d": 18.90, "month": 64.30}
+SCOPES = ["all", "project"]
 
 
 def spent_value(c, o):
-    period = (o or {}).get("period", "today")
+    o = o or {}
+    period = o.get("period", "today")
+    project = o.get("scope") == "project"
     if c.sample:
-        return SAMPLE_SPENT.get(period, 12.40)
+        return (SAMPLE_PROJECT_SPENT if project else SAMPLE_SPENT).get(period, 12.40)
+    if project:
+        key = project_key(c.d)
+        return None if key is None else spent(c.history(), period, c.now, key)
     return spent(c.history(), period, c.now)
 
 
@@ -547,8 +574,11 @@ def fmt_money(v):
 
 def m_spent(c, o):
     v = spent_value(c, o)
+    if v is None:
+        return None
     period = o.get("period") if o.get("period") in PERIODS else "today"
-    budget = budget_for(c.cfg, period)
+    project = o.get("scope") == "project"
+    budget = 0.0 if project else budget_for(c.cfg, period)  # the budgets are for all sessions
     pct = v * 100 / budget if budget else None
     color = c.color(o["color"], pct)
     if o["color"] == "auto" and pct is None:
@@ -557,7 +587,7 @@ def m_spent(c, o):
     if o.get("period_name", True):
         word = {"today": _("today", "aujourd'hui"), "week": _("this week", "cette semaine"), "7d": _("7 days", "7 jours"),
                 "month": _("this month", "ce mois")}[period]
-        parts.append([seg(word, None, "dim")])
+        parts.append([seg(f"{_('project', 'projet')} {word}" if project else word, None, "dim")])
     amount = [seg(f"${v:.2f}", color, o["style"])]
     if budget:
         amount.append(seg("/" + fmt_money(budget), None, "dim"))
@@ -653,6 +683,8 @@ def cmd_usage(args):
         print(_("No usage yet: ccbar notes what your sessions spend each time Claude Code renders the status line.",
                 "Pas encore d'usage : ccbar note ce que tes sessions dépensent à chaque rendu de la status line."))
         return
+    if any(a in ("--projects", "-p") for a in args):
+        return usage_by_project(h, now)
     weeks = 4
     for a in args:
         if a.isdigit():
@@ -669,6 +701,25 @@ def cmd_usage(args):
     for period, label in (("today", _("today", "aujourd'hui")), ("week", _("this week", "cette semaine")),
                           ("month", _("this month", "ce mois"))):
         print(f"  {label:<14} \033[33m${spent(h, period, now):.2f}\033[0m")
+
+
+def usage_by_project(h, now, top=20):
+    """Today / this week / this month per project, the most expensive this month first."""
+    rows = [(p, [spent(h, period, now, p) for period in ("today", "week", "month")]) for p in h["projects"]]
+    rows = sorted((r for r in rows if r[1][2] > 0), key=lambda r: -r[1][2])
+    if not rows:
+        print(_("No spending this month.", "Aucune dépense ce mois-ci."))
+        return
+    names = [("~" + p[len(HOME):] if p == HOME or p.startswith(HOME + "/") else p) for p, _v in rows[:top]]
+    w = min(50, max(text_width(n) for n in names + [_("project", "projet")]))
+    heads = [_("today", "aujourd'hui"), _("week", "semaine"), _("month", "mois")]
+    print(f"  {_('project', 'projet'):<{w}}  " + "  ".join(f"{t:>11}" for t in heads))
+    for name, (_p, values) in zip(names, rows[:top]):
+        name = name if text_width(name) <= w else "…" + name[-(w - 1):]
+        print(f"  {name:<{w}}  " + "  ".join(f"\033[33m{'$%.2f' % v:>11}\033[0m" if v else f"{'·':>11}"
+                                             for v in values))
+    if len(rows) > top:
+        print(_(f"  … and {len(rows) - top} more", f"  … et {len(rows) - top} autres"))
 
 
 # --------------------------------------------------------------------------- modules
@@ -982,10 +1033,11 @@ MODULES = {
                    color="yellow"),
     "burn": module(_("Cost rate", "Coût horaire"), _("Session cost per hour ($/h)", "Coût de la session par heure ($/h)"),
                    m_burn, color="yellow", style="dim"),
-    "spent": module(_("Spent", "Dépensé"), _("All sessions: today, this week, 7 days or this month",
-                                              "Toutes les sessions : aujourd'hui, la semaine, 7 jours ou le mois"),
-                    m_spent, ["period", "period_name", "width", "bar", "pct", "forecast"], color="auto",
-                    period="today", period_name=True, width=10, bar="blocks", pct=True, forecast=False),
+    "spent": module(_("Spent", "Dépensé"),
+                    _("All sessions or this project: today, this week, 7 days or this month",
+                      "Toutes les sessions ou ce projet : aujourd'hui, la semaine, 7 jours ou le mois"),
+                    m_spent, ["period", "scope", "period_name", "width", "bar", "pct", "forecast"], color="auto",
+                    period="today", scope="all", period_name=True, width=10, bar="blocks", pct=True, forecast=False),
     "trend": module(_("Trend", "Tendance"), _("Sparkline ▁▂▅▇ of context, cost rate or a quota over the session",
                                                "Mini-graphe ▁▂▅▇ du contexte, du coût horaire ou d'un quota sur la session"),
                     m_trend, ["metric", "points", "show_name", "show_value"], color="auto", metric="context",
@@ -1152,6 +1204,7 @@ OPTS = {
     "remaining": (_("Time left", "Temps restant"), "bool", None),
     "forecast": (_("Forecast at the current pace", "Prévision au rythme actuel"), "bool", None),
     "period": (_("Period", "Période"), "choice", PERIODS),
+    "scope": (_("Sessions", "Sessions"), "choice", SCOPES),
     "metric": (_("Value", "Valeur"), "choice", TREND_METRICS),
     "points": (_("Points (characters)", "Points (caractères)"), "int", None),
     "show_name": (_("Show the name", "Afficher le nom"), "bool", None),
@@ -1182,6 +1235,7 @@ COMMON_DEFAULTS = {"color": "default", "bg": "default", "style": "normal", "labe
 VALUE_LABELS = {
     "today": _("today", "aujourd'hui"), "week": _("this week (from Monday)", "cette semaine (depuis lundi)"),
     "7d": _("last 7 days", "7 derniers jours"), "month": _("this month", "ce mois"),
+    "all": _("all", "toutes"), "project": _("this project", "ce projet"),
     "context": _("context", "contexte"), "burn": _("cost rate", "coût horaire"), "quota_5h": _("5h quota", "quota 5h"),
     "quota_7d": _("weekly quota", "quota semaine"),
     "sep": _("separator", "séparateur"), "space": _("space", "espace"), "none": _("none", "aucun"),
@@ -2433,7 +2487,7 @@ def cmd_modules():
 # --------------------------------------------------------------------------- visual editor
 
 
-TRANSLATED_CHOICES = ("join", "wrap", "title_pos", "char", "period", "metric")
+TRANSLATED_CHOICES = ("join", "wrap", "title_pos", "char", "period", "metric", "scope")
 
 
 def fmt_value(key, kind, value):
