@@ -236,6 +236,7 @@ ccbar project         which config applies in this folder (a .ccbar.json here or
 ccbar project init [PRESET]  create ./.ccbar.json from your layout or a preset
 ccbar trust [FILE]    let a project's .ccbar.json run its commands
 ccbar edit [FILE]     open the editor on a layout file (default: this project's .ccbar.json)
+ccbar doctor          find out why the status line does not show (or is slow)
 ccbar update          update ccbar (--check, --ref TAG)
 ccbar modules         list the available elements
 ccbar path            print the config file path
@@ -283,6 +284,20 @@ Claude Code runs the `statusLine` command from its settings and passes the sessi
 - Claude Code drops lines that contain only spaces and trims leading spaces, so ccbar draws blank lines and the start of right-aligned rows with `U+2800`, a blank character that is not whitespace.
 - Each render saves the last input to `~/.config/ccbar/last-input.json`, which the editor uses for its real-data preview.
 - The interface is in English, or in French when your locale is French (`CCBAR_LANG=en` or `fr` to force one).
+
+## Troubleshooting
+
+When the status line does not show, or shows something old, run `ccbar doctor`. It checks Claude Code's settings (status line set, pointing at this copy of ccbar, not overridden by the project, `disableAllHooks`), runs the exact command Claude Code runs and times it, checks your config and the project's, looks for slow elements, tells when Claude Code last called ccbar, and checks the terminal (UTF-8, 24-bit color). Each problem comes with its fix; the exit code is 1 when something is broken.
+
+```
+✓ installed in ~/.claude/settings.json
+⚠ Claude Code runs another copy of ccbar: ~/.local/share/ccbar/ccbar.py
+  this one is ~/ccbar/ccbar.py; ccbar install makes Claude Code use it
+✓ the command works: 7 lines in 62 ms
+✓ last call from Claude Code 12 s ago
+```
+
+Claude Code reads the status line setting when it starts: after `ccbar install`, restart it.
 
 ## Uninstall
 
