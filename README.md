@@ -79,6 +79,8 @@ The top of the screen is the status line itself, drawn with sample data (or with
 
 Saving is enough once ccbar is installed: Claude Code picks up the new layout at its next refresh.
 
+The mouse works too: click an element to select it, double-click it for its options, and use the wheel to go from line to line. In the dialogs (options, settings, presets, add), a click picks a row, a click on a value changes it, a double-click is ⏎, and a click outside closes. To select text with the mouse as usual, hold Shift (most terminals), or turn the mouse off with `CCBAR_MOUSE=0`.
+
 ### Options
 
 Every element has a color, a background, a style (normal, dim, bold), a prefix, a frame, left and right margins, a link to the previous element (the global separator, a space, or nothing), and a hide order for narrow terminals. Many have their own options too: bar width and style, which parts to show (bar, percentage, reset time, time left), date format, rule pattern and title…

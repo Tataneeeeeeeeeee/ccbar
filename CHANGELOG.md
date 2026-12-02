@@ -10,6 +10,9 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 - `ccbar doctor`: checks Claude Code's settings, runs the exact status line command and times it, checks
   the config and the project's, slow elements, the last call from Claude Code and the terminal, with a fix
   for each problem. It leaves Claude Code's last input as it was.
+- Mouse in the editor: click to select an element, double-click for its options, the wheel moves between
+  lines; in dialogs a click picks a row or changes a value, a double-click is ⏎, a click outside closes.
+  `CCBAR_MOUSE=0` turns it off.
 - The editor's preset browser (`o`) lists the online gallery, downloaded on demand: the canvas previews a
   gallery preset (commands never run) and ⏎ keeps it as a preset and loads it.
 

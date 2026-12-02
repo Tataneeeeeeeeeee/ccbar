@@ -43,6 +43,31 @@ class FakeCurses:
     def curs_set(self, visible):
         pass
 
+    def mousemask(self, mask):
+        self.mask = mask
+        return mask, 0
+
+    def mouseinterval(self, ms):
+        pass
+
+    def getmouse(self):
+        if MOUSE.event is None:
+            raise _curses.error("no mouse event")
+        return MOUSE.event
+
+
+class MOUSE:
+    event = None  # the (id, x, y, z, bstate) the editor gets next from getmouse()
+
+
+def click(x, y, double=False):
+    """A key for FakeScreen: a click (or double-click) at x, y."""
+    return ("mouse", (0, x, y, 0, _curses.BUTTON1_DOUBLE_CLICKED if double else _curses.BUTTON1_CLICKED))
+
+
+def wheel(down=True):
+    return ("mouse", (0, 0, 0, 0, getattr(_curses, "BUTTON5_PRESSED", 0x200000) if down else _curses.BUTTON4_PRESSED))
+
 
 class FakeScreen:
     def __init__(self, rows, cols, keys):
@@ -80,7 +105,11 @@ class FakeScreen:
     def get_wch(self):
         if not self.keys:
             raise OutOfKeys
-        return self.keys.pop(0)
+        k = self.keys.pop(0)
+        if isinstance(k, tuple) and k[0] == "mouse":
+            MOUSE.event = k[1]
+            return _curses.KEY_MOUSE
+        return k
 
     # -- reading the screen
     def text(self):
