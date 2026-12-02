@@ -8,6 +8,7 @@ Build your own [Claude Code](https://code.claude.com) status line in a visual te
 - **Free layout**: as many lines as you want, each with a left, center and right zone; line breaks, spacers, rules that stretch to fill the width.
 - **Styling**: 20 colors (with automatic green / yellow / red thresholds), backgrounds, margins, bar styles, frames like `[ ]` or `⟨ ⟩`, separators, ornaments.
 - **Visual editor**: move elements with the arrow keys, live preview with your real session data, undo.
+- **Presets**: save as many layouts as you want, switch between them, share them as JSON files; four built-in presets to start from.
 - **No dependencies**: a single Python file (3.8+).
 
 ## Install
@@ -47,7 +48,9 @@ The top of the screen is the status line itself, drawn with sample data (or with
 | `g` | Settings: separator, color thresholds, width, refresh interval |
 | `v` | Raw preview (exactly what Claude Code will show) |
 | `p` | Toggle sample data / your real session data |
+| `o` | Presets: browse, preview, load, delete |
 | `s` | Save |
+| `S` | Save the layout as a named preset |
 | `i` | Save and install into Claude Code |
 | `q` | Quit |
 
@@ -103,6 +106,28 @@ Tip: duplicate an element (`y`) and show different parts on each copy, e.g. a qu
 
 Quotas and spend only appear for claude.ai subscribers (or behind a gateway with a spend limit), after the first response of a session. The `cmd` element runs its command with the session JSON on stdin and shows the first line it prints, so you can display anything.
 
+## Presets
+
+A preset is a saved layout. Press `o` in the editor to open the preset browser: the canvas previews the highlighted preset live, `⏎` loads it (`u` undoes, `s` keeps it), `d` deletes a saved one, and the first row saves the current layout under a new name (`S` does the same from anywhere).
+
+![The preset browser](docs/screenshots/presets.png)
+
+Four presets are built in: `default`, `framed` (the layout at the top of this page), `minimal` (a single line) and `sections` (titled rules). Saving a preset with the same name as a built-in one replaces it for you.
+
+From the command line:
+
+```sh
+ccbar presets                  # list presets (● current, ◐ current but modified)
+ccbar save work                # save the current layout as "work"
+ccbar load minimal             # switch to a preset
+ccbar load ~/Downloads/x.json  # or to a layout file someone shared
+ccbar preview sections -s      # look at a preset without loading it
+ccbar export my-bar.json       # write the current layout to a file, to share it
+ccbar delete work              # delete a saved preset
+```
+
+Saved presets are JSON files in `~/.config/ccbar/presets/`, in the same format as the config file. Loading a preset from the command line first keeps the layout you had as the `autosave` preset, unless it is already saved as a preset, so `ccbar load autosave` takes you back.
+
 ## The default layout
 
 ![The default layout](docs/screenshots/statusline-default.png)
@@ -117,6 +142,12 @@ ccbar render          render the status line (the command Claude Code runs; JSON
 ccbar preview [-s]    print the status line in this terminal (-s: sample data)
 ccbar install         hook ccbar into ~/.claude/settings.json
 ccbar uninstall       restore the status line you had before ccbar
+ccbar presets         list saved and built-in presets
+ccbar save NAME       save the current layout as a preset
+ccbar load NAME|FILE  switch to a preset or a layout file
+ccbar delete NAME     delete a saved preset
+ccbar export FILE     write the current layout to a file
+ccbar preview NAME    preview a preset without loading it
 ccbar modules         list the available elements
 ccbar path            print the config file path
 ccbar --version
