@@ -32,6 +32,7 @@ a .ccbar.json in a project folder overrides it there.
 """
 import copy
 import datetime
+import fnmatch
 import hashlib
 import json
 import locale
@@ -1252,8 +1253,77 @@ def fmt_num(v):
     return str(int(v)) if v == int(v) else f"{v:g}"
 
 
+# "Show only if": branch=main · model=*opus*|*sonnet* · dir!=~/scratch/* · worktree · !agent
+# Clauses separated by commas must all hold; patterns are globs, case-insensitive, alternatives with |.
+
+def _folder_values(folder):
+    return [folder, os.path.basename(folder.rstrip("/\\"))] if folder else []
+
+
+WHEN_FIELDS = {
+    "model": lambda c: [get(c.d, "model.display_name"), get(c.d, "model.id")],
+    "branch": lambda c: [m_branch(c, {})],
+    "dir": lambda c: _folder_values(_current_dir(c)),
+    "project": lambda c: _folder_values(project_key(c.d)),
+    "effort": lambda c: [get(c.d, "effort.level")],
+    "agent": lambda c: [get(c.d, "agent.name")],
+    "style": lambda c: [get(c.d, "output_style.name")],
+    "vim": lambda c: [get(c.d, "vim.mode")],
+    "worktree": lambda c: [get(c.d, "worktree.name")],
+    "session": lambda c: [get(c.d, "session_name")],
+}
+
+
+def parse_when(text):
+    """[(field, negated, patterns or None)] from a condition; ValueError with the reason if it cannot be read."""
+    clauses = []
+    for part in str(text or "").split(","):
+        part = part.strip()
+        if not part:
+            continue
+        m = re.fullmatch(r"(!?)\s*([a-z_]+)\s*(?:(!?=)\s*(.*))?", part, re.I)
+        if not m or (m.group(1) and m.group(3)):
+            raise ValueError(_(f"cannot read '{part}'", f"illisible : « {part} »"))
+        field = m.group(2).lower()
+        if field not in WHEN_FIELDS:
+            raise ValueError(_(f"unknown field '{field}' (fields: {', '.join(WHEN_FIELDS)})",
+                               f"champ inconnu « {field} » (champs : {', '.join(WHEN_FIELDS)})"))
+        if m.group(3) is None:
+            clauses.append((field, bool(m.group(1)), None))
+            continue
+        patterns = [p.strip() for p in m.group(4).split("|")]
+        if patterns[0].startswith("="):
+            raise ValueError(_(f"one = is enough in '{part}'", f"un seul = suffit dans « {part} »"))
+        if not all(patterns):
+            raise ValueError(_(f"empty value in '{part}'", f"valeur vide dans « {part} »"))
+        clauses.append((field, m.group(3) == "!=", patterns))
+    return clauses
+
+
+def when_met(ctx, text):
+    """True when the condition holds; an unreadable condition never hides an element (the doctor reports it)."""
+    if not text:
+        return True
+    try:
+        clauses = parse_when(text)
+    except ValueError:
+        return True
+    for field, negated, patterns in clauses:
+        values = [str(v) for v in WHEN_FIELDS[field](ctx) if v not in (None, "")]
+        if patterns is None:
+            ok = bool(values)
+        else:
+            pats = [os.path.expanduser(p) if field in ("dir", "project") else p for p in patterns]
+            ok = any(fnmatch.fnmatchcase(v.lower(), p.lower()) for v in values for p in pats)
+        if ok == negated:
+            return False
+    return True
+
+
 def condition_met(ctx, item, o):
-    """False when the element has a "show from" threshold that its value does not reach."""
+    """False when the element's "show only if" does not hold, or its "show from" threshold is not reached."""
+    if not when_met(ctx, o.get("when")):
+        return False
     threshold = o.get("show_from") or 0
     metric = METRICS.get(item.get("type"))
     if not metric:
@@ -1300,6 +1370,8 @@ OPTS = {
     "show_value": (_("Show the current value", "Afficher la valeur actuelle"), "bool", None),
     "period_name": (_("Show the period", "Afficher la période"), "bool", None),
     "show_from": (_("Show from (0 = always)", "Afficher à partir de (0 = toujours)"), "num", None),
+    "when": (_("Show only if (branch=main, model=*opus*…)", "Afficher seulement si (branch=main, model=*opus*…)"),
+             "text", None),
     "warn_at": (_("Yellow from", "Jaune à partir de"), "num", None),
     "crit_at": (_("Red from", "Rouge à partir de"), "num", None),
     "changes": (_("Changed files ●", "Fichiers modifiés ●"), "bool", None),
@@ -1317,9 +1389,9 @@ OPTS = {
     "count": (_("Repeat", "Répétitions"), "int", None),
     "spaces": (_("Spaces around", "Espaces autour"), "bool", None),
 }
-COMMON = ["color", "bg", "style", "label", "wrap", "join", "pad_left", "pad_right", "hide"]
+COMMON = ["color", "bg", "style", "label", "wrap", "join", "pad_left", "pad_right", "hide", "when"]
 COMMON_DEFAULTS = {"color": "default", "bg": "default", "style": "normal", "label": "", "wrap": "none",
-                   "join": "sep", "pad_left": 0, "pad_right": 0, "hide": 0}
+                   "join": "sep", "pad_left": 0, "pad_right": 0, "hide": 0, "when": ""}
 
 VALUE_LABELS = {
     "today": _("today", "aujourd'hui"), "week": _("this week (from Monday)", "cette semaine (depuis lundi)"),
@@ -1713,7 +1785,9 @@ def placeholder_name(item):
         threshold = float(item.get("show_from") or 0)
     except (TypeError, ValueError):
         threshold = 0
-    return f"{name} ≥ {fmt_num(threshold)} {metric[1]}" if metric and threshold > 0 else name
+    name = f"{name} ≥ {fmt_num(threshold)} {metric[1]}" if metric and threshold > 0 else name
+    when = str(item.get("when") or "").strip()
+    return f"{name} · {_('if', 'si')} {when}" if when else name
 
 
 def _zone_pieces(ctx, cfg, pairs, zone, placeholders, cache):
@@ -3883,6 +3957,12 @@ def doctor_checks(folder=None):
     if unknown:
         add("warn", _("unknown elements are skipped: ", "éléments inconnus ignorés : ") + ", ".join(map(str, unknown)),
             _("written by a newer ccbar? ccbar update", "écrits par un ccbar plus récent ? ccbar update"))
+    for it in (it for line in cfg["lines"] for z in ZONES for it in line[z] if it.get("when")):
+        try:
+            parse_when(it["when"])
+        except ValueError as e:
+            add("warn", _(f"{item_name(it)}: its condition '{it['when']}' is ignored",
+                          f"{item_name(it)} : sa condition « {it['when']} » est ignorée"), str(e))
     if not any(line[z] for line in cfg["lines"] for z in ZONES):
         add("fail", _("the layout is empty", "la disposition est vide"), _("ccbar to add elements", "ccbar pour ajouter des éléments"))
 
