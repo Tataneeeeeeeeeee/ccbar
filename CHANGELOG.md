@@ -5,6 +5,8 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-02
+
 ### Added
 
 - `ccbar doctor`: checks Claude Code's settings, runs the exact status line command and times it, checks
@@ -15,11 +17,16 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
   `CCBAR_MOUSE=0` turns it off.
 - The editor's preset browser (`o`) lists the online gallery, downloaded on demand: the canvas previews a
   gallery preset (commands never run) and ⏎ keeps it as a preset and loads it.
+- Packaging: `pyproject.toml` (Python package `ccbar-statusline`, installable with pipx), an AUR
+  `PKGBUILD`, a Homebrew formula and `packaging/update.sh` to point them at a release. Releases attach the
+  sdist and the wheel, and can publish to PyPI.
 
 ### Changed
 
 - Bars that have the same width at full size keep the same width when they shrink: stacked bars (5h above
   7d) stay lined up in narrow terminals and in the editor's width preview.
+- `ccbar install` points Claude Code at a package's `ccbar` command, which survives upgrades;
+  `ccbar update` refuses to overwrite a copy installed by a package manager and names the right command.
 
 ## [1.5.0] - 2026-12-02
 
@@ -110,7 +117,8 @@ First release.
 - English interface, French when the locale is French.
 - One-line curl installer.
 
-[Unreleased]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.5.0...HEAD
+[Unreleased]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.6.0...HEAD
+[1.6.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.2.0...v1.3.0

@@ -28,7 +28,33 @@ jobs:
             exit 1
           fi
           cat notes.md
+      - name: Build the Python package
+        run: |
+          python3 -m pip install --quiet build
+          python3 -m build
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" ccbar.py install.sh --title "ccbar $GITHUB_REF_NAME" --notes-file notes.md
+        run: |
+          gh release create "$GITHUB_REF_NAME" ccbar.py install.sh dist/* --title "ccbar $GITHUB_REF_NAME" \
+            --notes-file notes.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+  pypi:
+    # Off until PyPI trusts this workflow: on pypi.org add a trusted publisher (project ccbar-statusline,
+    # workflow release.yml, environment pypi), then set the repository variable PYPI_PUBLISH to true.
+    if: vars.PYPI_PUBLISH == 'true'
+    needs: release
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1

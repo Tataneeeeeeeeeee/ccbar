@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+# "ccbar" is taken on PyPI by another project: the package is ccbar-statusline, the command is ccbar
+name = "ccbar-statusline"
+dynamic = ["version"]
+description = "Build your own Claude Code status line: a visual editor, 35 elements, presets and themes"
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Ethan Vert--Forest" }]
+requires-python = ">=3.8"
+keywords = ["claude", "claude-code", "statusline", "status-line", "terminal", "curses"]
+classifiers = [
+    "Environment :: Console :: Curses",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: POSIX",
+    "Operating System :: MacOS",
+    "Programming Language :: Python :: 3",
+    "Topic :: Terminals",
+    "Topic :: Utilities",
+]
+
+[project.urls]
+Homepage = "https://github.com/Tataneeeeeeeeeee/ccbar"
+Issues = "https://github.com/Tataneeeeeeeeeee/ccbar/issues"
+Changelog = "https://github.com/Tataneeeeeeeeeee/ccbar/blob/main/CHANGELOG.md"
+
+[project.scripts]
+ccbar = "ccbar:main"
+
+[tool.setuptools]
+py-modules = ["ccbar"]
+
+[tool.setuptools.dynamic]
+version = { attr = "ccbar.__version__" }

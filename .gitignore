@@ -1,3 +1,6 @@
 __pycache__/
 *.pyc
 *.download
+build/
+dist/
+*.egg-info/

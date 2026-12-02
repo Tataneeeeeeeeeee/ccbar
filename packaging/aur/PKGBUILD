@@ -1,0 +1,28 @@
+# Maintainer: Ethan Vert--Forest
+# Kept in https://github.com/Tataneeeeeeeeeee/ccbar (packaging/aur): packaging/update.sh VERSION fills in
+# pkgver and the checksum after a release, then copy PKGBUILD and .SRCINFO to the AUR repository.
+pkgname=ccbar
+pkgver=1.6.0
+pkgrel=1
+pkgdesc="Build your own Claude Code status line: a visual editor, 35 elements, presets and themes"
+arch=('any')
+url="https://github.com/Tataneeeeeeeeeee/ccbar"
+license=('MIT')
+depends=('python')
+checkdepends=('git')
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('SKIP')
+
+check() {
+  cd "$pkgname-$pkgver"
+  python -m unittest
+}
+
+package() {
+  cd "$pkgname-$pkgver"
+  install -Dm755 ccbar.py "$pkgdir/usr/lib/$pkgname/ccbar.py"
+  install -d "$pkgdir/usr/bin"
+  ln -s "/usr/lib/$pkgname/ccbar.py" "$pkgdir/usr/bin/ccbar"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
+}
