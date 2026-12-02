@@ -5,6 +5,8 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-02
+
 ### Added
 
 - **Spent** element: what all sessions spent today, this week, in the last 7 days or this month.
@@ -12,6 +14,9 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
   recent session), safe with sessions rendering at the same time. `ccbar usage` prints the daily totals.
 - **Trend** element: a sparkline `▁▂▅▇` of the context, the cost rate, the 5h or the weekly quota over the
   session, N characters wide, ending with the live value, colored like it.
+- **Yellow from / Red from** on every element with a value (cost, cost rate, spent, quotas, context,
+  durations, tokens), in its unit: the element is green, yellow or red by its own thresholds. On
+  percentages 0 keeps the global setting.
 
 ## [1.6.0] - 2026-12-02
 
@@ -125,7 +130,8 @@ First release.
 - English interface, French when the locale is French.
 - One-line curl installer.
 
-[Unreleased]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.6.0...HEAD
+[Unreleased]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.7.0...HEAD
+[1.7.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.3.0...v1.4.0

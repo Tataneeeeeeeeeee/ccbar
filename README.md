@@ -118,6 +118,10 @@ Elements with a value (quotas, spend, context, prompt cache, cost, cost rate, du
 
 For example, the weekly quota from 50%, the cost from $5, the cost rate from $10/h. On the editor's canvas a hidden element stays visible with its condition, e.g. `‹Weekly quota ≥ 50 %›`.
 
+### Color thresholds per element
+
+Percentages turn yellow at 50% and red at 80% (the settings, `g`). Any element with a value can have its own **Yellow from** and **Red from**, in its unit: the cost red from $10, the cost rate yellow from $5/h, the weekly quota yellow from 30% while the context keeps 50%. The element is then green, yellow or red by its value, whatever its color. On percentages `0` keeps the global threshold; elsewhere `0` means no such level. The prompt cache (where more is better) and lines +/- (already green and red) do not have them.
+
 ### Narrow terminals
 
 When Claude Code runs in a narrow pane, a row that does not fit is cut at the right, so the right zone disappears first. Give elements a **Hide order if too narrow** level instead: `0` (the default) never hides, `1` is hidden first, then `2`, and so on. When a row is too wide, ccbar first makes its bars narrower (quotas, context, spend; widest first, down to 5 columns). If that is not enough, it hides the row's level-1 elements, then its level-2 ones, until it fits; bars and rules get back the space that frees. Bars that have the same width at full size keep the same width when they shrink, so stacked bars (5h above 7d) stay lined up. The built-in presets already use it, e.g. `minimal`:
