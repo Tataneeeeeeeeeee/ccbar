@@ -14,7 +14,7 @@ Usage:
   ccbar delete NAME     delete a saved preset
   ccbar gallery         list the presets of the online gallery (ccbar load gallery/NAME)
   ccbar export FILE     write the current layout to a file, to share it
-  ccbar preview NAME    preview a preset without loading it
+  ccbar preview NAME    preview a preset without loading it (--theme NAME to try a theme)
   ccbar update          update ccbar (--check: only look · --ref TAG: install that version)
   ccbar modules         list the available elements
   ccbar path            print the config file path
@@ -77,6 +77,89 @@ COLOR_NAMES = list(COLORS)
 BG_NAMES = [c for c in COLOR_NAMES if c != "auto"]
 # 256-color fallback for terminals limited to 8 colors
 COLOR_FALLBACK = {173: 3, 208: 3, 220: 3, 154: 2, 37: 6, 117: 6, 141: 5, 211: 5, 236: 0, 17: 4}
+COLOR_KEYS = ("color", "bg", "title_color", "separator_color")
+HEX = re.compile(r"#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})$")
+
+# A theme gives each color name its own shade; "none" keeps the terminal's colors.
+THEMES = {
+    "none": {},
+    "catppuccin": {
+        "black": "#45475a", "red": "#f38ba8", "green": "#a6e3a1", "yellow": "#f9e2af", "blue": "#89b4fa",
+        "magenta": "#cba6f7", "cyan": "#94e2d5", "white": "#cdd6f4", "gray": "#7f849c", "darkgray": "#313244",
+        "claude": "#fab387", "orange": "#fab387", "gold": "#f9e2af", "lime": "#a6e3a1", "teal": "#94e2d5",
+        "sky": "#89dceb", "navy": "#313d5c", "purple": "#b4befe", "pink": "#f5c2e7",
+    },
+    "nord": {
+        "black": "#3b4252", "red": "#bf616a", "green": "#a3be8c", "yellow": "#ebcb8b", "blue": "#81a1c1",
+        "magenta": "#b48ead", "cyan": "#88c0d0", "white": "#e5e9f0", "gray": "#7b88a1", "darkgray": "#434c5e",
+        "claude": "#d08770", "orange": "#d08770", "gold": "#ebcb8b", "lime": "#a3be8c", "teal": "#8fbcbb",
+        "sky": "#88c0d0", "navy": "#5e81ac", "purple": "#b48ead", "pink": "#c895bf",
+    },
+    "dracula": {
+        "black": "#44475a", "red": "#ff5555", "green": "#50fa7b", "yellow": "#f1fa8c", "blue": "#bd93f9",
+        "magenta": "#ff79c6", "cyan": "#8be9fd", "white": "#f8f8f2", "gray": "#6272a4", "darkgray": "#44475a",
+        "claude": "#ffb86c", "orange": "#ffb86c", "gold": "#f1fa8c", "lime": "#50fa7b", "teal": "#8be9fd",
+        "sky": "#8be9fd", "navy": "#44475a", "purple": "#bd93f9", "pink": "#ff79c6",
+    },
+    "gruvbox": {
+        "black": "#3c3836", "red": "#fb4934", "green": "#b8bb26", "yellow": "#fabd2f", "blue": "#83a598",
+        "magenta": "#d3869b", "cyan": "#8ec07c", "white": "#ebdbb2", "gray": "#928374", "darkgray": "#504945",
+        "claude": "#fe8019", "orange": "#fe8019", "gold": "#fabd2f", "lime": "#b8bb26", "teal": "#8ec07c",
+        "sky": "#83a598", "navy": "#076678", "purple": "#d3869b", "pink": "#d3869b",
+    },
+    "light": {  # for light terminals: dark text, light backgrounds
+        "black": "#d4d4d8", "red": "#c8312b", "green": "#3f8f3f", "yellow": "#a86b00", "blue": "#2f62d6",
+        "magenta": "#a626a4", "cyan": "#0f7f86", "white": "#383a42", "gray": "#6e7079", "darkgray": "#c4c5cb",
+        "claude": "#c15f3c", "orange": "#c25400", "gold": "#9a7700", "lime": "#4d8a1f", "teal": "#0f7f86",
+        "sky": "#2f7fc1", "navy": "#dce6f7", "purple": "#7c4dcc", "pink": "#c2477f",
+    },
+}
+BASIC_RGB = [(0, 0, 0), (205, 49, 49), (13, 188, 121), (229, 229, 16), (36, 114, 200), (188, 63, 188),
+             (17, 168, 205), (229, 229, 229)]
+
+
+def hex_rgb(value):
+    m = HEX.match(value) if isinstance(value, str) else None
+    if not m:
+        return None
+    h = m.group(1) if len(m.group(1)) == 6 else "".join(c * 2 for c in m.group(1))
+    return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
+
+
+def is_color(value):
+    return value in COLORS or hex_rgb(value) is not None
+
+
+def resolve_color(name, theme=None):
+    """What the terminal gets for a color: a 256-color index, an (r, g, b) tuple, or None (its default)."""
+    if not isinstance(name, str):
+        return None
+    if name.startswith("#"):
+        return hex_rgb(name)
+    themed = THEMES.get(theme or "none", {}).get(name)
+    if themed:
+        return hex_rgb(themed)
+    c = COLORS.get(name)
+    return c if isinstance(c, int) else None
+
+
+def rgb_to_256(rgb):
+    """Closest xterm-256 color (6x6x6 cube or gray ramp)."""
+    levels = [0, 95, 135, 175, 215, 255]
+    idx = [min(range(6), key=lambda i: abs(levels[i] - v)) for v in rgb]
+    cube = tuple(levels[i] for i in idx)
+    gray = max(0, min(23, round((sum(rgb) / 3 - 8) / 10)))
+    gray_rgb = (8 + gray * 10,) * 3
+
+    def dist(a):
+        return sum((x - y) ** 2 for x, y in zip(a, rgb))
+    return 16 + 36 * idx[0] + 6 * idx[1] + idx[2] if dist(cube) <= dist(gray_rgb) else 232 + gray
+
+
+def rgb_to_8(rgb):
+    return min(range(8), key=lambda i: sum((x - y) ** 2 for x, y in zip(BASIC_RGB[i], rgb)))
+
+
 STYLES = ["normal", "dim", "bold"]
 JOINS = ["sep", "space", "none"]
 ZONES = ["left", "center", "right"]
@@ -747,6 +830,7 @@ GLOBAL_FIELDS = [
     ("separator", (_("Separator (←→ pick · ⏎ type)", "Séparateur (←→ choisir · ⏎ taper)"), "combo", SEPARATORS)),
     ("separator_color", (_("Separator color", "Couleur du séparateur"), "choice", COLOR_NAMES)),
     ("separator_style", (_("Separator style", "Style du séparateur"), "choice", STYLES)),
+    ("theme", (_("Color theme", "Thème de couleurs"), "choice", list(THEMES))),
     ("warn", (_("Yellow threshold (%)", "Seuil orange (%)"), "int", None)),
     ("crit", (_("Red threshold (%)", "Seuil rouge (%)"), "int", None)),
     ("width", (_("Total width (0 = auto)", "Largeur totale (0 = auto)"), "int", None)),
@@ -761,7 +845,7 @@ def make_line(left=(), center=(), right=()):
 
 DEFAULT_CONFIG = {
     "separator": " | ", "separator_color": "default", "separator_style": "dim",
-    "warn": 50, "crit": 80, "width": 0, "refresh": 60, "padding": 0,
+    "warn": 50, "crit": 80, "width": 0, "refresh": 60, "padding": 0, "theme": "none",
     "lines": [
         make_line([{"type": "model"}, {"type": "effort", "hide": 3}, {"type": "dir"}, {"type": "branch"},
                    {"type": "git_status", "hide": 2}, {"type": "pr", "hide": 2}]),
@@ -892,7 +976,8 @@ BUILTIN_PRESETS = {
         ],
     },
 }
-LAYOUT_ONLY = ("previous_statusline", "preset")  # config keys that are not part of a layout
+LAYOUT_ONLY = ("previous_statusline", "preset", "theme")  # config keys that are not part of a layout
+KEPT_ON_LOAD = ("previous_statusline", "theme")  # ...and those of them that a new layout keeps
 PRESET_NAME = re.compile(r"^[\w][\w.-]{0,63}$")
 
 
@@ -909,8 +994,9 @@ def apply_layout(cfg, layout, name=None):
     new = copy.deepcopy(layout)
     for key in LAYOUT_ONLY:
         new.pop(key, None)
-    if cfg.get("previous_statusline"):
-        new["previous_statusline"] = cfg["previous_statusline"]
+    for key in KEPT_ON_LOAD:
+        if cfg.get(key):
+            new[key] = cfg[key]
     if name:
         new["preset"] = name
     return normalize_config(new)
@@ -1244,8 +1330,10 @@ def layout_rows(ctx, cfg, line, width, placeholders=False, shrink=None):
     return out
 
 
-def ansi_code(name, base):
-    c = COLORS.get(name) if isinstance(name, str) else None
+def ansi_code(name, base, theme=None):
+    c = resolve_color(name, theme)
+    if isinstance(c, tuple):
+        return f"\033[{base + 8};2;{c[0]};{c[1]};{c[2]}m"
     if not isinstance(c, int):
         return ""
     if c < 8:
@@ -1255,7 +1343,7 @@ def ansi_code(name, base):
     return f"\033[{base + 8};5;{c}m"
 
 
-def placed_to_ansi(placed):
+def placed_to_ansi(placed, theme=None):
     s, x = "", 0
     for p in sorted(placed, key=lambda p: p["x"]):
         if p["x"] > x:
@@ -1263,7 +1351,7 @@ def placed_to_ansi(placed):
             x = p["x"]
         for text, color, style, link, bg in p["segs"]:
             x += text_width(text)
-            code = ansi_code(color, 30) + ansi_code(bg, 40) + {"dim": "\033[2m", "bold": "\033[1m"}.get(style, "")
+            code = ansi_code(color, 30, theme) + ansi_code(bg, 40, theme) + {"dim": "\033[2m", "bold": "\033[1m"}.get(style, "")
             if link:
                 text = f"\033]8;;{link}\a{text}\033]8;;\a"
             s += f"{code}{text}\033[0m" if code else text
@@ -1306,7 +1394,7 @@ def render_text(data, cfg, raw="", sample=False):
     for line in cfg.get("lines", []):
         for placed, cut in layout_rows(ctx, cfg, line, width):
             if placed:
-                out.append(protect_blanks(placed_to_ansi(placed)))
+                out.append(protect_blanks(placed_to_ansi(placed, cfg.get("theme"))))
             elif cut:
                 out.append(BLANK)
     return "\n".join(out) + ("\n" if out else "")
@@ -1440,17 +1528,36 @@ def load_last_columns(raw=False):
     return int(text) if text.isdigit() else None
 
 
+def theme_arg(args):
+    """(--theme value or None, the other arguments)."""
+    rest, theme, it = [], None, iter(args)
+    for a in it:
+        if a == "--theme":
+            theme = next(it, "")
+        elif a.startswith("--theme="):
+            theme = a.split("=", 1)[1]
+        else:
+            rest.append(a)
+    if theme is not None and theme not in THEMES:
+        raise ValueError(_(f"no theme named '{theme}' (themes: {', '.join(THEMES)})",
+                           f"aucun thème nommé « {theme} » (thèmes : {', '.join(THEMES)})"))
+    return theme, rest
+
+
 def cmd_preview(args):
     set_time_locale()
+    theme, args = theme_arg(args)
     names = [a for a in args if not a.startswith("-")]
     if names and is_remote(names[0]):
         layout = fetch_layout(names[0])[1]
         if layout_commands(layout):
             print("\033[2m" + _("(commands are not run in a preview)", "(les commandes ne sont pas lancées en aperçu)")
                   + "\033[0m")
-        cfg = apply_layout({}, without_commands(layout))
+        cfg = apply_layout(load_config(), without_commands(layout))
     else:
-        cfg = apply_layout({}, read_preset(names[0])) if names else load_config()
+        cfg = apply_layout(load_config(), read_preset(names[0])) if names else load_config()
+    if theme is not None:
+        cfg["theme"] = theme
     data, raw = (None, "") if ("-s" in args or "--sample" in args) else load_last_input()
     sample = data is None
     if sample:
@@ -1813,7 +1920,9 @@ class Editor:
         c = self.c
 
         def index(name):
-            n = COLORS.get(name) if isinstance(name, str) else None
+            n = resolve_color(name, self.cfg.get("theme") if isinstance(getattr(self, "cfg", None), dict) else None)
+            if isinstance(n, tuple):
+                return rgb_to_256(n) if c.COLORS >= 256 else rgb_to_8(n)
             if not isinstance(n, int):
                 return -1
             return COLOR_FALLBACK.get(n, 7) if n >= c.COLORS else n
@@ -2318,6 +2427,14 @@ class Editor:
                 step = -1 if k == self.c.KEY_LEFT else 1
                 if kind == "bool":
                     set_value(not current)
+                elif kind == "choice" and key in COLOR_KEYS and self.is_enter(k):
+                    v = self.prompt(_("Color: a name or #rrggbb", "Couleur : un nom ou #rrvvbb"),
+                                    current if isinstance(current, str) else "")
+                    v = (v or "").strip().lower()
+                    if v and not v.startswith("#") and HEX.match("#" + v):
+                        v = "#" + v
+                    if is_color(v) and not (key == "bg" and v == "auto"):
+                        set_value(v)
                 elif kind == "choice":
                     i = choices.index(current) if current in choices else 0
                     set_value(choices[(i + step) % len(choices)])
