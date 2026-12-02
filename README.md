@@ -10,6 +10,7 @@ Build your own [Claude Code](https://code.claude.com) status line in a visual te
 - **Free layout**: as many lines as you want, each with a left, center and right zone; line breaks, spacers, rules that stretch to fill the width.
 - **Styling**: 20 colors (with automatic green / yellow / red thresholds), backgrounds, margins, bar styles, frames like `[ ]` or `⟨ ⟩`, separators, ornaments.
 - **Visual editor**: move elements with the arrow keys, live preview with your real session data, undo.
+- **Your colors**: 19 named colors, any hex color (`#d97757`), and themes (catppuccin, nord, dracula, gruvbox, light) that recolor any layout.
 - **Shows what matters when it matters**: an element can wait until its value reaches a threshold, e.g. the weekly quota from 50%.
 - **Fits narrow panes**: bars get narrower, then the least important elements (your hide order) drop out when a row does not fit.
 - **Presets**: save as many layouts as you want, switch between them, share them as JSON files; four built-in presets and an online [gallery](presets/) to start from.
@@ -84,6 +85,14 @@ Every element has a color, a background, a style (normal, dim, bold), a prefix, 
 ![Element options](docs/screenshots/editor-options.png)
 
 Tip: duplicate an element (`y`) and show different parts on each copy, e.g. a quota's bar on the left and its reset time on the right.
+
+### Colors and themes
+
+A color is one of the 19 names (`claude`, `teal`, `gold`…), `auto` for values that turn yellow then red, or any hex code: in an element's options, select a color field and press ⏎ to type `#d97757` (or a name). Hex colors are shown in 24-bit color, which most terminals support; the editor's canvas uses the closest of its 256 colors.
+
+A **theme** gives the named colors its own shades, so the same layout follows your terminal's palette. Pick one in the settings (`g`), or try one first with `ccbar preview --theme nord -s`. Themes: `none` (your terminal's colors, the default), `catppuccin`, `nord`, `dracula`, `gruvbox`, and `light` for light backgrounds. The theme is not part of a layout: loading a preset keeps yours. Hex colors are never changed by a theme.
+
+![The powerline and gauges presets in each theme](docs/screenshots/themes.png)
 
 ### Show only from a value
 
@@ -207,7 +216,7 @@ ccbar load NAME|FILE|URL  switch to a preset, a layout file, gallery/NAME or a U
 ccbar gallery         list the presets of the online gallery
 ccbar delete NAME     delete a saved preset
 ccbar export FILE     write the current layout to a file
-ccbar preview NAME    preview a preset without loading it
+ccbar preview NAME    preview a preset without loading it (--theme NAME to try a theme)
 ccbar update          update ccbar (--check, --ref TAG)
 ccbar modules         list the available elements
 ccbar path            print the config file path
