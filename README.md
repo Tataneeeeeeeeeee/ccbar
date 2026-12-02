@@ -118,6 +118,23 @@ Elements with a value (quotas, spend, context, prompt cache, cost, cost rate, du
 
 For example, the weekly quota from 50%, the cost from $5, the cost rate from $10/h. On the editor's canvas a hidden element stays visible with its condition, e.g. `‹Weekly quota ≥ 50 %›`.
 
+### Show only if
+
+Every element has a **Show only if** option: it appears only when the session matches.
+
+| Condition | Shows the element |
+|---|---|
+| `branch=main` | on the `main` branch |
+| `branch=main\|master` | on either (`\|` separates alternatives) |
+| `branch!=main` | anywhere but `main` |
+| `model=*opus*` | with an Opus model (name or id) |
+| `dir=~/work/*` · `dir=api` | in a folder by path, or by name |
+| `project=ccbar` | in sessions started in that project folder |
+| `worktree` · `!agent` | when there is a worktree · when there is no agent |
+| `branch=main, model=*opus*` | when both hold |
+
+Fields: `model`, `branch`, `dir`, `project`, `effort`, `agent`, `style` (output style), `vim`, `worktree`, `session`. Values are glob patterns (`*`, `?`), case-insensitive. Two copies of an element with opposite conditions give it a color per case, e.g. the branch red on `main` and green elsewhere. On the canvas a hidden element shows its condition (`‹Agent · if branch=dev›`); a condition ccbar cannot read hides nothing, and `ccbar doctor` reports it.
+
 ### Color thresholds per element
 
 Percentages turn yellow at 50% and red at 80% (the settings, `g`). Any element with a value can have its own **Yellow from** and **Red from**, in its unit: the cost red from $10, the cost rate yellow from $5/h, the weekly quota yellow from 30% while the context keeps 50%. The element is then green, yellow or red by its value, whatever its color. On percentages `0` keeps the global threshold; elsewhere `0` means no such level. The prompt cache (where more is better) and lines +/- (already green and red) do not have them.

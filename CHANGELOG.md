@@ -5,6 +5,12 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 
 ## [Unreleased]
 
+### Added
+
+- **Show only if** on every element: `branch=main`, `model=*opus*`, `dir=~/work/*`, `branch!=main|master`,
+  `worktree`, `!agent`, several with commas. Globs, case-insensitive. The doctor reports conditions it cannot
+  read, which hide nothing.
+
 ## [1.8.0] - 2026-12-02
 
 ### Added
