@@ -1827,12 +1827,7 @@ def cmd_load(args):
         # a download becomes a saved preset, then loads like one
         name, layout = fetch_layout(ref)
         confirm_commands(layout_commands(layout), "--allow-commands" in args)
-        layout = layout_of(normalize_config(layout))
-        if name in saved_presets() and "--force" not in args and \
-                layout_of(normalize_config(read_preset(name))) != layout:
-            raise ValueError(_(f"you already have a different preset named '{name}': add --force to replace it",
-                               f"tu as déjà un autre preset nommé « {name} » : ajoute --force pour le remplacer"))
-        write_json(preset_path(name), layout)
+        store_download(name, layout, "--force" in args)
         print("✓ " + _("downloaded as preset", "téléchargé dans le preset") + f" {name}")
         ref = name
     layout = read_preset(ref)
@@ -1867,7 +1862,7 @@ def parse_version(v):
     return tuple(int(x) for x in re.findall(r"\d+", v.split("-")[0])[:3])
 
 
-def http_get(url, limit=2_000_000):
+def http_get(url, limit=2_000_000, timeout=20):
     """Text at url (http or https only, at most `limit` bytes). Raises ValueError with a readable message."""
     import urllib.error
     import urllib.request
@@ -1875,7 +1870,7 @@ def http_get(url, limit=2_000_000):
         raise ValueError(_(f"not a web address: {url}", f"pas une adresse web : {url}"))
     req = urllib.request.Request(url, headers={"User-Agent": f"ccbar/{__version__}"})
     try:
-        with urllib.request.urlopen(req, timeout=20) as r:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
             body = r.read(limit + 1)
     except (urllib.error.URLError, OSError, ValueError) as e:
         raise ValueError(_(f"cannot download {url}: {e}", f"téléchargement impossible de {url} : {e}"))
@@ -1898,7 +1893,31 @@ def is_remote(ref):
     return ref.startswith(("gallery/", "https://", "http://"))
 
 
-def fetch_layout(ref):
+def fetch_gallery(timeout=20):
+    """[(name, description)] of the online gallery."""
+    try:
+        index = json.loads(http_get(f"{GALLERY}/index.json", timeout=timeout))
+    except json.JSONDecodeError:
+        raise ValueError(_("the gallery index is not JSON", "l'index de la galerie n'est pas du JSON"))
+    return [(str(e["name"]), str(e.get("description", ""))) for e in (index if isinstance(index, list) else [])
+            if isinstance(e, dict) and PRESET_NAME.match(str(e.get("name", "")))]
+
+
+class PresetExists(ValueError):
+    pass
+
+
+def store_download(name, layout, force=False):
+    """Save a downloaded layout as preset `name`; PresetExists if you have a different one by that name."""
+    layout = layout_of(normalize_config(copy.deepcopy(layout)))
+    if name in saved_presets() and not force and layout_of(normalize_config(read_preset(name))) != layout:
+        raise PresetExists(_(f"you already have a different preset named '{name}': add --force to replace it",
+                             f"tu as déjà un autre preset nommé « {name} » : ajoute --force pour le remplacer"))
+    write_json(preset_path(name), layout)
+    return layout
+
+
+def fetch_layout(ref, timeout=20):
     """(preset name, layout) for gallery/NAME or a URL to a layout JSON file."""
     if ref.startswith("gallery/"):
         name = check_preset_name(ref.split("/", 1)[1])
@@ -1910,7 +1929,7 @@ def fetch_layout(ref):
         base = base[:-5] if base.endswith(".json") else base
         name = re.sub(r"[^\w.-]+", "-", base).strip(".-")[:64] or "downloaded"
     try:
-        layout = json.loads(http_get(url))
+        layout = json.loads(http_get(url, timeout=timeout))
     except ValueError as e:
         if isinstance(e, json.JSONDecodeError):
             raise ValueError(_(f"{url} is not JSON", f"{url} n'est pas du JSON"))
@@ -1944,10 +1963,8 @@ def confirm_commands(commands, allowed):
 
 
 def cmd_gallery():
-    index = json.loads(http_get(f"{GALLERY}/index.json"))
-    for entry in index if isinstance(index, list) else []:
-        if isinstance(entry, dict) and entry.get("name"):
-            print(f"  \033[1m{entry['name']:<14}\033[0m {entry.get('description', '')}")
+    for name, description in fetch_gallery():
+        print(f"  \033[1m{name:<14}\033[0m {description}")
     print("\033[2m  " + _("ccbar preview gallery/NAME -s to look · ccbar load gallery/NAME to use",
                            "ccbar preview gallery/NOM -s pour voir · ccbar load gallery/NOM pour l'utiliser"))
     print(f"  https://github.com/{REPO}/tree/main/presets\033[0m")
@@ -2055,6 +2072,8 @@ class Editor:
         self.previewing = False  # the canvas shows a preset, not the layout being edited
         self.preview_width = None  # None: the editor's width; else render like Claude Code at that width
         self._preset_cache = (None, (None, False))
+        self.gallery = None  # None: not downloaded yet; [(name, description)]; or an error message
+        self.gallery_layouts = {}  # name -> layout or error message
         curses.curs_set(0)
         if curses.has_colors():
             curses.start_color()
@@ -2522,14 +2541,59 @@ class Editor:
             self.msg = "✓ " + _(f"preset '{name}' loaded · s to keep it · u to undo",
                                 f"preset « {name} » chargé · s pour le garder · u pour annuler")
 
+    def gallery_entries(self):
+        if isinstance(self.gallery, list):
+            return [(n, "gallery") for n, _d in self.gallery]
+        return [("", "gallery-fetch")]
+
+    def fetch_gallery(self):
+        self.msg = _("downloading the gallery…", "téléchargement de la galerie…")
+        self.draw()
+        self.scr.refresh()
+        try:
+            self.gallery = fetch_gallery(timeout=8)
+            self.msg = ""
+        except ValueError as e:
+            self.gallery = str(e)
+            self.msg = ""
+
+    def gallery_layout(self, name):
+        """Layout of a gallery preset (downloaded once), or None."""
+        if name not in self.gallery_layouts:
+            try:
+                self.gallery_layouts[name] = fetch_layout("gallery/" + name, timeout=8)[1]
+            except ValueError as e:
+                self.gallery_layouts[name] = str(e)
+        got = self.gallery_layouts[name]
+        return got if isinstance(got, dict) else None
+
+    def take_from_gallery(self, name, layout):
+        """Save a gallery preset as one of yours; False if you said no or it cannot be."""
+        if layout_commands(layout):
+            self.msg = "✗ " + _(f"'{name}' runs commands: ccbar load gallery/{name} shows them first",
+                                f"« {name} » lance des commandes : ccbar load gallery/{name} les montre d'abord")
+            return False
+        try:
+            store_download(name, layout)
+        except PresetExists:
+            if not self.confirm(_(f"Replace your preset '{name}' with the gallery's?",
+                                  f"Remplacer ton preset « {name} » par celui de la galerie ?")):
+                return False
+            store_download(name, layout, force=True)
+        return True
+
     def _presets(self, own):
         sel = 0
         while True:
-            entries = [(None, None)] + list_presets()  # first row: save the current layout
+            # first row: save the current layout; then yours and the built-in ones; then the gallery
+            entries = [(None, None)] + list_presets() + self.gallery_entries()
             sel = max(0, min(sel, len(entries) - 1))
             name, kind = entries[sel]
             layout = None
-            if name:
+            if kind == "gallery":
+                layout = self.gallery_layout(name)
+                layout = without_commands(layout) if layout else None
+            elif name:
                 try:
                     layout = read_preset(name)
                 except ValueError:
@@ -2537,7 +2601,7 @@ class Editor:
             self.previewing = layout is not None
             self.cfg = apply_layout(own, layout) if layout else own
             self.draw()
-            by, bx, bh, bw = self.overlay_geom(len(entries) + 4, 64)
+            by, bx, bh, bw = self.overlay_geom(len(entries) + 4, 84)
             self.box(by, bx, bh, bw, _("Presets", "Presets"))
             current, modified = preset_status(own)
             visible = max(1, bh - 3)
@@ -2551,12 +2615,29 @@ class Editor:
                     self.put(y, bx + 4, _("+ save the current layout as…", "+ sauver la disposition actuelle sous…"),
                              self.attr("claude", "bold" if on else ""))
                     continue
+                if k == "gallery-fetch":
+                    label = _("↓ gallery: presets made by others", "↓ galerie : presets faits par d'autres") \
+                        if self.gallery is None else "✗ " + _("gallery: ", "galerie : ") + str(self.gallery)
+                    self.put(y, bx + 4, clip(label, bw - 6), self.attr("red" if self.gallery else "claude",
+                                                                     "bold" if on else ""))
+                    continue
                 self.put(y, bx + 4, n, self.attr(None, "bold") | (self.c.A_REVERSE if on else 0))
+                if k == "gallery":
+                    got = self.gallery_layouts.get(n)
+                    tag = "✗ " + got if isinstance(got, str) else \
+                        _("gallery · ", "galerie · ") + dict(self.gallery).get(n, "")
+                    self.put(y, bx + 26, clip(tag, bw - 28), self.attr("red" if isinstance(got, str) else None, "dim"))
+                    continue
                 tag = _("saved", "sauvé") if k == "saved" else _("built-in", "fourni")
                 if n == current:
                     tag += _(" · current", " · actuel") + (_(" (modified)", " (modifié)") if modified else "")
                 self.put(y, bx + 26, tag, self.attr("claude" if n == current else None, "dim"))
             hint = _(" ↑↓ preview · ⏎ load · d delete · esc close ", " ↑↓ aperçu · ⏎ charger · d supprimer · échap fermer ")
+            if kind == "gallery-fetch":
+                hint = _(" ⏎ download the gallery · esc close ", " ⏎ télécharger la galerie · échap fermer ")
+            elif kind == "gallery":
+                hint = _(" ↑↓ preview · ⏎ save as a preset and load · esc close ",
+                         " ↑↓ aperçu · ⏎ garder en preset et charger · échap fermer ")
             self.put(by + bh - 1, bx + 3, hint, self.attr("claude"))
             self.scr.refresh()
             k = self.key()
@@ -2571,6 +2652,19 @@ class Editor:
                     self.cfg, self.previewing = own, False
                     self.save_as()
                     return None
+                if kind == "gallery-fetch":
+                    self.cfg, self.previewing = own, False
+                    self.fetch_gallery()
+                    continue
+                if kind == "gallery":
+                    self.cfg, self.previewing = own, False
+                    original = self.gallery_layout(name)
+                    if original is None:
+                        self.gallery_layouts.pop(name, None)  # ⏎ again tries again
+                        continue
+                    if not self.take_from_gallery(name, original):
+                        continue
+                    return name, read_preset(name)
                 if layout is not None:
                     return name, layout
             elif k == "d" and kind == "saved":
