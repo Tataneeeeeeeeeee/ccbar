@@ -36,6 +36,7 @@ def isolated():
         "LAST_INPUT": os.path.join(conf, "last-input.json"), "LAST_COLUMNS": os.path.join(conf, "last-columns"),
         "PRESETS_DIR": os.path.join(conf, "presets"),
         "TRUST_PATH": os.path.join(conf, "trusted.json"),
+        "HISTORY": os.path.join(conf, "history.json"),
         "SETTINGS": os.path.join(tmp, "claude", "settings.json"),
     }
     try:

@@ -19,6 +19,7 @@ Usage:
   ccbar project init [PRESET]  create ./.ccbar.json from your layout or a preset
   ccbar trust [FILE]    let a project's .ccbar.json run its commands
   ccbar edit [FILE]     open the editor on a layout file (default: this project's .ccbar.json)
+  ccbar usage           what your sessions cost, day by day
   ccbar doctor          find out why the status line does not show (or is slow)
   ccbar update          update ccbar (--check: only look · --ref TAG: install that version)
   ccbar modules         list the available elements
@@ -52,7 +53,8 @@ CONF_PATH = os.path.join(CONF_DIR, "config.json")
 LAST_INPUT = os.path.join(CONF_DIR, "last-input.json")
 LAST_COLUMNS = os.path.join(CONF_DIR, "last-columns")  # Claude Code's terminal width at the last render
 PRESETS_DIR = os.path.join(CONF_DIR, "presets")
-TRUST_PATH = os.path.join(CONF_DIR, "trusted.json")  # project files allowed to run commands: path -> sha256
+TRUST_PATH = os.path.join(CONF_DIR, "trusted.json")
+HISTORY = os.path.join(CONF_DIR, "history.json")  # cost per day, last cost and trend points per session  # project files allowed to run commands: path -> sha256
 PROJECT_FILE = ".ccbar.json"
 SETTINGS = os.path.join(os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join(HOME, ".claude"), "settings.json")
 SELF = os.path.realpath(__file__)
@@ -344,6 +346,12 @@ class Ctx:
         self.raw = raw
         self.sample = sample
         self.now = time.time()
+        self._history = None
+
+    def history(self):
+        if self._history is None:
+            self._history = read_history()
+        return self._history
 
     def color(self, name, pct=None):
         """Resolve 'auto' to green / yellow / red from a percentage and the thresholds."""
@@ -357,6 +365,174 @@ class Ctx:
         if p >= self.cfg.get("warn", 50):
             return "yellow"
         return "green"
+
+
+# --------------------------------------------------------------------------- usage history
+# ccbar render adds what each session spent since its previous render to the day it happened, so totals
+# cover every session, including the ones running side by side.
+
+HISTORY_STEP = 60  # seconds between two trend points of a session
+HISTORY_POINTS = 240  # points kept per session (4 hours)
+SESSION_KEEP = 14 * 86400  # a session not seen for that long is forgotten (its spending stays in the days)
+POINTS_KEEP = 2 * 86400  # ...and its trend points sooner
+DAYS_KEEP = 400
+
+
+def read_history():
+    try:
+        with open(HISTORY) as f:
+            h = json.load(f)
+    except (OSError, ValueError):
+        h = {}
+    if not isinstance(h, dict):
+        h = {}
+    for key in ("days", "sessions"):
+        if not isinstance(h.get(key), dict):
+            h[key] = {}
+    return h
+
+
+class locked:
+    """An exclusive lock on a file next to the history, where the platform has one (no-op otherwise)."""
+
+    def __init__(self, path):
+        self.path, self.f = path, None
+
+    def __enter__(self):
+        try:
+            import fcntl
+            os.makedirs(os.path.dirname(self.path), exist_ok=True)
+            self.f = open(self.path, "a")
+            fcntl.flock(self.f, fcntl.LOCK_EX)
+        except (ImportError, OSError):
+            self.f = None
+        return self
+
+    def __exit__(self, *exc):
+        if self.f:
+            self.f.close()  # closing releases the lock
+
+
+def day_key(t):
+    return time.strftime("%Y-%m-%d", time.localtime(t))
+
+
+def _point(data, now):
+    def num(path):
+        v = get(data, path)
+        try:
+            return None if v is None else round(float(v), 4)
+        except (TypeError, ValueError):
+            return None
+    return [int(now), num("context_window.used_percentage"), num("cost.total_cost_usd"),
+            num("rate_limits.five_hour.used_percentage"), num("rate_limits.seven_day.used_percentage")]
+
+
+def record_usage(data, now=None):
+    """Note a render of a real session: its new spending and, once a minute, a trend point."""
+    sid = data.get("session_id") if isinstance(data, dict) else None
+    try:
+        cost = float(get(data, "cost.total_cost_usd"))
+    except (TypeError, ValueError):
+        return
+    if not isinstance(sid, str) or not sid or sid == "sample":
+        return
+    now = time.time() if now is None else now
+    with locked(HISTORY + ".lock"):
+        h = read_history()
+        s = h["sessions"].get(sid)
+        s = s if isinstance(s, dict) else {}
+        last = s.get("cost")
+        # a lower cost than last time: the session started again from zero (resumed), all of it is new
+        delta = cost - last if isinstance(last, (int, float)) and cost >= last else cost
+        points = s.get("points") if isinstance(s.get("points"), list) else []
+        new_point = not points or now - points[-1][0] >= HISTORY_STEP
+        if delta <= 0 and not new_point and s:
+            return  # nothing to write
+        if delta > 0:
+            today = day_key(now)
+            h["days"][today] = round(float(h["days"].get(today) or 0) + delta, 6)
+        if new_point:
+            points = (points + [_point(data, now)])[-HISTORY_POINTS:]
+        h["sessions"][sid] = {"cost": cost, "seen": int(now), "points": points}
+        # forget what is old
+        oldest_day = day_key(now - DAYS_KEEP * 86400)
+        h["days"] = {d: v for d, v in h["days"].items() if d >= oldest_day}
+        for key, sess in list(h["sessions"].items()):
+            seen = sess.get("seen", 0) if isinstance(sess, dict) else 0
+            if now - seen > SESSION_KEEP:
+                del h["sessions"][key]
+            elif now - seen > POINTS_KEEP and sess.get("points"):
+                sess["points"] = []
+        try:
+            write_json(HISTORY, h)
+        except OSError:
+            pass
+
+
+PERIODS = ["today", "week", "7d", "month"]
+
+
+def spent(history, period, now):
+    """What all sessions spent in the period: today, this week (from Monday), the last 7 days, this month."""
+    today = datetime.date.fromtimestamp(now)
+    if period == "week":
+        first = today - datetime.timedelta(days=today.weekday())
+    elif period == "7d":
+        first = today - datetime.timedelta(days=6)
+    elif period == "month":
+        first = today.replace(day=1)
+    else:
+        first = today
+    lo, hi = first.isoformat(), today.isoformat()
+    return sum(float(v or 0) for d, v in history["days"].items() if lo <= d <= hi)
+
+
+SAMPLE_SPENT = {"today": 12.40, "week": 58.10, "7d": 61.35, "month": 214.80}
+
+
+def spent_value(c, o):
+    period = (o or {}).get("period", "today")
+    if c.sample:
+        return SAMPLE_SPENT.get(period, 12.40)
+    return spent(c.history(), period, c.now)
+
+
+def m_spent(c, o):
+    v = spent_value(c, o)
+    out = []
+    if o.get("period_name", True):
+        word = {"today": _("today", "aujourd'hui"), "week": _("this week", "cette semaine"), "7d": _("7 days", "7 jours"),
+                "month": _("this month", "ce mois")}.get(o.get("period"), "")
+        out.append(seg(word + " ", None, "dim"))
+    return out + [seg(f"${v:.2f}", c.color(o["color"]), o["style"])]
+
+
+def cmd_usage(args):
+    """Daily totals of the last weeks, with a bar each."""
+    set_time_locale()
+    h = read_history()
+    now = time.time()
+    if not h["days"]:
+        print(_("No usage yet: ccbar notes what your sessions spend each time Claude Code renders the status line.",
+                "Pas encore d'usage : ccbar note ce que tes sessions dépensent à chaque rendu de la status line."))
+        return
+    weeks = 4
+    for a in args:
+        if a.isdigit():
+            weeks = max(1, int(a))
+    today = datetime.date.fromtimestamp(now)
+    days = [today - datetime.timedelta(days=k) for k in range(weeks * 7 - 1, -1, -1)]
+    values = [float(h["days"].get(d.isoformat()) or 0) for d in days]
+    top = max(values) or 1
+    for d, v in zip(days, values):
+        bar = "█" * round(v / top * 30)
+        mark = "\033[1m" if d == today else ""
+        print(f"  {mark}{d.strftime('%a %d/%m')}\033[0m  \033[33m{bar:<30}\033[0m {'$%.2f' % v if v else '·'}")
+    print()
+    for period, label in (("today", _("today", "aujourd'hui")), ("week", _("this week", "cette semaine")),
+                          ("month", _("this month", "ce mois"))):
+        print(f"  {label:<14} \033[33m${spent(h, period, now):.2f}\033[0m")
 
 
 # --------------------------------------------------------------------------- modules
@@ -670,6 +846,9 @@ MODULES = {
                    color="yellow"),
     "burn": module(_("Cost rate", "Coût horaire"), _("Session cost per hour ($/h)", "Coût de la session par heure ($/h)"),
                    m_burn, color="yellow", style="dim"),
+    "spent": module(_("Spent", "Dépensé"), _("All sessions: today, this week, 7 days or this month",
+                                              "Toutes les sessions : aujourd'hui, la semaine, 7 jours ou le mois"),
+                    m_spent, ["period", "period_name"], color="yellow", period="today", period_name=True),
     "duration": module(_("Duration", "Durée"), _("Session duration", "Durée de la session"), m_duration,
                        style="dim"),
     "api_duration": module(_("API time", "Durée API"), _("Time spent waiting for the API", "Temps passé à attendre l'API"),
@@ -727,7 +906,7 @@ MODULES = {
 
 
 def _num(*paths, scale=1.0):
-    def fn(c):
+    def fn(c, o=None):
         values = [get(c.d, p) for p in paths]
         if all(v is None for v in values):
             return None
@@ -735,7 +914,7 @@ def _num(*paths, scale=1.0):
     return fn
 
 
-def _burn_value(c):
+def _burn_value(c, o=None):
     cost, ms = get(c.d, "cost.total_cost_usd"), get(c.d, "cost.total_duration_ms")
     if cost is None or not ms or float(ms) < 60_000:
         return None
@@ -755,6 +934,7 @@ METRICS = {
     "tokens": (_num("context_window.total_input_tokens", "context_window.total_output_tokens", scale=1 / 1000),
                _("k tokens", "k tokens")),
     "lines": (_num("cost.total_lines_added", "cost.total_lines_removed"), _("lines", "lignes")),
+    "spent": (spent_value, "$"),
 }
 for _key in METRICS:
     MODULES[_key]["opts"].append("show_from")
@@ -779,7 +959,7 @@ def condition_met(ctx, item, o):
     if threshold <= 0:
         return True
     try:
-        value = metric[0](ctx)
+        value = metric[0](ctx, o)
     except (TypeError, ValueError, ZeroDivisionError):
         value = None
     return value is not None and value >= threshold
@@ -806,6 +986,8 @@ OPTS = {
     "reset": (_("Reset time", "Heure de reset"), "bool", None),
     "remaining": (_("Time left", "Temps restant"), "bool", None),
     "forecast": (_("Forecast at the current pace", "Prévision au rythme actuel"), "bool", None),
+    "period": (_("Period", "Période"), "choice", PERIODS),
+    "period_name": (_("Show the period", "Afficher la période"), "bool", None),
     "show_from": (_("Show from (0 = always)", "Afficher à partir de (0 = toujours)"), "num", None),
     "changes": (_("Changed files ●", "Fichiers modifiés ●"), "bool", None),
     "sync": (_("Ahead ↑ / behind ↓", "Avance ↑ / retard ↓"), "bool", None),
@@ -827,6 +1009,8 @@ COMMON_DEFAULTS = {"color": "default", "bg": "default", "style": "normal", "labe
                    "join": "sep", "pad_left": 0, "pad_right": 0, "hide": 0}
 
 VALUE_LABELS = {
+    "today": _("today", "aujourd'hui"), "week": _("this week (from Monday)", "cette semaine (depuis lundi)"),
+    "7d": _("last 7 days", "7 derniers jours"), "month": _("this month", "ce mois"),
     "sep": _("separator", "séparateur"), "space": _("space", "espace"), "none": _("none", "aucun"),
     "left": _("left", "gauche"), "center": _("center", "centre"), "right": _("right", "droite"),
     "thin": _("thin", "fin"), "thick": _("thick", "épais"), "double": "double", "dotted": _("dotted", "pointillé"),
@@ -1743,6 +1927,11 @@ def cmd_render():
                     f.write(cols)
         except Exception:
             pass
+    if data and not os.environ.get("CCBAR_DOCTOR"):
+        try:
+            record_usage(data)
+        except Exception:
+            pass  # never break the status line
     sys.stdout.write(render_text(data, effective_config(session_folder(data))[0], raw))
 
 
@@ -2055,7 +2244,7 @@ def cmd_modules():
 # --------------------------------------------------------------------------- visual editor
 
 
-TRANSLATED_CHOICES = ("join", "wrap", "title_pos", "char")
+TRANSLATED_CHOICES = ("join", "wrap", "title_pos", "char", "period")
 
 
 def fmt_value(key, kind, value):
@@ -3298,7 +3487,7 @@ def doctor_checks(folder=None):
         sample = sample_data()
         sample["workspace"]["current_dir"] = sample["cwd"] = folder
         try:
-            with kept_files(LAST_INPUT, LAST_COLUMNS):  # Claude Code's last input is not ours to replace
+            with kept_files(LAST_INPUT, LAST_COLUMNS, HISTORY):  # Claude Code's last input is not ours to replace
                 t0 = time.time()
                 r = subprocess.run(command, shell=True, input=json.dumps(sample), capture_output=True, text=True,
                                    timeout=10, env=dict(os.environ, COLUMNS="104", CCBAR_DOCTOR="1"))
@@ -3431,11 +3620,11 @@ def main():
         except Exception as e:  # never break the status line
             print(f"ccbar: {e}")
     elif cmd in ("preview", "presets", "save", "load", "delete", "export", "update", "gallery", "project", "trust",
-                 "edit", "doctor"):
+                 "edit", "doctor", "usage"):
         commands = {"preview": cmd_preview, "save": cmd_save, "load": cmd_load, "delete": cmd_delete,
                     "export": cmd_export, "update": cmd_update, "presets": lambda _args: cmd_presets(),
                     "gallery": lambda _args: cmd_gallery(), "project": cmd_project, "trust": cmd_trust,
-                    "edit": cmd_edit, "doctor": cmd_doctor}
+                    "edit": cmd_edit, "doctor": cmd_doctor, "usage": cmd_usage}
         try:
             commands[cmd](args[1:])
         except ValueError as e:
