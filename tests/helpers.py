@@ -33,7 +33,8 @@ def isolated():
     conf = os.path.join(tmp, "ccbar")
     paths = {
         "CONF_DIR": conf, "CONF_PATH": os.path.join(conf, "config.json"),
-        "LAST_INPUT": os.path.join(conf, "last-input.json"), "PRESETS_DIR": os.path.join(conf, "presets"),
+        "LAST_INPUT": os.path.join(conf, "last-input.json"), "LAST_COLUMNS": os.path.join(conf, "last-columns"),
+        "PRESETS_DIR": os.path.join(conf, "presets"),
         "SETTINGS": os.path.join(tmp, "claude", "settings.json"),
     }
     try:

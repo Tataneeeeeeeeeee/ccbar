@@ -7,6 +7,9 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 
 ### Added
 
+- Preview width in the editor (`w`): Claude Code's last width, then 40 to 120 columns; the canvas renders
+  as Claude Code would (bars shrunk, elements hidden) and lists the hidden elements. `ccbar render` remembers
+  the terminal width Claude Code gives it.
 - Tests for the editor: it is driven with keys against a fake curses screen (selection, add, move, options,
   settings, undo, lines, save, quit, presets, save as).
 

@@ -66,6 +66,7 @@ The top of the screen is the status line itself, drawn with sample data (or with
 | `u` | Undo |
 | `g` | Settings: separator, color thresholds, width, refresh interval |
 | `v` | Raw preview (exactly what Claude Code will show) |
+| `w` | Preview width: editor, Claude Code's last width, 40, 60, 80, 100, 120 columns |
 | `p` | Toggle sample data / your real session data |
 | `o` | Presets: browse, preview, load, delete |
 | `s` | Save |
@@ -92,7 +93,9 @@ When Claude Code runs in a narrow pane, a row that does not fit is cut at the ri
 40 columns │Opus 5.5     ▰▰▱▱▱ 42%  5h ▰▰▰▰▰▱▱▱  63%
 ```
 
-The editor keeps every element on its canvas so you can select it; press `v` (raw preview) to see what is hidden at the editor's width, or try a width with `ccbar preview` and `COLUMNS=60`.
+The editor keeps every element on its canvas so you can select it. Press `w` to preview at another width: Claude Code's own width (remembered from its last render), then 40, 60, 80, 100 and 120 columns. The canvas then renders exactly as Claude Code would, bars shrunk and elements hidden, and lists what is hidden; a selected element that is hidden says so.
+
+![Previewing at 40 columns](docs/screenshots/editor-width.png)
 
 ### Adding elements
 

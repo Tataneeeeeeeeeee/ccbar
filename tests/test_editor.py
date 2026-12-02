@@ -257,5 +257,47 @@ class Presets(EditorTest):
         self.assertEqual(ccbar.saved_presets(), [])
 
 
+class PreviewWidth(EditorTest):
+    def test_cycles_through_the_widths(self):
+        ed, scr = self.run_editor("w")
+        self.assertEqual(ed.preview_width, ("fixed", 40))
+        self.assertIn("preview: sample · 40 cols", scr.text())
+        ed, _scr = self.run_editor(*["w"] * 5)
+        self.assertEqual(ed.preview_width, ("fixed", 120))
+        ed, scr = self.run_editor(*["w"] * 6)  # back to the editor's width
+        self.assertIsNone(ed.preview_width)
+        self.assertNotIn("cols", scr.text().splitlines()[0])
+
+    def test_claude_code_width_comes_first_when_known(self):
+        ccbar.write_json(ccbar.LAST_INPUT, ccbar.sample_data())
+        with open(ccbar.LAST_COLUMNS, "w") as f:
+            f.write("98")
+        ed, scr = self.run_editor("w")
+        self.assertEqual(ed.preview_width, ("claude", 94))  # 98 - 4: Claude Code's margin
+        self.assertIn("preview at Claude Code's width (94 columns)", scr.text())
+
+    def test_lists_what_is_hidden(self):
+        # default preset at 40 columns: git status and PR (level 2) and tokens (level 1) go
+        _ed, scr = self.run_editor("w")
+        self.assertIn("at 40 columns, hidden: Git status (line 1), PR (line 1), Tokens in/out (line 2)", scr.text())
+        canvas = scr.text().split("── Selection")[0]
+        self.assertNotIn("PR #42", canvas)
+        self.assertNotIn("in 152.3k", canvas)
+        # shrunk bars: the quota rows are no wider than the edge
+        for row in canvas.splitlines()[3:]:
+            if "5h" in row or "7d" in row:
+                self.assertLessEqual(ccbar.text_width(row.split("┊")[0].rstrip()), 5 + 40)
+
+    def test_selected_element_hidden_at_this_width(self):
+        # model, effort, folder, branch, git status: the fifth element is hidden at 40 columns
+        _ed, scr = self.run_editor(*[K.KEY_RIGHT] * 4, "w")
+        self.assertIn("Git status", scr.text())
+        self.assertIn("(not shown at this width)", scr.text())
+
+    def test_wider_than_the_editor(self):
+        _ed, scr = self.run_editor(*["w"] * 5, cols=100)
+        self.assertIn("wider than the editor", scr.text())
+
+
 if __name__ == "__main__":
     unittest.main()
