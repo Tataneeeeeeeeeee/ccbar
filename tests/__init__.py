@@ -13,4 +13,5 @@ os.environ.update({
     "CCBAR_HOME": os.path.join(_TMP, "ccbar"), "CLAUDE_CONFIG_DIR": os.path.join(_TMP, "claude"),
 })
 os.environ.pop("COLUMNS", None)
-time.tzset()
+if hasattr(time, "tzset"):  # not on Windows, whose CI runners are on UTC anyway
+    time.tzset()
