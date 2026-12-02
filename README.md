@@ -6,7 +6,7 @@ Build your own [Claude Code](https://code.claude.com) status line in a visual te
 
 ![A framed status line made with ccbar](docs/screenshots/statusline-framed.png)
 
-- **33 elements**: model, effort, context window, tokens, cost, git branch, PR review state, 5-hour and weekly quotas, prompt cache, clock, custom text, any shell command…
+- **34 elements**: model, effort, context window, tokens, cost and cost per hour, git branch, PR review state, 5-hour and weekly quotas with a forecast at the current pace, prompt cache, clock, custom text, any shell command…
 - **Free layout**: as many lines as you want, each with a left, center and right zone; line breaks, spacers, rules that stretch to fill the width.
 - **Styling**: 20 colors (with automatic green / yellow / red thresholds), backgrounds, margins, bar styles, frames like `[ ]` or `⟨ ⟩`, separators, ornaments.
 - **Visual editor**: move elements with the arrow keys, live preview with your real session data, undo.
@@ -114,6 +114,7 @@ The editor keeps every element on its canvas so you can select it; press `v` (ra
 | `tokens` | Tokens in/out | Session token totals |
 | `cache` | Prompt cache | Warm/cold, hit ratio, expiry |
 | `cost` | Cost | Estimated session cost |
+| `burn` | Cost rate | Session cost per hour ($/h) |
 | `duration` | Duration | Session duration |
 | `api_duration` | API time | Time spent waiting for the API |
 | `lines` | Lines +/- | Lines added / removed |
@@ -133,6 +134,8 @@ The editor keeps every element on its canvas so you can select it; press `v` (ra
 | `rule` | Rule | Horizontal line ─── filling the width, optional title |
 | `sep` | Separator | A separator you place yourself: │ ┃ · • / ❯ »… |
 | `deco` | Ornament | A decorative symbol: ✻ ✦ ◆ ● ▸ ★ ░▒▓… |
+
+The 5-hour and weekly quotas can show a **forecast** at the current pace (usage so far ÷ time elapsed in the window): `⚠ full 16:40` in red when that pace hits the limit before the reset, otherwise `→ 54%`, the usage expected at the reset. There is no forecast in the first 10% of a window, where the pace means little.
 
 Quotas and spend only appear for claude.ai subscribers (or behind a gateway with a spend limit), after the first response of a session. The `cmd` element runs its command with the session JSON on stdin and shows the first line it prints, so you can display anything.
 
