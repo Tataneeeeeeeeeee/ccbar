@@ -1,0 +1,1779 @@
+#!/usr/bin/env python3
+"""ccbar - build your own Claude Code status line.
+
+Usage:
+  ccbar                 open the visual editor
+  ccbar render          render the status line (the command Claude Code runs; JSON on stdin)
+  ccbar preview [-s]    print the status line in this terminal (-s: sample data)
+  ccbar install         hook ccbar into ~/.claude/settings.json
+  ccbar uninstall       restore the status line you had before ccbar
+  ccbar modules         list the available elements
+  ccbar path            print the config file path
+
+Every line has three zones (left, center, right). Elements can be moved
+anywhere, duplicated and styled (colors, background, margins, frames...).
+Config: ~/.config/ccbar/config.json (override the folder with CCBAR_HOME).
+"""
+import copy
+import datetime
+import json
+import locale
+import os
+import shlex
+import subprocess
+import sys
+import time
+import unicodedata
+
+__version__ = "1.0.0"
+
+HOME = os.path.expanduser("~")
+# A fixed path (not XDG_CONFIG_HOME): the editor and Claude Code must read the same file.
+CONF_DIR = os.environ.get("CCBAR_HOME") or os.path.join(HOME, ".config", "ccbar")
+CONF_PATH = os.path.join(CONF_DIR, "config.json")
+LAST_INPUT = os.path.join(CONF_DIR, "last-input.json")
+SETTINGS = os.path.join(os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join(HOME, ".claude"), "settings.json")
+SELF = os.path.realpath(__file__)
+
+
+def _detect_lang():
+    for var in ("CCBAR_LANG", "LC_ALL", "LC_MESSAGES", "LANG"):
+        value = os.environ.get(var)
+        if value:
+            return "fr" if value.lower().startswith("fr") else "en"
+    return "en"
+
+
+LANG = _detect_lang()
+
+
+def _(en, fr=None):
+    """Pick the UI string for the current language (English unless the locale is French)."""
+    return fr if LANG == "fr" and fr else en
+
+
+# --------------------------------------------------------------------------- colors, styles, glyphs
+
+COLORS = {
+    "default": None, "auto": "auto",
+    "black": 0, "red": 1, "green": 2, "yellow": 3, "blue": 4, "magenta": 5, "cyan": 6, "white": 7, "gray": 8,
+    "darkgray": 236, "claude": 173, "orange": 208, "gold": 220, "lime": 154, "teal": 37, "sky": 117,
+    "navy": 17, "purple": 141, "pink": 211,
+}
+COLOR_NAMES = list(COLORS)
+BG_NAMES = [c for c in COLOR_NAMES if c != "auto"]
+# 256-color fallback for terminals limited to 8 colors
+COLOR_FALLBACK = {173: 3, 208: 3, 220: 3, 154: 2, 37: 6, 117: 6, 141: 5, 211: 5, 236: 0, 17: 4}
+STYLES = ["normal", "dim", "bold"]
+JOINS = ["sep", "space", "none"]
+ZONES = ["left", "center", "right"]
+
+BARS = {
+    "blocks": ("█", "░"), "pills": ("▰", "▱"), "squares": ("■", "□"), "line": ("━", "─"),
+    "dots": ("●", "○"), "braille": ("⣿", "⣀"), "ascii": ("#", "-"),
+}
+RULE_CHARS = {
+    "thin": "─", "thick": "━", "double": "═", "dotted": "┄", "dashed": "╌", "dots": "·",
+    "bullets": "•", "hyphen": "-", "equals": "=", "wave": "~", "block": "▀", "shade": "░",
+}
+SEP_CHARS = ["│", "┃", "┆", "┊", "║", "·", "•", "/", "⟩", "❯", "▸", "»", "—", "◆", "⋮"]
+DECO_CHARS = ["✻", "✦", "✧", "◆", "◇", "●", "○", "■", "□", "▶", "▸", "❯", "➜", "★", "☆", "❖", "⟡", "∙",
+              "⋯", "▌", "▐", "░", "▒", "▓", "█", "╱", "╲", "⣿"]
+WRAPS = {"[ ]": ("[", "]"), "( )": ("(", ")"), "⟨ ⟩": ("⟨", "⟩"), "{ }": ("{", "}"), "« »": ("« ", " »"),
+         "‹ ›": ("‹", "›"), "▕ ▏": ("▕", "▏"), "│ │": ("│ ", " │"), "⌈ ⌋": ("⌈", "⌋"), "╭ ╯": ("╭ ", " ╯")}
+SEPARATORS = [" | ", " │ ", " ┃ ", " ┊ ", " · ", " • ", " / ", " ❯ ", " » ", " ⟩ ", " ─ ", " ◆ ", "  ", "   "]
+
+# Claude Code drops lines made only of spaces and trims leading spaces. U+2800 (braille blank)
+# looks empty but is not whitespace, so it keeps blank lines and right-aligned zones in place.
+BLANK = "⠀"
+
+
+def seg(text, color=None, style="", link=None, bg=None):
+    """A styled run of text: (text, color, style, hyperlink, background)."""
+    return (str(text), color, style, link, bg)
+
+
+# --------------------------------------------------------------------------- helpers
+
+def char_width(ch):
+    if unicodedata.combining(ch):
+        return 0
+    return 2 if unicodedata.east_asian_width(ch) in "WF" else 1
+
+
+def text_width(s):
+    return sum(char_width(c) for c in s)
+
+
+def clip(s, width):
+    out, w = "", 0
+    for c in s:
+        k = char_width(c)
+        if w + k > width:
+            break
+        out += c
+        w += k
+    return out
+
+
+def segs_width(segs):
+    return sum(text_width(s[0]) for s in segs)
+
+
+def get(data, path, default=None):
+    """Dotted lookup in nested dicts; None and missing keys give `default`."""
+    cur = data
+    for key in path.split("."):
+        if isinstance(cur, dict) and cur.get(key) is not None:
+            cur = cur[key]
+        else:
+            return default
+    return cur
+
+
+def fmt_tokens(n):
+    n = float(n)
+    if n >= 1_000_000:
+        return f"{n / 1_000_000:.1f}M"
+    if n >= 1000:
+        return f"{n / 1000:.1f}k"
+    return f"{n:.0f}"
+
+
+def fmt_duration(sec):
+    sec = int(sec)
+    if sec >= 3600:
+        return f"{sec // 3600}h{(sec % 3600) // 60:02d}m"
+    if sec >= 60:
+        return f"{sec // 60}m{sec % 60:02d}s"
+    return f"{sec}s"
+
+
+def fmt_remaining(epoch, now):
+    d = max(0, int(float(epoch) - now))
+    if d >= 86400:
+        return f"{d // 86400}{_('d', 'j')}{(d % 86400) // 3600}h"
+    if d >= 3600:
+        return f"{d // 3600}h{(d % 3600) // 60:02d}"
+    return f"{d // 60}m"
+
+
+def bar(pct, width, style):
+    full, empty = BARS.get(style, BARS["blocks"])
+    width = max(0, int(width))
+    n = int(round(max(0.0, min(100.0, float(pct))) * width / 100))
+    return full * n + empty * (width - n)
+
+
+def join_spaced(parts):
+    """Join groups of segments with single spaces, skipping empty groups."""
+    out = []
+    for part in parts:
+        if part:
+            if out:
+                out.append(seg(" "))
+            out += part
+    return out
+
+
+_git_cache = {}
+
+
+def git_branch(path):
+    hit = _git_cache.get(path)
+    if hit and time.time() - hit[0] < 2:
+        return hit[1]
+    env = dict(os.environ, GIT_OPTIONAL_LOCKS="0")
+    branch = None
+    for args in (["symbolic-ref", "--short", "-q", "HEAD"], ["rev-parse", "--short", "HEAD"]):
+        try:
+            r = subprocess.run(["git", "-C", path, *args], capture_output=True, text=True, timeout=0.8, env=env)
+        except Exception:
+            break
+        if r.returncode == 0 and r.stdout.strip():
+            branch = r.stdout.strip()
+            break
+    _git_cache[path] = (time.time(), branch)
+    return branch
+
+
+class Ctx:
+    """What a module needs to render: the session JSON, the config, the clock."""
+
+    def __init__(self, data, cfg, raw="", sample=False):
+        self.d = data if isinstance(data, dict) else {}
+        self.cfg = cfg
+        self.raw = raw
+        self.sample = sample
+        self.now = time.time()
+
+    def color(self, name, pct=None):
+        """Resolve 'auto' to green / yellow / red from a percentage and the thresholds."""
+        if name != "auto":
+            return name
+        if pct is None:
+            return None
+        p = float(pct)
+        if p >= self.cfg.get("crit", 80):
+            return "red"
+        if p >= self.cfg.get("warn", 50):
+            return "yellow"
+        return "green"
+
+
+# --------------------------------------------------------------------------- modules
+# A module function takes (ctx, opts) and returns a string, a list of segments, or None (nothing to show).
+
+def field(path, fmt="{}"):
+    def fn(c, o):
+        v = get(c.d, path)
+        return None if v in (None, "") else fmt.format(v)
+    return fn
+
+
+def flag(path, text):
+    return lambda c, o: text if get(c.d, path) is True else None
+
+
+def m_output_style(c, o):
+    v = get(c.d, "output_style.name")
+    return None if not v or v == "default" else v
+
+
+def m_vim(c, o):
+    mode = get(c.d, "vim.mode")
+    if not mode:
+        return None
+    col = o["color"]
+    if col == "auto":
+        col = {"INSERT": "green", "NORMAL": "blue"}.get(mode, "magenta")
+    return [seg(mode, col, o["style"])]
+
+
+def m_context(c, o):
+    size = get(c.d, "context_window.context_window_size")
+    pct = get(c.d, "context_window.used_percentage")
+    usage = get(c.d, "context_window.current_usage")
+    used = None
+    if isinstance(usage, dict):
+        used = sum((usage.get(k) or 0) for k in ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens"))
+    if not used and pct is not None and size:
+        used = float(pct) * size / 100
+    if pct is None and used and size:
+        pct = used * 100 / size
+    if pct is None:
+        return None
+    col = c.color(o["color"], pct)
+    parts = []
+    if int(o.get("width") or 0) > 0:
+        parts.append([seg(bar(pct, o["width"], o["bar"]), col)])
+    if o.get("pct"):
+        parts.append([seg(f"{float(pct):.0f}%", col, o["style"])])
+    if o.get("show_tokens") and used is not None and size:
+        parts.append([seg(f"{fmt_tokens(used)}/{fmt_tokens(size)}", None, "dim")])
+    return join_spaced(parts)
+
+
+def m_tokens(c, o):
+    tin = get(c.d, "context_window.total_input_tokens")
+    tout = get(c.d, "context_window.total_output_tokens")
+    if tin is None and tout is None:
+        return None
+    return f"in {fmt_tokens(tin or 0)} out {fmt_tokens(tout or 0)}"
+
+
+def m_cache(c, o):
+    pc = get(c.d, "prompt_cache")
+    if not isinstance(pc, dict):
+        return None
+    warm = bool(pc.get("warm"))
+    txt = "cache " + (_("warm", "chaud") if warm else _("cold", "froid"))
+    if pc.get("hit_ratio") is not None:
+        txt += f" {float(pc['hit_ratio']) * 100:.0f}%"
+    if warm and pc.get("expires_at"):
+        txt += f" ({fmt_remaining(pc['expires_at'], c.now)})"
+    col = o["color"] if o["color"] != "auto" else ("green" if warm else "gray")
+    return [seg(txt, col, o["style"])]
+
+
+def m_cost(c, o):
+    v = get(c.d, "cost.total_cost_usd")
+    return None if v is None else f"${float(v):.2f}"
+
+
+def m_duration(c, o):
+    v = get(c.d, "cost.total_duration_ms")
+    return None if v is None else fmt_duration(float(v) / 1000)
+
+
+def m_api_duration(c, o):
+    v = get(c.d, "cost.total_api_duration_ms")
+    return None if v is None else "api " + fmt_duration(float(v) / 1000)
+
+
+def m_lines(c, o):
+    added = get(c.d, "cost.total_lines_added")
+    removed = get(c.d, "cost.total_lines_removed")
+    if added is None and removed is None:
+        return None
+    return [seg(f"+{added or 0}", "green", o["style"]), seg("/", None, "dim"),
+            seg(f"-{removed or 0}", "red", o["style"])]
+
+
+def _current_dir(c):
+    return get(c.d, "workspace.current_dir") or get(c.d, "cwd")
+
+
+def m_dir(c, o):
+    d = _current_dir(c)
+    if not d:
+        return None
+    if o.get("full"):
+        return "~" + d[len(HOME):] if d == HOME or d.startswith(HOME + "/") else d
+    return os.path.basename(d.rstrip("/")) or d
+
+
+def m_branch(c, o):
+    if c.sample:
+        return "main"
+    d = _current_dir(c)
+    return git_branch(d) if d and os.path.isdir(d) else None
+
+
+def m_repo(c, o):
+    owner, name = get(c.d, "workspace.repo.owner"), get(c.d, "workspace.repo.name")
+    return f"{owner}/{name}" if owner and name else None
+
+
+def m_pr(c, o):
+    number = get(c.d, "pr.number")
+    if number is None:
+        return None
+    label = ("!" if get(c.d, "pr.kind") == "mr" else "#") + str(number)
+    out = [seg("PR ", o["color"], o["style"]), seg(label, o["color"], o["style"], get(c.d, "pr.url"))]
+    state = {
+        "approved": ("✓", "green", ""), "changes_requested": ("✗", "red", ""),
+        "pending": ("●", "yellow", ""), "draft": ("draft", None, "dim"),
+    }.get(get(c.d, "pr.review_state"))
+    if state:
+        out += [seg(" "), seg(*state)]
+    return out
+
+
+def quota(path, datefmt):
+    def fn(c, o):
+        p = get(c.d, path + ".used_percentage")
+        if p is None:
+            return None
+        col = c.color(o["color"], p)
+        parts = []
+        if int(o.get("width") or 0) > 0:
+            parts.append([seg(bar(p, o["width"], o["bar"]), col)])
+        if o.get("pct"):
+            # padded to 3 digits after a bar, so stacked bars stay aligned
+            parts.append([seg(f"{float(p):3.0f}%" if parts else f"{float(p):.0f}%", col, o["style"])])
+        resets = get(c.d, path + ".resets_at")
+        if resets and o.get("reset"):
+            when = datetime.datetime.fromtimestamp(float(resets)).strftime(o.get("format") or datefmt)
+            parts.append([seg("↻ " + when, None, "dim")])
+        if resets and o.get("remaining"):
+            txt = f"{_('in', 'dans')} {fmt_remaining(resets, c.now)}"
+            parts.append([seg(f"({txt})" if o.get("reset") else txt, None, "dim")])
+        return join_spaced(parts)
+    return fn
+
+
+def m_clock(c, o):
+    return datetime.datetime.now().strftime(o.get("format") or "%H:%M")
+
+
+def m_text(c, o):
+    return o.get("text") or None
+
+
+def m_spacer(c, o):
+    return [seg(" " * max(1, int(o.get("width") or 1)))]
+
+
+def rule_min_width(o):
+    title = o.get("title") or ""
+    return (text_width(title) + 2 if title else 0) + 4
+
+
+def m_rule(c, o):
+    ch = RULE_CHARS.get(o.get("char"), "─")
+    n = o.get("_fill")  # set by the layout when the rule stretches to fill the row
+    n = int(o.get("width") or 0) if n is None else n
+    n = max(n, rule_min_width(o))
+    col = c.color(o["color"])
+    title = o.get("title") or ""
+    if not title:
+        return [seg(ch * n, col, o["style"])]
+    title = f" {title} "
+    rest = n - text_width(title)
+    pos = o.get("title_pos")
+    a = rest // 2 if pos == "center" else (rest - 2 if pos == "right" else 2)
+    title_color = o.get("title_color") if o.get("title_color") != "default" else None
+    return [seg(ch * a, col, o["style"]), seg(title, title_color, "bold"), seg(ch * (rest - a), col, o["style"])]
+
+
+def m_sep(c, o):
+    s = o.get("symbol") or "│"
+    return f" {s} " if o.get("spaces") else s
+
+
+def m_deco(c, o):
+    return (o.get("symbol") or "✻") * max(1, int(o.get("count") or 1))
+
+
+def m_cmd(c, o):
+    cmd = o.get("command")
+    if not cmd:
+        return None
+    try:
+        r = subprocess.run(cmd, shell=True, input=c.raw, capture_output=True, text=True, timeout=1.5)
+    except Exception:
+        return None
+    lines = (r.stdout or "").strip().splitlines()
+    return lines[0] if lines else None
+
+
+def module(name, desc, fn, opts=(), choices=None, **defaults):
+    return {"name": name, "desc": desc, "fn": fn, "opts": list(opts), "choices": choices or {}, "defaults": defaults}
+
+
+QUOTA_OPTS = ["width", "bar", "pct", "reset", "remaining", "format"]
+
+MODULES = {
+    # session
+    "model": module(_("Model", "Modèle"), _("Model name (Opus 5.5…)", "Nom du modèle (Opus 5.5…)"),
+                    field("model.display_name"), color="cyan"),
+    "effort": module(_("Effort", "Effort"), _("Reasoning effort (low → max)", "Niveau d'effort (low → max)"),
+                     field("effort.level"), style="dim", join="space"),
+    "thinking": module("Thinking", _("Shown when extended thinking is on", "Affiché si la réflexion étendue est active"),
+                       flag("thinking.enabled", "thinking"), color="purple"),
+    "fast": module("Fast mode", _("Shown when fast mode is on", "Affiché si le mode rapide est actif"),
+                   flag("fast_mode", "fast"), color="gold"),
+    "output_style": module(_("Output style", "Style de sortie"),
+                           _("Active output style (hidden when default)", "Output style actif (masqué si default)"),
+                           m_output_style, style="dim"),
+    "session": module(_("Session name", "Nom de session"),
+                      _("Name from /rename, else the generated title", "Nom donné par /rename, sinon titre auto"),
+                      field("session_name"), color="white"),
+    "agent": module("Agent", _("Active agent (--agent)", "Agent actif (--agent)"), field("agent.name", "@{}"),
+                    color="pink"),
+    "vim": module(_("Vim mode", "Mode vim"), "NORMAL / INSERT / VISUAL", m_vim, color="auto"),
+    "version": module("Version", _("Claude Code version", "Version de Claude Code"), field("version", "v{}"),
+                      style="dim"),
+    # context & cost
+    "context": module(_("Context", "Contexte"), _("Context window usage", "Remplissage de la fenêtre de contexte"),
+                      m_context, ["width", "bar", "pct", "show_tokens"],
+                      color="auto", width=5, bar="pills", pct=True, show_tokens=True),
+    "over200k": module(_("200k warning", "Alerte 200k"),
+                       _("Shown when the context exceeds 200k tokens", "Affiché si le contexte dépasse 200k tokens"),
+                       flag("exceeds_200k_tokens", ">200k"), color="red", style="bold"),
+    "tokens": module(_("Tokens in/out", "Tokens in/out"), _("Session token totals", "Tokens consommés sur la session"),
+                     m_tokens, color="blue"),
+    "cache": module("Prompt cache", _("Warm/cold, hit ratio, expiry", "Chaud/froid, hit ratio, expiration"),
+                    m_cache, color="auto"),
+    "cost": module(_("Cost", "Coût"), _("Estimated session cost", "Coût estimé de la session"), m_cost,
+                   color="yellow"),
+    "duration": module(_("Duration", "Durée"), _("Session duration", "Durée de la session"), m_duration,
+                       style="dim"),
+    "api_duration": module(_("API time", "Durée API"), _("Time spent waiting for the API", "Temps passé à attendre l'API"),
+                           m_api_duration, style="dim"),
+    "lines": module(_("Lines +/-", "Lignes +/-"), _("Lines added / removed", "Lignes ajoutées / supprimées"), m_lines),
+    # workspace
+    "dir": module(_("Folder", "Dossier"), _("Current folder", "Dossier courant"), m_dir, ["full"], color="magenta"),
+    "branch": module(_("Git branch", "Branche git"), _("Current git branch", "Branche git courante"), m_branch,
+                     color="green", join="space"),
+    "repo": module(_("Repository", "Dépôt"), _("owner/name of the origin remote", "owner/nom du dépôt (remote origin)"),
+                   m_repo, style="dim"),
+    "worktree": module("Worktree", _("Session worktree", "Worktree de la session"), field("worktree.name", "⎇ {}"),
+                       color="teal"),
+    "pr": module("PR", _("Open PR + review state (clickable)", "PR ouverte + état de review (cliquable)"), m_pr,
+                 color="blue"),
+    # limits
+    "quota_5h": module(_("5h quota", "Quota 5h"), _("5-hour window usage + reset", "Usage de la fenêtre de 5h + reset"),
+                       quota("rate_limits.five_hour", "%H:%M"), QUOTA_OPTS, color="auto", label="5h", width=20,
+                       bar="blocks", pct=True, reset=True, remaining=True, format=""),
+    "quota_7d": module(_("Weekly quota", "Quota semaine"), _("Weekly usage + reset", "Usage hebdomadaire + reset"),
+                       quota("rate_limits.seven_day", "%a %Hh"), QUOTA_OPTS, color="auto", label=_("7d", "7j"),
+                       width=20, bar="blocks", pct=True, reset=True, remaining=True, format=""),
+    "spend": module(_("Spend", "Budget"), _("Spend vs limit (Claude apps gateway)", "Dépense vs limite (gateway Claude apps)"),
+                    quota("rate_limits.spend_limit", "%d/%m"), QUOTA_OPTS, color="auto", label=_("spend", "budget"),
+                    width=20, bar="blocks", pct=True, reset=True, remaining=False, format=""),
+    # misc
+    "clock": module(_("Clock", "Heure"), _("Current time", "Heure actuelle"), m_clock, ["format"], style="dim",
+                    format="%H:%M"),
+    "text": module(_("Text", "Texte libre"), _("Any fixed text", "Un texte fixe de ton choix"), m_text, ["text"],
+                   text="✻", color="claude"),
+    "cmd": module(_("Command", "Commande"),
+                  _("Output of a shell command (gets the JSON on stdin)", "Sortie d'une commande shell (reçoit le JSON sur stdin)"),
+                  m_cmd, ["command"], command="date +%A"),
+    # layout & decoration
+    "spacer": module(_("Spacer", "Espace"), _("Blank of a given width", "Un blanc de la largeur voulue"), m_spacer,
+                     ["width"], width=4, join="none"),
+    "newline": module(_("Line break", "Saut de ligne"),
+                      _("Breaks the line here · alone or doubled: blank line", "Coupe la ligne ici · seul ou doublé : ligne vide"),
+                      lambda c, o: None, join="space"),
+    "rule": module(_("Rule", "Trait"),
+                   _("Horizontal line ─── filling the width, optional title", "Ligne horizontale ─── qui remplit la largeur, titre possible"),
+                   m_rule, ["char", "width", "title", "title_pos", "title_color"],
+                   color="gray", char="thin", width=0, title="", title_pos="left", title_color="default"),
+    "sep": module(_("Separator", "Séparateur"), _("A separator you place yourself: │ ┃ · • / ❯ »…", "Un séparateur à placer à la main : │ ┃ · • / ❯ »…"),
+                  m_sep, ["symbol", "spaces"], choices={"symbol": SEP_CHARS}, color="gray", symbol="│", spaces=True),
+    "deco": module(_("Ornament", "Ornement"), _("A decorative symbol: ✻ ✦ ◆ ● ▸ ★ ░▒▓…", "Un symbole décoratif : ✻ ✦ ◆ ● ▸ ★ ░▒▓…"),
+                   m_deco, ["symbol", "count"], color="claude", symbol="✻", count=1),
+}
+
+# --------------------------------------------------------------------------- options & config
+
+# key -> (label, kind, choices); kinds: choice, combo (choice or free text), bool, int, text
+OPTS = {
+    "color": (_("Color", "Couleur"), "choice", COLOR_NAMES),
+    "bg": (_("Background", "Fond"), "choice", BG_NAMES),
+    "style": ("Style", "choice", STYLES),
+    "label": (_("Prefix", "Préfixe"), "text", None),
+    "wrap": (_("Frame", "Encadrer"), "choice", ["none"] + list(WRAPS)),
+    "join": (_("Link to previous element", "Lien avec l'élément précédent"), "choice", JOINS),
+    "pad_left": (_("Left margin (spaces)", "Marge à gauche (espaces)"), "int", None),
+    "pad_right": (_("Right margin (spaces)", "Marge à droite (espaces)"), "int", None),
+    "width": (_("Width (0 = none / full line)", "Largeur (0 = aucune / toute la ligne)"), "int", None),
+    "bar": (_("Bar style", "Style de barre"), "choice", list(BARS)),
+    "pct": (_("Show %", "Afficher le %"), "bool", None),
+    "show_tokens": (_("Show tokens", "Afficher les tokens"), "bool", None),
+    "reset": (_("Reset time", "Heure de reset"), "bool", None),
+    "remaining": (_("Time left", "Temps restant"), "bool", None),
+    "full": (_("Full path", "Chemin complet"), "bool", None),
+    "format": (_("Date format (strftime, empty = auto)", "Format de date (strftime, vide = auto)"), "text", None),
+    "text": (_("Text", "Texte"), "text", None),
+    "command": (_("Shell command", "Commande shell"), "text", None),
+    "char": (_("Rule pattern", "Motif du trait"), "choice", list(RULE_CHARS)),
+    "title": (_("Title in the rule", "Titre dans le trait"), "text", None),
+    "title_pos": (_("Title position", "Position du titre"), "choice", ZONES),
+    "title_color": (_("Title color", "Couleur du titre"), "choice", COLOR_NAMES),
+    "symbol": (_("Symbol (←→ pick · ⏎ type)", "Symbole (←→ choisir · ⏎ taper)"), "combo", DECO_CHARS),
+    "count": (_("Repeat", "Répétitions"), "int", None),
+    "spaces": (_("Spaces around", "Espaces autour"), "bool", None),
+}
+COMMON = ["color", "bg", "style", "label", "wrap", "join", "pad_left", "pad_right"]
+COMMON_DEFAULTS = {"color": "default", "bg": "default", "style": "normal", "label": "", "wrap": "none",
+                   "join": "sep", "pad_left": 0, "pad_right": 0}
+
+VALUE_LABELS = {
+    "sep": _("separator", "séparateur"), "space": _("space", "espace"), "none": _("none", "aucun"),
+    "left": _("left", "gauche"), "center": _("center", "centre"), "right": _("right", "droite"),
+    "thin": _("thin", "fin"), "thick": _("thick", "épais"), "double": "double", "dotted": _("dotted", "pointillé"),
+    "dashed": _("dashed", "tirets"), "dots": _("dots", "points"), "bullets": _("bullets", "puces"),
+    "hyphen": _("hyphen", "tiret"), "equals": _("equals", "égal"), "wave": _("wave", "vague"),
+    "block": _("block", "bloc"), "shade": _("shade", "ombre"),
+}
+
+GLOBAL_FIELDS = [
+    ("separator", (_("Separator (←→ pick · ⏎ type)", "Séparateur (←→ choisir · ⏎ taper)"), "combo", SEPARATORS)),
+    ("separator_color", (_("Separator color", "Couleur du séparateur"), "choice", COLOR_NAMES)),
+    ("separator_style", (_("Separator style", "Style du séparateur"), "choice", STYLES)),
+    ("warn", (_("Yellow threshold (%)", "Seuil orange (%)"), "int", None)),
+    ("crit", (_("Red threshold (%)", "Seuil rouge (%)"), "int", None)),
+    ("width", (_("Total width (0 = auto)", "Largeur totale (0 = auto)"), "int", None)),
+    ("refresh", (_("Auto refresh (s, 0 = off)", "Rafraîchissement auto (s, 0 = off)"), "int", None)),
+    ("padding", (_("Claude Code padding", "Padding Claude Code"), "int", None)),
+]
+
+
+def make_line(left=(), center=(), right=()):
+    return {"left": list(left), "center": list(center), "right": list(right)}
+
+
+DEFAULT_CONFIG = {
+    "separator": " | ", "separator_color": "default", "separator_style": "dim",
+    "warn": 50, "crit": 80, "width": 0, "refresh": 60, "padding": 0,
+    "lines": [
+        make_line([{"type": "model"}, {"type": "effort"}, {"type": "dir"}, {"type": "branch"}, {"type": "pr"}]),
+        make_line([{"type": "context"}, {"type": "tokens"}]),
+        make_line([{"type": "cost"}, {"type": "duration"}, {"type": "lines"}]),
+        make_line([{"type": "quota_5h"}]),
+        make_line([{"type": "quota_7d"}]),
+    ],
+}
+GLOBAL_DEFAULTS = {k: v for k, v in DEFAULT_CONFIG.items() if k != "lines"}
+
+# Values written by earlier (French-only) versions of ccbar
+LEGACY_VALUES = {
+    "join": {"séparateur": "sep", "espace": "space", "rien": "none"},
+    "wrap": {"aucun": "none"},
+    "title_pos": {"gauche": "left", "centre": "center", "droite": "right"},
+    "char": {"fin": "thin", "épais": "thick", "pointillé": "dotted", "tirets": "dashed", "points": "dots",
+             "puces": "bullets", "tiret": "hyphen", "égal": "equals", "vague": "wave", "bloc": "block",
+             "ombre": "shade"},
+}
+
+
+def normalize_item(item):
+    if "glue" in item:
+        if item.pop("glue"):
+            item["join"] = "space"
+    for key, mapping in LEGACY_VALUES.items():
+        if item.get(key) in mapping:
+            item[key] = mapping[item[key]]
+    return item
+
+
+def normalize_line(line):
+    if isinstance(line, list):  # old format: a plain list is the left zone
+        line = {"left": line}
+    if not isinstance(line, dict):
+        line = {}
+    return {z: [normalize_item(i) for i in line.get(z, []) if isinstance(i, dict)] for z in ZONES}
+
+
+def load_config():
+    try:
+        with open(CONF_PATH) as f:
+            cfg = json.load(f)
+    except Exception:
+        cfg = copy.deepcopy(DEFAULT_CONFIG)
+    for key, value in GLOBAL_DEFAULTS.items():
+        cfg.setdefault(key, value)
+    if not isinstance(cfg.get("lines"), list):
+        cfg["lines"] = copy.deepcopy(DEFAULT_CONFIG["lines"])
+    cfg["lines"] = [normalize_line(line) for line in cfg["lines"]]
+    return cfg
+
+
+def pruned(cfg):
+    """Copy of the config without empty lines: what gets written to disk."""
+    c = copy.deepcopy(cfg)
+    c["lines"] = [line for line in c["lines"] if any(line[z] for z in ZONES)]
+    return c
+
+
+def write_json(path, obj):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = f"{path}.tmp{os.getpid()}"
+    with open(tmp, "w") as f:
+        json.dump(obj, f, indent=2, ensure_ascii=False)
+        f.write("\n")
+    os.replace(tmp, path)
+
+
+def item_opts(item):
+    mod = MODULES.get(item.get("type"), {"defaults": {}})
+    return {**COMMON_DEFAULTS, **mod["defaults"], **item}
+
+
+def item_name(item):
+    return MODULES.get(item.get("type"), {}).get("name", item.get("type", "?"))
+
+# --------------------------------------------------------------------------- rendering & layout
+
+
+def render_item(ctx, item, fill_width=None):
+    mod = MODULES.get(item.get("type"))
+    if not mod:
+        return None
+    o = item_opts(item)
+    o["style"] = "" if o.get("style") == "normal" else o.get("style", "")
+    o["_fill"] = fill_width
+    try:
+        r = mod["fn"](ctx, o)
+    except Exception:
+        return None
+    if not r:
+        return None
+    if isinstance(r, str):
+        r = [seg(r, ctx.color(o["color"]), o["style"])]
+    if o.get("label"):
+        r = [seg(o["label"] + " ", None, "dim")] + r
+    frame = WRAPS.get(o.get("wrap"))
+    if frame:
+        fc = ctx.color(o["color"])
+        fc = fc if fc not in (None, "auto", "default") else None
+        r = [seg(frame[0], fc, "dim")] + r + [seg(frame[1], fc, "dim")]
+    pl, pr = int(o.get("pad_left") or 0), int(o.get("pad_right") or 0)
+    if pl:
+        r = [seg(" " * pl)] + r
+    if pr:
+        r = r + [seg(" " * pr)]
+    bg = o.get("bg")
+    if bg and bg not in ("default", "auto"):
+        r = [(t, c, s, link, bg) for (t, c, s, link, _bg) in r]
+    return r
+
+
+def joiner(cfg, join):
+    if join == "none":
+        return None
+    if join == "space":
+        return seg(" ")
+    style = cfg.get("separator_style", "dim")
+    return seg(cfg.get("separator", " | "), cfg.get("separator_color"), "" if style == "normal" else style)
+
+
+def is_break(item):
+    return item.get("type") == "newline"
+
+
+def is_fill(item):
+    return item.get("type") == "rule" and not int(item_opts(item).get("width") or 0)
+
+
+def auto_join(prev, item):
+    """Spacing around decoration elements, unless the user picked a link explicitly."""
+    if "join" in item:
+        return None
+    types = (prev.get("type"), item.get("type"))
+    if "sep" in types:
+        return "none"  # a separator carries its own spaces
+    if "deco" in types or "rule" in types:
+        return "space"
+    return None
+
+
+def _zone_pieces(ctx, cfg, pairs, zone, placeholders):
+    pieces, prev = [], None
+    for i, item in pairs:
+        r = render_item(ctx, item, 0 if is_fill(item) else None)
+        placeholder = False
+        if not r:
+            if not placeholders:
+                continue
+            r = [seg("↵", "claude")] if is_break(item) else [seg(f"‹{item_name(item)}›", None, "dim")]
+            placeholder = True
+        if pieces:
+            j = joiner(cfg, auto_join(prev, item) or item_opts(item).get("join", "sep"))
+            if j:
+                pieces.append({"segs": [j], "ref": None, "ph": False})
+        piece = {"segs": r, "ref": (zone, i), "ph": placeholder}
+        if is_fill(item):
+            piece["fill"] = item
+        pieces.append(piece)
+        prev = item
+    return pieces
+
+
+def _stretch_rules(ctx, zones, width):
+    """Rules without a fixed width share the free space of the row."""
+    fills = [p for z in ZONES for p in zones[z] if p.get("fill")]
+    if not fills:
+        return
+    used = sum(segs_width(p["segs"]) for z in ZONES for p in zones[z])
+    gaps = 2 * (sum(1 for z in ZONES if zones[z]) - 1)
+    share, extra = divmod(max(0, width - used - gaps), len(fills))
+    for k, p in enumerate(fills):
+        n = rule_min_width(item_opts(p["fill"])) + share + (1 if k < extra else 0)
+        p["segs"] = render_item(ctx, p["fill"], n) or p["segs"]
+
+
+def _place(zones, width):
+    w = {z: sum(segs_width(p["segs"]) for p in zones[z]) for z in ZONES}
+    xc = (width - w["center"]) // 2
+    xr = width - w["right"]
+    if w["center"]:
+        xc = max(xc, w["left"] + (2 if w["left"] else 0))
+        xr = max(xr, xc + w["center"] + 2)
+    else:
+        xr = max(xr, w["left"] + (2 if w["left"] else 0))
+    out = []
+    for zone, x in (("left", 0), ("center", xc), ("right", xr)):
+        for p in zones[zone]:
+            p["x"] = x
+            x += segs_width(p["segs"])
+            out.append(p)
+    return out
+
+
+def layout_rows(ctx, cfg, line, width, placeholders=False):
+    """Split a line at its line breaks, then lay out each row.
+
+    Returns [(placed, cut)]: placed = [{x, segs, ref, ph}] where ref = (zone, index), or None for a
+    separator; cut = the row ends with a line break (so it is shown even when empty).
+    """
+    rows, cuts = [{z: [] for z in ZONES}], [False]
+    for zone in ZONES:
+        for i, item in enumerate(line.get(zone, [])):
+            rows[-1][zone].append((i, item))
+            if is_break(item):
+                cuts[-1] = True
+                rows.append({z: [] for z in ZONES})
+                cuts.append(False)
+    out = []
+    for row, cut in zip(rows, cuts):
+        zones = {z: _zone_pieces(ctx, cfg, row[z], z, placeholders) for z in ZONES}
+        _stretch_rules(ctx, zones, width)
+        out.append((_place(zones, width), cut))
+    return out
+
+
+def ansi_code(name, base):
+    c = COLORS.get(name) if isinstance(name, str) else None
+    if not isinstance(c, int):
+        return ""
+    if c < 8:
+        return f"\033[{base + c}m"
+    if c == 8:
+        return f"\033[{base + 60}m"
+    return f"\033[{base + 8};5;{c}m"
+
+
+def placed_to_ansi(placed):
+    s, x = "", 0
+    for p in sorted(placed, key=lambda p: p["x"]):
+        if p["x"] > x:
+            s += " " * (p["x"] - x)
+            x = p["x"]
+        for text, color, style, link, bg in p["segs"]:
+            x += text_width(text)
+            code = ansi_code(color, 30) + ansi_code(bg, 40) + {"dim": "\033[2m", "bold": "\033[1m"}.get(style, "")
+            if link:
+                text = f"\033]8;;{link}\a{text}\033]8;;\a"
+            s += f"{code}{text}\033[0m" if code else text
+    return s
+
+
+def protect_blanks(s):
+    plain = s.replace("\033[0m", "")
+    if not plain.strip() and "\033[" not in plain:
+        return BLANK
+    if s.startswith(" "):
+        return BLANK + s[1:]
+    return s
+
+
+def output_width(cfg):
+    if int(cfg.get("width") or 0) > 0:
+        return int(cfg["width"])
+    try:
+        cols = int(os.environ.get("COLUMNS", ""))
+    except ValueError:
+        cols = 0
+    if cols <= 0:
+        return 100
+    # Claude Code truncates with "…" without this margin (see its status line docs)
+    return max(20, cols - 4 - 2 * int(cfg.get("padding") or 0))
+
+
+def render_text(data, cfg, raw="", sample=False):
+    ctx = Ctx(data, cfg, raw, sample)
+    width = output_width(cfg)
+    out = []
+    for line in cfg.get("lines", []):
+        for placed, cut in layout_rows(ctx, cfg, line, width):
+            if placed:
+                out.append(protect_blanks(placed_to_ansi(placed)))
+            elif cut:
+                out.append(BLANK)
+    return "\n".join(out) + ("\n" if out else "")
+
+
+def sample_data():
+    n = int(time.time())
+    proj = os.path.join(HOME, "code", "my-app")
+    return {
+        "session_id": "sample", "session_name": "auth refactor", "version": "2.1.300",
+        "cwd": proj, "model": {"id": "claude-opus-5-5", "display_name": "Opus 5.5"},
+        "workspace": {"current_dir": proj, "project_dir": proj,
+                      "repo": {"host": "github.com", "owner": "acme", "name": "my-app"}},
+        "output_style": {"name": "Explanatory"},
+        "cost": {"total_cost_usd": 1.84, "total_duration_ms": 1_520_000, "total_api_duration_ms": 610_000,
+                 "total_lines_added": 156, "total_lines_removed": 23},
+        "context_window": {"total_input_tokens": 152_300, "total_output_tokens": 9_870, "context_window_size": 200_000,
+                           "used_percentage": 42, "remaining_percentage": 58,
+                           "current_usage": {"input_tokens": 1200, "output_tokens": 800,
+                                             "cache_creation_input_tokens": 3000, "cache_read_input_tokens": 79_800}},
+        "exceeds_200k_tokens": False,
+        "prompt_cache": {"warm": True, "ttl": "1h", "expires_at": n + 2400, "hit_ratio": 0.91},
+        "fast_mode": True, "effort": {"level": "high"}, "thinking": {"enabled": True},
+        "rate_limits": {"five_hour": {"used_percentage": 63, "resets_at": n + 7140},
+                        "seven_day": {"used_percentage": 27, "resets_at": n + 300_000},
+                        "spend_limit": {"used_percentage": 12, "resets_at": n + 1_500_000}},
+        "vim": {"mode": "INSERT"}, "agent": {"name": "reviewer"},
+        "pr": {"number": 42, "url": "https://github.com/acme/my-app/pull/42", "review_state": "approved"},
+        "worktree": {"name": "feature-auth"},
+    }
+
+
+def load_last_input():
+    try:
+        with open(LAST_INPUT) as f:
+            raw = f.read()
+        return json.loads(raw), raw
+    except Exception:
+        return None, ""
+
+# --------------------------------------------------------------------------- Claude Code settings
+
+
+def read_settings():
+    try:
+        with open(SETTINGS) as f:
+            return json.load(f)
+    except FileNotFoundError:
+        return {}
+
+
+def is_ours(status_line):
+    return isinstance(status_line, dict) and "ccbar" in str(status_line.get("command", ""))
+
+
+def statusline_entry(cfg):
+    entry = {"type": "command", "command": f"python3 {shlex.quote(SELF)} render"}
+    if int(cfg.get("refresh") or 0) > 0:
+        entry["refreshInterval"] = int(cfg["refresh"])
+    if int(cfg.get("padding") or 0) > 0:
+        entry["padding"] = int(cfg["padding"])
+    return entry
+
+
+def install(cfg):
+    cfg = pruned(cfg)
+    settings = read_settings()
+    previous = settings.get("statusLine")
+    if previous and not is_ours(previous):
+        cfg["previous_statusline"] = previous
+        with open(SETTINGS + ".bak-ccbar", "w") as f:
+            json.dump(settings, f, indent=2, ensure_ascii=False)
+    write_json(CONF_PATH, cfg)
+    settings["statusLine"] = statusline_entry(cfg)
+    write_json(SETTINGS, settings)
+    return cfg
+
+
+def sync_if_installed(cfg):
+    """After a save: carry refresh / padding over to settings.json when ccbar is installed."""
+    try:
+        settings = read_settings()
+        if is_ours(settings.get("statusLine")) and settings["statusLine"] != statusline_entry(cfg):
+            settings["statusLine"] = statusline_entry(cfg)
+            write_json(SETTINGS, settings)
+    except Exception:
+        pass
+
+# --------------------------------------------------------------------------- commands
+
+
+def set_time_locale():
+    try:
+        locale.setlocale(locale.LC_TIME, "")
+    except Exception:
+        pass
+
+
+def cmd_render():
+    set_time_locale()
+    raw = sys.stdin.read()
+    try:
+        data = json.loads(raw) if raw.strip() else {}
+    except Exception:
+        data = {}
+    if data:  # keep the last real input so the editor can preview with it
+        try:
+            os.makedirs(CONF_DIR, exist_ok=True)
+            tmp = f"{LAST_INPUT}.tmp{os.getpid()}"
+            with open(tmp, "w") as f:
+                f.write(raw)
+            os.replace(tmp, LAST_INPUT)
+        except Exception:
+            pass
+    sys.stdout.write(render_text(data, load_config(), raw))
+
+
+def cmd_preview(args):
+    set_time_locale()
+    data, raw = (None, "") if ("-s" in args or "--sample" in args) else load_last_input()
+    sample = data is None
+    if sample:
+        data = sample_data()
+        raw = json.dumps(data)
+    sys.stdout.write(render_text(data, load_config(), raw, sample))
+    if sample:
+        print("\033[2m" + _("(sample data)", "(données d'exemple)") + "\033[0m")
+
+
+def cmd_install():
+    cfg = install(load_config())
+    print("✓ " + _("ccbar installed in", "ccbar installé dans") + f" {SETTINGS}")
+    if cfg.get("previous_statusline"):
+        print("  " + _("previous status line saved (ccbar uninstall restores it)",
+                       "ancienne status line sauvegardée (ccbar uninstall pour la restaurer)"))
+
+
+def cmd_uninstall():
+    cfg = load_config()
+    settings = read_settings()
+    if not is_ours(settings.get("statusLine")):
+        print(_("ccbar is not installed.", "ccbar n'est pas installé."))
+        return
+    if cfg.get("previous_statusline"):
+        settings["statusLine"] = cfg["previous_statusline"]
+        print("✓ " + _("previous status line restored", "ancienne status line restaurée"))
+    else:
+        settings.pop("statusLine", None)
+        print("✓ " + _("status line removed", "status line retirée"))
+    write_json(SETTINGS, settings)
+
+
+def cmd_modules():
+    for key, m in MODULES.items():
+        print(f"  \033[1m{key:<13}\033[0m {m['name']:<16} \033[2m{m['desc']}\033[0m")
+
+# --------------------------------------------------------------------------- visual editor
+
+
+TRANSLATED_CHOICES = ("join", "wrap", "title_pos", "char")
+
+
+def fmt_value(key, kind, value):
+    if kind == "bool":
+        return _("yes", "oui") if value else _("no", "non")
+    if kind in ("text", "combo"):
+        return f'"{value}"' if value else _("(empty)", "(vide)")
+    if key == "char" and value in RULE_CHARS:
+        return f"{VALUE_LABELS.get(value, value)}  {RULE_CHARS[value] * 3}"
+    if key in TRANSLATED_CHOICES:
+        return VALUE_LABELS.get(value, str(value))
+    return str(value)
+
+
+class Editor:
+    HELP = [
+        _("←→↑↓ select · ⇧+arrows/m move · a add · y duplicate · d delete · ⏎ options · c color · b bg",
+          "←→↑↓ sélection · ⇧+flèches/m déplacer · a ajouter · y dupliquer · d suppr. · ⏎ options · c couleur · b fond"),
+        _("n new line · D delete line · u undo · g settings · v raw · p real data · s save · i install · q quit",
+          "n nouv. ligne · D suppr. ligne · u annuler · g réglages · v brut · p réel · s sauver · i installer · q quitter"),
+    ]
+    GUTTER = 5
+
+    def __init__(self, scr):
+        import curses
+        self.c = curses
+        self.scr = scr
+        self.cfg = load_config()
+        if not self.cfg["lines"]:
+            self.cfg["lines"].append(make_line())
+        self.saved = self.snapshot()
+        self.sel = [0, None, None]  # [line, zone, index]
+        self.fix_sel()
+        self.history = []
+        self.moving = False
+        self.clean = False
+        self.real = os.path.exists(LAST_INPUT)
+        self.msg = ""
+        self.pairs = {}
+        self.rowpos = []
+        self.sel_row = 0
+        self.ctop = 0
+        self.overlay_top = 2
+        self.dialog = False  # a dialog covers the selection panel
+        curses.curs_set(0)
+        if curses.has_colors():
+            curses.start_color()
+            curses.use_default_colors()
+        scr.keypad(True)
+
+    # -- state
+    def lines(self):
+        return self.cfg["lines"]
+
+    def snapshot(self):
+        return json.dumps(pruned(self.cfg), sort_keys=True)
+
+    def dirty(self):
+        return self.snapshot() != self.saved
+
+    def checkpoint(self):
+        self.history.append((copy.deepcopy(self.cfg), list(self.sel)))
+        del self.history[:-100]
+
+    def undo(self):
+        if not self.history:
+            self.msg = _("nothing to undo", "rien à annuler")
+            return
+        self.cfg, self.sel = self.history.pop()
+        self.fix_sel()
+        self.msg = "↶ " + _("undone", "annulé")
+
+    def flat(self, li):
+        line = self.lines()[li]
+        return [(z, i) for z in ZONES for i in range(len(line[z]))]
+
+    def fix_sel(self):
+        if not self.lines():
+            self.lines().append(make_line())
+        li, zone, i = self.sel
+        li = max(0, min(li, len(self.lines()) - 1))
+        line = self.lines()[li]
+        if zone not in ZONES or not line[zone] or i is None:
+            items = self.flat(li)
+            zone, i = items[0] if items else (None, None)
+        else:
+            i = max(0, min(i, len(line[zone]) - 1))
+        self.sel = [li, zone, i]
+
+    def sel_item(self):
+        li, zone, i = self.sel
+        return self.lines()[li][zone][i] if zone else None
+
+    def data(self):
+        if self.real:
+            d, raw = load_last_input()
+            if d is not None:
+                return d, raw, False
+        d = sample_data()
+        return d, json.dumps(d), True
+
+    # -- drawing
+    def attr(self, color=None, style="", bg=None):
+        c = self.c
+
+        def index(name):
+            n = COLORS.get(name) if isinstance(name, str) else None
+            if not isinstance(n, int):
+                return -1
+            return COLOR_FALLBACK.get(n, 7) if n >= c.COLORS else n
+
+        a = 0
+        key = (index(color), index(bg))
+        if key != (-1, -1) and c.has_colors():
+            if key not in self.pairs and len(self.pairs) + 1 < c.COLOR_PAIRS:
+                c.init_pair(len(self.pairs) + 1, *key)
+                self.pairs[key] = len(self.pairs) + 1
+            if key in self.pairs:
+                a |= c.color_pair(self.pairs[key])
+        if style == "dim":
+            a |= c.A_DIM
+        elif style == "bold":
+            a |= c.A_BOLD
+        return a
+
+    def put(self, y, x, s, a=0):
+        h, w = self.scr.getmaxyx()
+        if y < 0 or y >= h or x >= w or x < 0:
+            return 0
+        s = clip(s, w - x - (1 if y == h - 1 else 0))
+        try:
+            self.scr.addstr(y, x, s, a)
+        except self.c.error:
+            pass
+        return text_width(s)
+
+    def put_segs(self, y, x, segs, extra=0, maxx=None):
+        for text, color, style, _link, bg in segs:
+            if maxx is not None:
+                text = clip(text, max(0, maxx - x))
+            x += self.put(y, x, text, self.attr(color, style, bg) | extra)
+        return x
+
+    def box(self, y, x, h, w, title):
+        b = self.attr("claude")
+        for i in range(h):
+            self.put(y + i, x, " " * w)
+        self.put(y, x, "╭" + "─" * (w - 2) + "╮", b)
+        for i in range(1, h - 1):
+            self.put(y + i, x, "│", b)
+            self.put(y + i, x + w - 1, "│", b)
+        self.put(y + h - 1, x, "╰" + "─" * (w - 2) + "╯", b)
+        self.put(y, x + 2, f" {title} ", self.attr("claude", "bold"))
+
+    def overlay_geom(self, want_h, want_w=80):
+        """Place dialogs under the canvas so the live preview stays visible."""
+        h, w = self.scr.getmaxyx()
+        bw = min(want_w, w - 4)
+        by = self.overlay_top
+        if h - 3 - by < min(want_h, 8):
+            by = 2
+        bh = max(5, min(want_h, h - 3 - by))
+        return by, (w - bw) // 2, bh, bw
+
+    def item_summary(self, item):
+        mod = MODULES.get(item.get("type"))
+        if not mod:
+            return _("unknown element", "élément inconnu")
+        bits = [f"{OPTS[k][0].split(' (')[0].lower()}: {fmt_value(k, OPTS[k][1], item[k])}"
+                for k in COMMON + mod["opts"] if k in item]
+        return " · ".join(bits) if bits else _("default settings", "réglages par défaut")
+
+    def draw(self):
+        s = self.scr
+        s.erase()
+        h, w = s.getmaxyx()
+        if h < 16 or w < 60:
+            self.put(0, 0, _("Terminal too small for ccbar (min 60×16)", "Terminal trop petit pour ccbar (min 60×16)"))
+            s.refresh()
+            return
+        G = self.GUTTER
+        cw = w - G - 2
+        dim = self.attr(None, "dim")
+        d, raw, sample = self.data()
+        ctx = Ctx(d, self.cfg, raw, sample)
+
+        # header
+        x = self.put(0, 1, "✻ ccbar", self.attr("claude", "bold"))
+        self.put(0, 2 + x, _("Claude Code status line", "status line de Claude Code"), dim)
+        right = _("preview: ", "aperçu : ") + (_("sample", "exemple") if sample else _("real data", "données réelles"))
+        if self.clean:
+            right += _(" · raw", " · brut")
+        if self.dirty():
+            right = "● " + _("unsaved", "non sauvé") + "   " + right
+        self.put(0, w - text_width(right) - 2, right, self.attr("yellow") if self.dirty() else dim)
+        self.put(1, 0, "─" * w, dim)
+
+        # zone ruler
+        self.put(2, G, "◂ " + _("left", "gauche"), dim)
+        self.put(2, G + cw // 2 - 3, _("center", "centre"), dim)
+        self.put(2, G + cw - 8, _("right", "droite") + " ▸", dim)
+
+        # canvas: one row per piece of line (line breaks split lines)
+        li_sel, sel_ref = self.sel[0], (self.sel[1], self.sel[2])
+        rows = []  # (li, k, placed)
+        for li, line in enumerate(self.lines()):
+            try:
+                laid = layout_rows(ctx, self.cfg, line, cw, placeholders=not self.clean)
+            except Exception as e:
+                laid = [([{"x": 0, "segs": [seg(f"error: {e}", "red")], "ref": None, "ph": False}], False)]
+            for k, (placed, cut) in enumerate(laid):
+                if placed or (cut if self.clean else k == 0):
+                    rows.append((li, k, placed))
+        self.rowpos = [(li, [(p["ref"], p["x"] + segs_width(p["segs"]) // 2) for p in placed if p["ref"]])
+                       for li, _k, placed in rows]
+        self.sel_row = next((r for r, (li, refs) in enumerate(self.rowpos)
+                             if li == li_sel and any(ref == sel_ref for ref, _x in refs)),
+                            next((r for r, (li, _refs) in enumerate(self.rowpos) if li == li_sel), 0))
+        max_rows = max(3, h - 3 - 8)
+        if self.sel_row < self.ctop:
+            self.ctop = self.sel_row
+        if self.sel_row >= self.ctop + max_rows:
+            self.ctop = self.sel_row - max_rows + 1
+        self.ctop = max(0, min(self.ctop, max(0, len(rows) - max_rows)))
+        y = 3
+        for r in range(self.ctop, min(len(rows), self.ctop + max_rows)):
+            li, k, placed = rows[r]
+            on_line = li == li_sel and not self.clean
+            if k == 0:
+                self.put(y, 0, f"{li + 1:>3}", self.attr("claude", "bold") if on_line else dim)
+            else:
+                self.put(y, 2, "↳", self.attr("claude") if on_line else dim)
+            if r == self.sel_row and not self.clean:
+                self.put(y, 3, "▸", self.attr("claude", "bold"))
+            if not placed and not self.clean:
+                self.put(y, G, _("(empty line · a to add an element)", "(ligne vide · a pour y ajouter un élément)"), dim)
+            for p in placed:
+                selected = on_line and p["ref"] == sel_ref
+                extra = self.c.A_REVERSE if selected else 0
+                if selected and self.moving:
+                    extra |= self.c.A_BOLD
+                self.put_segs(y, G + p["x"], p["segs"], extra, G + cw)
+            self.put(y, G + cw + 1, "┊", dim)
+            y += 1
+        if len(rows) > max_rows:
+            self.put(y, G, _(f"… {len(rows)} rows (↑↓ to scroll)", f"… {len(rows)} rangées (↑↓ pour défiler)"), dim)
+            y += 1
+
+        # selection panel
+        y += 1
+        self.overlay_top = y
+        title = _("── Selection ", "── Sélection ")
+        self.put(y, 0, title + "─" * (w - len(title)), self.attr("claude"))
+        item = self.sel_item()
+        li, zone, i = self.sel
+        if self.dialog:
+            pass
+        elif item:
+            mod = MODULES.get(item.get("type"), {"name": item.get("type"), "desc": ""})
+            xx = 2 + self.put(y + 1, 2, mod["name"], self.attr(None, "bold"))
+            where = _(f"   line {li + 1} · {VALUE_LABELS[zone]} zone · position {i + 1}/{len(self.lines()[li][zone])}",
+                      f"   ligne {li + 1} · zone {VALUE_LABELS[zone]} · position {i + 1}/{len(self.lines()[li][zone])}")
+            xx += self.put(y + 1, xx, where, self.attr("claude"))
+            self.put(y + 1, xx + 3, mod["desc"], dim)
+            self.put(y + 2, 2, clip(self.item_summary(item), w - 4), dim)
+        else:
+            self.put(y + 1, 2, _(f"line {li + 1} is empty", f"ligne {li + 1} vide"), self.attr(None, "bold"))
+            self.put(y + 2, 2, _("a: add an element · D: delete the line", "a : ajouter un élément · D : supprimer la ligne"), dim)
+
+        # help
+        self.put(h - 3, 0, "─" * w, dim)
+        if self.moving:
+            self.put(h - 2, 1, _("MOVING  ←→ within the line / across zones · ↑↓ change line · ⏎ or m when done",
+                                 "DÉPLACEMENT  ←→ dans la ligne / entre zones · ↑↓ change de ligne · ⏎ ou m pour terminer"),
+                     self.attr("claude", "bold"))
+        elif self.msg:
+            self.put(h - 2, 1, self.msg, self.attr("claude", "bold"))
+        else:
+            self.put(h - 2, 1, self.HELP[0], dim)
+        self.put(h - 1, 1, self.HELP[1], dim)
+        s.refresh()
+
+    # -- input
+    def key(self):
+        try:
+            return self.scr.get_wch()
+        except self.c.error:
+            return None
+
+    @staticmethod
+    def is_enter(k):
+        return k in ("\n", "\r") or k == 343  # KEY_ENTER
+
+    @staticmethod
+    def is_backspace(k):
+        return k in ("\x7f", "\b") or k == 263  # KEY_BACKSPACE
+
+    def prompt(self, label, initial=""):
+        buf = list(str(initial))
+        self.c.curs_set(1)
+        try:
+            while True:
+                self.draw()
+                h, w = self.scr.getmaxyx()
+                self.put(h - 2, 0, " " * w)
+                self.put(h - 1, 0, " " * (w - 1))
+                self.put(h - 2, 1, label + _("   (⏎ confirm · esc cancel · ctrl-u clear)",
+                                             "   (⏎ valider · échap annuler · ctrl-u effacer)"), self.attr("claude", "bold"))
+                x = 1 + self.put(h - 1, 1, "› ", self.attr("claude"))
+                x += self.put(h - 1, x, "".join(buf))
+                try:
+                    self.scr.move(h - 1, min(x, w - 2))
+                except self.c.error:
+                    pass
+                k = self.key()
+                if self.is_enter(k):
+                    return "".join(buf)
+                if k == "\x1b":
+                    return None
+                if self.is_backspace(k):
+                    if buf:
+                        buf.pop()
+                elif k == "\x15":  # ctrl-u
+                    buf = []
+                elif isinstance(k, str) and k.isprintable():
+                    buf.append(k)
+        finally:
+            self.c.curs_set(0)
+
+    def confirm(self, question):
+        self.msg = question + _(" (y/n)", " (o/n)")
+        self.draw()
+        k = self.key()
+        self.msg = ""
+        return k in ("y", "Y", "o", "O")
+
+    # -- dialogs
+    def pick_module(self):
+        self.dialog = True
+        try:
+            return self._pick_module()
+        finally:
+            self.dialog = False
+
+    def _pick_module(self):
+        query, sel, off = "", 0, 0
+        d, raw, sample = self.data()
+        ctx = Ctx(d, self.cfg, raw, sample)
+        while True:
+            keys = [k for k in MODULES if query.lower() in f"{k} {MODULES[k]['name']} {MODULES[k]['desc']}".lower()]
+            sel = max(0, min(sel, len(keys) - 1))
+            self.draw()
+            by, bx, bh, bw = self.overlay_geom(len(keys) + 6, 86)
+            self.box(by, bx, bh, bw, _("Add an element", "Ajouter un élément"))
+            label = _("Filter: ", "Filtrer : ")
+            self.put(by + 1, bx + 2, label, self.attr(None, "dim"))
+            self.put(by + 1, bx + 2 + len(label), query + "▏", self.attr("claude"))
+            visible = max(1, bh - 5)
+            if sel < off:
+                off = sel
+            if sel >= off + visible:
+                off = sel - visible + 1
+            for i, key in enumerate(keys[off:off + visible]):
+                y = by + 2 + i
+                on = off + i == sel
+                if on:
+                    self.put(y, bx + 2, "❯", self.attr("claude", "bold"))
+                self.put(y, bx + 4, MODULES[key]["name"], self.attr(None, "bold") | (self.c.A_REVERSE if on else 0))
+                self.put(y, bx + 22, clip(MODULES[key]["desc"], bw - 24), self.attr(None, "dim"))
+            if not keys:
+                self.put(by + 2, bx + 4, _("no matching element", "aucun élément ne correspond"), self.attr(None, "dim"))
+            py = by + bh - 2
+            x = bx + 2 + self.put(py, bx + 2, _("preview › ", "aperçu › "), self.attr("claude"))
+            if keys:
+                r = render_item(ctx, {"type": keys[sel]})
+                if keys[sel] == "newline":
+                    self.put(py, x, "↵ " + _("what follows goes to the next line", "la suite passe à la ligne en dessous"),
+                             self.attr("claude"))
+                elif r:
+                    self.put_segs(py, x, r, 0, bx + bw - 2)
+                else:
+                    self.put(py, x, _("(empty with this data)", "(vide avec ces données)"), self.attr(None, "dim"))
+            self.scr.refresh()
+            k = self.key()
+            if k == "\x1b":
+                return None
+            if self.is_enter(k):
+                return keys[sel] if keys else None
+            if k == self.c.KEY_UP:
+                sel -= 1
+            elif k == self.c.KEY_DOWN:
+                sel += 1
+            elif self.is_backspace(k):
+                query = query[:-1]
+                sel = 0
+            elif isinstance(k, str) and k.isprintable():
+                query += k
+                sel = 0
+
+    def edit_fields(self, title, target, fields, defaults):
+        self.dialog = True
+        try:
+            self._edit_fields(title, target, fields, defaults)
+        finally:
+            self.dialog = False
+
+    def _edit_fields(self, title, target, fields, defaults):
+        sel = 0
+        while True:
+            self.draw()
+            by, bx, bh, bw = self.overlay_geom(len(fields) + 4, 80)
+            self.box(by, bx, bh, bw, title)
+            visible = max(1, bh - 3)
+            off = max(0, sel - visible + 1)
+            col_x = bx + 4 + min(max(text_width(f[1][0]) for f in fields) + 3, bw - 22)
+            for i, (key, (label, kind, choices)) in enumerate(fields[off:off + visible]):
+                y = by + 1 + i
+                on = off + i == sel
+                value = target.get(key, defaults.get(key))
+                if on:
+                    self.put(y, bx + 2, "❯", self.attr("claude", "bold"))
+                self.put(y, bx + 4, label, self.attr(None, "bold" if on else ""))
+                if key in ("color", "title_color", "separator_color"):
+                    a = self.attr(value)
+                elif key == "bg":
+                    a = self.attr(None, "", value)
+                else:
+                    a = self.attr("claude" if on else None, "" if key in target else "dim")
+                shown = fmt_value(key, kind, value)
+                if kind in ("choice", "int", "combo") and on:
+                    shown = f"‹ {shown} ›"
+                self.put(y, col_x, clip(shown, bx + bw - col_x - 2), a)
+            self.put(by + bh - 1, bx + 3, _(" ↑↓ pick · ←→ change · ⏎ edit · r default · esc close ",
+                                            " ↑↓ choisir · ←→ changer · ⏎ éditer · r défaut · échap fermer "),
+                     self.attr("claude"))
+            self.scr.refresh()
+
+            k = self.key()
+            key, (label, kind, choices) = fields[sel]
+            current = target.get(key, defaults.get(key))
+
+            def set_value(v):
+                if v == defaults.get(key):
+                    target.pop(key, None)
+                else:
+                    target[key] = v
+
+            if k in ("\x1b", "q"):
+                return
+            if k == self.c.KEY_UP:
+                sel = (sel - 1) % len(fields)
+            elif k == self.c.KEY_DOWN:
+                sel = (sel + 1) % len(fields)
+            elif k == "r":
+                target.pop(key, None)
+            elif k in (self.c.KEY_LEFT, self.c.KEY_RIGHT) or self.is_enter(k) or k == " ":
+                step = -1 if k == self.c.KEY_LEFT else 1
+                if kind == "bool":
+                    set_value(not current)
+                elif kind == "choice":
+                    i = choices.index(current) if current in choices else 0
+                    set_value(choices[(i + step) % len(choices)])
+                elif kind == "int":
+                    if self.is_enter(k):
+                        v = self.prompt(label, current)
+                        if v is not None and v.strip().isdigit():
+                            set_value(int(v))
+                    else:
+                        set_value(max(0, int(current or 0) + step))
+                elif kind == "combo":
+                    if self.is_enter(k):
+                        v = self.prompt(label.split(" (")[0], current or "")
+                        if v is not None:
+                            set_value(v)
+                    else:
+                        i = choices.index(current) if current in choices else -1
+                        set_value(choices[(i + step) % len(choices)])
+                elif kind == "text" and (self.is_enter(k) or k == " "):
+                    v = self.prompt(label, current or "")
+                    if v is not None:
+                        set_value(v)
+
+    def edit_item(self, item):
+        mod = MODULES[item["type"]]
+        fields = [(f, OPTS[f][:2] + (mod["choices"].get(f, OPTS[f][2]),)) for f in COMMON + mod["opts"]]
+        self.edit_fields(_("Options · ", "Options · ") + mod["name"], item, fields, {**COMMON_DEFAULTS, **mod["defaults"]})
+
+    # -- actions
+    def nav(self, d):
+        li, zone, i = self.sel
+        if d in ("L", "R"):
+            items = self.flat(li)
+            if not items:
+                return
+            pos = items.index((zone, i)) if (zone, i) in items else 0
+            pos = max(0, min(len(items) - 1, pos + (-1 if d == "L" else 1)))
+            self.sel = [li, *items[pos]]
+            return
+        r = self.sel_row
+        t = r + (-1 if d == "U" else 1)
+        if not 0 <= t < len(self.rowpos):
+            return
+        cx = next((x for ref, x in self.rowpos[r][1] if ref == (zone, i)), 0)
+        target_li, candidates = self.rowpos[t]
+        if candidates:
+            ref = min(candidates, key=lambda c: abs(c[1] - cx))[0]
+            self.sel = [target_li, *ref]
+        else:
+            self.sel = [target_li, None, None]
+
+    def move(self, d):
+        li, zone, i = self.sel
+        if zone is None:
+            return
+        self.checkpoint()
+        lines = self.lines()
+        line = lines[li]
+        if d == "L":
+            if i > 0:
+                line[zone][i - 1], line[zone][i] = line[zone][i], line[zone][i - 1]
+                self.sel = [li, zone, i - 1]
+            elif zone != "left":
+                prev = ZONES[ZONES.index(zone) - 1]
+                line[prev].append(line[zone].pop(i))
+                self.sel = [li, prev, len(line[prev]) - 1]
+        elif d == "R":
+            if i < len(line[zone]) - 1:
+                line[zone][i + 1], line[zone][i] = line[zone][i], line[zone][i + 1]
+                self.sel = [li, zone, i + 1]
+            elif zone != "right":
+                nxt = ZONES[ZONES.index(zone) + 1]
+                line[nxt].insert(0, line[zone].pop(i))
+                self.sel = [li, nxt, 0]
+        else:
+            t = li + (-1 if d == "U" else 1)
+            item = line[zone].pop(i)
+            if t < 0:
+                lines.insert(0, make_line())
+                t = 0
+            elif t >= len(lines):
+                lines.append(make_line())
+            dest = lines[t][zone]
+            j = min(i, len(dest))
+            dest.insert(j, item)
+            self.sel = [t, zone, j]
+
+    def add(self):
+        t = self.pick_module()
+        if not t:
+            return
+        self.checkpoint()
+        li, zone, i = self.sel
+        line = self.lines()[li]
+        if zone is None:
+            line["left"].append({"type": t})
+            self.sel = [li, "left", len(line["left"]) - 1]
+        else:
+            line[zone].insert(i + 1, {"type": t})
+            self.sel = [li, zone, i + 1]
+        self.msg = MODULES[t]["name"] + _(" added · ⇧+arrows to place it · ⏎ for its options",
+                                          " ajouté · ⇧+flèches pour le placer · ⏎ pour ses options")
+
+    def duplicate(self):
+        item = self.sel_item()
+        if not item:
+            return
+        self.checkpoint()
+        li, zone, i = self.sel
+        self.lines()[li][zone].insert(i + 1, copy.deepcopy(item))
+        self.sel = [li, zone, i + 1]
+        self.msg = _("duplicated · pick which parts each copy shows (⏎) and place them anywhere",
+                     "dupliqué · règle les morceaux affichés de chaque copie (⏎) et place-les où tu veux")
+
+    def delete(self):
+        li, zone, i = self.sel
+        if zone is None:
+            return self.delete_line()
+        self.checkpoint()
+        line = self.lines()[li]
+        line[zone].pop(i)
+        if i < len(line[zone]):
+            self.sel = [li, zone, i]
+        elif i > 0:
+            self.sel = [li, zone, i - 1]
+        else:
+            items = self.flat(li)
+            self.sel = [li, *(items[-1] if items else (None, None))]
+
+    def delete_line(self):
+        li = self.sel[0]
+        n = len(self.flat(li))
+        if n and not self.confirm(_(f"Delete line {li + 1} and its {n} elements?",
+                                    f"Supprimer la ligne {li + 1} et ses {n} éléments ?")):
+            return
+        self.checkpoint()
+        self.lines().pop(li)
+        self.sel = [min(li, len(self.lines()) - 1), None, None]
+        self.fix_sel()
+
+    def cycle(self, key, names):
+        item = self.sel_item()
+        if not item:
+            return
+        self.checkpoint()
+        defaults = {**COMMON_DEFAULTS, **MODULES.get(item["type"], {"defaults": {}})["defaults"]}
+        current = item.get(key, defaults[key])
+        nxt = names[(names.index(current) + 1) % len(names)] if current in names else names[0]
+        if nxt == defaults[key]:
+            item.pop(key, None)
+        else:
+            item[key] = nxt
+        self.msg = f"{OPTS[key][0].lower()}: {nxt}"
+
+    def save(self):
+        write_json(CONF_PATH, pruned(self.cfg))
+        self.saved = self.snapshot()
+        sync_if_installed(self.cfg)
+        self.msg = "✓ " + _("saved to", "sauvegardé dans") + f" {CONF_PATH}"
+
+    def handle(self, k):
+        c = self.c
+        self.msg = ""
+        arrows = {c.KEY_LEFT: "L", c.KEY_RIGHT: "R", c.KEY_UP: "U", c.KEY_DOWN: "D",
+                  "h": "L", "l": "R", "k": "U", "j": "D"}
+        shifted = {c.KEY_SLEFT: "L", c.KEY_SRIGHT: "R", c.KEY_SR: "U", c.KEY_SF: "D",
+                   "H": "L", "L": "R", "K": "U", "J": "D"}
+        if self.moving:
+            if k in arrows or k in shifted:
+                self.move(arrows.get(k) or shifted.get(k))
+            elif k in ("m", "\x1b") or self.is_enter(k):
+                self.moving = False
+                self.fix_sel()
+            return True
+        if k in shifted:
+            self.move(shifted[k])
+        elif k in arrows:
+            self.nav(arrows[k])
+        elif k == "m":
+            self.moving = bool(self.sel_item())
+        elif k == "a":
+            self.add()
+        elif k == "y":
+            self.duplicate()
+        elif k in ("d", "x", c.KEY_DC):
+            self.delete()
+        elif k == "D":
+            self.delete_line()
+        elif k == "n":
+            self.checkpoint()
+            li = self.sel[0] + 1
+            self.lines().insert(li, make_line())
+            self.sel = [li, None, None]
+        elif self.is_enter(k) or k == "e":
+            item = self.sel_item()
+            if item and item.get("type") in MODULES:
+                self.checkpoint()
+                self.edit_item(item)
+            elif not item:
+                self.add()
+        elif k == "c":
+            self.cycle("color", COLOR_NAMES)
+        elif k == "b":
+            self.cycle("bg", BG_NAMES)
+        elif k == "u":
+            self.undo()
+        elif k == "g":
+            self.checkpoint()
+            self.edit_fields(_("Settings", "Réglages généraux"), self.cfg, GLOBAL_FIELDS, GLOBAL_DEFAULTS)
+        elif k == "v":
+            self.clean = not self.clean
+        elif k == "p":
+            self.real = not self.real
+            if self.real and not os.path.exists(LAST_INPUT):
+                self.real = False
+                self.msg = _("no real data yet: install (i), then send a message in Claude Code",
+                             "pas encore de données réelles : installe (i) puis envoie un message dans Claude Code")
+        elif k == "s":
+            self.save()
+        elif k == "i":
+            install(self.cfg)
+            self.saved = self.snapshot()
+            self.msg = "✓ " + _("installed in settings.json · shows up at Claude Code's next refresh",
+                                "installé dans settings.json · visible au prochain rafraîchissement de Claude Code")
+        elif k == "R" and self.confirm(_("Reset to the default layout?", "Revenir à la configuration par défaut ?")):
+            self.checkpoint()
+            previous = self.cfg.get("previous_statusline")
+            self.cfg = copy.deepcopy(DEFAULT_CONFIG)
+            if previous:
+                self.cfg["previous_statusline"] = previous
+            self.sel = [0, None, None]
+            self.fix_sel()
+        elif k in ("q", "\x1b"):
+            if not self.dirty():
+                return False
+            self.msg = _("Unsaved changes: s save and quit · q quit without saving · esc cancel",
+                         "Modifications non sauvées : s sauver et quitter · q quitter sans sauver · échap annuler")
+            self.draw()
+            k2 = self.key()
+            self.msg = ""
+            if k2 == "s":
+                self.save()
+                return False
+            if k2 == "q":
+                return False
+        return True
+
+    def run(self):
+        while True:
+            self.draw()
+            k = self.key()
+            if k is not None and not self.handle(k):
+                return
+
+
+def cmd_editor():
+    import curses
+    if not sys.stdin.isatty() or not sys.stdout.isatty():
+        print(__doc__)
+        return
+    locale.setlocale(locale.LC_ALL, "")
+    os.environ.setdefault("ESCDELAY", "25")
+    curses.wrapper(lambda scr: Editor(scr).run())
+
+
+def main():
+    args = sys.argv[1:]
+    cmd = args[0] if args else ""
+    if cmd == "render":
+        try:
+            cmd_render()
+        except Exception as e:  # never break the status line
+            print(f"ccbar: {e}")
+    elif cmd == "preview":
+        cmd_preview(args[1:])
+    elif cmd == "install":
+        cmd_install()
+    elif cmd == "uninstall":
+        cmd_uninstall()
+    elif cmd == "modules":
+        cmd_modules()
+    elif cmd == "path":
+        print(CONF_PATH)
+    elif cmd in ("-V", "--version", "version"):
+        print(f"ccbar {__version__}")
+    elif cmd in ("-h", "--help", "help"):
+        print(__doc__)
+    elif cmd == "":
+        cmd_editor()
+    else:
+        print(f"ccbar: unknown command '{cmd}'\n{__doc__}", file=sys.stderr)
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

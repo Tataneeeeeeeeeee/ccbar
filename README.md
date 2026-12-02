@@ -1,0 +1,176 @@
+# ccbar
+
+Build your own [Claude Code](https://code.claude.com) status line in a visual terminal editor: pick elements, place them anywhere on a three-zone grid, style them, frame them, and see the result live.
+
+![A framed status line made with ccbar](docs/screenshots/statusline-framed.png)
+
+- **33 elements**: model, effort, context window, tokens, cost, git branch, PR review state, 5-hour and weekly quotas, prompt cache, clock, custom text, any shell command…
+- **Free layout**: as many lines as you want, each with a left, center and right zone; line breaks, spacers, rules that stretch to fill the width.
+- **Styling**: 20 colors (with automatic green / yellow / red thresholds), backgrounds, margins, bar styles, frames like `[ ]` or `⟨ ⟩`, separators, ornaments.
+- **Visual editor**: move elements with the arrow keys, live preview with your real session data, undo.
+- **No dependencies**: a single Python file (3.8+).
+
+## Install
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/Tataneeeeeeeeeee/ccbar/main/install.sh | sh
+```
+
+This puts `ccbar` in `~/.local/bin`. Then hook it into Claude Code and open the editor:
+
+```sh
+ccbar install   # sets the statusLine command in ~/.claude/settings.json
+ccbar           # open the editor
+```
+
+`ccbar install` keeps your previous status line (and a backup of `settings.json` as `settings.json.bak-ccbar`); `ccbar uninstall` puts it back.
+
+Requirements: Python 3.8+ and a terminal with Unicode and 256 colors. The editor uses `curses`, so it runs on Linux and macOS (on Windows, use WSL).
+
+## The editor
+
+![The ccbar editor](docs/screenshots/editor.png)
+
+The top of the screen is the status line itself, drawn with sample data (or with your last real Claude Code session, press `p`). The selected element is highlighted; elements that have nothing to show right now appear as `‹placeholders›` so you can still select them (`v` hides them).
+
+| Key | Action |
+| --- | --- |
+| `←` `→` `↑` `↓` (or `h` `j` `k` `l`) | Select an element |
+| `⇧` + arrows (or `H` `J` `K` `L`, or `m` then arrows) | Move the element: along the line and across zones (left → center → right), or to another line |
+| `a` | Add an element after the selection |
+| `⏎` | Element options |
+| `c` / `b` | Cycle the text color / background color |
+| `y` | Duplicate the element |
+| `d` | Delete the element |
+| `n` / `D` | New line / delete the line |
+| `u` | Undo |
+| `g` | Settings: separator, color thresholds, width, refresh interval |
+| `v` | Raw preview (exactly what Claude Code will show) |
+| `p` | Toggle sample data / your real session data |
+| `s` | Save |
+| `i` | Save and install into Claude Code |
+| `q` | Quit |
+
+Saving is enough once ccbar is installed: Claude Code picks up the new layout at its next refresh.
+
+### Options
+
+Every element has a color, a background, a style (normal, dim, bold), a prefix, a frame, left and right margins, and a link to the previous element (the global separator, a space, or nothing). Many have their own options too: bar width and style, which parts to show (bar, percentage, reset time, time left), date format, rule pattern and title…
+
+![Element options](docs/screenshots/editor-options.png)
+
+Tip: duplicate an element (`y`) and show different parts on each copy, e.g. a quota's bar on the left and its reset time on the right.
+
+### Adding elements
+
+![Adding an element](docs/screenshots/editor-add.png)
+
+| Element | Name | Shows |
+| --- | --- | --- |
+| `model` | Model | Model name (Opus 5.5…) |
+| `effort` | Effort | Reasoning effort (low → max) |
+| `thinking` | Thinking | Shown when extended thinking is on |
+| `fast` | Fast mode | Shown when fast mode is on |
+| `output_style` | Output style | Active output style (hidden when default) |
+| `session` | Session name | Name from /rename, else the generated title |
+| `agent` | Agent | Active agent (--agent) |
+| `vim` | Vim mode | NORMAL / INSERT / VISUAL |
+| `version` | Version | Claude Code version |
+| `context` | Context | Context window usage |
+| `over200k` | 200k warning | Shown when the context exceeds 200k tokens |
+| `tokens` | Tokens in/out | Session token totals |
+| `cache` | Prompt cache | Warm/cold, hit ratio, expiry |
+| `cost` | Cost | Estimated session cost |
+| `duration` | Duration | Session duration |
+| `api_duration` | API time | Time spent waiting for the API |
+| `lines` | Lines +/- | Lines added / removed |
+| `dir` | Folder | Current folder |
+| `branch` | Git branch | Current git branch |
+| `repo` | Repository | owner/name of the origin remote |
+| `worktree` | Worktree | Session worktree |
+| `pr` | PR | Open PR + review state (clickable) |
+| `quota_5h` | 5h quota | 5-hour window usage + reset |
+| `quota_7d` | Weekly quota | Weekly usage + reset |
+| `spend` | Spend | Spend vs limit (Claude apps gateway) |
+| `clock` | Clock | Current time |
+| `text` | Text | Any fixed text |
+| `cmd` | Command | Output of a shell command (gets the JSON on stdin) |
+| `spacer` | Spacer | Blank of a given width |
+| `newline` | Line break | Breaks the line here · alone or doubled: blank line |
+| `rule` | Rule | Horizontal line ─── filling the width, optional title |
+| `sep` | Separator | A separator you place yourself: │ ┃ · • / ❯ »… |
+| `deco` | Ornament | A decorative symbol: ✻ ✦ ◆ ● ▸ ★ ░▒▓… |
+
+Quotas and spend only appear for claude.ai subscribers (or behind a gateway with a spend limit), after the first response of a session. The `cmd` element runs its command with the session JSON on stdin and shows the first line it prints, so you can display anything.
+
+## The default layout
+
+![The default layout](docs/screenshots/statusline-default.png)
+
+The framed layout at the top of this page is built from the same elements plus a few `text` pieces for the corners (`╭─`, `─╮`, `├`, `┤`, `╰`, `──╯`), a `text` `│` at the start of the inner lines and another in the right zone, and three `rule`s that fill the remaining width.
+
+## Commands
+
+```
+ccbar                 open the editor
+ccbar render          render the status line (the command Claude Code runs; JSON on stdin)
+ccbar preview [-s]    print the status line in this terminal (-s: sample data)
+ccbar install         hook ccbar into ~/.claude/settings.json
+ccbar uninstall       restore the status line you had before ccbar
+ccbar modules         list the available elements
+ccbar path            print the config file path
+ccbar --version
+```
+
+## Configuration
+
+The layout lives in `~/.config/ccbar/config.json` (set `CCBAR_HOME` to use another folder). The editor writes it for you, but it is plain JSON:
+
+```json
+{
+  "separator": " · ",
+  "warn": 50,
+  "crit": 80,
+  "refresh": 60,
+  "lines": [
+    {
+      "left": [{"type": "model"}, {"type": "effort"}, {"type": "dir"}, {"type": "branch"}],
+      "center": [],
+      "right": [{"type": "cost", "wrap": "⟨ ⟩"}]
+    },
+    {
+      "left": [{"type": "rule", "title": "quotas", "color": "claude"}],
+      "center": [],
+      "right": []
+    },
+    {
+      "left": [{"type": "quota_5h", "bar": "pills"}],
+      "center": [],
+      "right": [{"type": "quota_7d", "width": 0, "remaining": false}]
+    }
+  ]
+}
+```
+
+Settings: `separator`, `separator_color`, `separator_style`, `warn` / `crit` (thresholds for `auto` colors, in %), `width` (0 = terminal width), `refresh` (seconds between automatic refreshes, written to Claude Code's `refreshInterval`; 0 = only on events), `padding`.
+
+Element options only need to be present when they differ from the defaults; `ccbar modules` lists the element types.
+
+## How it works
+
+Claude Code runs the `statusLine` command from its settings and passes the session as JSON on stdin (model, workspace, cost, context window, rate limits, PR…). `ccbar render` reads it, lays out each line for the terminal width (`COLUMNS`), and prints one row per line with ANSI colors.
+
+- Claude Code drops lines that contain only spaces and trims leading spaces, so ccbar draws blank lines and the start of right-aligned rows with `U+2800`, a blank character that is not whitespace.
+- Each render saves the last input to `~/.config/ccbar/last-input.json`, which the editor uses for its real-data preview.
+- The interface is in English, or in French when your locale is French (`CCBAR_LANG=en` or `fr` to force one).
+
+## Uninstall
+
+```sh
+ccbar uninstall                               # restore your previous status line
+rm -rf ~/.local/bin/ccbar ~/.local/share/ccbar ~/.config/ccbar
+```
+
+## License
+
+[MIT](LICENSE)
