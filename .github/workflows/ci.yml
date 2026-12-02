@@ -20,6 +20,10 @@ jobs:
         include:
           - os: macos-latest
             python: "3.13"
+          - os: windows-latest
+            python: "3.8"
+          - os: windows-latest
+            python: "3.13"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -77,4 +81,36 @@ jobs:
           # the launcher pipx put on the PATH, not a file inside the package's venv
           grep '"command"' "$CLAUDE_CONFIG_DIR/settings.json"
           grep -q "\"command\": \"$(command -v ccbar) render\"" "$CLAUDE_CONFIG_DIR/settings.json"
+          ccbar doctor
+
+  windows:
+    name: Windows package
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install the package
+        shell: bash
+        run: |
+          python -m pip install --quiet build
+          python -m build --wheel
+          python -m pip install --quiet dist/*.whl
+          python -c "import curses" # windows-curses came with it
+      - name: Render, install, doctor
+        shell: bash
+        env:
+          CCBAR_HOME: ${{ runner.temp }}/ccbar-home
+          CLAUDE_CONFIG_DIR: ${{ runner.temp }}/claude
+        run: |
+          out=$(echo '{"session_id":"w","model":{"display_name":"Opus 5.5"},"workspace":{"current_dir":"C:\\Users\\été"},"context_window":{"used_percentage":42},"cost":{"total_cost_usd":1.5}}' | ccbar render)
+          echo "$out"
+          echo "$out" | grep -q "Opus 5.5"
+          echo "$out" | grep -q "été"
+          ccbar install
+          cat "$CLAUDE_CONFIG_DIR/settings.json"
+          command=$(python -c "import json, os; print(json.load(open(os.path.join(os.environ['CLAUDE_CONFIG_DIR'], 'settings.json')))['statusLine']['command'])")
+          echo '{"session_id":"w2","cost":{"total_cost_usd":0.5}}' | bash -c "$command" | grep -q .
+          ccbar usage
           ccbar doctor
