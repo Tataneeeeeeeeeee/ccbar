@@ -1,4 +1,5 @@
 """Desktop alerts: a quota reaching the alert level, a budget passed; once per window."""
+import base64
 import json
 import os
 import subprocess
@@ -66,6 +67,7 @@ class Alerts(unittest.TestCase):
         self.assertEqual(self.check(quota_data(q5=95, resets5=None)), ["5h quota at 95%"])
 
 
+@mock.patch.object(ccbar, "WINDOWS", False)
 class Notifier(unittest.TestCase):
     def test_linux(self):
         with mock.patch.object(sys, "platform", "linux"), mock.patch("shutil.which", lambda c: "/usr/bin/" + c):
@@ -82,7 +84,7 @@ class Notifier(unittest.TestCase):
             self.assertIsNone(ccbar.notifier("hi"))
             ccbar.notify("hi")  # no error
 
-    @unittest.skipIf(os.name == "nt", "fake notifiers are shell scripts; Windows has no notifier")
+    @unittest.skipIf(os.name == "nt", "the fake notifiers are shell scripts")
     def test_render_sends_it(self):
         """ccbar render runs notify-send (a fake one here) once, the doctor's run never."""
         with isolated():
@@ -107,6 +109,33 @@ class Notifier(unittest.TestCase):
                 lines = f.read().splitlines()
         self.assertEqual(len(lines), 1)
         self.assertIn("5h quota at 93%, resets 15:00", lines[0])
+
+
+@mock.patch.object(ccbar, "WINDOWS", True)
+class WindowsToast(unittest.TestCase):
+    def test_command(self):
+        with mock.patch("shutil.which", lambda c: "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
+                        if c == "powershell" else None):
+            cmd = ccbar.notifier('5h quota at 91% "; Remove-Item C:\\ -Recurse #')
+        self.assertTrue(cmd[0].endswith("powershell.exe"))
+        self.assertEqual(cmd[1:6], ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-EncodedCommand"])
+        script = base64.b64decode(cmd[6]).decode("utf-16-le")
+        self.assertEqual(script, ccbar.TOAST)
+        self.assertIn("$env:CCBAR_MESSAGE", script)
+        self.assertNotIn("Remove-Item", " ".join(cmd))  # the message is never part of the command
+
+    def test_no_powershell(self):
+        with mock.patch("shutil.which", lambda c: None):
+            self.assertIsNone(ccbar.notifier("hi"))
+
+    def test_notify(self):
+        with mock.patch.object(ccbar, "notifier", return_value=["powershell"]), \
+                mock.patch("subprocess.Popen") as popen:
+            ccbar.notify("Today's budget passed: $21.30 of $20")
+        kw = popen.call_args.kwargs
+        self.assertEqual(kw["env"]["CCBAR_MESSAGE"], "Today's budget passed: $21.30 of $20")
+        self.assertEqual(kw["creationflags"], 0x08000000)  # no console window
+        self.assertNotIn("start_new_session", kw)
 
 
 if __name__ == "__main__":

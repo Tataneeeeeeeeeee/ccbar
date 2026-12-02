@@ -117,3 +117,14 @@ jobs:
           echo '{"session_id":"w2","cost":{"total_cost_usd":0.5}}' | bash -c "$command" | grep -q .
           ccbar usage
           ccbar doctor
+      - name: A toast, for real
+        shell: bash
+        run: |
+          python - <<'EOF'
+          import os, subprocess, ccbar
+          cmd = ccbar.notifier("ccbar CI")
+          assert cmd, "no Windows PowerShell"
+          r = subprocess.run(cmd, env=dict(os.environ, CCBAR_MESSAGE="ccbar CI: ça marche"), capture_output=True, text=True)
+          print(r.returncode, r.stdout, r.stderr)
+          raise SystemExit(r.returncode)
+          EOF

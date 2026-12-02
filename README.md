@@ -58,7 +58,7 @@ ccbar install
 ccbar
 ```
 
-`ccbar install` writes the full path of `ccbar.exe` in double quotes, which both cmd.exe and the Git Bash that Claude Code uses on Windows can run. Everything works as on the other systems, except two things. Desktop alerts are not sent (there is no notifier to call). `cmd` elements run their command with cmd.exe, so use commands it understands. Use Windows Terminal, whose fonts have the bar and block characters.
+`ccbar install` writes the full path of `ccbar.exe` in double quotes, which both cmd.exe and the Git Bash that Claude Code uses on Windows can run. Everything works as on the other systems, desktop alerts included (a toast from Windows PowerShell). `cmd` elements run their command with cmd.exe, so use commands it understands. Use Windows Terminal, whose fonts have the bar and block characters.
 
 ### Update
 
@@ -216,7 +216,7 @@ With **Sessions: this project**, Spent counts only the sessions started in the s
 
 Set a **budget** in the settings (`g`: daily, weekly, monthly; the last 7 days use the weekly one) and Spent shows how much of it is gone: `today $12.40/$20 ██████░░░░ 62%`, green, yellow or red like the quotas. Its **forecast** works like theirs, from what was spent since the start of the period: `→ $28` by the end of it, or `⚠ budget 16:40` in red when the pace passes the budget before then. Budgets are for all sessions: a Spent for this project shows no bar.
 
-**Desktop alerts** (settings, off by default): one notification when the 5-hour or weekly quota reaches the alert level (90% by default) or a budget is passed, e.g. `5h quota at 91%, resets 16:40`. Once per quota window or budget period, however many sessions are open. It uses `notify-send` on Linux and `osascript` on macOS; elsewhere nothing is sent.
+**Desktop alerts** (settings, off by default): one notification when the 5-hour or weekly quota reaches the alert level (90% by default) or a budget is passed, e.g. `5h quota at 91%, resets 16:40`. Once per quota window or budget period, however many sessions are open. It uses `notify-send` on Linux, `osascript` on macOS and a Windows PowerShell toast on Windows.
 
 **Trend** draws how a value moved during the session: the context, the cost rate (between two minutes), the 5-hour or the weekly quota. The history keeps a point a minute for the last 4 hours of each session; the sparkline squeezes them into its number of characters (12 by default), ends with the live value, and is green, yellow or red like that value (the cost rate is yellow). It shows once a session has two minutes of history.
 
