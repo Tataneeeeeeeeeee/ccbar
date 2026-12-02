@@ -978,18 +978,56 @@ def _row_width(zones):
     return used + 2 * max(0, sum(1 for z in ZONES if zones[z]) - 1)
 
 
+BAR_MIN = 5  # bars never shrink below this many columns
+
+
+def shrinkable_bar(item):
+    mod = MODULES.get(item.get("type"), {})
+    try:
+        return "bar" in mod.get("opts", ()) and int(item_opts(item).get("width") or 0) > BAR_MIN
+    except (TypeError, ValueError):
+        return False
+
+
+def _shrink_widths(bars, over):
+    """Take `over` columns from the bars, one at a time from the widest, never below BAR_MIN."""
+    widths = dict(bars)
+    for _step in range(over):
+        key = max(widths, key=lambda k: widths[k])
+        if widths[key] <= BAR_MIN:
+            break
+        widths[key] -= 1
+    return widths
+
+
 def _fit_row(ctx, cfg, row, width, placeholders, shrink):
-    """Lay out the zones of a row; while it is too wide, hide its elements by 'hide' level (1 first)."""
+    """Lay out the zones of a row so that it fits, when shrink is on.
+
+    First the bars get narrower (down to BAR_MIN). When that is not enough, the elements of the lowest
+    'hide' level are hidden and the bars start again from their own width, so they keep what hiding frees.
+    """
     cache, hidden = {}, set()
+
+    def lay_out(rendered):
+        return {z: _zone_pieces(ctx, cfg, [(i, it) for i, it in row[z] if (z, i) not in hidden], z,
+                                placeholders, rendered) for z in ZONES}
+
     while True:
-        zones = {z: _zone_pieces(ctx, cfg, [(i, it) for i, it in row[z] if (z, i) not in hidden], z,
-                                 placeholders, cache) for z in ZONES}
-        if not shrink or _row_width(zones) <= width:
+        zones = lay_out(cache)
+        over = _row_width(zones) - width
+        if not shrink or over <= 0:
             return zones
-        levels = {hide_level(it) for z in ZONES for i, it in row[z] if (z, i) not in hidden and cache.get((z, i))}
-        levels.discard(0)
+        visible = {(z, i): it for z in ZONES for i, it in row[z] if (z, i) not in hidden and cache.get((z, i))}
+        bars = {k: int(item_opts(it)["width"]) for k, it in visible.items() if shrinkable_bar(it)}
+        levels = {hide_level(it) for it in visible.values()} - {0}
+        if bars and (sum(w - BAR_MIN for w in bars.values()) >= over or not levels):
+            narrower = dict(cache)
+            for k, w in _shrink_widths(bars, over).items():
+                if w != bars[k]:
+                    narrower[k] = render_item(ctx, dict(visible[k], width=w), None) or cache[k]
+            return lay_out(narrower)
         if not levels:
-            return zones  # nothing left to hide: Claude Code cuts the end of the row
+            return zones  # nothing left to shrink or hide: Claude Code cuts the end of the row
         low = min(levels)
         hidden |= {(z, i) for z in ZONES for i, it in row[z] if hide_level(it) == low}
 

@@ -10,7 +10,7 @@ Build your own [Claude Code](https://code.claude.com) status line in a visual te
 - **Free layout**: as many lines as you want, each with a left, center and right zone; line breaks, spacers, rules that stretch to fill the width.
 - **Styling**: 20 colors (with automatic green / yellow / red thresholds), backgrounds, margins, bar styles, frames like `[ ]` or `⟨ ⟩`, separators, ornaments.
 - **Visual editor**: move elements with the arrow keys, live preview with your real session data, undo.
-- **Fits narrow panes**: give elements a hide order and ccbar drops the least important ones when a row does not fit.
+- **Fits narrow panes**: bars get narrower, then the least important elements (your hide order) drop out when a row does not fit.
 - **Presets**: save as many layouts as you want, switch between them, share them as JSON files; four built-in presets to start from.
 - **No dependencies**: a single Python file (3.8+).
 
@@ -85,7 +85,7 @@ Tip: duplicate an element (`y`) and show different parts on each copy, e.g. a qu
 
 ### Narrow terminals
 
-When Claude Code runs in a narrow pane, a row that does not fit is cut at the right, so the right zone disappears first. Give elements a **Hide order if too narrow** level instead: `0` (the default) never hides, `1` is hidden first, then `2`, and so on. When a row is too wide, ccbar hides its level-1 elements, then its level-2 ones, until it fits; rules stretch into the freed space. The built-in presets already use it, e.g. `minimal`:
+When Claude Code runs in a narrow pane, a row that does not fit is cut at the right, so the right zone disappears first. Give elements a **Hide order if too narrow** level instead: `0` (the default) never hides, `1` is hidden first, then `2`, and so on. When a row is too wide, ccbar first makes its bars narrower (quotas, context, spend; widest first, down to 5 columns). If that is not enough, it hides the row's level-1 elements, then its level-2 ones, until it fits; bars and rules get back the space that frees. The built-in presets already use it, e.g. `minimal`:
 
 ```
 90 columns │Opus 5.5  my-app main                                   ▰▰▱▱▱ 42%  5h ▰▰▰▰▰▱▱▱  63%  $1.84

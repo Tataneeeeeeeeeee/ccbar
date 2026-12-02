@@ -11,6 +11,12 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
   the reset, else `→ 54%`, the usage expected at the reset. Used by the `default` preset.
 - **Cost rate** element (`burn`): session cost per hour, e.g. `$4.36/h`. Used by `default` and `sections`.
 
+### Changed
+
+- When a row is too wide, bars (quotas, context, spend) get narrower first, widest first and down to 5
+  columns, before elements are hidden; after hiding, bars get the freed space back. The `framed` preset now
+  fits in 40 columns.
+
 ## [1.2.0] - 2026-12-02
 
 ### Added
