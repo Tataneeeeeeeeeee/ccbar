@@ -1,5 +1,7 @@
 # ccbar
 
+[![CI](https://github.com/Tataneeeeeeeeeee/ccbar/actions/workflows/ci.yml/badge.svg)](https://github.com/Tataneeeeeeeeeee/ccbar/actions/workflows/ci.yml)
+
 Build your own [Claude Code](https://code.claude.com) status line in a visual terminal editor: pick elements, place them anywhere on a three-zone grid, style them, frame them, and see the result live.
 
 ![A framed status line made with ccbar](docs/screenshots/statusline-framed.png)
@@ -201,6 +203,17 @@ Claude Code runs the `statusLine` command from its settings and passes the sessi
 ccbar uninstall                               # restore your previous status line
 rm -rf ~/.local/bin/ccbar ~/.local/share/ccbar ~/.config/ccbar
 ```
+
+## Development
+
+ccbar is a single file with no dependencies, and so is its test suite (`unittest`):
+
+```sh
+python3 -m unittest -v                   # run the tests
+UPDATE_GOLDEN=1 python3 -m unittest      # accept rendering changes, then review tests/golden/ in the diff
+```
+
+The snapshot tests in `tests/golden/` render every built-in preset with the sample data at several widths, at a frozen time, in UTC and in English. CI runs the tests on Python 3.8 to 3.13 and macOS, lints with pyflakes, checks `install.sh` with shellcheck and runs the curl installer on the commit being tested.
 
 ## License
 

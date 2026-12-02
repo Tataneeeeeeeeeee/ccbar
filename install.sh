@@ -3,10 +3,11 @@
 #
 # Environment overrides:
 #   CCBAR_PREFIX   install prefix (default: ~/.local) -> $PREFIX/share/ccbar + $PREFIX/bin/ccbar
-#   CCBAR_REF      git branch or tag to install (default: main)
+#   CCBAR_REF      git branch, tag or commit to install (default: main)
+#   CCBAR_REPO     GitHub repository to install from (default: Tataneeeeeeeeeee/ccbar)
 set -eu
 
-REPO="Tataneeeeeeeeeee/ccbar"
+REPO="${CCBAR_REPO:-Tataneeeeeeeeeee/ccbar}"
 REF="${CCBAR_REF:-main}"
 PREFIX="${CCBAR_PREFIX:-$HOME/.local}"
 SHARE="$PREFIX/share/ccbar"

@@ -1000,12 +1000,17 @@ def placed_to_ansi(placed):
     return s
 
 
+ESCAPES = re.compile(r"(?:\033\[[0-9;]*m|\033\]8;;[^\a]*\a)*")
+
+
 def protect_blanks(s):
+    """Claude Code drops blank lines and trims leading spaces: put a non-space blank in front."""
     plain = s.replace("\033[0m", "")
     if not plain.strip() and "\033[" not in plain:
         return BLANK
-    if s.startswith(" "):
-        return BLANK + s[1:]
+    k = ESCAPES.match(s).end()  # the first visible character may come after color codes
+    if s[k:k + 1] == " ":
+        return s[:k] + BLANK + s[k + 1:]
     return s
 
 
