@@ -508,6 +508,75 @@ def m_spent(c, o):
     return out + [seg(f"${v:.2f}", c.color(o["color"]), o["style"])]
 
 
+TREND_METRICS = ["context", "burn", "quota_5h", "quota_7d"]
+SPARK = "▁▂▃▄▅▆▇█"
+SAMPLE_TRENDS = {
+    "context": [8, 10, 14, 15, 19, 23, 26, 30, 33, 35, 38, 42],
+    "burn": [2.1, 3.4, 5.0, 4.2, 3.8, 6.1, 5.5, 4.4, 4.0, 4.6, 4.3, 4.36],
+    "quota_5h": [20, 24, 29, 33, 38, 41, 46, 50, 54, 57, 60, 63],
+    "quota_7d": [21, 21, 22, 23, 23, 24, 25, 25, 26, 26, 27, 27],
+}
+
+
+def trend_values(points, metric):
+    """The values of a metric along a session's points; the cost rate is computed between two points."""
+    if metric == "burn":
+        return [max(0.0, (b[2] - a[2]) * 3600 / (b[0] - a[0])) for a, b in zip(points, points[1:])
+                if a[2] is not None and b[2] is not None and b[0] > a[0]]
+    i = {"context": 1, "quota_5h": 3, "quota_7d": 4}[metric]
+    return [float(p[i]) for p in points if len(p) > i and p[i] is not None]
+
+
+def downsample(values, n):
+    """At most n values: the mean of each of n equal slices."""
+    if n <= 0 or len(values) <= n:
+        return list(values)
+    out = []
+    for k in range(n):
+        chunk = values[k * len(values) // n:(k + 1) * len(values) // n] or [values[-1]]
+        out.append(sum(chunk) / len(chunk))
+    return out
+
+
+def sparkline(values, top=None):
+    """▁▂▃▅▇: 0 at the bottom, `top` (default: the highest value) at the top."""
+    top = top or max(values) or 1
+    return "".join(SPARK[max(0, min(len(SPARK) - 1, int(v / top * len(SPARK))))] for v in values)
+
+
+def m_trend(c, o):
+    metric = o.get("metric") if o.get("metric") in TREND_METRICS else "context"
+    if c.sample:
+        values = list(SAMPLE_TRENDS[metric])
+    else:
+        sess = c.history()["sessions"].get(c.d.get("session_id"))
+        points = list(sess.get("points") or []) if isinstance(sess, dict) else []
+        now = _point(c.d, c.now)
+        if not points or now[0] > points[-1][0]:
+            points.append(now)  # the live value as the last point
+        values = trend_values(points, metric)
+    if len(values) < 2:
+        return None
+    pct = metric != "burn"
+    last = values[-1]
+    try:
+        n = max(2, int(o.get("points") or 12))
+    except (TypeError, ValueError):
+        n = 12
+    line = sparkline(downsample(values, n), 100 if pct else None)
+    color = o["color"]
+    if color == "auto":
+        color = c.color("auto", last) if pct else "yellow"
+    out = []
+    if o.get("show_name", True):
+        name = {"context": "ctx", "burn": "$/h", "quota_5h": "5h", "quota_7d": _("7d", "7j")}[metric]
+        out.append(seg(name + " ", None, "dim"))
+    out.append(seg(line, color, o["style"]))
+    if o.get("show_value"):
+        out.append(seg(" " + (f"{last:.0f}%" if pct else f"${last:.2f}/h"), color, o["style"]))
+    return out
+
+
 def cmd_usage(args):
     """Daily totals of the last weeks, with a bar each."""
     set_time_locale()
@@ -849,6 +918,10 @@ MODULES = {
     "spent": module(_("Spent", "Dépensé"), _("All sessions: today, this week, 7 days or this month",
                                               "Toutes les sessions : aujourd'hui, la semaine, 7 jours ou le mois"),
                     m_spent, ["period", "period_name"], color="yellow", period="today", period_name=True),
+    "trend": module(_("Trend", "Tendance"), _("Sparkline ▁▂▅▇ of context, cost rate or a quota over the session",
+                                               "Mini-graphe ▁▂▅▇ du contexte, du coût horaire ou d'un quota sur la session"),
+                    m_trend, ["metric", "points", "show_name", "show_value"], color="auto", metric="context",
+                    points=12, show_name=True, show_value=False),
     "duration": module(_("Duration", "Durée"), _("Session duration", "Durée de la session"), m_duration,
                        style="dim"),
     "api_duration": module(_("API time", "Durée API"), _("Time spent waiting for the API", "Temps passé à attendre l'API"),
@@ -987,6 +1060,10 @@ OPTS = {
     "remaining": (_("Time left", "Temps restant"), "bool", None),
     "forecast": (_("Forecast at the current pace", "Prévision au rythme actuel"), "bool", None),
     "period": (_("Period", "Période"), "choice", PERIODS),
+    "metric": (_("Value", "Valeur"), "choice", TREND_METRICS),
+    "points": (_("Points (characters)", "Points (caractères)"), "int", None),
+    "show_name": (_("Show the name", "Afficher le nom"), "bool", None),
+    "show_value": (_("Show the current value", "Afficher la valeur actuelle"), "bool", None),
     "period_name": (_("Show the period", "Afficher la période"), "bool", None),
     "show_from": (_("Show from (0 = always)", "Afficher à partir de (0 = toujours)"), "num", None),
     "changes": (_("Changed files ●", "Fichiers modifiés ●"), "bool", None),
@@ -1011,6 +1088,8 @@ COMMON_DEFAULTS = {"color": "default", "bg": "default", "style": "normal", "labe
 VALUE_LABELS = {
     "today": _("today", "aujourd'hui"), "week": _("this week (from Monday)", "cette semaine (depuis lundi)"),
     "7d": _("last 7 days", "7 derniers jours"), "month": _("this month", "ce mois"),
+    "context": _("context", "contexte"), "burn": _("cost rate", "coût horaire"), "quota_5h": _("5h quota", "quota 5h"),
+    "quota_7d": _("weekly quota", "quota semaine"),
     "sep": _("separator", "séparateur"), "space": _("space", "espace"), "none": _("none", "aucun"),
     "left": _("left", "gauche"), "center": _("center", "centre"), "right": _("right", "droite"),
     "thin": _("thin", "fin"), "thick": _("thick", "épais"), "double": "double", "dotted": _("dotted", "pointillé"),
@@ -2244,7 +2323,7 @@ def cmd_modules():
 # --------------------------------------------------------------------------- visual editor
 
 
-TRANSLATED_CHOICES = ("join", "wrap", "title_pos", "char", "period")
+TRANSLATED_CHOICES = ("join", "wrap", "title_pos", "char", "period", "metric")
 
 
 def fmt_value(key, kind, value):

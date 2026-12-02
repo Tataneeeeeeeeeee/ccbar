@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 # "ccbar" is taken on PyPI by another project: the package is ccbar-statusline, the command is ccbar
 name = "ccbar-statusline"
 dynamic = ["version"]
-description = "Build your own Claude Code status line: a visual editor, 36 elements, presets and themes"
+description = "Build your own Claude Code status line: a visual editor, 37 elements, presets and themes"
 readme = "README.md"
 license = { text = "MIT" }
 authors = [{ name = "Ethan Vert--Forest" }]

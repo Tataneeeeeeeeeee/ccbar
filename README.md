@@ -6,7 +6,7 @@ Build your own [Claude Code](https://code.claude.com) status line in a visual te
 
 ![A framed status line made with ccbar](docs/screenshots/statusline-framed.png)
 
-- **36 elements**: model, effort, context window, tokens, cost and cost per hour, what you spent today or this week across sessions, git branch and status, PR review state, 5-hour and weekly quotas with a forecast at the current pace, prompt cache, clock, custom text, any shell command…
+- **37 elements**: model, effort, context window, tokens, cost and cost per hour, what you spent today or this week across sessions, sparklines of the context, cost rate and quotas, git branch and status, PR review state, 5-hour and weekly quotas with a forecast at the current pace, prompt cache, clock, custom text, any shell command…
 - **Free layout**: as many lines as you want, each with a left, center and right zone; line breaks, spacers, rules that stretch to fill the width.
 - **Styling**: 20 colors (with automatic green / yellow / red thresholds), backgrounds, margins, bar styles, frames like `[ ]` or `⟨ ⟩`, separators, ornaments.
 - **Visual editor**: move elements with the arrow keys, live preview with your real session data, undo.
@@ -153,6 +153,7 @@ The editor keeps every element on its canvas so you can select it. Press `w` to 
 | `cost` | Cost | Estimated session cost |
 | `burn` | Cost rate | Session cost per hour ($/h) |
 | `spent` | Spent | All sessions: today, this week, 7 days or this month |
+| `trend` | Trend | Sparkline ▁▂▅▇ of context, cost rate or a quota over the session |
 | `duration` | Duration | Session duration |
 | `api_duration` | API time | Time spent waiting for the API |
 | `lines` | Lines +/- | Lines added / removed |
@@ -177,6 +178,10 @@ The editor keeps every element on its canvas so you can select it. Press `w` to 
 The 5-hour and weekly quotas can show a **forecast** at the current pace (usage so far ÷ time elapsed in the window): `⚠ full 16:40` in red when that pace hits the limit before the reset, otherwise `→ 54%`, the usage expected at the reset. There is no forecast in the first 10% of a window, where the pace means little.
 
 **Spent** adds up every session, not only the current one: each time Claude Code renders the status line, ccbar notes what the session spent since its previous render and adds it to that day (`~/.config/ccbar/history.json`, safe with sessions running side by side). Periods: today, this week (from Monday), the last 7 days, this month. It counts from the day you start using a ccbar that has it. `ccbar usage` prints the daily totals of the last 4 weeks (`ccbar usage 8` for 8).
+
+**Trend** draws how a value moved during the session: the context, the cost rate (between two minutes), the 5-hour or the weekly quota. The history keeps a point a minute for the last 4 hours of each session; the sparkline squeezes them into its number of characters (12 by default), ends with the live value, and is green, yellow or red like that value (the cost rate is yellow). It shows once a session has two minutes of history.
+
+![Trends and spending](docs/screenshots/trends.png)
 
 The git status element shows `●3 ↑1 ↓2 ⚑1`: files changed (staged, unstaged or untracked), commits ahead of and behind the upstream branch, and stash entries. Each part can be turned off, and nothing is shown when the tree is clean and in sync. It runs `git status` at most every 2 seconds, without taking git's index lock.
 
