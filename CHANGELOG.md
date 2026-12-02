@@ -5,7 +5,13 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-02
+
 ### Added
+
+- Elements can hide when the status line is too narrow: a new **Hide order if too narrow** option (`hide`) on
+  every element, `0` = never, `1` = hidden first, then `2`… Rules take the space that frees up. The built-in
+  presets use it.
 
 - `ccbar update` replaces the installed ccbar with the latest release; `--check` only looks,
   `--ref v1.1.0` installs a given version.
@@ -13,6 +19,10 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 - A test suite (snapshot tests of every built-in preset, unit and CLI tests) and CI on Python 3.8 to 3.13
   and macOS.
 - `install.sh`: `CCBAR_REPO` to install from another repository.
+
+### Changed
+
+- The `sections` preset uses 10-column quota bars, so both quotas fit on one row from 60 columns.
 
 ### Fixed
 
@@ -37,6 +47,7 @@ First release.
 - English interface, French when the locale is French.
 - One-line curl installer.
 
-[Unreleased]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/Tataneeeeeeeeeee/ccbar/releases/tag/v1.0.0

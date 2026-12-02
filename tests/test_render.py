@@ -1,11 +1,12 @@
 """Snapshot tests: every built-in preset, rendered with the sample data at several widths."""
 import os
 import unittest
+from unittest import mock
 
-from .helpers import ROOT, ccbar, plain, preset, render
+from .helpers import ROOT, ccbar, frozen_time, plain, preset, render
 
 GOLDEN = os.path.join(ROOT, "tests", "golden")
-WIDTHS = (60, 90, 140)
+WIDTHS = (40, 60, 90, 140)
 UPDATE = os.environ.get("UPDATE_GOLDEN") == "1"
 
 
@@ -38,9 +39,57 @@ class Snapshots(unittest.TestCase):
         self.check("elements-90.txt", plain(render(cfg, 90)))
 
 
+class Narrow(unittest.TestCase):
+    """Elements are hidden by their 'hide' level when a row does not fit."""
+
+    def row(self, items, width, right=()):
+        cfg = {"separator": " | ", "lines": [ccbar.make_line(items, [], list(right))]}
+        return plain(render(cfg, width)).rstrip("\n")
+
+    ITEMS = [{"type": "model"}, {"type": "effort", "hide": 2}, {"type": "cost", "hide": 1},
+             {"type": "lines", "hide": 1}, {"type": "duration"}]
+
+    def test_hides_level_1_then_2(self):
+        full = "Opus 5.5 high | $1.84 | +156/-23 | 25m20s"
+        self.assertEqual(self.row(self.ITEMS, len(full)), full)
+        self.assertEqual(self.row(self.ITEMS, len(full) - 1), "Opus 5.5 high | 25m20s")
+        self.assertEqual(self.row(self.ITEMS, 21), "Opus 5.5 | 25m20s")
+
+    def test_level_0_is_never_hidden(self):
+        self.assertEqual(self.row(self.ITEMS, 5), "Opus 5.5 | 25m20s")
+
+    def test_right_zone_and_gap_count(self):
+        right = [{"type": "pr", "hide": 1}]
+        # "Opus 5.5" (8) + 2 columns between zones + "PR #42 ✓" (8) = 18
+        self.assertEqual(self.row([{"type": "model"}], 18, right), "Opus 5.5  PR #42 ✓")
+        self.assertEqual(self.row([{"type": "model"}], 17, right), "Opus 5.5")
+
+    def test_rules_take_the_freed_space(self):
+        items = [{"type": "model"}, {"type": "rule"}, {"type": "cost", "hide": 1}]
+        row = self.row(items, 14)
+        self.assertEqual(ccbar.text_width(row), 14)
+        self.assertTrue(row.startswith("Opus 5.5 ─"))
+        self.assertNotIn("$", row)
+
+    def test_editor_view_keeps_everything(self):
+        cfg = ccbar.normalize_config({"lines": [ccbar.make_line(self.ITEMS)]})
+        with frozen_time():
+            ctx = ccbar.Ctx(ccbar.sample_data(), cfg, "", True)
+        placed, _cut = ccbar.layout_rows(ctx, cfg, cfg["lines"][0], 10, placeholders=True)[0]
+        self.assertEqual(len([p for p in placed if p["ref"]]), len(self.ITEMS))
+        placed, _cut = ccbar.layout_rows(ctx, cfg, cfg["lines"][0], 10, placeholders=False)[0]
+        self.assertEqual(len([p for p in placed if p["ref"]]), 2)
+
+    def test_each_element_is_rendered_once(self):
+        # hiding lays the row out again, but must not run the elements again (a cmd element is a process)
+        with mock.patch.object(ccbar, "render_item", side_effect=ccbar.render_item) as spy:
+            self.row(self.ITEMS, 10)
+        self.assertEqual(spy.call_count, len(self.ITEMS))
+
+
 class Invariants(unittest.TestCase):
     def test_framed_rows_fill_the_width(self):
-        for width in WIDTHS:
+        for width in (60, 90, 140):
             for row in plain(render(preset("framed"), width)).splitlines():
                 with self.subTest(width=width, row=row):
                     self.assertEqual(ccbar.text_width(row), width)
