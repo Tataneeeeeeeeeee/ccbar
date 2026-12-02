@@ -5,7 +5,7 @@ import sys
 import unittest
 from unittest import mock
 
-from .fake_curses import ENTER, ESC, K, FakeCurses, FakeScreen, OutOfKeys
+from .fake_curses import ENTER, ESC, K, FakeCurses, FakeScreen, OutOfKeys, click, wheel
 from .helpers import ccbar, frozen_time, isolated
 
 
@@ -384,3 +384,80 @@ class GalleryInTheBrowser(EditorTest):
         self.assertIn("✗ gallery: cannot download", scr.text())
         self.run_editor("o", *self.FETCH, ENTER, ENTER)
         self.assertEqual(self.http.call_count, 3)  # ⏎ tries again
+
+
+def find(scr, text):
+    """(x, y) of the first place `text` is drawn on the fake screen."""
+    for y, line in enumerate(scr.text().split("\n")):
+        if text in line:
+            return line.index(text), y
+    raise AssertionError(f"{text!r} is not on the screen")
+
+
+class Mouse(EditorTest):
+    def setUp(self):
+        super().setUp()
+        self.write_config({"lines": [ccbar.make_line([{"type": "model"}, {"type": "cost"}], [], [{"type": "dir"}]),
+                                     ccbar.make_line([{"type": "duration"}])]})
+        _ed, self.first = self.run_editor()
+
+    def test_click_selects_an_element(self):
+        x, y = find(self.first, "$1.84")
+        ed, scr = self.run_editor(click(x + 1, y))
+        self.assertEqual(ed.sel, [0, "left", 1])
+        self.assertIn("$1.84", scr.highlighted())
+        x, y = find(self.first, "my-app")
+        ed, _scr = self.run_editor(click(x, y))
+        self.assertEqual(ed.sel, [0, "right", 0])
+
+    def test_click_between_elements_or_in_the_gutter(self):
+        x, y = find(self.first, "25m20s")
+        ed, _scr = self.run_editor(click(x + 30, y))  # right of the only element of line 2
+        self.assertEqual(ed.sel, [1, "left", 0])
+        ed, _scr = self.run_editor(click(x + 30, y), click(1, find(self.first, "Opus 5.5")[1]))  # line number 1
+        self.assertEqual(ed.sel[0], 0)
+        ed, _scr = self.run_editor(click(5, 0))  # the header: nothing happens
+        self.assertEqual(ed.sel, [0, "left", 0])
+
+    def test_double_click_opens_the_options(self):
+        x, y = find(self.first, "$1.84")
+        _ed, scr = self.run_editor(click(x, y, double=True))
+        self.assertIn("Options · Cost", scr.text())
+
+    def test_wheel_moves_between_lines(self):
+        ed, _scr = self.run_editor(wheel())
+        self.assertEqual(ed.sel[0], 1)
+        ed, _scr = self.run_editor(wheel(), wheel(down=False))
+        self.assertEqual(ed.sel[0], 0)
+
+    def test_options_dialog(self):
+        _ed, scr = self.run_editor(ENTER)
+        x, y = find(scr, "Style")
+        ed, scr = self.run_editor(ENTER, click(x, y))
+        self.assertIn("❯ Style", scr.text())
+        vx = find(scr, "normal")[0]
+        ed, _scr = self.run_editor(ENTER, click(vx, y), ESC)  # a click on the value changes it
+        self.assertEqual(ed.lines()[0]["left"][0]["style"], "dim")
+        _ed, scr = self.run_editor(ENTER, click(1, 1))  # outside the box: closed
+        self.assertNotIn("Options · Model", scr.text())
+
+    def test_preset_browser(self):
+        _ed, scr = self.run_editor("o")
+        x, y = find(scr, "framed")
+        _ed, scr = self.run_editor("o", click(x, y))
+        self.assertIn("╭─", scr.text())  # previewed
+        ed, _scr = self.run_editor("o", click(x, y, double=True))
+        self.assertEqual(ed.cfg["preset"], "framed")
+
+    def test_add_dialog(self):
+        _ed, scr = self.run_editor("a", *"clo")
+        x, y = find(scr, "Clock")
+        ed, _scr = self.run_editor("a", *"clo", click(x, y, double=True))
+        self.assertEqual(items(ed.lines()[0]), ["model", "clock", "cost"])
+
+    def test_can_be_turned_off(self):
+        self.assertTrue(self.editor.c.mask)
+        del self.editor.c.mask
+        with mock.patch.dict("os.environ", {"CCBAR_MOUSE": "0"}):
+            ed, _scr = self.run_editor()
+        self.assertFalse(hasattr(ed.c, "mask"))

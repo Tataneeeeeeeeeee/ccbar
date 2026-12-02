@@ -2072,6 +2072,16 @@ class Editor:
         self.previewing = False  # the canvas shows a preset, not the layout being edited
         self.preview_width = None  # None: the editor's width; else render like Claude Code at that width
         self._preset_cache = (None, (None, False))
+        self.mouse = None  # (x, y, kind) of the last mouse event
+        self.pending = None  # a key to hand out before reading the terminal
+        self.hits = []  # canvas areas as drawn: (y, x0, x1, (line, zone, index))
+        if os.environ.get("CCBAR_MOUSE", "1") != "0":
+            try:  # the wheel down is BUTTON5_PRESSED (0x200000 in ncurses 6; older Pythons lack the name)
+                curses.mousemask(curses.BUTTON1_CLICKED | curses.BUTTON1_DOUBLE_CLICKED | curses.BUTTON4_PRESSED
+                                 | getattr(curses, "BUTTON5_PRESSED", 0x200000))
+                curses.mouseinterval(250)
+            except curses.error:
+                pass
         self.gallery = None  # None: not downloaded yet; [(name, description)]; or an error message
         self.gallery_layouts = {}  # name -> layout or error message
         curses.curs_set(0)
@@ -2316,8 +2326,12 @@ class Editor:
             self.ctop = self.sel_row - max_rows + 1
         self.ctop = max(0, min(self.ctop, max(0, len(rows) - max_rows)))
         y = 3
+        self.hits = []
         for r in range(self.ctop, min(len(rows), self.ctop + max_rows)):
             li, k, placed = rows[r]
+            self.hits.append((y, 0, G, (li, None, None)))
+            self.hits += [(y, G + p["x"], G + p["x"] + segs_width(p["segs"]), (li, *p["ref"]))
+                          for p in placed if p["ref"]]
             on_line = li == li_sel and not self.clean and not self.previewing
             if k == 0:
                 self.put(y, 0, f"{li + 1:>3}", self.attr("claude", "bold") if on_line else dim)
@@ -2389,10 +2403,79 @@ class Editor:
 
     # -- input
     def key(self):
+        if self.pending is not None:
+            k, self.pending = self.pending, None
+            return k
         try:
-            return self.scr.get_wch()
+            k = self.scr.get_wch()
         except self.c.error:
             return None
+        if k == self.c.KEY_MOUSE:
+            self.mouse = self.read_mouse()
+            if self.mouse is None:
+                return None
+        return k
+
+    def read_mouse(self):
+        """(x, y, kind) of a mouse event: kind is click, double, up or down (the wheel); None for others."""
+        c = self.c
+        try:
+            _id, x, y, _z, b = c.getmouse()
+        except c.error:
+            return None
+        if b & c.BUTTON4_PRESSED:
+            kind = "up"
+        elif b & getattr(c, "BUTTON5_PRESSED", 0x200000):
+            kind = "down"
+        elif b & c.BUTTON1_DOUBLE_CLICKED:
+            kind = "double"
+        elif b & (c.BUTTON1_CLICKED | c.BUTTON1_PRESSED):
+            kind = "click"
+        else:
+            return None
+        return x, y, kind
+
+    def mouse_in_list(self, k, sel, box, top, visible, off, count, value_x=None):
+        """A mouse event in a list dialog, as (key, selection): the wheel moves, a click picks a row,
+        a double-click is ⏎, a click on a value changes it, a click outside the box closes it."""
+        if k != self.c.KEY_MOUSE or not self.mouse:
+            return k, sel
+        x, y, kind = self.mouse
+        by, bx, bh, bw = box
+        if kind in ("up", "down"):
+            return (self.c.KEY_UP if kind == "up" else self.c.KEY_DOWN), sel
+        if not (by <= y < by + bh and bx <= x < bx + bw):
+            return "\x1b", sel
+        row = off + y - top
+        if not (0 <= y - top < visible and row < count):
+            return None, sel
+        if kind == "double":
+            return "\n", row
+        if value_x is not None and x >= value_x:
+            return self.c.KEY_RIGHT, row
+        return None, row
+
+    def on_mouse(self):
+        """The main screen: click an element to select it, double-click for its options, wheel between lines."""
+        x, y, kind = self.mouse
+        if kind in ("up", "down"):
+            self.nav("U" if kind == "up" else "D")
+            return True
+        row = [h for h in self.hits if h[0] == y]
+        if not row:
+            return True
+        exact = [h for h in row if h[1] <= x < h[2] and h[3][1] is not None]
+        if exact:
+            target = exact[0][3]
+        else:  # the gutter or between elements: the closest element of that row, or the line
+            elements = [h for h in row if h[3][1] is not None]
+            target = min(elements, key=lambda h: min(abs(x - h[1]), abs(x - h[2] + 1)))[3] if elements and x >= self.GUTTER \
+                else (elements[0][3] if elements else (row[0][3][0], None, None))
+        self.sel = list(target)
+        self.fix_sel()
+        if kind == "double" and self.sel_item():
+            return self.handle("\n")
+        return True
 
     @staticmethod
     def is_enter(k):
@@ -2488,7 +2571,7 @@ class Editor:
                 else:
                     self.put(py, x, _("(empty with this data)", "(vide avec ces données)"), self.attr(None, "dim"))
             self.scr.refresh()
-            k = self.key()
+            k, sel = self.mouse_in_list(self.key(), sel, (by, bx, bh, bw), by + 2, visible, off, len(keys))
             if k == "\x1b":
                 return None
             if self.is_enter(k):
@@ -2632,6 +2715,7 @@ class Editor:
                 if n == current:
                     tag += _(" · current", " · actuel") + (_(" (modified)", " (modifié)") if modified else "")
                 self.put(y, bx + 26, tag, self.attr("claude" if n == current else None, "dim"))
+            box = (by, bx, bh, bw)
             hint = _(" ↑↓ preview · ⏎ load · d delete · esc close ", " ↑↓ aperçu · ⏎ charger · d supprimer · échap fermer ")
             if kind == "gallery-fetch":
                 hint = _(" ⏎ download the gallery · esc close ", " ⏎ télécharger la galerie · échap fermer ")
@@ -2640,7 +2724,10 @@ class Editor:
                          " ↑↓ aperçu · ⏎ garder en preset et charger · échap fermer ")
             self.put(by + bh - 1, bx + 3, hint, self.attr("claude"))
             self.scr.refresh()
-            k = self.key()
+            k, clicked = self.mouse_in_list(self.key(), sel, box, by + 1, visible, off, len(entries))
+            if clicked != sel:  # preview the clicked row first; a double-click then loads it
+                sel, self.pending = clicked, ("\n" if self.is_enter(k) else None)
+                continue
             if k in ("\x1b", "q", "o"):
                 return None
             if k == self.c.KEY_UP:
@@ -2710,7 +2797,7 @@ class Editor:
                      self.attr("claude"))
             self.scr.refresh()
 
-            k = self.key()
+            k, sel = self.mouse_in_list(self.key(), sel, (by, bx, bh, bw), by + 1, visible, off, len(fields), col_x)
             key, (label, kind, choices) = fields[sel]
             current = target.get(key, defaults.get(key))
 
@@ -2926,6 +3013,8 @@ class Editor:
                   "h": "L", "l": "R", "k": "U", "j": "D"}
         shifted = {c.KEY_SLEFT: "L", c.KEY_SRIGHT: "R", c.KEY_SR: "U", c.KEY_SF: "D",
                    "H": "L", "L": "R", "K": "U", "J": "D"}
+        if k == c.KEY_MOUSE:
+            return True if self.moving or self.previewing or not self.mouse else self.on_mouse()
         if self.moving:
             if k in arrows or k in shifted:
                 self.move(arrows.get(k) or shifted.get(k))
