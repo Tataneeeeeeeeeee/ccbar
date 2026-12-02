@@ -5,11 +5,16 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 
 ## [Unreleased]
 
+## [1.10.0] - 2026-12-02
+
 ### Added
 
 - **Spending per model**: the usage history adds each session's spending to the model it runs. Spent can
   count only this model (`Opus 5.5 today $8.20`); `ccbar usage --models` lists them.
 - **Desktop alerts on Windows**: a toast from Windows PowerShell, without a console window.
+- **Your own themes**: files in `~/.config/ccbar/themes/` (a base and the shades you change), managed with
+  `ccbar themes` and `ccbar theme new|add|use|delete`, installed from a file or a URL, offered in the
+  settings, `--theme` and project configs, checked by the doctor.
 
 ## [1.9.0] - 2026-12-02
 
@@ -167,7 +172,8 @@ First release.
 - English interface, French when the locale is French.
 - One-line curl installer.
 
-[Unreleased]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.9.0...HEAD
+[Unreleased]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.10.0...HEAD
+[1.10.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.9.0...v1.10.0
 [1.9.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.8.0...v1.9.0
 [1.8.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.6.0...v1.7.0

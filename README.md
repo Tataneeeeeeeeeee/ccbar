@@ -115,6 +115,22 @@ A color is one of the 19 names (`claude`, `teal`, `gold`…), `auto` for values 
 
 A **theme** gives the named colors its own shades, so the same layout follows your terminal's palette. Pick one in the settings (`g`), or try one first with `ccbar preview --theme nord -s`. Themes: `none` (your terminal's colors, the default), `catppuccin`, `nord`, `dracula`, `gruvbox`, and `light` for light backgrounds. The theme is not part of a layout: loading a preset keeps yours. Hex colors are never changed by a theme.
 
+**Your own theme** is a small file in `~/.config/ccbar/themes/`: a base theme and the shades you change, for any of the 19 color names.
+
+```json
+{ "base": "nord", "colors": { "claude": "#e07a5f", "cyan": "#00ffcc" } }
+```
+
+```sh
+ccbar themes                       # all themes, yours too, with a swatch of each
+ccbar theme new sunset nord        # start from nord: writes every color, to edit
+ccbar theme use sunset             # use it (or pick it in the settings, g)
+ccbar theme add https://…/sunset.json   # install one someone shared (a file works too)
+ccbar theme delete sunset
+```
+
+Share yours by posting its file (a gist's "Raw" link works with `theme add`). Your themes work everywhere a theme does: the settings, `--theme`, a project's `.ccbar.json`. `ccbar doctor` tells when the theme in use is missing or has a color it cannot read.
+
 ![The powerline and gauges presets in each theme](docs/screenshots/themes.png)
 
 ### Show only from a value
@@ -305,6 +321,7 @@ ccbar project init [PRESET]  create ./.ccbar.json from your layout or a preset
 ccbar trust [FILE]    let a project's .ccbar.json run its commands
 ccbar edit [FILE]     open the editor on a layout file (default: this project's .ccbar.json)
 ccbar usage [WEEKS]   what your sessions cost, day by day (--projects, --models: per project, per model)
+ccbar themes          list the themes, yours too (ccbar theme new|add|use|delete)
 ccbar doctor          find out why the status line does not show (or is slow)
 ccbar update          update ccbar (--check, --ref TAG)
 ccbar modules         list the available elements

@@ -37,6 +37,7 @@ def isolated():
         "PRESETS_DIR": os.path.join(conf, "presets"),
         "TRUST_PATH": os.path.join(conf, "trusted.json"),
         "HISTORY": os.path.join(conf, "history.json"),
+        "THEMES_DIR": os.path.join(conf, "themes"),
         "SETTINGS": os.path.join(tmp, "claude", "settings.json"),
     }
     try:
