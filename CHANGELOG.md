@@ -5,6 +5,12 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 
 ## [Unreleased]
 
+### Added
+
+- **Budgets**: daily, weekly and monthly budgets in the settings. With one, Spent shows
+  `$12.40/$20 ██████░░░░ 62%`, colored by the share used, and an optional forecast at the current pace
+  (`→ $28`, or `⚠ budget 16:40` when the pace passes the budget before the end of the period).
+
 ## [1.7.0] - 2026-12-02
 
 ### Added

@@ -497,14 +497,82 @@ def spent_value(c, o):
     return spent(c.history(), period, c.now)
 
 
+BUDGET_KEYS = {"today": "budget_day", "week": "budget_week", "7d": "budget_week", "month": "budget_month"}
+
+
+def budget_for(cfg, period):
+    """The budget of a period from the settings, or 0 (the last 7 days use the weekly one)."""
+    try:
+        return max(0.0, float(cfg.get(BUDGET_KEYS.get(period, "budget_day")) or 0))
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def period_bounds(period, now):
+    """(start, end) timestamps of the calendar period holding `now`; None for the rolling 7 days."""
+    today = datetime.date.fromtimestamp(now)
+    if period == "week":
+        first = today - datetime.timedelta(days=today.weekday())
+        last = first + datetime.timedelta(days=7)
+    elif period == "month":
+        first = today.replace(day=1)
+        last = (first + datetime.timedelta(days=32)).replace(day=1)
+    elif period == "today":
+        first, last = today, today + datetime.timedelta(days=1)
+    else:
+        return None
+    return time.mktime(first.timetuple()), time.mktime(last.timetuple())
+
+
+def spend_forecast(value, period, now, budget):
+    """Like the quotas: ("full", when) if the pace passes the budget before the period ends, else ("end", amount).
+
+    None in the first 10% of the period, with nothing spent, or with the budget already passed."""
+    bounds = period_bounds(period, now)
+    if not bounds or value <= 0 or (budget and value >= budget):
+        return None
+    start, end = bounds
+    elapsed = now - start
+    if elapsed < (end - start) * 0.1:
+        return None
+    rate = value / elapsed
+    if budget and now + (budget - value) / rate < end:
+        return "full", now + (budget - value) / rate
+    return "end", value + rate * (end - now)
+
+
+def fmt_money(v):
+    return f"${v:.0f}" if float(v).is_integer() else f"${v:.2f}"
+
+
 def m_spent(c, o):
     v = spent_value(c, o)
-    out = []
+    period = o.get("period") if o.get("period") in PERIODS else "today"
+    budget = budget_for(c.cfg, period)
+    pct = v * 100 / budget if budget else None
+    color = c.color(o["color"], pct)
+    if o["color"] == "auto" and pct is None:
+        color = "yellow"
+    parts = []
     if o.get("period_name", True):
         word = {"today": _("today", "aujourd'hui"), "week": _("this week", "cette semaine"), "7d": _("7 days", "7 jours"),
-                "month": _("this month", "ce mois")}.get(o.get("period"), "")
-        out.append(seg(word + " ", None, "dim"))
-    return out + [seg(f"${v:.2f}", c.color(o["color"]), o["style"])]
+                "month": _("this month", "ce mois")}[period]
+        parts.append([seg(word, None, "dim")])
+    amount = [seg(f"${v:.2f}", color, o["style"])]
+    if budget:
+        amount.append(seg("/" + fmt_money(budget), None, "dim"))
+    parts.append(amount)
+    if budget and int(o.get("width") or 0) > 0:
+        parts.append([seg(bar(pct, o["width"], o["bar"]), color)])
+    if budget and o.get("pct"):
+        parts.append([seg(f"{pct:.0f}%", color, o["style"])])
+    f = spend_forecast(v, period, c.now, budget) if o.get("forecast") else None
+    if f and f[0] == "full":
+        when = datetime.datetime.fromtimestamp(f[1]).strftime({"today": "%H:%M", "week": "%a %Hh"}.get(period, "%d/%m"))
+        parts.append([seg(f"⚠ {_('budget', 'budget')} {when}", "red")])
+    elif f:
+        parts.append([seg(f"→ {fmt_money(round(f[1]))}", None, "dim")])
+    return join_spaced(parts)
 
 
 TREND_METRICS = ["context", "burn", "quota_5h", "quota_7d"]
@@ -916,7 +984,8 @@ MODULES = {
                    m_burn, color="yellow", style="dim"),
     "spent": module(_("Spent", "Dépensé"), _("All sessions: today, this week, 7 days or this month",
                                               "Toutes les sessions : aujourd'hui, la semaine, 7 jours ou le mois"),
-                    m_spent, ["period", "period_name"], color="yellow", period="today", period_name=True),
+                    m_spent, ["period", "period_name", "width", "bar", "pct", "forecast"], color="auto",
+                    period="today", period_name=True, width=10, bar="blocks", pct=True, forecast=False),
     "trend": module(_("Trend", "Tendance"), _("Sparkline ▁▂▅▇ of context, cost rate or a quota over the session",
                                                "Mini-graphe ▁▂▅▇ du contexte, du coût horaire ou d'un quota sur la session"),
                     m_trend, ["metric", "points", "show_name", "show_value"], color="auto", metric="context",
@@ -1133,6 +1202,9 @@ GLOBAL_FIELDS = [
     ("width", (_("Total width (0 = auto)", "Largeur totale (0 = auto)"), "int", None)),
     ("refresh", (_("Auto refresh (s, 0 = off)", "Rafraîchissement auto (s, 0 = off)"), "int", None)),
     ("padding", (_("Claude Code padding", "Padding Claude Code"), "int", None)),
+    ("budget_day", (_("Daily budget ($, 0 = none)", "Budget du jour ($, 0 = aucun)"), "num", None)),
+    ("budget_week", (_("Weekly budget ($, 0 = none)", "Budget de la semaine ($, 0 = aucun)"), "num", None)),
+    ("budget_month", (_("Monthly budget ($, 0 = none)", "Budget du mois ($, 0 = aucun)"), "num", None)),
 ]
 
 
@@ -1143,6 +1215,7 @@ def make_line(left=(), center=(), right=()):
 DEFAULT_CONFIG = {
     "separator": " | ", "separator_color": "default", "separator_style": "dim",
     "warn": 50, "crit": 80, "width": 0, "refresh": 60, "padding": 0, "theme": "none",
+    "budget_day": 0, "budget_week": 0, "budget_month": 0,
     "lines": [
         make_line([{"type": "model"}, {"type": "effort", "hide": 3}, {"type": "dir"}, {"type": "branch"},
                    {"type": "git_status", "hide": 2}, {"type": "pr", "hide": 2}]),
@@ -2372,6 +2445,8 @@ def fmt_value(key, kind, value):
         return _("never", "jamais")
     if kind == "num" and key in ("warn_at", "crit_at"):
         return _("off", "non") if not value else fmt_num(value)
+    if kind == "num" and key.startswith("budget_"):
+        return _("none", "aucun") if not value else "$" + fmt_num(value)
     if kind == "num":
         return _("always", "toujours") if not value else fmt_num(value)
     if key == "char" and value in RULE_CHARS:
