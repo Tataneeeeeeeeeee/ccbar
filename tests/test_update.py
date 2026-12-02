@@ -30,6 +30,7 @@ class Update(unittest.TestCase):
         with open(self.path) as f:
             return out.getvalue(), f.read(), fetch
 
+    @unittest.skipIf(os.name == "nt", "no execute bits on Windows")
     def test_updates_in_place_and_keeps_the_mode(self):
         out, content, fetch = self.run_update(fake_source("1.2.0"))
         fetch.assert_called_once_with("main")

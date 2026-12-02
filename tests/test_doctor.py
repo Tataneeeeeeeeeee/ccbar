@@ -76,6 +76,7 @@ class Doctor(unittest.TestCase):
         self.install(disableAllHooks=True)
         self.assertTrue(any("disableAllHooks" in t for t in titles(self.checks(), "fail")))
 
+    @unittest.skipIf(os.name == "nt", "a POSIX shell command")
     def test_a_failing_command(self):
         ccbar.write_json(ccbar.SETTINGS, {"statusLine": {"type": "command", "command": "ccbar-nope; exit 3"}})
         self.assertIn("the status line command fails (exit 3)", titles(self.checks(), "fail"))
@@ -98,6 +99,7 @@ class Doctor(unittest.TestCase):
         ccbar.write_json(ccbar.CONF_PATH, {"lines": [{"left": []}]})
         self.assertIn("the layout is empty", titles(self.checks(), "fail"))
 
+    @unittest.skipIf(os.name == "nt", "a POSIX shell command")
     def test_slow_element(self):
         ccbar.write_json(ccbar.CONF_PATH, {"lines": [{"left": [{"type": "cmd", "command": "sleep 0.4; echo x"}]}]})
         self.assertTrue(any(t.startswith("slow element: Command") for t in titles(self.checks(), "warn")))

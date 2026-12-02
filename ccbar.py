@@ -49,6 +49,7 @@ __version__ = "1.8.0"
 REPO = "Tataneeeeeeeeeee/ccbar"
 
 HOME = os.path.expanduser("~")
+WINDOWS = os.name == "nt"
 # A fixed path (not XDG_CONFIG_HOME): the editor and Claude Code must read the same file.
 CONF_DIR = os.environ.get("CCBAR_HOME") or os.path.join(HOME, ".config", "ccbar")
 CONF_PATH = os.path.join(CONF_DIR, "config.json")
@@ -381,7 +382,7 @@ DAYS_KEEP = 400
 
 def read_history():
     try:
-        with open(HISTORY) as f:
+        with open(HISTORY, encoding="utf-8") as f:
             h = json.load(f)
     except (OSError, ValueError):
         h = {}
@@ -401,16 +402,30 @@ class locked:
 
     def __enter__(self):
         try:
-            import fcntl
             os.makedirs(os.path.dirname(self.path), exist_ok=True)
-            self.f = open(self.path, "a")
-            fcntl.flock(self.f, fcntl.LOCK_EX)
+            self.f = open(self.path, "a+")
+            if WINDOWS:
+                import msvcrt
+                self.f.seek(0)
+                msvcrt.locking(self.f.fileno(), msvcrt.LK_LOCK, 1)  # retries for 10 s, then OSError
+            else:
+                import fcntl
+                fcntl.flock(self.f, fcntl.LOCK_EX)
         except (ImportError, OSError):
+            if self.f:
+                self.f.close()
             self.f = None
         return self
 
     def __exit__(self, *exc):
         if self.f:
+            if WINDOWS:
+                import msvcrt
+                try:
+                    self.f.seek(0)
+                    msvcrt.locking(self.f.fileno(), msvcrt.LK_UNLCK, 1)
+                except OSError:
+                    pass
             self.f.close()  # closing releases the lock
 
 
@@ -1476,7 +1491,7 @@ def normalize_line(line):
 
 def load_config():
     try:
-        with open(CONF_PATH) as f:
+        with open(CONF_PATH, encoding="utf-8") as f:
             cfg = json.load(f)
     except Exception:
         cfg = copy.deepcopy(DEFAULT_CONFIG)
@@ -1504,7 +1519,7 @@ def pruned(cfg):
 def write_json(path, obj):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     tmp = f"{path}.tmp{os.getpid()}"
-    with open(tmp, "w") as f:
+    with open(tmp, "w", encoding="utf-8") as f:
         json.dump(obj, f, indent=2, ensure_ascii=False)
         f.write("\n")
     os.replace(tmp, path)
@@ -2059,7 +2074,7 @@ def sample_data():
 
 def load_last_input():
     try:
-        with open(LAST_INPUT) as f:
+        with open(LAST_INPUT, encoding="utf-8") as f:
             raw = f.read()
         return json.loads(raw), raw
     except Exception:
@@ -2070,7 +2085,7 @@ def load_last_input():
 
 def read_settings():
     try:
-        with open(SETTINGS) as f:
+        with open(SETTINGS, encoding="utf-8") as f:
             return json.load(f)
     except FileNotFoundError:
         return {}
@@ -2085,6 +2100,7 @@ def managed_by(path=None):
     path = path or SELF
     if path.startswith(sys.prefix + os.sep) and os.path.exists(os.path.join(sys.prefix, "pipx_metadata.json")):
         return "pipx"
+    path = path.replace("\\", "/")
     if "/pipx/venvs/" in path:
         return "pipx"
     if "/Cellar/" in path:
@@ -2107,8 +2123,18 @@ def statusline_command():
     if managed_by():
         launcher = shutil.which("ccbar")
         if launcher:
-            return f"{shlex.quote(launcher)} render"
+            return f"{quote_path(launcher)} render"
+    if WINDOWS:
+        return f"{quote_path(sys.executable)} {quote_path(SELF)} render"
     return f"python3 {shlex.quote(SELF)} render"
+
+
+def quote_path(path):
+    """A path for a command line: shell quoting, or on Windows double quotes and forward slashes, which both
+    cmd.exe and the bash Claude Code uses there understand."""
+    if WINDOWS:
+        return '"' + path.replace("\\", "/") + '"'
+    return shlex.quote(path)
 
 
 def statusline_entry(cfg):
@@ -2126,7 +2152,7 @@ def install(cfg):
     previous = settings.get("statusLine")
     if previous and not is_ours(previous):
         cfg["previous_statusline"] = previous
-        with open(SETTINGS + ".bak-ccbar", "w") as f:
+        with open(SETTINGS + ".bak-ccbar", "w", encoding="utf-8") as f:
             json.dump(settings, f, indent=2, ensure_ascii=False)
     write_json(CONF_PATH, cfg)
     settings["statusLine"] = statusline_entry(cfg)
@@ -2179,7 +2205,7 @@ def file_hash(path):
 
 def read_trust():
     try:
-        with open(TRUST_PATH) as f:
+        with open(TRUST_PATH, encoding="utf-8") as f:
             trusted = json.load(f)
         return trusted if isinstance(trusted, dict) else {}
     except (OSError, ValueError):
@@ -2316,7 +2342,8 @@ def cmd_trust(args):
 
 def cmd_render():
     set_time_locale()
-    raw = sys.stdin.read()
+    stdin = getattr(sys.stdin, "buffer", None)  # Claude Code sends UTF-8, whatever the platform's encoding
+    raw = stdin.read().decode("utf-8", "replace") if stdin else sys.stdin.read()
     try:
         data = json.loads(raw) if raw.strip() else {}
     except Exception:
@@ -2325,12 +2352,12 @@ def cmd_render():
         try:
             os.makedirs(CONF_DIR, exist_ok=True)
             tmp = f"{LAST_INPUT}.tmp{os.getpid()}"
-            with open(tmp, "w") as f:
+            with open(tmp, "w", encoding="utf-8") as f:
                 f.write(raw)
             os.replace(tmp, LAST_INPUT)
             cols = os.environ.get("COLUMNS", "")
             if cols.isdigit() and cols != load_last_columns(raw=True):
-                with open(LAST_COLUMNS, "w") as f:
+                with open(LAST_COLUMNS, "w", encoding="utf-8") as f:
                     f.write(cols)
         except Exception:
             pass
@@ -2347,7 +2374,7 @@ def cmd_render():
 def load_last_columns(raw=False):
     """Terminal width Claude Code gave the last render (None if unknown)."""
     try:
-        with open(LAST_COLUMNS) as f:
+        with open(LAST_COLUMNS, encoding="utf-8") as f:
             text = f.read().strip()
     except OSError:
         return None
@@ -3773,7 +3800,15 @@ def write_layout_file(path, cfg):
 
 
 def cmd_editor(path=None):
-    import curses
+    try:
+        import curses
+    except ImportError:
+        print(_("The editor needs curses, which Windows' Python lacks: pip install windows-curses (pipx and pip\n"
+                "installs of ccbar-statusline bring it). ccbar preview, load and the other commands work without it.",
+                "L'éditeur a besoin de curses, absent du Python de Windows : pip install windows-curses (les installations\n"
+                "pipx et pip de ccbar-statusline l'apportent). ccbar preview, load et les autres commandes marchent sans."),
+              file=sys.stderr)
+        sys.exit(1)
     if not sys.stdin.isatty() or not sys.stdout.isatty():
         print(__doc__)
         return
@@ -3837,7 +3872,7 @@ def project_settings_overrides(folder):
             if os.path.realpath(path) == os.path.realpath(SETTINGS):
                 continue
             try:
-                with open(path) as f:
+                with open(path, encoding="utf-8") as f:
                     if "statusLine" in json.load(f):
                         out.append(path)
             except (OSError, ValueError, TypeError):
@@ -3875,10 +3910,11 @@ def doctor_checks(folder=None):
     elif entry:
         command = str(entry.get("command", ""))
         try:
-            words = shlex.split(command)
+            # Windows paths: backslashes are separators there, not escapes
+            words = shlex.split(command.replace("\\", "/") if WINDOWS else command)
         except ValueError:
             words = command.split()
-        scripts = [w for w in words if w.endswith(".py") or os.path.basename(w) == "ccbar"]
+        scripts = [w for w in words if w.endswith(".py") or os.path.basename(w) in ("ccbar", "ccbar.exe")]
         missing = [w for w in scripts if not os.path.exists(os.path.expanduser(w))]
         if missing:
             add("fail", _(f"the status line command points at a missing file: {missing[0]}",
@@ -3934,7 +3970,7 @@ def doctor_checks(folder=None):
     # config
     if os.path.exists(CONF_PATH):
         try:
-            with open(CONF_PATH) as f:
+            with open(CONF_PATH, encoding="utf-8") as f:
                 json.load(f)
         except (OSError, ValueError) as e:
             add("fail", _(f"{CONF_PATH} is not valid JSON: the default layout is shown",
@@ -4034,6 +4070,12 @@ def cmd_edit(args):
 
 
 def main():
+    if WINDOWS:  # the console and pipes default to the ANSI code page there: █, ✻ and ● need UTF-8
+        for stream in (sys.stdout, sys.stderr):
+            try:
+                stream.reconfigure(encoding="utf-8", errors="replace")
+            except (AttributeError, ValueError):
+                pass
     args = sys.argv[1:]
     cmd = args[0] if args else ""
     if cmd == "render":

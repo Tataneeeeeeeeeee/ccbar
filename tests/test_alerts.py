@@ -82,6 +82,7 @@ class Notifier(unittest.TestCase):
             self.assertIsNone(ccbar.notifier("hi"))
             ccbar.notify("hi")  # no error
 
+    @unittest.skipIf(os.name == "nt", "fake notifiers are shell scripts; Windows has no notifier")
     def test_render_sends_it(self):
         """ccbar render runs notify-send (a fake one here) once, the doctor's run never."""
         with isolated():
