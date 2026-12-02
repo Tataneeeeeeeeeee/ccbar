@@ -11,7 +11,7 @@ Build your own [Claude Code](https://code.claude.com) status line in a visual te
 - **Styling**: 20 colors (with automatic green / yellow / red thresholds), backgrounds, margins, bar styles, frames like `[ ]` or `⟨ ⟩`, separators, ornaments.
 - **Visual editor**: move elements with the arrow keys, live preview with your real session data, undo.
 - **Fits narrow panes**: bars get narrower, then the least important elements (your hide order) drop out when a row does not fit.
-- **Presets**: save as many layouts as you want, switch between them, share them as JSON files; four built-in presets to start from.
+- **Presets**: save as many layouts as you want, switch between them, share them as JSON files; four built-in presets and an online [gallery](presets/) to start from.
 - **No dependencies**: a single Python file (3.8+).
 
 ## Install
@@ -165,6 +165,12 @@ ccbar export my-bar.json       # write the current layout to a file, to share it
 ccbar delete work              # delete a saved preset
 ```
 
+### Gallery and sharing
+
+The [gallery](presets/) collects status lines made with ccbar. `ccbar gallery` lists them, `ccbar preview gallery/NAME -s` shows one, and `ccbar load gallery/NAME` downloads it as a preset and switches to it. Any layout file on the web loads the same way: `ccbar load https://…/my-bar.json` (for a gist, use its "Raw" link). To share yours, `ccbar export my-bar.json` and post the file, or add it to the gallery with a pull request.
+
+A `cmd` element runs a shell command at every render, so a downloaded layout that contains one is not loaded until you have seen the commands and agreed (`--allow-commands` when not in a terminal), and a preview never runs them. Gallery presets contain none.
+
 Saved presets are JSON files in `~/.config/ccbar/presets/`, in the same format as the config file. Loading a preset from the command line first keeps the layout you had as the `autosave` preset, unless it is already saved as a preset, so `ccbar load autosave` takes you back.
 
 ## The default layout
@@ -183,7 +189,8 @@ ccbar install         hook ccbar into ~/.claude/settings.json
 ccbar uninstall       restore the status line you had before ccbar
 ccbar presets         list saved and built-in presets
 ccbar save NAME       save the current layout as a preset
-ccbar load NAME|FILE  switch to a preset or a layout file
+ccbar load NAME|FILE|URL  switch to a preset, a layout file, gallery/NAME or a URL
+ccbar gallery         list the presets of the online gallery
 ccbar delete NAME     delete a saved preset
 ccbar export FILE     write the current layout to a file
 ccbar preview NAME    preview a preset without loading it

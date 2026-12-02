@@ -1,0 +1,67 @@
+{
+  "separator": " ",
+  "lines": [
+    {
+      "left": [
+        {
+          "type": "deco"
+        },
+        {
+          "type": "model",
+          "color": "default"
+        },
+        {
+          "type": "rule",
+          "color": "darkgray"
+        },
+        {
+          "type": "branch",
+          "color": "gray"
+        }
+      ],
+      "center": [],
+      "right": []
+    },
+    {
+      "left": [
+        {
+          "type": "context",
+          "label": "ctx",
+          "width": 24,
+          "bar": "line",
+          "show_tokens": false
+        }
+      ],
+      "center": [],
+      "right": []
+    },
+    {
+      "left": [
+        {
+          "type": "quota_5h",
+          "label": " 5h",
+          "width": 24,
+          "bar": "line",
+          "remaining": false,
+          "forecast": true
+        }
+      ],
+      "center": [],
+      "right": []
+    },
+    {
+      "left": [
+        {
+          "type": "quota_7d",
+          "label": " 7d",
+          "width": 24,
+          "bar": "line",
+          "remaining": false,
+          "forecast": true
+        }
+      ],
+      "center": [],
+      "right": []
+    }
+  ]
+}

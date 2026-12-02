@@ -1,0 +1,42 @@
+{
+  "separator": "  ·  ",
+  "separator_style": "dim",
+  "lines": [
+    {
+      "left": [
+        {
+          "type": "deco",
+          "symbol": "◦",
+          "color": "gray"
+        },
+        {
+          "type": "model",
+          "color": "default",
+          "style": "dim"
+        },
+        {
+          "type": "context",
+          "width": 0,
+          "show_tokens": false,
+          "style": "dim"
+        },
+        {
+          "type": "quota_5h",
+          "width": 0,
+          "reset": false,
+          "remaining": false,
+          "forecast": true,
+          "style": "dim"
+        },
+        {
+          "type": "cost",
+          "color": "default",
+          "style": "dim",
+          "hide": 1
+        }
+      ],
+      "center": [],
+      "right": []
+    }
+  ]
+}

@@ -5,8 +5,15 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-02
+
 ### Added
 
+- Preset gallery in the repository (`presets/`): `powerline`, `zen`, `dashboard`, `gauges`, each with a
+  screenshot. `ccbar gallery` lists them.
+- `ccbar load gallery/NAME` and `ccbar load https://…/x.json` download a layout, save it as a preset and
+  load it; `ccbar preview gallery/NAME` shows one first. A downloaded layout with `cmd` elements needs
+  consent (`--allow-commands` when not interactive), and previews never run commands.
 - Preview width in the editor (`w`): Claude Code's last width, then 40 to 120 columns; the canvas renders
   as Claude Code would (bars shrunk, elements hidden) and lists the hidden elements. `ccbar render` remembers
   the terminal width Claude Code gives it.
@@ -72,7 +79,8 @@ First release.
 - English interface, French when the locale is French.
 - One-line curl installer.
 
-[Unreleased]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.0.0...v1.1.0

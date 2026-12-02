@@ -1,0 +1,22 @@
+[
+  {
+    "name": "powerline",
+    "description": "Colored blocks, like a shell prompt",
+    "author": "Tataneeeeeeeeeee"
+  },
+  {
+    "name": "zen",
+    "description": "One quiet line: model, context, pace, cost",
+    "author": "Tataneeeeeeeeeee"
+  },
+  {
+    "name": "dashboard",
+    "description": "Two columns: session on the left, limits on the right",
+    "author": "Tataneeeeeeeeeee"
+  },
+  {
+    "name": "gauges",
+    "description": "A gauge per resource, aligned, with the pace",
+    "author": "Tataneeeeeeeeeee"
+  }
+]

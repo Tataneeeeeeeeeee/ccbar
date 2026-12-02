@@ -1,0 +1,73 @@
+{
+  "separator": " · ",
+  "lines": [
+    {
+      "left": [
+        {
+          "type": "model",
+          "style": "bold"
+        },
+        {
+          "type": "effort"
+        },
+        {
+          "type": "sep",
+          "symbol": "┊"
+        },
+        {
+          "type": "dir"
+        },
+        {
+          "type": "branch"
+        },
+        {
+          "type": "git_status",
+          "hide": 2
+        }
+      ],
+      "center": [],
+      "right": [
+        {
+          "type": "quota_5h",
+          "width": 10,
+          "bar": "squares",
+          "remaining": false,
+          "forecast": true
+        }
+      ]
+    },
+    {
+      "left": [
+        {
+          "type": "context",
+          "width": 8
+        },
+        {
+          "type": "sep",
+          "symbol": "┊"
+        },
+        {
+          "type": "cost"
+        },
+        {
+          "type": "burn",
+          "hide": 1
+        },
+        {
+          "type": "duration",
+          "hide": 2
+        }
+      ],
+      "center": [],
+      "right": [
+        {
+          "type": "quota_7d",
+          "width": 10,
+          "bar": "squares",
+          "remaining": false,
+          "forecast": true
+        }
+      ]
+    }
+  ]
+}
