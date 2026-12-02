@@ -1,0 +1,74 @@
+name: Gallery submissions
+
+# Issues opened by `ccbar share` (label "preset"): a comment with the check and a preview at each change;
+# when a maintainer labels one "accepted", the preset is added on a branch, with a link to open the PR.
+# The issue's text is untrusted: it is only read by .github/gallery_submission.py from the event file.
+
+on:
+  issues:
+    types: [opened, edited, labeled]
+
+permissions: {}
+
+concurrency:
+  group: gallery-${{ github.event.issue.number }}
+
+jobs:
+  check:
+    if: >-
+      (github.event.action != 'labeled' && contains(github.event.issue.labels.*.name, 'preset'))
+      || (github.event.action == 'labeled' && github.event.label.name == 'preset')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Check the submission
+        run: python .github/gallery_submission.py check "$GITHUB_EVENT_PATH" "$RUNNER_TEMP/comment.md"
+      - name: Comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ github.event.issue.number }}
+        run: gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" --edit-last --create-if-none --body-file "$RUNNER_TEMP/comment.md"
+
+  accept:
+    if: >-
+      github.event.action == 'labeled' && github.event.label.name == 'accepted'
+      && contains(github.event.issue.labels.*.name, 'preset')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Screenshot tools
+        run: |
+          sudo apt-get install -y -qq fonts-dejavu-core > /dev/null
+          python -m pip install --quiet pyte pillow fonttools
+      - name: Add the preset
+        id: add
+        run: python .github/gallery_submission.py add "$GITHUB_EVENT_PATH" >> "$GITHUB_OUTPUT"
+      - name: Tests (they write its golden file)
+        run: python -m unittest
+      - name: Push a branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NAME: ${{ steps.add.outputs.name }}
+          ISSUE: ${{ github.event.issue.number }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "gallery/$NAME"
+          git add presets tests/golden
+          git commit -q -m "Add the $NAME preset to the gallery" -m "Closes #$ISSUE"
+          git push -q origin "gallery/$NAME"
+          url="https://github.com/$GITHUB_REPOSITORY/compare/main...gallery/$NAME?expand=1"
+          gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" \
+            --body "Added on the branch \`gallery/$NAME\`, tests passing: [open the pull request]($url)."

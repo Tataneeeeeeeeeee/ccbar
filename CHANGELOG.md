@@ -5,6 +5,8 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-02
+
 ### Added
 
 - **Show only if** on every element: `branch=main`, `model=*opus*`, `dir=~/work/*`, `branch!=main|master`,
@@ -13,6 +15,14 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 - **Windows**: install with pipx or pip (the package brings `windows-curses` for the editor). Text files
   and the render's input and output are UTF-8 there, the history lock uses `msvcrt`, `ccbar install` writes
   a command both cmd.exe and bash run, and the doctor reads Windows paths. CI tests Windows.
+- **`ccbar share NAME [PRESET]`**: checks a layout for the gallery and opens a prefilled issue. A workflow
+  comments on it with a check and a preview, and once it is labelled `accepted`, adds the preset, its
+  screenshot (`tools/screenshot.py`) and its test on a branch.
+
+### Fixed
+
+- Loading a preset (from the gallery too) reset your budgets and alerts: they are now yours, kept across
+  layouts and left out of saved presets.
 
 ## [1.8.0] - 2026-12-02
 
@@ -151,7 +161,8 @@ First release.
 - English interface, French when the locale is French.
 - One-line curl installer.
 
-[Unreleased]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.8.0...HEAD
+[Unreleased]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.9.0...HEAD
+[1.9.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.8.0...v1.9.0
 [1.8.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.5.0...v1.6.0

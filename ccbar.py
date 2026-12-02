@@ -14,6 +14,7 @@ Usage:
   ccbar delete NAME     delete a saved preset
   ccbar gallery         list the presets of the online gallery (ccbar load gallery/NAME)
   ccbar export FILE     write the current layout to a file, to share it
+  ccbar share NAME [PRESET]  propose your layout (or a preset) for the gallery
   ccbar preview NAME    preview a preset without loading it (--theme NAME to try a theme)
   ccbar project         which config applies in this folder (a .ccbar.json here or above)
   ccbar project init [PRESET]  create ./.ccbar.json from your layout or a preset
@@ -45,7 +46,7 @@ import sys
 import time
 import unicodedata
 
-__version__ = "1.8.0"
+__version__ = "1.9.0"
 REPO = "Tataneeeeeeeeeee/ccbar"
 
 HOME = os.path.expanduser("~")
@@ -1578,8 +1579,9 @@ BUILTIN_PRESETS = {
         ],
     },
 }
-LAYOUT_ONLY = ("previous_statusline", "preset", "theme")  # config keys that are not part of a layout
-KEPT_ON_LOAD = ("previous_statusline", "theme")  # ...and those of them that a new layout keeps
+PERSONAL = ("budget_day", "budget_week", "budget_month", "alerts", "alert_at")  # yours, whatever the layout
+LAYOUT_ONLY = ("previous_statusline", "preset", "theme") + PERSONAL  # config keys that are not part of a layout
+KEPT_ON_LOAD = ("previous_statusline", "theme") + PERSONAL  # ...and those of them that a new layout keeps
 PRESET_NAME = re.compile(r"^[\w][\w.-]{0,63}$")
 
 
@@ -2558,6 +2560,130 @@ def fetch_gallery(timeout=20):
         raise ValueError(_("the gallery index is not JSON", "l'index de la galerie n'est pas du JSON"))
     return [(str(e["name"]), str(e.get("description", ""))) for e in (index if isinstance(index, list) else [])
             if isinstance(e, dict) and PRESET_NAME.match(str(e.get("name", "")))]
+
+
+# --------------------------------------------------------------------------- sharing to the gallery
+# ccbar share opens a prefilled issue (.github/ISSUE_TEMPLATE/preset.yml); a workflow checks it with
+# gallery_problems and, once a maintainer accepts it, adds it to presets/ (.github/gallery_submission.py).
+
+SHARED_SETTINGS = ("separator", "separator_color", "separator_style", "warn", "crit")
+SHARE_MAX = 16_000  # bytes of JSON
+SHARE_URL_MAX = 7_500  # GitHub refuses longer links
+
+
+def share_layout(layout):
+    """What a shared layout holds: its lines and the look settings that differ from the defaults."""
+    cfg = normalize_config(copy.deepcopy(layout) if isinstance(layout, dict) else {})
+    out = {k: cfg[k] for k in SHARED_SETTINGS if k in cfg and cfg[k] != GLOBAL_DEFAULTS.get(k)}
+    out["lines"] = pruned(cfg)["lines"]
+    return out
+
+
+def gallery_problems(layout):
+    """Why a layout cannot go into the gallery ([] when it can)."""
+    if not isinstance(layout, dict) or not isinstance(layout.get("lines"), list):
+        return [_("it is not a ccbar layout (no \"lines\")", "ce n'est pas une disposition ccbar (pas de \"lines\")")]
+    out = []
+    cfg = normalize_config(copy.deepcopy(layout))
+    items = [it for line in cfg["lines"] for z in ZONES for it in line[z]]
+    if not items:
+        out.append(_("it is empty", "elle est vide"))
+    if layout_commands(cfg):
+        out.append(_("it has Command elements: they run shell commands, which the gallery does not take",
+                     "elle contient des éléments Commande : ils lancent des commandes shell, refusées par la galerie"))
+    for it in items:
+        mod = MODULES.get(it.get("type"))
+        if not mod:
+            out.append(_(f"unknown element: {it.get('type')}", f"élément inconnu : {it.get('type')}"))
+            continue
+        unknown = sorted(set(it) - {"type"} - set(COMMON) - set(mod["opts"]))
+        if unknown:
+            out.append(_(f"{item_name(it)}: unknown options {', '.join(unknown)}",
+                         f"{item_name(it)} : options inconnues {', '.join(unknown)}"))
+    if len(json.dumps(layout, ensure_ascii=False).encode()) > SHARE_MAX:
+        out.append(_(f"it is too big (over {SHARE_MAX // 1000} KB)", f"elle est trop grosse (plus de {SHARE_MAX // 1000} Ko)"))
+    if not out:
+        try:
+            shown = re.sub(r"\x1b\[[0-9;]*m|\x1b\]8;;[^\x07]*\x07", "", share_preview(layout)).strip()
+        except Exception as e:
+            shown, out = "", [_(f"it does not render: {e}", f"elle ne s'affiche pas : {e}")]
+        if not shown and not out:
+            out.append(_("it shows nothing with sample data", "elle n'affiche rien avec les données d'exemple"))
+    return out
+
+
+def share_preview(layout, width=90):
+    cfg = normalize_config(copy.deepcopy(layout))
+    cfg["width"] = width
+    return render_text(sample_data(), cfg, "", True)
+
+
+def share_url(name, description, layout):
+    """The prefilled gallery issue; the layout is left out when it would make the link too long."""
+    import urllib.parse
+    base = f"https://github.com/{REPO}/issues/new?"
+    q = {"template": "preset.yml", "title": f"Preset: {name}", "name": name, "description": description}
+    for indent in (2, None):
+        text = json.dumps(layout, ensure_ascii=False, indent=indent, separators=None if indent else (",", ":"))
+        url = base + urllib.parse.urlencode(dict(q, layout=text), quote_via=urllib.parse.quote)
+        if len(url) <= SHARE_URL_MAX:
+            return url, True
+    return base + urllib.parse.urlencode(q, quote_via=urllib.parse.quote), False
+
+
+def cmd_share(args):
+    """ccbar share NAME [PRESET|FILE] [-d DESCRIPTION] [--print]"""
+    args, description, open_it = list(args), None, True
+    if "-d" in args:
+        i = args.index("-d")
+        if i + 1 >= len(args):
+            raise ValueError(_("-d needs a description", "-d attend une description"))
+        description = args.pop(i + 1)
+        args.pop(i)
+    if "--print" in args:
+        args.remove("--print")
+        open_it = False
+    if not args or len(args) > 2:
+        raise ValueError(_("usage: ccbar share NAME [PRESET|FILE] [-d DESCRIPTION] [--print]",
+                           "usage : ccbar share NOM [PRESET|FICHIER] [-d DESCRIPTION] [--print]"))
+    name = args[0]
+    check_preset_name(name)
+    layout = share_layout(read_preset(args[1]) if len(args) > 1 else load_config())
+    problems = gallery_problems(layout)
+    try:
+        if name in [n for n, _d in fetch_gallery(timeout=10)]:
+            problems.append(_(f"the gallery already has a preset named '{name}': pick another name",
+                              f"la galerie a déjà un preset nommé « {name} » : choisis un autre nom"))
+    except ValueError as e:
+        print(_(f"(could not check the gallery's names: {e})", f"(impossible de vérifier les noms de la galerie : {e})"))
+    if problems:
+        raise ValueError(_("this layout cannot go into the gallery:", "cette disposition ne peut pas aller dans la galerie :")
+                         + "".join("\n  ✗ " + p for p in problems))
+    print(share_preview(layout, min(shutil.get_terminal_size((90, 24)).columns, 100)).rstrip("\n"))
+    print("\033[2m" + _("(sample data: this is how the gallery will show it)",
+                        "(données d'exemple : c'est ainsi que la galerie l'affichera)") + "\033[0m")
+    if description is None:
+        if not sys.stdin.isatty():
+            raise ValueError(_("add a description: -d \"…\"", "ajoute une description : -d \"…\""))
+        description = input(_("One-line description: ", "Description en une ligne : "))
+    description = " ".join(description.split())
+    if not description or len(description) > 100 or re.search(r"[<>`\[\]]", description):
+        raise ValueError(_("the description takes one line of at most 100 characters, without < > ` [ ]",
+                           "la description tient sur une ligne de 100 caractères au plus, sans < > ` [ ]"))
+    url, complete = share_url(name, description, layout)
+    if not complete:
+        path = os.path.join(CONF_DIR, f"share-{name}.json")
+        write_json(path, layout)
+        print(_(f"The layout is too long for a link: paste the content of {path} into the issue's Layout field.",
+                f"La disposition est trop longue pour un lien : colle le contenu de {path} dans le champ Layout de l'issue."))
+    print(_("Everything you shared is public once you submit the issue. A maintainer then adds it to the gallery.",
+            "Tout ce que tu partages devient public une fois l'issue envoyée. Un mainteneur l'ajoute ensuite à la galerie."))
+    if open_it and sys.stdout.isatty():
+        import webbrowser
+        if webbrowser.open(url):
+            print(_("Opened in your browser: check it and press Submit. The link, in case:",
+                    "Ouvert dans ton navigateur : relis et clique sur Submit. Le lien, au cas où :"))
+    print(url)
 
 
 class PresetExists(ValueError):
@@ -4084,11 +4210,12 @@ def main():
         except Exception as e:  # never break the status line
             print(f"ccbar: {e}")
     elif cmd in ("preview", "presets", "save", "load", "delete", "export", "update", "gallery", "project", "trust",
-                 "edit", "doctor", "usage"):
+                 "edit", "doctor", "usage", "share"):
         commands = {"preview": cmd_preview, "save": cmd_save, "load": cmd_load, "delete": cmd_delete,
                     "export": cmd_export, "update": cmd_update, "presets": lambda _args: cmd_presets(),
                     "gallery": lambda _args: cmd_gallery(), "project": cmd_project, "trust": cmd_trust,
-                    "edit": cmd_edit, "doctor": cmd_doctor, "usage": cmd_usage}
+                    "edit": cmd_edit, "doctor": cmd_doctor, "usage": cmd_usage,
+                    "share": cmd_share}
         try:
             commands[cmd](args[1:])
         except ValueError as e:
