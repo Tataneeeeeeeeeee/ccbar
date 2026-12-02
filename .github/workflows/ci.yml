@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Python ${{ matrix.python }} · ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04]
+        python: ["3.8", "3.9", "3.10", "3.11", "3.12", "3.13"]
+        include:
+          - os: macos-latest
+            python: "3.13"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Lint
+        run: |
+          python -m pip install --quiet pyflakes
+          python -m pyflakes ccbar.py tests
+      - name: Tests
+        run: python -m unittest -v
+
+  install:
+    name: curl installer
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: shellcheck
+        run: shellcheck install.sh
+      - name: Install this commit with the one-liner
+        env:
+          CCBAR_REPO: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          CCBAR_REF: ${{ github.event.pull_request.head.sha || github.sha }}
+          CCBAR_PREFIX: ${{ runner.temp }}/prefix
+          CCBAR_HOME: ${{ runner.temp }}/config
+        run: |
+          curl -fsSL "https://raw.githubusercontent.com/$CCBAR_REPO/$CCBAR_REF/install.sh" | sh
+          "$CCBAR_PREFIX/bin/ccbar" --version
+          COLUMNS=100 "$CCBAR_PREFIX/bin/ccbar" preview framed -s

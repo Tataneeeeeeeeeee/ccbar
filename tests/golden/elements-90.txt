@@ -1,0 +1,29 @@
+Opus 5.5
+high
+thinking
+fast
+Explanatory
+auth refactor
+@reviewer
+INSERT
+v2.1.300
+▰▰▱▱▱ 42% 84.0k/200.0k
+in 152.3k out 9.9k
+cache warm 91% (40m)
+$1.84
+25m20s
+api 10m10s
++156/-23
+my-app
+main
+acme/my-app
+⎇ feature-auth
+PR #42 ✓
+5h █████████████░░░░░░░  63% ↻ 15:59 (in 1h59)
+7d █████░░░░░░░░░░░░░░░  27% ↻ Sun 01h (in 3d11h)
+spend ██░░░░░░░░░░░░░░░░░░  12% ↻ 19/12
+✻
+⠀
+──────────────────────────────────────────────────────────────────────────────────────────
+⠀│ 
+✻
