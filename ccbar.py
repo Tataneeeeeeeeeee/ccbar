@@ -38,12 +38,13 @@ import locale
 import os
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 import time
 import unicodedata
 
-__version__ = "1.7.0"
+__version__ = "1.8.0"
 REPO = "Tataneeeeeeeeeee/ccbar"
 
 HOME = os.path.expanduser("~")
@@ -703,6 +704,94 @@ def cmd_usage(args):
         print(f"  {label:<14} \033[33m${spent(h, period, now):.2f}\033[0m")
 
 
+# --------------------------------------------------------------------------- alerts
+# One desktop notification when a quota reaches the alert level or a budget is passed: once per quota window
+# or budget period, whatever the number of sessions (the state is in the history, under its lock). There is
+# no custom command on purpose: settings can come from a project's .ccbar.json, which never runs anything.
+
+def notifier(message):
+    """The command that shows a desktop notification here, or None."""
+    if sys.platform == "darwin" and shutil.which("osascript"):
+        text = json.dumps(message, ensure_ascii=False)  # an AppleScript string: same quotes and escapes
+        return ["osascript", "-e", f'display notification {text} with title "ccbar"']
+    if shutil.which("notify-send"):
+        return ["notify-send", "-a", "ccbar", "ccbar", message]
+    return None
+
+
+def notify(message):
+    cmd = notifier(message)
+    if cmd:
+        try:
+            subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                             start_new_session=True)
+        except OSError:
+            pass
+
+
+def due_alerts(data, cfg, h, now):
+    """[(key, window, message)] of the alerts that apply now, sent or not."""
+    out = []
+    try:
+        level = float(cfg.get("alert_at") or 0)
+    except (TypeError, ValueError):
+        level = 0
+    for key, path, name in (("quota_5h", "rate_limits.five_hour", _("5h quota", "Quota 5h")),
+                            ("quota_7d", "rate_limits.seven_day", _("Weekly quota", "Quota semaine"))):
+        try:
+            pct = float(get(data, path + ".used_percentage"))
+        except (TypeError, ValueError):
+            continue
+        if level <= 0 or pct < level:
+            continue
+        resets = get(data, path + ".resets_at")
+        try:
+            window, when = int(float(resets) // 60), datetime.datetime.fromtimestamp(float(resets))
+        except (TypeError, ValueError, OverflowError, OSError):
+            window, when = day_key(now), None
+        fmt = "%H:%M" if key == "quota_5h" else "%a %H:%M"
+        message = _(f"{name} at {pct:.0f}%", f"{name} à {pct:.0f} %")
+        if when:
+            message += _(f", resets {when.strftime(fmt)}", f", reset {when.strftime(fmt)}")
+        out.append((key, window, message))
+    for period, name in (("today", _("Today's budget", "Budget du jour")),
+                         ("week", _("This week's budget", "Budget de la semaine")),
+                         ("month", _("This month's budget", "Budget du mois"))):
+        budget = budget_for(cfg, period)
+        value = spent(h, period, now) if budget else 0
+        if budget and value >= budget:
+            window = day_key(period_bounds(period, now)[0])
+            out.append(("budget_" + period, window,
+                        _(f"{name} passed: ${value:.2f} of {fmt_money(budget)}",
+                          f"{name} dépassé : ${value:.2f} sur {fmt_money(budget)}")))
+    return out
+
+
+def check_alerts(data, cfg, now=None):
+    """Send the alerts that are due and not sent yet in their window; returns their messages."""
+    sid = data.get("session_id") if isinstance(data, dict) else None
+    if not cfg.get("alerts") or not isinstance(sid, str) or not sid or sid == "sample":
+        return []
+    now = time.time() if now is None else now
+    sent = []
+    with locked(HISTORY + ".lock"):
+        h = read_history()
+        state = h.get("alerts") if isinstance(h.get("alerts"), dict) else {}
+        for key, window, message in due_alerts(data, cfg, h, now):
+            if state.get(key) != window:
+                state[key] = window
+                sent.append(message)
+        if sent:
+            h["alerts"] = state
+            try:
+                write_json(HISTORY, h)
+            except OSError:
+                return []  # could not note them: better silent than sent at every render
+    for message in sent:
+        notify(message)
+    return sent
+
+
 def usage_by_project(h, now, top=20):
     """Today / this week / this month per project, the most expensive this month first."""
     rows = [(p, [spent(h, period, now, p) for period in ("today", "week", "month")]) for p in h["projects"]]
@@ -1259,6 +1348,8 @@ GLOBAL_FIELDS = [
     ("budget_day", (_("Daily budget ($, 0 = none)", "Budget du jour ($, 0 = aucun)"), "num", None)),
     ("budget_week", (_("Weekly budget ($, 0 = none)", "Budget de la semaine ($, 0 = aucun)"), "num", None)),
     ("budget_month", (_("Monthly budget ($, 0 = none)", "Budget du mois ($, 0 = aucun)"), "num", None)),
+    ("alerts", (_("Desktop alerts (quotas, budgets)", "Alertes bureau (quotas, budgets)"), "bool", None)),
+    ("alert_at", (_("Alert when a quota reaches (%)", "Alerte quand un quota atteint (%)"), "int", None)),
 ]
 
 
@@ -1269,7 +1360,7 @@ def make_line(left=(), center=(), right=()):
 DEFAULT_CONFIG = {
     "separator": " | ", "separator_color": "default", "separator_style": "dim",
     "warn": 50, "crit": 80, "width": 0, "refresh": 60, "padding": 0, "theme": "none",
-    "budget_day": 0, "budget_week": 0, "budget_month": 0,
+    "budget_day": 0, "budget_week": 0, "budget_month": 0, "alerts": False, "alert_at": 90,
     "lines": [
         make_line([{"type": "model"}, {"type": "effort", "hide": 3}, {"type": "dir"}, {"type": "branch"},
                    {"type": "git_status", "hide": 2}, {"type": "pr", "hide": 2}]),
@@ -1940,7 +2031,6 @@ def statusline_command():
     """What Claude Code runs. A package's own files move when it is upgraded (or Python is): its ccbar
     command on the PATH does not."""
     if managed_by():
-        import shutil
         launcher = shutil.which("ccbar")
         if launcher:
             return f"{shlex.quote(launcher)} render"
@@ -2170,12 +2260,14 @@ def cmd_render():
                     f.write(cols)
         except Exception:
             pass
+    cfg = effective_config(session_folder(data))[0]
     if data and not os.environ.get("CCBAR_DOCTOR"):
         try:
             record_usage(data)
+            check_alerts(data, cfg)
         except Exception:
             pass  # never break the status line
-    sys.stdout.write(render_text(data, effective_config(session_folder(data))[0], raw))
+    sys.stdout.write(render_text(data, cfg, raw))
 
 
 def load_last_columns(raw=False):
