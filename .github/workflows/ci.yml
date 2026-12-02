@@ -38,7 +38,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: shellcheck
-        run: shellcheck install.sh
+        run: shellcheck install.sh packaging/update.sh
       - name: Install this commit with the one-liner
         env:
           CCBAR_REPO: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
@@ -49,3 +49,32 @@ jobs:
           curl -fsSL "https://raw.githubusercontent.com/$CCBAR_REPO/$CCBAR_REF/install.sh" | sh
           "$CCBAR_PREFIX/bin/ccbar" --version
           COLUMNS=100 "$CCBAR_PREFIX/bin/ccbar" preview framed -s
+
+  package:
+    name: pipx package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Build the sdist and the wheel
+        run: |
+          python -m pip install --quiet build
+          python -m build
+          ls dist
+      - name: Install the wheel with pipx and use it
+        env:
+          CCBAR_HOME: ${{ runner.temp }}/config
+          CLAUDE_CONFIG_DIR: ${{ runner.temp }}/claude
+          CCBAR_LANG: en
+        run: |
+          pipx install dist/*.whl
+          ccbar --version
+          echo '{"model":{"display_name":"Opus 5.5"}}' | COLUMNS=80 ccbar render | grep -q "Opus 5.5"
+          ccbar update 2>&1 | grep -q "pipx upgrade ccbar-statusline"
+          ccbar install
+          # the launcher pipx put on the PATH, not a file inside the package's venv
+          grep '"command"' "$CLAUDE_CONFIG_DIR/settings.json"
+          grep -q "\"command\": \"$(command -v ccbar) render\"" "$CLAUDE_CONFIG_DIR/settings.json"
+          ccbar doctor

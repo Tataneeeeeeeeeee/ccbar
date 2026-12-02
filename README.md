@@ -38,6 +38,14 @@ To install a specific version, pass its tag (see the [releases](https://github.c
 curl -fsSL https://raw.githubusercontent.com/Tataneeeeeeeeeee/ccbar/main/install.sh | CCBAR_REF=v1.1.0 sh
 ```
 
+With [pipx](https://pipx.pypa.io) instead (the Python package is named `ccbar-statusline`, the command is still `ccbar`):
+
+```sh
+pipx install git+https://github.com/Tataneeeeeeeeeee/ccbar
+```
+
+A copy installed by a package manager is updated by it (`pipx upgrade ccbar-statusline`), not by `ccbar update`, and `ccbar install` then points Claude Code at its `ccbar` command, which keeps working across upgrades. Packaging files for the AUR and a Homebrew tap are in [packaging/](packaging/).
+
 Requirements: Python 3.8+ and a terminal with Unicode and 256 colors. The editor uses `curses`, so it runs on Linux and macOS (on Windows, use WSL).
 
 ### Update
@@ -327,7 +335,8 @@ The snapshot tests in `tests/golden/` render every built-in preset with the samp
 
 1. Bump `__version__` in `ccbar.py` and turn `## [Unreleased]` in `CHANGELOG.md` into `## [X.Y.Z] - date`.
 2. Merge to `main`, then tag it: `git tag vX.Y.Z && git push origin vX.Y.Z`.
-3. The release workflow checks that the tag matches `__version__` and publishes a GitHub release with the changelog section.
+3. The release workflow checks that the tag matches `__version__` and publishes a GitHub release with the changelog section, `ccbar.py`, `install.sh` and the Python package (sdist and wheel).
+4. Packages: `packaging/update.sh X.Y.Z` writes the new version and checksum into the AUR `PKGBUILD` (and its `.SRCINFO`) and the Homebrew formula. Copy `packaging/aur/PKGBUILD` and `.SRCINFO` to the AUR repository `ssh://aur@aur.archlinux.org/ccbar.git`, and `packaging/homebrew/ccbar.rb` to `Formula/ccbar.rb` in a `homebrew-ccbar` repository. PyPI: once pypi.org trusts `release.yml` (trusted publisher, project `ccbar-statusline`, environment `pypi`), set the repository variable `PYPI_PUBLISH` to `true` and each release is published there too.
 
 ## License
 

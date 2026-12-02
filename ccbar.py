@@ -42,7 +42,7 @@ import sys
 import time
 import unicodedata
 
-__version__ = "1.5.0"
+__version__ = "1.6.0"
 REPO = "Tataneeeeeeeeeee/ccbar"
 
 HOME = os.path.expanduser("~")
@@ -1488,8 +1488,40 @@ def is_ours(status_line):
     return isinstance(status_line, dict) and "ccbar" in str(status_line.get("command", ""))
 
 
+def managed_by(path=None):
+    """The package manager that installed this copy of ccbar (None for the curl installer or a clone)."""
+    path = path or SELF
+    if path.startswith(sys.prefix + os.sep) and os.path.exists(os.path.join(sys.prefix, "pipx_metadata.json")):
+        return "pipx"
+    if "/pipx/venvs/" in path:
+        return "pipx"
+    if "/Cellar/" in path:
+        return "brew"
+    if path.startswith("/usr/lib/ccbar/"):
+        return "pacman"
+    if "/site-packages/" in path or "/dist-packages/" in path:
+        return "pip"
+    return None
+
+
+UPGRADE = {"pipx": "pipx upgrade ccbar-statusline", "brew": "brew upgrade ccbar",
+           "pacman": _("your AUR helper, e.g. yay -Syu ccbar", "ton assistant AUR, par ex. yay -Syu ccbar"),
+           "pip": "pip install -U ccbar-statusline"}
+
+
+def statusline_command():
+    """What Claude Code runs. A package's own files move when it is upgraded (or Python is): its ccbar
+    command on the PATH does not."""
+    if managed_by():
+        import shutil
+        launcher = shutil.which("ccbar")
+        if launcher:
+            return f"{shlex.quote(launcher)} render"
+    return f"python3 {shlex.quote(SELF)} render"
+
+
 def statusline_entry(cfg):
-    entry = {"type": "command", "command": f"python3 {shlex.quote(SELF)} render"}
+    entry = {"type": "command", "command": statusline_command()}
     if int(cfg.get("refresh") or 0) > 0:
         entry["refreshInterval"] = int(cfg["refresh"])
     if int(cfg.get("padding") or 0) > 0:
@@ -1981,6 +2013,10 @@ def cmd_update(args):
             ref = a.split("=", 1)[1]
         elif a == "--ref" and i + 1 < len(args):
             ref = args[i + 1]
+    manager = managed_by()
+    if manager and not force:
+        raise ValueError(_(f"this ccbar was installed with {manager}: update it with {UPGRADE[manager]}",
+                           f"ce ccbar a été installé avec {manager} : mets-le à jour avec {UPGRADE[manager]}"))
     if is_git_checkout(SELF) and not force:
         raise ValueError(_(f"{os.path.dirname(SELF)} is a git checkout: update it with git pull",
                            f"{os.path.dirname(SELF)} est un dépôt git : mets-le à jour avec git pull"))
@@ -3245,7 +3281,7 @@ def doctor_checks(folder=None):
                 _("run ccbar install again from the copy you use", "relance ccbar install depuis la copie que tu utilises"))
         else:
             add("ok", _("installed in ", "installé dans ") + SETTINGS, command)
-            other = [w for w in scripts if os.path.realpath(os.path.expanduser(w)) != SELF]
+            other = [w for w in scripts if w.endswith(".py") and os.path.realpath(os.path.expanduser(w)) != SELF]
             if other:
                 add("warn", _(f"Claude Code runs another copy of ccbar: {other[0]}",
                               f"Claude Code lance une autre copie de ccbar : {other[0]}"),
