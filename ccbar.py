@@ -33,7 +33,7 @@ import sys
 import time
 import unicodedata
 
-__version__ = "1.1.0"
+__version__ = "1.2.0"
 REPO = "Tataneeeeeeeeeee/ccbar"
 
 HOME = os.path.expanduser("~")
@@ -549,6 +549,8 @@ OPTS = {
     "join": (_("Link to previous element", "Lien avec l'élément précédent"), "choice", JOINS),
     "pad_left": (_("Left margin (spaces)", "Marge à gauche (espaces)"), "int", None),
     "pad_right": (_("Right margin (spaces)", "Marge à droite (espaces)"), "int", None),
+    "hide": (_("Hide order if too narrow", "Ordre de masquage si étroit"),
+             "int", None),
     "width": (_("Width (0 = none / full line)", "Largeur (0 = aucune / toute la ligne)"), "int", None),
     "bar": (_("Bar style", "Style de barre"), "choice", list(BARS)),
     "pct": (_("Show %", "Afficher le %"), "bool", None),
@@ -567,9 +569,9 @@ OPTS = {
     "count": (_("Repeat", "Répétitions"), "int", None),
     "spaces": (_("Spaces around", "Espaces autour"), "bool", None),
 }
-COMMON = ["color", "bg", "style", "label", "wrap", "join", "pad_left", "pad_right"]
+COMMON = ["color", "bg", "style", "label", "wrap", "join", "pad_left", "pad_right", "hide"]
 COMMON_DEFAULTS = {"color": "default", "bg": "default", "style": "normal", "label": "", "wrap": "none",
-                   "join": "sep", "pad_left": 0, "pad_right": 0}
+                   "join": "sep", "pad_left": 0, "pad_right": 0, "hide": 0}
 
 VALUE_LABELS = {
     "sep": _("separator", "séparateur"), "space": _("space", "espace"), "none": _("none", "aucun"),
@@ -600,9 +602,10 @@ DEFAULT_CONFIG = {
     "separator": " | ", "separator_color": "default", "separator_style": "dim",
     "warn": 50, "crit": 80, "width": 0, "refresh": 60, "padding": 0,
     "lines": [
-        make_line([{"type": "model"}, {"type": "effort"}, {"type": "dir"}, {"type": "branch"}, {"type": "pr"}]),
-        make_line([{"type": "context"}, {"type": "tokens"}]),
-        make_line([{"type": "cost"}, {"type": "duration"}, {"type": "lines"}]),
+        make_line([{"type": "model"}, {"type": "effort", "hide": 3}, {"type": "dir"}, {"type": "branch"},
+                   {"type": "pr", "hide": 2}]),
+        make_line([{"type": "context"}, {"type": "tokens", "hide": 1}]),
+        make_line([{"type": "cost"}, {"type": "duration", "hide": 2}, {"type": "lines", "hide": 1}]),
         make_line([{"type": "quota_5h"}]),
         make_line([{"type": "quota_7d"}]),
     ],
@@ -689,12 +692,12 @@ BUILTIN_PRESETS = {
     "default": DEFAULT_CONFIG,
     "framed": {
         "separator": " · ", "lines": [
-            make_line([_t("╭─"), {"type": "deco"}, {"type": "model"}, {"type": "effort"},
-                       {"type": "rule", "color": "claude"}, {"type": "dir"}, {"type": "branch"},
+            make_line([_t("╭─"), {"type": "deco", "hide": 1}, {"type": "model"}, {"type": "effort", "hide": 2},
+                       {"type": "rule", "color": "claude"}, {"type": "dir", "hide": 3}, {"type": "branch"},
                        _t("─╮", join="space")]),
-            _framed_line({"type": "context", "join": "space"}, {"type": "tokens"}),
-            _framed_line({"type": "cost", "join": "space"}, {"type": "duration"}, {"type": "lines"},
-                         right=[{"type": "pr"}]),
+            _framed_line({"type": "context", "join": "space"}, {"type": "tokens", "hide": 1}),
+            _framed_line({"type": "cost", "join": "space"}, {"type": "duration", "hide": 2},
+                         {"type": "lines", "hide": 1}, right=[{"type": "pr", "hide": 3}]),
             make_line([_t("├"), {"type": "rule", "color": "claude", "title": "quotas", "join": "none"},
                        _t("┤", join="none")]),
             _framed_line({"type": "quota_5h", "join": "space"}),
@@ -705,23 +708,23 @@ BUILTIN_PRESETS = {
     },
     "minimal": {
         "separator": "  ", "lines": [
-            make_line([{"type": "model"}, {"type": "dir"}, {"type": "branch"}],
+            make_line([{"type": "model"}, {"type": "dir", "hide": 2}, {"type": "branch", "hide": 1}],
                       (),
                       [{"type": "context", "show_tokens": False},
                        {"type": "quota_5h", "width": 8, "bar": "pills", "reset": False, "remaining": False},
-                       {"type": "cost"}]),
+                       {"type": "cost", "hide": 3}]),
         ],
     },
     "sections": {
         "separator": " · ", "lines": [
             make_line([{"type": "rule", "title": "session", "title_color": "claude", "width": 3}, {"type": "model"},
-                       {"type": "effort"}, {"type": "rule", "join": "space"}],
-                      (), [{"type": "dir"}, {"type": "branch"}, {"type": "pr"}]),
-            make_line([{"type": "context"}, {"type": "tokens"}],
-                      (), [{"type": "cost"}, {"type": "duration"}, {"type": "lines"}]),
+                       {"type": "effort", "hide": 1}, {"type": "rule", "join": "space"}],
+                      (), [{"type": "dir", "hide": 2}, {"type": "branch"}, {"type": "pr", "hide": 1}]),
+            make_line([{"type": "context"}, {"type": "tokens", "hide": 1}],
+                      (), [{"type": "cost"}, {"type": "duration", "hide": 2}, {"type": "lines", "hide": 1}]),
             make_line([{"type": "rule", "title": "usage", "title_color": "claude"}]),
-            make_line([{"type": "quota_5h", "remaining": False}],
-                      (), [{"type": "quota_7d", "remaining": False}]),
+            make_line([{"type": "quota_5h", "width": 10, "remaining": False}],
+                      (), [{"type": "quota_7d", "width": 10, "remaining": False, "hide": 1}]),
         ],
     },
 }
@@ -901,10 +904,19 @@ def auto_join(prev, item):
     return None
 
 
-def _zone_pieces(ctx, cfg, pairs, zone, placeholders):
+def hide_level(item):
+    try:
+        return max(0, int(item_opts(item).get("hide") or 0))
+    except (TypeError, ValueError):
+        return 0
+
+
+def _zone_pieces(ctx, cfg, pairs, zone, placeholders, cache):
     pieces, prev = [], None
     for i, item in pairs:
-        r = render_item(ctx, item, 0 if is_fill(item) else None)
+        if (zone, i) not in cache:  # each element is rendered once per row, even when the row is laid out again
+            cache[zone, i] = render_item(ctx, item, 0 if is_fill(item) else None)
+        r = cache[zone, i]
         placeholder = False
         if not r:
             if not placeholders:
@@ -921,6 +933,28 @@ def _zone_pieces(ctx, cfg, pairs, zone, placeholders):
         pieces.append(piece)
         prev = item
     return pieces
+
+
+def _row_width(zones):
+    """Width the row needs: its pieces (rules at their minimum) and 2 columns between zones."""
+    used = sum(segs_width(p["segs"]) for z in ZONES for p in zones[z])
+    return used + 2 * max(0, sum(1 for z in ZONES if zones[z]) - 1)
+
+
+def _fit_row(ctx, cfg, row, width, placeholders, shrink):
+    """Lay out the zones of a row; while it is too wide, hide its elements by 'hide' level (1 first)."""
+    cache, hidden = {}, set()
+    while True:
+        zones = {z: _zone_pieces(ctx, cfg, [(i, it) for i, it in row[z] if (z, i) not in hidden], z,
+                                 placeholders, cache) for z in ZONES}
+        if not shrink or _row_width(zones) <= width:
+            return zones
+        levels = {hide_level(it) for z in ZONES for i, it in row[z] if (z, i) not in hidden and cache.get((z, i))}
+        levels.discard(0)
+        if not levels:
+            return zones  # nothing left to hide: Claude Code cuts the end of the row
+        low = min(levels)
+        hidden |= {(z, i) for z in ZONES for i, it in row[z] if hide_level(it) == low}
 
 
 def _stretch_rules(ctx, zones, width):
@@ -954,12 +988,16 @@ def _place(zones, width):
     return out
 
 
-def layout_rows(ctx, cfg, line, width, placeholders=False):
+def layout_rows(ctx, cfg, line, width, placeholders=False, shrink=None):
     """Split a line at its line breaks, then lay out each row.
 
     Returns [(placed, cut)]: placed = [{x, segs, ref, ph}] where ref = (zone, index), or None for a
     separator; cut = the row ends with a line break (so it is shown even when empty).
+    shrink: hide elements by 'hide' level when a row is too wide (default: not in the editor's
+    placeholder view, where every element must stay selectable).
     """
+    if shrink is None:
+        shrink = not placeholders
     rows, cuts = [{z: [] for z in ZONES}], [False]
     for zone in ZONES:
         for i, item in enumerate(line.get(zone, [])):
@@ -970,7 +1008,7 @@ def layout_rows(ctx, cfg, line, width, placeholders=False):
                 cuts.append(False)
     out = []
     for row, cut in zip(rows, cuts):
-        zones = {z: _zone_pieces(ctx, cfg, row[z], z, placeholders) for z in ZONES}
+        zones = _fit_row(ctx, cfg, row, width, placeholders, shrink)
         _stretch_rules(ctx, zones, width)
         out.append((_place(zones, width), cut))
     return out
@@ -1321,6 +1359,8 @@ def fmt_value(key, kind, value):
         return _("yes", "oui") if value else _("no", "non")
     if kind in ("text", "combo"):
         return f'"{value}"' if value else _("(empty)", "(vide)")
+    if key == "hide" and not value:
+        return _("never", "jamais")
     if key == "char" and value in RULE_CHARS:
         return f"{VALUE_LABELS.get(value, value)}  {RULE_CHARS[value] * 3}"
     if key in TRANSLATED_CHOICES:
