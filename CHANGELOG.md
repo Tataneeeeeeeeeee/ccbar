@@ -10,6 +10,8 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 - `ccbar doctor`: checks Claude Code's settings, runs the exact status line command and times it, checks
   the config and the project's, slow elements, the last call from Claude Code and the terminal, with a fix
   for each problem. It leaves Claude Code's last input as it was.
+- The editor's preset browser (`o`) lists the online gallery, downloaded on demand: the canvas previews a
+  gallery preset (commands never run) and ⏎ keeps it as a preset and loads it.
 
 ### Changed
 

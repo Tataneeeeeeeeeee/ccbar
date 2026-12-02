@@ -191,7 +191,11 @@ ccbar delete work              # delete a saved preset
 
 ### Gallery and sharing
 
-The [gallery](presets/) collects status lines made with ccbar. `ccbar gallery` lists them, `ccbar preview gallery/NAME -s` shows one, and `ccbar load gallery/NAME` downloads it as a preset and switches to it. Any layout file on the web loads the same way: `ccbar load https://…/my-bar.json` (for a gist, use its "Raw" link). To share yours, `ccbar export my-bar.json` and post the file, or add it to the gallery with a pull request.
+The [gallery](presets/) collects status lines made with ccbar. In the editor, `o` lists it under your presets: its last row downloads it, the canvas then previews the highlighted one, and ⏎ keeps it as a preset and loads it.
+
+![The gallery in the editor's preset browser](docs/screenshots/editor-gallery.png)
+
+From the command line, `ccbar gallery` lists them, `ccbar preview gallery/NAME -s` shows one, and `ccbar load gallery/NAME` downloads it as a preset and switches to it. Any layout file on the web loads the same way: `ccbar load https://…/my-bar.json` (for a gist, use its "Raw" link). To share yours, `ccbar export my-bar.json` and post the file, or add it to the gallery with a pull request.
 
 A `cmd` element runs a shell command at every render, so a downloaded layout that contains one is not loaded until you have seen the commands and agreed (`--allow-commands` when not in a terminal), and a preview never runs them. Gallery presets contain none.
 

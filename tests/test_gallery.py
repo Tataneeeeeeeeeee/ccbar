@@ -63,7 +63,7 @@ class Gallery(unittest.TestCase):
 
 def serve(pages):
     """A fake http_get serving {url: text}."""
-    def get(url, limit=2_000_000):
+    def get(url, limit=2_000_000, timeout=20):
         if url not in pages:
             raise ValueError(f"cannot download {url}: HTTP Error 404: Not Found")
         return pages[url]
