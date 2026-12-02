@@ -11,7 +11,7 @@ license=('MIT')
 depends=('python')
 checkdepends=('git')
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('SKIP')
+sha256sums=('0bb6707151ed16e0551c73f430614779880f6f5421b0c936e27a8c757ef2e9b8')
 
 check() {
   cd "$pkgname-$pkgver"
