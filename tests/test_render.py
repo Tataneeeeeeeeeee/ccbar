@@ -120,6 +120,43 @@ class ShrinkBars(unittest.TestCase):
         self.assertEqual(ccbar._shrink_widths({"a": 10, "b": 9}, 4), {"a": 7, "b": 8})
         self.assertEqual(ccbar._shrink_widths({"a": 6, "b": 6}, 5), {"a": 5, "b": 5})
 
+    def lines(self, lines, width):
+        cfg = {"separator": " | ", "lines": [ccbar.make_line(items) for items in lines]}
+        return plain(render(cfg, width)).rstrip("\n").split("\n")
+
+    def test_stacked_bars_keep_the_same_width(self):
+        q7 = dict(self.QUOTA, type="quota_7d")
+        # the 5h row is longer (cost after it), so on its own it would shrink more
+        top, bottom = self.lines([[self.QUOTA, {"type": "cost"}], [q7]], 30)
+        self.assertEqual(self.bar_width(top), self.bar_width(bottom))
+        self.assertEqual(self.bar_width(top), 14)  # what the 5h row needs alone
+        self.assertLessEqual(ccbar.text_width(top), 30)
+        # wide enough: both at full width, nothing changes
+        top, bottom = self.lines([[self.QUOTA, {"type": "cost"}], [q7]], 60)
+        self.assertEqual((self.bar_width(top), self.bar_width(bottom)), (20, 20))
+
+    def test_only_bars_of_the_same_full_width(self):
+        q7 = dict(self.QUOTA, type="quota_7d", width=12)
+        top, bottom = self.lines([[self.QUOTA, {"type": "cost"}], [q7]], 30)
+        self.assertEqual((self.bar_width(top), self.bar_width(bottom)), (14, 12))  # 20 and 12: independent
+        top, bottom = self.lines([[self.QUOTA, {"type": "cost"}, {"type": "cost"}], [q7]], 30)
+        self.assertLess(self.bar_width(top), 12)  # the 5h bar gets narrower than 12: the 12-wide one stays
+        self.assertEqual(self.bar_width(bottom), 12)
+
+    def test_a_hidden_bar_does_not_count(self):
+        hidden = dict(self.QUOTA, type="quota_7d", hide=1)
+        top, bottom = self.lines([[self.QUOTA], [{"type": "model"}, hidden, {"type": "cost"}]], 30)
+        self.assertNotIn("█", bottom)
+        self.assertEqual(self.bar_width(top), 20)
+
+    def test_each_element_is_rendered_once_when_nothing_shrinks(self):
+        cfg = ccbar.normalize_config({"lines": [ccbar.make_line([self.QUOTA]), ccbar.make_line([self.QUOTA])]})
+        calls = []
+        real = ccbar.render_item
+        with mock.patch.object(ccbar, "render_item", side_effect=lambda *a, **k: calls.append(1) or real(*a, **k)):
+            render(cfg, 100)
+        self.assertEqual(len(calls), 2)
+
     def test_editor_view_keeps_full_bars(self):
         cfg = ccbar.normalize_config({"lines": [ccbar.make_line([self.QUOTA])]})
         with frozen_time():

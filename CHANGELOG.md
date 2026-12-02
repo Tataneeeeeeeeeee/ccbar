@@ -5,6 +5,11 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 
 ## [Unreleased]
 
+### Changed
+
+- Bars that have the same width at full size keep the same width when they shrink: stacked bars (5h above
+  7d) stay lined up in narrow terminals and in the editor's width preview.
+
 ## [1.5.0] - 2026-12-02
 
 ### Added
