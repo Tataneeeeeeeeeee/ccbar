@@ -5,6 +5,11 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 
 ## [Unreleased]
 
+### Added
+
+- **Spending per model**: the usage history adds each session's spending to the model it runs. Spent can
+  count only this model (`Opus 5.5 today $8.20`); `ccbar usage --models` lists them.
+
 ## [1.9.0] - 2026-12-02
 
 ### Added
