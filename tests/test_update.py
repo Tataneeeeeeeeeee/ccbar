@@ -1,4 +1,5 @@
 import io
+import json
 import os
 import shutil
 import tempfile
@@ -6,7 +7,7 @@ import unittest
 from contextlib import redirect_stdout
 from unittest import mock
 
-from .helpers import ccbar
+from .helpers import ROOT, ccbar, isolated
 
 
 def fake_source(version, body="print('hi')\n"):
@@ -24,7 +25,7 @@ class Update(unittest.TestCase):
 
     def run_update(self, remote, *args, current="1.1.0"):
         fetch = mock.Mock(return_value=remote)
-        with mock.patch.multiple(ccbar, SELF=self.path, fetch_source=fetch, __version__=current), \
+        with isolated(), mock.patch.multiple(ccbar, SELF=self.path, fetch_source=fetch, __version__=current), \
                 redirect_stdout(io.StringIO()) as out:
             ccbar.cmd_update(list(args))
         with open(self.path) as f:
@@ -37,6 +38,23 @@ class Update(unittest.TestCase):
         self.assertIn("1.1.0 → 1.2.0", out)
         self.assertEqual(content, fake_source("1.2.0"))
         self.assertEqual(os.stat(self.path).st_mode & 0o777, 0o755)
+
+    @unittest.skipIf(os.name == "nt", "the command quotes Windows paths")
+    def test_the_new_copy_writes_the_command(self):
+        """An update from a copy that Claude Code runs directly moves it onto the launcher."""
+        with open(os.path.join(ROOT, "ccbar.py"), encoding="utf-8") as f:
+            new = f.read().replace(f'__version__ = "{ccbar.__version__}"', '__version__ = "99.0.0"', 1)
+        with isolated():
+            settings = ccbar.SETTINGS
+            ccbar.write_json(settings, {"statusLine": {"type": "command", "command": f"python3 {self.path} render"}})
+            env = {"CLAUDE_CONFIG_DIR": os.path.dirname(settings), "CCBAR_HOME": ccbar.CONF_DIR}
+            with mock.patch.dict(os.environ, env), mock.patch.multiple(ccbar, SELF=self.path, WINDOWS=False), \
+                    mock.patch.object(ccbar, "fetch_source", return_value=new), redirect_stdout(io.StringIO()):
+                ccbar.cmd_update([])
+            with open(settings, encoding="utf-8") as f:
+                command = json.load(f)["statusLine"]["command"]
+        self.assertTrue(ccbar.same_file(command.split()[1], os.path.join(self.dir, "ccbar_run.py")), command)
+        self.assertTrue(os.path.exists(os.path.join(self.dir, "ccbar_run.py")))
 
     def test_up_to_date(self):
         out, content, _ = self.run_update(fake_source("1.1.0"))

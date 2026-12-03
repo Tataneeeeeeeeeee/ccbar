@@ -20,9 +20,13 @@ check() {
 
 package() {
   cd "$pkgname-$pkgver"
-  install -Dm755 ccbar.py "$pkgdir/usr/lib/$pkgname/ccbar.py"
+  install -Dm644 ccbar.py "$pkgdir/usr/lib/$pkgname/ccbar.py"
+  python -m compileall -q -d "/usr/lib/$pkgname" "$pkgdir/usr/lib/$pkgname"
+  # a launcher that imports ccbar: Python then uses the compiled code instead of compiling ccbar.py at every render
   install -d "$pkgdir/usr/bin"
-  ln -s "/usr/lib/$pkgname/ccbar.py" "$pkgdir/usr/bin/ccbar"
+  printf '%s\n' '#!/usr/bin/python3' 'import sys' "sys.path.insert(0, '/usr/lib/$pkgname')" 'import ccbar' 'ccbar.main()' \
+    > "$pkgdir/usr/bin/ccbar"
+  chmod 755 "$pkgdir/usr/bin/ccbar"
   install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
   install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
 }

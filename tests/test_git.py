@@ -4,6 +4,7 @@ import shutil
 import subprocess
 import tempfile
 import unittest
+from unittest import mock
 
 from .helpers import ccbar, plain, render
 
@@ -22,7 +23,9 @@ def write(path, text):
 
 
 @unittest.skipUnless(GIT, "git is not installed")
-class GitStatus(unittest.TestCase):
+class Repo(unittest.TestCase):
+    """A clone of a one-commit repository."""
+
     def setUp(self):
         self.tmp = tempfile.mkdtemp(prefix="ccbar-git-")
         self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
@@ -37,6 +40,8 @@ class GitStatus(unittest.TestCase):
         self.repo = os.path.join(self.tmp, "repo")
         git(self.tmp, "clone", "-q", self.origin, self.repo)
 
+
+class GitStatus(Repo):
     def status(self):
         ccbar._status_cache.clear()
         return ccbar.git_status(self.repo)
@@ -47,7 +52,7 @@ class GitStatus(unittest.TestCase):
         return plain(render(cfg, 60, data={"workspace": {"current_dir": self.repo}})).strip()
 
     def test_clean_and_in_sync_shows_nothing(self):
-        self.assertEqual(self.status(), {"changed": 0, "ahead": 0, "behind": 0, "stash": 0})
+        self.assertEqual(self.status(), {"changed": 0, "ahead": 0, "behind": 0, "stash": 0, "branch": "main"})
         self.assertEqual(self.element(), "")
 
     def test_changes_ahead_behind_and_stash(self):
@@ -65,7 +70,7 @@ class GitStatus(unittest.TestCase):
         git(self.repo, "stash", "-q")
         write(os.path.join(self.repo, "a.txt"), "3\n")
         write(os.path.join(self.repo, "new.txt"), "x\n")
-        self.assertEqual(self.status(), {"changed": 2, "ahead": 1, "behind": 1, "stash": 1})
+        self.assertEqual(self.status(), {"changed": 2, "ahead": 1, "behind": 1, "stash": 1, "branch": "main"})
         self.assertEqual(self.element(), "●2 ↑1 ↓1 ⚑1")
         self.assertEqual(self.element(sync=False, stash=False), "●2")
         self.assertEqual(self.element(changes=False), "↑1 ↓1 ⚑1")
@@ -80,6 +85,34 @@ class GitStatus(unittest.TestCase):
         write(os.path.join(self.repo, "new.txt"), "x\n")
         self.assertEqual(ccbar.git_status(self.repo)["changed"], 0)  # within 2 s: cached
         self.assertEqual(self.status()["changed"], 1)
+
+
+class SharedCall(Repo):
+    """With the git status element shown, the branch comes from the same git status command."""
+
+    def line(self, *kinds):
+        ccbar._status_cache.clear()
+        ccbar._git_cache.clear()
+        cfg = {"lines": [ccbar.make_line([{"type": k} for k in kinds])]}
+        with mock.patch.object(ccbar.subprocess, "run", wraps=ccbar.subprocess.run) as run:
+            text = plain(render(cfg, 60, data={"workspace": {"current_dir": self.repo}})).strip()
+        return text, [c.args[0][3] for c in run.call_args_list]
+
+    def test_one_status_for_both(self):
+        write(os.path.join(self.repo, "new.txt"), "x\n")
+        text, calls = self.line("branch", "git_status")
+        self.assertEqual(text, "main ●1")
+        self.assertEqual(calls, ["status", "rev-list"])
+
+    def test_branch_alone(self):
+        self.assertEqual(self.line("branch"), ("main", ["symbolic-ref"]))
+
+    def test_detached(self):
+        git(self.repo, "checkout", "-q", "--detach")
+        head = subprocess.run(["git", "-C", self.repo, "rev-parse", "--short=7", "HEAD"],
+                              capture_output=True, text=True).stdout.strip()
+        self.assertEqual(self.line("branch", "git_status")[0], head)
+        self.assertEqual(self.line("branch")[0][:7], head)
 
 
 class Sample(unittest.TestCase):

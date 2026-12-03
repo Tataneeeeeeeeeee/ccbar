@@ -36,7 +36,8 @@ class Managed(unittest.TestCase):
                 self.assertEqual(ccbar.managed_by(path), "pipx")
 
     @mock.patch.object(ccbar, "WINDOWS", False)
-    def test_status_line_command(self):
+    @mock.patch.object(ccbar, "launcher", return_value=None)
+    def test_status_line_command(self, _launcher):
         with mock.patch.object(ccbar, "SELF", "/home/u/.local/share/ccbar/ccbar.py"):
             self.assertEqual(ccbar.statusline_command(), "python3 /home/u/.local/share/ccbar/ccbar.py render")
         with mock.patch.object(ccbar, "SELF", "/opt/homebrew/Cellar/ccbar/1.6.0/libexec/ccbar.py"), \
@@ -55,7 +56,8 @@ class Managed(unittest.TestCase):
                 self.assertIn(hint, str(e.exception))
 
     @mock.patch.object(ccbar, "WINDOWS", True)
-    def test_status_line_command_on_windows(self):
+    @mock.patch.object(ccbar, "launcher", return_value=None)
+    def test_status_line_command_on_windows(self, _launcher):
         with mock.patch.object(ccbar, "SELF", "C:\\Users\\me\\.local\\share\\ccbar\\ccbar.py"), \
                 mock.patch.object(sys, "executable", "C:\\Program Files\\Python313\\python.exe"):
             self.assertEqual(ccbar.statusline_command(),
@@ -98,8 +100,14 @@ class Files(unittest.TestCase):
         self.assertIn(f'/v{ccbar.__version__}.tar.gz"', read("packaging", "homebrew", "ccbar.rb"))
 
     def test_packages_install_the_same_command(self):
-        self.assertIn('ln -s "/usr/lib/$pkgname/ccbar.py" "$pkgdir/usr/bin/ccbar"', read("packaging", "aur", "PKGBUILD"))
-        self.assertIn('bin.install_symlink libexec/"ccbar.py" => "ccbar"', read("packaging", "homebrew", "ccbar.rb"))
+        # a launcher that imports ccbar, not a link to ccbar.py: a script is compiled at every run, a module once
+        aur, brew = read("packaging", "aur", "PKGBUILD"), read("packaging", "homebrew", "ccbar.rb")
+        self.assertIn(""""sys.path.insert(0, '/usr/lib/$pkgname')" 'import ccbar' 'ccbar.main()'""", aur)
+        self.assertIn('python -m compileall -q -d "/usr/lib/$pkgname" "$pkgdir/usr/lib/$pkgname"', aur)
+        self.assertIn('sys.path.insert(0, "#{libexec}")\n      import ccbar\n      ccbar.main()', brew)
+        self.assertIn('system python, "-m", "compileall", "-q", libexec', brew)
+        self.assertNotIn("ln -s", aur)
+        self.assertNotIn("install_symlink", brew)
         self.assertEqual(ccbar.managed_by("/usr/lib/ccbar/ccbar.py"), "pacman")
 
 

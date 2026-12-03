@@ -41,7 +41,8 @@ def isolated():
         "SETTINGS": os.path.join(tmp, "claude", "settings.json"),
     }
     try:
-        with mock.patch.multiple(ccbar, **paths):
+        # no launcher written next to the ccbar.py under test (tests/test_speed.py covers it)
+        with mock.patch.multiple(ccbar, **paths), mock.patch.object(ccbar, "launcher", return_value=None):
             yield tmp
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
