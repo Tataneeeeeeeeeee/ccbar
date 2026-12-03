@@ -2320,6 +2320,51 @@ def ansi_code(name, base, theme=None):
     return f"\033[{base + 8};5;{c}m"
 
 
+def no_color():
+    """NO_COLOR (https://no-color.org), set and not empty: no colors anywhere."""
+    return bool(os.environ.get("NO_COLOR"))
+
+
+SGR = re.compile(r"\033\[([0-9;]*)m")
+
+
+def _uncolor_sgr(m):
+    params, out, i = m.group(1).split(";"), [], 0
+    while i < len(params):
+        p = params[i]
+        n = int(p) if p.isdigit() else 0
+        if n in (38, 48):  # 38;5;N or 38;2;R;G;B
+            i += 3 if params[i + 1:i + 2] == ["5"] else 5
+            if n == 48:
+                out.append("7")
+            continue
+        if 40 <= n <= 47 or 100 <= n <= 107:
+            out.append("7")  # a background shows as reverse video, so a colored block stays a block
+        elif not (30 <= n <= 39 or 90 <= n <= 97 or n == 49):
+            out.append(p)
+        i += 1
+    out = list(dict.fromkeys(out))
+    return f"\033[{';'.join(out)}m" if out or not m.group(1) else ""
+
+
+def uncolor(text):
+    """Text without its colors: bold, dim and links stay, a background becomes reverse video."""
+    return SGR.sub(_uncolor_sgr, text) if "\033[" in text else text
+
+
+class Uncolored:
+    """A stream that drops the colors of what is written to it (NO_COLOR)."""
+
+    def __init__(self, stream):
+        self.stream = stream
+
+    def write(self, text):
+        return self.stream.write(uncolor(text))
+
+    def __getattr__(self, name):
+        return getattr(self.stream, name)
+
+
 def placed_to_ansi(placed, theme=None):
     s, x = "", 0
     for p in sorted(placed, key=lambda p: p["x"]):
@@ -2393,6 +2438,8 @@ def render_text(data, cfg, raw="", sample=False):
                 out.append(BLANK)
     if ctx.ascii:  # what the layout added (…, the blank that keeps rows in place)
         out = [ascii_text(line) for line in out]
+    if no_color():
+        out = [uncolor(line) for line in out]
     return "\n".join(out) + ("\n" if out else "")
 
 
@@ -3802,6 +3849,8 @@ class Editor:
 
         a = 0
         key = (index(color), index(bg))
+        if no_color():  # a background shows as reverse video, as in the status line
+            key, a = (-1, -1), (c.A_REVERSE if key[1] != -1 else 0)
         if key != (-1, -1) and c.has_colors():
             if key not in self.pairs and len(self.pairs) + 1 < c.COLOR_PAIRS:
                 c.init_pair(len(self.pairs) + 1, *key)
@@ -3989,6 +4038,8 @@ class Editor:
             for p in placed:
                 selected = on_line and p["ref"] == sel_ref
                 extra = self.c.A_REVERSE if selected else 0
+                if selected and no_color():  # an element with a background is in reverse video already
+                    extra |= self.c.A_UNDERLINE
                 if selected and self.moving:
                     extra |= self.c.A_BOLD
                 self.put_segs(y, G + p["x"], p["segs"], extra, G + min(lw, cw))
@@ -5082,6 +5133,10 @@ def doctor_checks(folder=None):
 
     # terminal
     enc = (locale.getpreferredencoding(False) or "").lower().replace("-", "")
+    if no_color():
+        add("info", _("NO_COLOR is set: no colors (a background shows as reverse video)",
+                      "NO_COLOR est défini : pas de couleurs (un fond s'affiche en vidéo inverse)"),
+            _("unset NO_COLOR to see them", "retire NO_COLOR pour les voir"))
     if ascii_mode(cfg):
         add("info", _("ASCII mode is on: no Unicode in the status line", "mode ASCII activé : pas d'Unicode dans la status line"),
             _("settings (g) or CCBAR_ASCII=0 to turn it off", "réglages (g) ou CCBAR_ASCII=0 pour l'enlever"))
@@ -5131,6 +5186,8 @@ def main():
                 stream.reconfigure(encoding="utf-8", errors="replace")
             except (AttributeError, ValueError):
                 pass
+    if no_color():
+        sys.stdout = Uncolored(sys.stdout)
     args = sys.argv[1:]
     cmd = args[0] if args else ""
     if cmd == "render":
