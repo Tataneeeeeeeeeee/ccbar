@@ -5,7 +5,12 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 
 ## [Unreleased]
 
+## [1.15.0] - 2026-12-03
+
 ### Added
+- **Update element** (`update`): `⇡ ccbar 1.16.0` when a newer release is out, with a link to it and, if you
+  want, the command. It checks once a day in the background, so a render never waits, and shows nothing when ccbar
+  is up to date, offline, or installed by a package manager. It is in no built-in preset: add it if you want it.
 - **Redo and drag-and-drop in the editor**: `U` redoes what `u` undid (until the next change), and dragging an
   element with the mouse moves it, onto another element's place or into the zone under the pointer, on any line.
   Undo skips the steps that changed nothing, such as options opened and closed.
@@ -247,7 +252,8 @@ First release.
 - English interface, French when the locale is French.
 - One-line curl installer.
 
-[Unreleased]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.14.0...HEAD
+[Unreleased]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.15.0...HEAD
+[1.15.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.14.0...v1.15.0
 [1.14.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.13.0...v1.14.0
 [1.13.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.12.1...v1.13.0
 [1.12.1]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.12.0...v1.12.1

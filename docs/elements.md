@@ -23,6 +23,7 @@ The tables below are written from ccbar's code by `python3 tools/docs.py`: optio
 | [`session`](#session) | Session name | Name from /rename, else the generated title |
 | [`agent`](#agent) | Agent | Active agent (--agent) |
 | [`vim`](#vim) | Vim mode | NORMAL / INSERT / VISUAL |
+| [`update`](#update) | Update | A newer ccbar exists (checked once a day) |
 | [`version`](#version) | Version | Claude Code version |
 | [`context`](#context) | Context | Context window usage |
 | [`over200k`](#over200k) | 200k warning | Shown when the context exceeds 200k tokens |
@@ -115,6 +116,16 @@ Its own defaults: `color` `pink`.
 **Vim mode**: NORMAL / INSERT / VISUAL.
 
 Its own defaults: `color` `auto`.
+
+### update
+
+**Update**: A newer ccbar exists (checked once a day).
+
+| Option | In the editor | Value | Default |
+| --- | --- | --- | --- |
+| `how` | Show the command (ccbar update) | on / off | off |
+
+Its own defaults: `color` `claude`.
 
 ### version
 

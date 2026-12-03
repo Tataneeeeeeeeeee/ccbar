@@ -38,11 +38,13 @@ def isolated():
         "TRUST_PATH": os.path.join(conf, "trusted.json"),
         "HISTORY": os.path.join(conf, "history.json"),
         "THEMES_DIR": os.path.join(conf, "themes"),
+        "UPDATE_CHECK": os.path.join(conf, "update-check.json"),
         "SETTINGS": os.path.join(tmp, "claude", "settings.json"),
     }
     try:
-        # no launcher written next to the ccbar.py under test (tests/test_speed.py covers it)
-        with mock.patch.multiple(ccbar, **paths), mock.patch.object(ccbar, "launcher", return_value=None):
+        # no launcher written next to the ccbar.py under test (tests/test_speed.py covers it), no update check
+        with mock.patch.multiple(ccbar, **paths), mock.patch.object(ccbar, "launcher", return_value=None), \
+                mock.patch.object(ccbar, "check_in_background"):
             yield tmp
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

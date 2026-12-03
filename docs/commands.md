@@ -85,4 +85,5 @@ Claude Code runs the `statusLine` command from its settings and passes the sessi
 
 - Claude Code drops lines that contain only spaces and trims leading spaces, so ccbar draws blank lines and the start of right-aligned rows with `U+2800`, a blank character that is not whitespace.
 - Each render saves the last input to `~/.config/ccbar/last-input.json`, which the editor uses for its real-data preview.
+- A render never goes on the network, except for the `update` element when it is in your layout: once a day, it starts a check in the background (a request to `api.github.com` for ccbar's latest release, nothing about you in it) and shows what the last check found, in `~/.config/ccbar/update-check.json`. It shows nothing when ccbar is up to date or installed by a package manager.
 - The interface is in English, or in French when your locale is French (`CCBAR_LANG=en` or `fr` to force one).

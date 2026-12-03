@@ -35,7 +35,7 @@ class Snapshots(unittest.TestCase):
 
     def test_every_element(self):
         cfg = {"lines": [ccbar.make_line([{"type": k}]) for k in ccbar.MODULES
-                         if k not in ("newline", "cmd", "clock")]}
+                         if k not in ("newline", "cmd", "clock", "update")]}  # update: its sample follows the version
         self.check("elements-90.txt", plain(render(cfg, 90)))
 
 

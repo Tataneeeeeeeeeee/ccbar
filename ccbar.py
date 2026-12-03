@@ -48,7 +48,7 @@ import sys
 import time
 import unicodedata
 
-__version__ = "1.14.0"
+__version__ = "1.15.0"
 REPO = "Tataneeeeeeeeeee/ccbar"
 
 HOME = os.path.expanduser("~")
@@ -62,6 +62,7 @@ PRESETS_DIR = os.path.join(CONF_DIR, "presets")
 TRUST_PATH = os.path.join(CONF_DIR, "trusted.json")  # project files allowed to run commands: path -> sha256
 HISTORY = os.path.join(CONF_DIR, "history.json")  # cost per day, last cost and trend points per session
 THEMES_DIR = os.path.join(CONF_DIR, "themes")  # your own themes, NAME.json
+UPDATE_CHECK = os.path.join(CONF_DIR, "update-check.json")  # the update element's last check: when, what it found
 PROJECT_FILE = ".ccbar.json"
 SETTINGS = os.path.join(os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join(HOME, ".claude"), "settings.json")
 SELF = os.path.realpath(__file__)
@@ -1434,6 +1435,24 @@ def m_cmd(c, o):
     return lines[0] if lines else None
 
 
+def m_update(c, o):
+    """⇡ ccbar 1.15.0 when a newer release exists; nothing when up to date, offline, or updated by a package
+    manager or git. The check runs in the background, at most once a day."""
+    if c.sample:
+        major, minor = (parse_version(__version__) + (0, 0))[:2]
+        new = f"{major}.{minor + 1}.0"
+    else:
+        if managed_by() or is_git_checkout(SELF):
+            return None
+        new = update_available(c.now)
+        if not new:
+            return None
+    out = [seg(f"⇡ ccbar {new}", o["color"], o["style"], f"https://github.com/{REPO}/releases/tag/v{new}")]
+    if o.get("how"):
+        out += [seg(" "), seg("ccbar update", None, "dim")]
+    return out
+
+
 def module(name, desc, fn, opts=(), choices=None, **defaults):
     return {"name": name, "desc": desc, "fn": fn, "opts": list(opts), "choices": choices or {}, "defaults": defaults}
 
@@ -1460,6 +1479,9 @@ MODULES = {
     "agent": module("Agent", _("Active agent (--agent)", "Agent actif (--agent)"), field("agent.name", "@{}"),
                     color="pink"),
     "vim": module(_("Vim mode", "Mode vim"), "NORMAL / INSERT / VISUAL", m_vim, color="auto"),
+    "update": module(_("Update", "Mise à jour"), _("A newer ccbar exists (checked once a day)",
+                                                     "Un ccbar plus récent existe (vérifié une fois par jour)"),
+                     m_update, ["how"], color="claude", how=False),
     "version": module("Version", _("Claude Code version", "Version de Claude Code"), field("version", "v{}"),
                       style="dim"),
     # context & cost
@@ -1722,6 +1744,7 @@ OPTS = {
     "points": (_("Points (characters)", "Points (caractères)"), "int", None),
     "show_name": (_("Show the name", "Afficher le nom"), "bool", None),
     "show_value": (_("Show the current value", "Afficher la valeur actuelle"), "bool", None),
+    "how": (_("Show the command (ccbar update)", "Afficher la commande (ccbar update)"), "bool", None),
     "period_name": (_("Show the period", "Afficher la période"), "bool", None),
     "show_from": (_("Show from (0 = always)", "Afficher à partir de (0 = toujours)"), "num", None),
     "when": (_("Show only if (branch=main, model=*opus*…)", "Afficher seulement si (branch=main, model=*opus*…)"),
@@ -3627,6 +3650,59 @@ def is_git_checkout(path):
     return os.path.exists(os.path.join(os.path.dirname(path), ".git"))
 
 
+DAY = 86400
+
+
+def latest_release(timeout=10):
+    """The version of ccbar's latest release, from GitHub."""
+    data = json.loads(http_get(f"https://api.github.com/repos/{REPO}/releases/latest", limit=500_000, timeout=timeout))
+    version = str(data.get("tag_name") or "").lstrip("v") if isinstance(data, dict) else ""
+    if not re.fullmatch(r"\d+\.\d+(\.\d+)?", version):
+        raise ValueError(_("no version in the latest release", "pas de version dans la dernière release"))
+    return version
+
+
+def update_available(now):
+    """The newer version the last check found, or None. When that check is a day old (or never ran), another
+    runs in the background: a render never waits for the network. A failed check waits a day too."""
+    try:
+        with open(UPDATE_CHECK, encoding="utf-8") as f:
+            state = json.load(f)
+        if not isinstance(state, dict):
+            state = {}
+    except (OSError, ValueError):
+        state = {}
+    checked = state.get("checked")
+    if not isinstance(checked, (int, float)) or not 0 <= now - checked < DAY:
+        try:
+            write_json(UPDATE_CHECK, dict(state, checked=now))  # first, so that the next renders do not start one
+            check_in_background()
+        except OSError:
+            pass
+    latest = state.get("latest")
+    if isinstance(latest, str) and parse_version(latest) > parse_version(__version__):
+        return latest
+    return None
+
+
+def check_in_background():
+    kw = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
+    if WINDOWS:
+        kw["creationflags"] = 0x00000008 | 0x00000200  # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
+    else:
+        kw["start_new_session"] = True
+    subprocess.Popen([sys.executable, SELF, "check-update"], **kw)
+
+
+def cmd_check_update(_args):
+    """The update element's check: writes what it found for the next renders."""
+    try:
+        latest = latest_release()
+    except ValueError:
+        return
+    write_json(UPDATE_CHECK, {"checked": time.time(), "latest": latest})
+
+
 def cmd_update(args):
     check, force, ref = "--check" in args, "--force" in args, None
     for i, a in enumerate(args):
@@ -5269,13 +5345,13 @@ def main():
             sys.stdout.flush()
             move_to_launcher()
     elif cmd in ("preview", "presets", "save", "load", "delete", "export", "update", "gallery", "project", "trust",
-                 "edit", "doctor", "usage", "share", "theme", "themes", "backup", "restore"):
+                 "edit", "doctor", "usage", "share", "theme", "themes", "backup", "restore", "check-update"):
         commands = {"preview": cmd_preview, "save": cmd_save, "load": cmd_load, "delete": cmd_delete,
                     "export": cmd_export, "update": cmd_update, "presets": lambda _args: cmd_presets(),
                     "gallery": lambda _args: cmd_gallery(), "project": cmd_project, "trust": cmd_trust,
                     "edit": cmd_edit, "doctor": cmd_doctor, "usage": cmd_usage,
                     "share": cmd_share, "theme": cmd_theme, "themes": cmd_themes, "backup": cmd_backup,
-                    "restore": cmd_restore}
+                    "restore": cmd_restore, "check-update": cmd_check_update}
         try:
             commands[cmd](args[1:])
         except ValueError as e:
