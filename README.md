@@ -238,6 +238,8 @@ Set a **budget** in the settings (`g`: daily, weekly, monthly; the last 7 days u
 
 ![Trends and spending](docs/screenshots/trends.png)
 
+The context element can show a **forecast** too: `42% → full ~25 min`, at the pace of the last 30 minutes since the last compaction, from the points the usage history keeps. It is yellow under 30 minutes and red under 10. It needs 3 minutes of history and is not shown while the context is not growing, or when it would be more than 4 hours.
+
 The git status element shows `●3 ↑1 ↓2 ⚑1`: files changed (staged, unstaged or untracked), commits ahead of and behind the upstream branch, and stash entries. Each part can be turned off, and nothing is shown when the tree is clean and in sync. It runs `git status` at most every 2 seconds, without taking git's index lock.
 
 Quotas and spend only appear for claude.ai subscribers (or behind a gateway with a spend limit), after the first response of a session. The `cmd` element runs its command with the session JSON on stdin and shows the first line it prints, so you can display anything.
