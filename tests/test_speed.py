@@ -1,6 +1,7 @@
 """Render speed: the launcher that lets Python cache ccbar's compiled code, and a time budget."""
 import json
 import os
+import shlex
 import shutil
 import subprocess
 import sys
@@ -18,18 +19,18 @@ class Launcher(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.dir)
-        self.copy = os.path.join(self.dir, "ccbar.py")
+        self.copy = os.path.realpath(os.path.join(self.dir, "ccbar.py"))  # as SELF is (/var is /private/var on macOS)
         shutil.copy(os.path.join(ROOT, "ccbar.py"), self.copy)
 
     def test_written_once_next_to_the_copy(self):
         with mock.patch.object(ccbar, "SELF", self.copy):
             path = ccbar.launcher()
-            self.assertEqual(path, os.path.join(self.dir, "ccbar_run.py"))
+            self.assertEqual(path, os.path.join(os.path.dirname(self.copy), "ccbar_run.py"))
             mtime = os.stat(path).st_mtime_ns
             self.assertEqual(ccbar.launcher(), path)
             self.assertEqual(os.stat(path).st_mtime_ns, mtime)  # not rewritten
             with mock.patch.object(ccbar, "WINDOWS", False), mock.patch.object(ccbar, "managed_by", return_value=None):
-                self.assertEqual(ccbar.statusline_command(), f"python3 {path} render")
+                self.assertEqual(ccbar.statusline_command(), f"python3 {shlex.quote(path)} render")
 
     @unittest.skipIf(os.name == "nt" or (hasattr(os, "geteuid") and os.geteuid() == 0), "permissions")
     def test_a_folder_it_cannot_write(self):
@@ -38,7 +39,7 @@ class Launcher(unittest.TestCase):
         with mock.patch.object(ccbar, "SELF", self.copy):
             self.assertIsNone(ccbar.launcher())
             with mock.patch.object(ccbar, "WINDOWS", False), mock.patch.object(ccbar, "managed_by", return_value=None):
-                self.assertEqual(ccbar.statusline_command(), f"python3 {self.copy} render")  # the slow way still works
+                self.assertEqual(ccbar.statusline_command(), f"python3 {shlex.quote(self.copy)} render")  # the slow way still works
 
     def test_it_renders_from_cached_code(self):
         with mock.patch.object(ccbar, "SELF", self.copy):
@@ -58,7 +59,7 @@ class Doctor(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.dir)
-        self.copy = os.path.join(self.dir, "ccbar.py")
+        self.copy = os.path.realpath(os.path.join(self.dir, "ccbar.py"))
         shutil.copy(os.path.join(ROOT, "ccbar.py"), self.copy)
         patcher = mock.patch.object(ccbar, "SELF", self.copy)
         patcher.start()
