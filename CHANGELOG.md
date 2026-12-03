@@ -5,7 +5,12 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 
 ## [Unreleased]
 
+## [1.13.0] - 2026-12-03
+
 ### Added
+- **`ccbar preview --watch`** (`-w`): the preview is drawn again whenever the config, the project's `.ccbar.json`,
+  a preset, a theme or the last input changes, and when the terminal is resized; an error shows until the next
+  save fixes it. With `-s`, a preset name, `--theme` or a URL (downloaded once).
 - **`ccbar backup` / `ccbar restore`**: your config, presets, themes and, with `--history`, your usage, in one file
   to move to another machine. Restoring checks the file, shows each change and the shell commands it brings, asks
   first, keeps what it replaces (`autosave`, `.bak`) and merges the usage history.
@@ -220,7 +225,8 @@ First release.
 - English interface, French when the locale is French.
 - One-line curl installer.
 
-[Unreleased]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.12.1...HEAD
+[Unreleased]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.13.0...HEAD
+[1.13.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.12.1...v1.13.0
 [1.12.1]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.12.0...v1.12.1
 [1.12.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.11.0...v1.12.0
 [1.11.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.10.0...v1.11.0
