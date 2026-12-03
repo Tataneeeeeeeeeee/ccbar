@@ -6,6 +6,9 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 ## [Unreleased]
 
 ### Added
+- **`ccbar backup` / `ccbar restore`**: your config, presets, themes and, with `--history`, your usage, in one file
+  to move to another machine. Restoring checks the file, shows each change and the shell commands it brings, asks
+  first, keeps what it replaces (`autosave`, `.bak`) and merges the usage history.
 - **ASCII mode** for terminals without Unicode (settings, `g`, or `CCBAR_ASCII=1`): every character of the status
   line gets an ASCII stand-in as wide as it, so the layout does not change. `ccbar doctor` suggests it when the
   locale is not UTF-8.

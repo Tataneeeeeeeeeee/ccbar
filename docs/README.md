@@ -9,7 +9,7 @@
 | [Colors and themes](themes.md) | Color names and hex colors, built-in themes, your own themes, the theme gallery |
 | [Usage, budgets and alerts](usage.md) | What you spent across sessions, per project and model, budgets, desktop alerts, trends, the context forecast |
 | [Presets and projects](presets.md) | Saving and loading layouts, the gallery and sharing, a `.ccbar.json` per project |
-| [Commands and configuration](commands.md) | Every command, the config file, how ccbar works with Claude Code |
+| [Commands and configuration](commands.md) | Every command, moving to another machine, the config file, how ccbar works with Claude Code |
 | [Troubleshooting](troubleshooting.md) | `ccbar doctor`, render speed, uninstalling |
 | [Development](development.md) | Tests, the generated docs, releasing |
 
