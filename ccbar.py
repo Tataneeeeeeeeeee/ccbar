@@ -894,7 +894,8 @@ USAGE_TABS = ["days", "projects", "models"]
 
 
 def short_home(path):
-    return "~" + path[len(HOME):] if path == HOME or path.startswith(HOME + os.sep) else path
+    """~ for the home folder, whichever separator the path uses (Claude Code on Windows may send either)."""
+    return "~" + path[len(HOME):] if path == HOME or path.startswith((HOME + "/", HOME + os.sep)) else path
 
 
 def usage_view(h, now, tab, cfg, width=74, days=28):

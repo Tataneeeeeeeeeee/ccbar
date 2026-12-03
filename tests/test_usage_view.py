@@ -1,4 +1,5 @@
 """The editor's usage view ($): the last days, then per project and per model."""
+import os
 import unittest
 
 from .fake_curses import ESC, K, click, wheel
@@ -62,6 +63,12 @@ class View(unittest.TestCase):
         name = text(rows[1])[:60 - 33]
         self.assertTrue(name.startswith("…") and name.rstrip().endswith("xxx"), name)
         self.assertEqual(len(text(rows[1])), 60)
+
+    def test_short_home(self):
+        self.assertEqual(ccbar.short_home(ccbar.HOME + "/code/app"), "~/code/app")
+        self.assertEqual(ccbar.short_home(ccbar.HOME + os.sep + "notes"), "~" + os.sep + "notes")
+        self.assertEqual(ccbar.short_home(ccbar.HOME), "~")
+        self.assertEqual(ccbar.short_home(ccbar.HOME + "x/app"), ccbar.HOME + "x/app")  # another folder
 
     def test_empty(self):
         empty = {"days": {}, "projects": {}, "models": {}, "sessions": {}}
