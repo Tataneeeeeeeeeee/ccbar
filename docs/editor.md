@@ -22,6 +22,7 @@ The top of the screen is the status line itself, drawn with sample data (or with
 | `w` | Preview width: editor, Claude Code's last width, 40, 60, 80, 100, 120 columns |
 | `p` | Toggle sample data / your real session data |
 | `o` | Presets: browse, preview, load, delete |
+| `$` | [Usage](usage.md#in-the-editor): what your sessions spent, by day, project and model |
 | `s` | Save |
 | `S` | Save the layout as a named preset |
 | `i` | Save and install into Claude Code |

@@ -890,6 +890,63 @@ def cmd_usage(args):
         print(f"  {label:<14} \033[33m${spent(h, period, now):.2f}\033[0m")
 
 
+USAGE_TABS = ["days", "projects", "models"]
+
+
+def short_home(path):
+    return "~" + path[len(HOME):] if path == HOME or path.startswith(HOME + os.sep) else path
+
+
+def usage_view(h, now, tab, cfg, width=74, days=28):
+    """The editor's usage view ($): (summary, rows), segment lists. The summary has today, this week and this
+    month against their budgets; the rows are the last days with a bar each, or the spending per project or
+    per model, the most expensive this month first."""
+    summary = []
+    for period, label in (("today", _("today", "aujourd'hui")), ("week", _("week", "semaine")),
+                          ("month", _("month", "mois"))):
+        v, budget = spent(h, period, now), budget_for(cfg, period)
+        if summary:
+            summary.append(seg("   "))
+        summary.append(seg(label + " ", None, "dim"))
+        if budget:
+            pct = v / budget * 100
+            level = "red" if pct >= float(cfg.get("crit") or 80) else "yellow" if pct >= float(cfg.get("warn") or 50) else "green"
+            summary += [seg(fmt_money(round(v, 2)), level, "bold"), seg(f"/{fmt_money(budget)}", None, "dim")]
+        else:
+            summary.append(seg(fmt_money(round(v, 2)), "gold", "bold"))
+    if not h.get("days"):
+        return summary, [[seg(_("No usage yet: ccbar notes what your sessions spend each time Claude Code renders "
+                                "the status line.", "Pas encore d'usage : ccbar note ce que tes sessions dépensent "
+                                "à chaque rendu de la status line."), None, "dim")]]
+    if tab == "days":
+        today = datetime.date.fromtimestamp(now)
+        dates = [today - datetime.timedelta(days=k) for k in range(days)]
+        values = [float(h["days"].get(d.isoformat()) or 0) for d in dates]
+        top, bar_w = max(values) or 1, max(5, width - 22)
+        rows = []
+        for d, v in zip(dates, values):
+            bar = "█" * round(v / top * bar_w)
+            style = "bold" if d == today else ""
+            rows.append([seg(f"{d.strftime('%a %d/%m'):<10}", None, style or "dim"), seg("  "),
+                         seg(f"{bar:<{bar_w}}", "gold"), seg(f" {'$%.2f' % v:>9}" if v else f" {'·':>9}", None, style)])
+        return summary, rows
+    key, group = ("project", "projects") if tab == "projects" else ("model", "models")
+    found = [(k, [spent(h, period, now, **{key: k}) for period in ("today", "week", "month")]) for k in h.get(group) or {}]
+    found = sorted((r for r in found if r[1][2] > 0), key=lambda r: (-r[1][2], r[0]))
+    if not found:
+        return summary, [[seg(_("No spending this month.", "Aucune dépense ce mois-ci."), None, "dim")]]
+    name_w = max(8, width - 3 * 11)
+    heads = [_("today", "aujourd'hui"), _("week", "semaine"), _("month", "mois")]
+    rows = [[seg(f"{_('project', 'projet') if key == 'project' else _('model', 'modèle'):<{name_w}}", None, "dim")]
+            + [seg(f"{t:>11}", None, "dim") for t in heads]]
+    for name, values in found:
+        name = short_home(name) if key == "project" else name
+        name = name if text_width(name) <= name_w - 1 else "…" + name[-(name_w - 2):]
+        rows.append([seg(f"{name:<{name_w}}")] + [seg(f"{'$%.2f' % v:>11}", "gold") if v else seg(f"{'·':>11}", None, "dim")
+                                                    for v in values])
+    return summary, rows
+
+
 # --------------------------------------------------------------------------- alerts
 # One desktop notification when a quota reaches the alert level or a budget is passed: once per quota window
 # or budget period, whatever the number of sessions (the state is in the history, under its lock). There is
@@ -1013,8 +1070,7 @@ def usage_table(h, now, group, heading, top=20):
     if not rows:
         print(_("No spending this month.", "Aucune dépense ce mois-ci."))
         return
-    names = [("~" + p[len(HOME):] if group == "projects" and (p == HOME or p.startswith(HOME + "/")) else p)
-             for p, _v in rows[:top]]
+    names = [short_home(p) if group == "projects" else p for p, _v in rows[:top]]
     w = min(50, max(text_width(n) for n in names + [heading]))
     heads = [_("today", "aujourd'hui"), _("week", "semaine"), _("month", "mois")]
     print(f"  {heading:<{w}}  " + "  ".join(f"{t:>11}" for t in heads))
@@ -3242,8 +3298,8 @@ class Editor:
     HELP = [
         _("←→↑↓ select · ⇧+arrows/m move · a add · y duplicate · d delete · ⏎ options · c/b color/bg · n/D line +/-",
           "←→↑↓ sélection · ⇧+flèches bouger · a ajout · y dupl. · d suppr. · ⏎ options · c/b couleur/fond · n/D ligne +/-"),
-        _("u undo · g settings · v raw · w width · p real data · o presets · s save · S save as · i install · q quit",
-          "u annuler · g réglages · v brut · w largeur · p réel · o presets · s/S sauver/sous · i installer · q quitter"),
+        _("u undo · g settings · v raw · w width · p real data · o presets · $ usage · s/S save/as · i install · q quit",
+          "u annuler · g réglages · v brut · w largeur · p réel · o presets · $ usage · s/S sauver · i installer · q quitter"),
     ]
     GUTTER = 5
 
@@ -3959,6 +4015,61 @@ class Editor:
                 if self.confirm(_(f"Delete preset '{name}'?", f"Supprimer le preset « {name} » ?")):
                     delete_preset(name)
 
+    def usage(self):
+        self.dialog = True
+        try:
+            self._usage()
+        finally:
+            self.dialog = False
+
+    def _usage(self):
+        """What the sessions spent ($): the last days, then per project and per model (←→)."""
+        h, tab, off = read_history(), 0, 0
+        names = [_("Days", "Jours"), _("Projects", "Projets"), _("Models", "Modèles")]
+        while True:
+            self.draw()
+            by, bx, bh, bw = self.overlay_geom(36, 80)
+            self.box(by, bx, bh, bw, _("Usage", "Usage"))
+            summary, rows = usage_view(h, time.time(), USAGE_TABS[tab], self.cfg, bw - 6)
+            x, spans = bx + 3, []
+            for i, name in enumerate(names):
+                a = self.attr("claude", "bold") | self.c.A_REVERSE if i == tab else self.attr(None, "dim")
+                width = self.put(by + 1, x, f" {name} ", a)
+                spans.append((x, x + width))
+                x += width + 1
+            self.put_segs(by + 2, bx + 3, summary, maxx=bx + bw - 2)
+            visible = max(1, bh - 5)
+            off = max(0, min(off, len(rows) - visible))
+            for i, row in enumerate(rows[off:off + visible]):
+                self.put_segs(by + 4 + i, bx + 3, row, maxx=bx + bw - 2)
+            if len(rows) > visible:
+                self.put(by + 3, bx + bw - 12, f"{off + 1}-{min(len(rows), off + visible)}/{len(rows)}", self.attr(None, "dim"))
+            self.put(by + bh - 1, bx + 3, _(" ←→ days · projects · models · ↑↓ scroll · esc close ",
+                                            " ←→ jours · projets · modèles · ↑↓ défiler · échap fermer "), self.attr("claude"))
+            self.scr.refresh()
+            k = self.key()
+            if k == self.c.KEY_MOUSE and self.mouse:
+                mx, my, kind = self.mouse
+                hit = [i for i, (a, b) in enumerate(spans) if my == by + 1 and a <= mx < b]
+                if hit and kind in ("click", "double"):
+                    tab, off = hit[0], 0
+                    continue
+                k, _sel = self.mouse_in_list(k, 0, (by, bx, bh, bw), by + 4, visible, off, len(rows))
+            if k in ("\x1b", "q", "$"):
+                return
+            if k in (self.c.KEY_RIGHT, "\t", "l"):
+                tab, off = (tab + 1) % len(USAGE_TABS), 0
+            elif k in (self.c.KEY_LEFT, "h"):
+                tab, off = (tab - 1) % len(USAGE_TABS), 0
+            elif k in (self.c.KEY_UP, "k"):
+                off = max(0, off - 1)
+            elif k in (self.c.KEY_DOWN, "j"):
+                off = min(max(0, len(rows) - visible), off + 1)
+            elif k == self.c.KEY_PPAGE:
+                off = max(0, off - visible)
+            elif k == self.c.KEY_NPAGE:
+                off = min(max(0, len(rows) - visible), off + visible)
+
     def edit_fields(self, title, target, fields, defaults):
         self.dialog = True
         try:
@@ -4276,6 +4387,8 @@ class Editor:
             self.save_as()
         elif k == "o":
             self.presets()
+        elif k == "$":
+            self.usage()
         elif k == "i":
             install(self.cfg)
             self.saved = self.snapshot()

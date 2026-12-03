@@ -5,6 +5,10 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 
 ## [Unreleased]
 
+### Added
+- **Usage in the editor** (`$`): the last 28 days with a bar each, then per project and per model (today, this
+  week, this month), with today, this week and this month against your budgets at the top.
+
 ### Changed
 - **The docs are split into pages** in `docs/`: the editor, elements, colors and themes, usage and budgets, presets
   and projects, commands and configuration, troubleshooting, development. The README keeps the overview, the

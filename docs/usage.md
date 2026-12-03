@@ -4,6 +4,12 @@
 
 ccbar keeps a small history of what your sessions cost (`~/.config/ccbar/history.json`): the elements below read it, and so does `ccbar usage`.
 
+## In the editor
+
+Press `$` in the editor: the last 28 days with a bar each, then (←→) today, this week and this month per project and per model, the most expensive first. The top line has today, this week and this month against your budgets, green, yellow or red. ↑↓ and Page Up / Down scroll, a click picks a tab, esc closes.
+
+![The usage view](screenshots/editor-usage.png)
+
 ## What you spent
 
 **Spent** adds up every session, not only the current one: each time Claude Code renders the status line, ccbar notes what the session spent since its previous render and adds it to that day (safe with sessions running side by side). Periods: today, this week (from Monday), the last 7 days, this month. It counts from the day you start using a ccbar that has it. `ccbar usage` prints the daily totals of the last 4 weeks (`ccbar usage 8` for 8).
