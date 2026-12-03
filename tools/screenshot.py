@@ -1,6 +1,8 @@
-"""Render ANSI terminal output to a PNG, like a terminal window: the gallery's screenshots.
+"""Render ANSI terminal output to a PNG, like a terminal window.
 
   python3 tools/screenshot.py OUT.png COLUMNS < output.ansi
+
+tools/screenshots.py uses it to make every screenshot of the docs and the gallery.
 
 Needs pyte, Pillow and fontTools, and the DejaVu fonts (CCBAR_FONT_DIR to point at them).
 """
@@ -74,11 +76,18 @@ def mix(a, b, t):
 
 
 def screenshot(text, cols, out):
+    """ANSI text (a preview) to a PNG, as tall as its rows."""
     text = text.rstrip("\n").replace("\r\n", "\n").replace("\n", "\r\n")
     screen = Screen(cols, text.count("\r\n") + 2)
     pyte.ByteStream(screen).feed(text.encode())
     rows = max([y + 1 for y in range(screen.lines)
                 if "".join(screen.buffer[y][x].data for x in range(cols)).strip()] or [1])
+    draw(screen, rows, out)
+
+
+def draw(screen, rows, out):
+    """The first `rows` rows of a pyte screen to a PNG, in a terminal window."""
+    cols = screen.columns
     pad, bar = 22 * S, 30 * S
     w, h = cols * CW + 2 * pad, rows * CH + 2 * pad + bar
     img = Image.new("RGBA", (w, h), (0, 0, 0, 0))

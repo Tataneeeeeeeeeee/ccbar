@@ -5,6 +5,11 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 
 ## [Unreleased]
 
+### Changed
+- **Every screenshot made again**, from sample data, by one command: `python3 tools/screenshots.py`. Several
+  predated the usage view, the themes and the newer options. A test fails when a page shows an image that has no
+  recipe, or a screenshot is shown by no page.
+
 ## [1.13.0] - 2026-12-03
 
 ### Added

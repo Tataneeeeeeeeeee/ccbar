@@ -1,0 +1,308 @@
+"""Make the screenshots of the docs and the gallery again, from sample data only.
+
+  python3 tools/screenshots.py              all of them
+  python3 tools/screenshots.py NAME...      some of them (editor, themes, gallery-zen, theme-ember...)
+  python3 tools/screenshots.py --list       their names
+  python3 tools/screenshots.py --check      exit 1 when a page shows an image with no recipe here, or an image
+                                            in a screenshots folder is shown by no page (the tests run it)
+
+Each screenshot is a recipe: a preview of a layout, or ccbar's editor run in a pseudo-terminal with keys
+sent to it. Every run starts from an empty ccbar folder and the built-in presets, at a frozen instant, in
+English and UTC; the gallery comes from this checkout, not from the network. Making them needs pyte, Pillow,
+fontTools and the DejaVu fonts (see tools/screenshot.py), and a pseudo-terminal for the editor (Linux, macOS).
+"""
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+NOW = 1_796_220_000  # Wed 2026-12-02 14:00 UTC, as in the tests
+PAGES = ["README.md", "docs/*.md", "presets/README.md", "presets/themes/README.md"]
+FOLDERS = ["docs/screenshots", "presets/screenshots", "presets/themes/screenshots"]
+
+# ccbar run at the frozen instant, with the gallery read from this checkout.
+RUNNER = r"""
+import importlib.util, os, sys, time
+NOW, ROOT = float(sys.argv[1]), sys.argv[2]
+time.time = lambda: NOW
+spec = importlib.util.spec_from_file_location("ccbar", os.path.join(ROOT, "ccbar.py"))
+ccbar = importlib.util.module_from_spec(spec)
+sys.modules["ccbar"] = ccbar
+spec.loader.exec_module(ccbar)
+real_get = ccbar.http_get
+def http_get(url, *a, **kw):
+    if url.startswith(ccbar.GALLERY + "/"):
+        with open(os.path.join(ROOT, "presets", url[len(ccbar.GALLERY) + 1:]), encoding="utf-8") as f:
+            return f.read()
+    return real_get(url, *a, **kw)
+ccbar.http_get = http_get
+sys.argv = ["ccbar"] + sys.argv[3:]
+ccbar.main()
+"""
+
+BUDGETS = {"budget_day": 15, "budget_week": 60, "budget_month": 250}
+TRENDS = {"lines": [
+    {"left": [{"type": "trend", "metric": "context", "show_value": True},
+              {"type": "trend", "metric": "burn", "show_value": True},
+              {"type": "trend", "metric": "quota_5h", "show_value": True}]},
+    {"left": [{"type": "spent"}, {"type": "spent", "period": "week"}, {"type": "spent", "period": "month"}]}]}
+DAILY = [5.89, 3.81, 9.81, 0, 0, 2.87, 2.70, 8.09, 2.45, 7.20, 0, 0, 2.84, 11.92, 3.49, 4.68, 9.53, 0, 0,
+         13.37, 13.72, 2.56, 12.30, 6.10, 0, 0, 4.40, 7.75]  # today (a Wednesday) first, nothing on weekends
+PROJECTS = [("work/my-app", 0.55), ("work/api", 0.3), ("notes", 0.15)]
+MODELS = [("Opus 5.5", 0.7), ("Sonnet 5.5", 0.25), ("Haiku 5.5", 0.05)]
+
+
+def sample_history(home):
+    """Four weeks of spending, split between three projects and three models."""
+    days, projects, models = {}, {}, {}
+    for i, cost in enumerate(DAILY):
+        if not cost:
+            continue
+        day = time.strftime("%Y-%m-%d", time.gmtime(NOW - i * 86400))
+        days[day] = cost
+        for name, share in PROJECTS:
+            projects.setdefault(os.path.join(home, name), {})[day] = round(cost * share, 2)
+        for name, share in MODELS:
+            models.setdefault(name, {})[day] = round(cost * share, 2)
+    return {"days": days, "sessions": {}, "projects": projects, "models": models}
+
+
+class Env:
+    """An empty ccbar folder, Claude Code folder and home, for one recipe."""
+
+    def __init__(self):
+        self.tmp = tempfile.mkdtemp(prefix="ccbar-shot-")
+        self.home = os.path.join(self.tmp, "home")
+        self.conf = os.path.join(self.tmp, "ccbar")
+        os.makedirs(self.home)
+        self.vars = dict(os.environ, HOME=self.home, CCBAR_HOME=self.conf, CLAUDE_CONFIG_DIR=os.path.join(self.tmp, "claude"),
+                         CCBAR_LANG="en", TZ="UTC", LANG="C.UTF-8", LC_ALL="C.UTF-8", TERM="xterm-256color")
+        for key in ("CCBAR_ASCII", "NO_COLOR", "COLUMNS", "LINES"):
+            self.vars.pop(key, None)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_exc):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def argv(self, *args):
+        return [sys.executable, "-c", RUNNER, str(NOW), ROOT, *args]
+
+    def ccbar(self, *args, columns=96):
+        out = subprocess.run(self.argv(*args), env=dict(self.vars, COLUMNS=str(columns)),
+                             capture_output=True, text=True, encoding="utf-8")
+        if out.returncode:
+            raise SystemExit(f"ccbar {' '.join(args)}: {out.stderr.strip()}")
+        return out.stdout
+
+    def write(self, rel, data):
+        path = os.path.join(self.conf, rel)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=2)
+        return path
+
+    def setup(self, preset=None, config=None, saved=(), history=False, themes=()):
+        if preset:
+            self.ccbar("load", preset)
+        if config:
+            path = os.path.join(self.conf, "config.json")
+            cfg = json.load(open(path, encoding="utf-8")) if os.path.exists(path) else {}
+            self.write("config.json", dict(cfg, **config))
+        for name in saved:
+            self.ccbar("save", name)
+        for name in themes:
+            os.makedirs(os.path.join(self.conf, "themes"), exist_ok=True)
+            shutil.copy(os.path.join(ROOT, "presets", "themes", name + ".json"), os.path.join(self.conf, "themes"))
+        if history:
+            self.write("history.json", sample_history(self.home))
+
+    def preview(self, *args, columns=96):
+        """A preview without its "(sample data)" line."""
+        return "".join(self.ccbar("preview", *args, "-s", columns=columns).splitlines(True)[:-1])
+
+
+KEYS = {"UP": "\x1bOA", "DOWN": "\x1bOB", "RIGHT": "\x1bOC", "LEFT": "\x1bOD", "ENTER": "\r", "ESC": "\x1b"}
+
+
+def editor_screen(env, cols, rows, keys):
+    """ccbar's editor in a pseudo-terminal of cols x rows, after the keys: the pyte screen."""
+    import fcntl
+    import pty
+    import select
+    import struct
+    import termios
+
+    import pyte
+    from screenshot import Screen
+
+    screen = Screen(cols, rows)
+    stream = pyte.ByteStream(screen)
+    pid, fd = pty.fork()
+    if pid == 0:  # the child: ccbar's editor
+        os.execve(sys.executable, env.argv(), dict(env.vars, COLUMNS=str(cols), LINES=str(rows)))
+    fcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack("HHHH", rows, cols, 0, 0))
+
+    def pump(quiet):
+        """Read until the editor has drawn nothing for `quiet` seconds."""
+        last = time.monotonic()
+        while time.monotonic() - last < quiet:
+            if select.select([fd], [], [], 0.05)[0]:
+                try:
+                    stream.feed(os.read(fd, 65536))
+                except OSError:
+                    return
+                last = time.monotonic()
+    try:
+        pump(1.0)
+        for key in keys:
+            os.write(fd, KEYS.get(key, key).encode())
+            pump(0.6 if key == "ESC" else 0.3)
+        pump(0.5)
+    finally:
+        os.kill(pid, 9)
+        os.waitpid(pid, 0)
+        os.close(fd)
+    return screen
+
+
+def line(out, *args, cols=92, **setup):
+    def make():
+        from screenshot import screenshot
+        with Env() as env:
+            env.setup(**setup)
+            screenshot(env.preview(*args, columns=cols + 4), cols, os.path.join(ROOT, out))
+    return out, make
+
+
+def editor(out, cols, rows, keys, **setup):
+    def make():
+        from screenshot import draw
+        with Env() as env:
+            env.setup(**setup)
+            draw(editor_screen(env, cols, rows, keys), rows, os.path.join(ROOT, out))
+    return out, make
+
+
+def themes_grid(out):
+    def make():
+        from screenshot import screenshot
+        with Env() as env:
+            text = ""
+            for theme in ("none", "catppuccin", "nord", "dracula", "gruvbox"):
+                text += f"\033[2m{theme}\033[0m\n"
+                for layout in ("presets/powerline.json", "presets/gauges.json"):
+                    text += env.preview(os.path.join(ROOT, layout), "--theme", theme, columns=94)
+            screenshot(text, 92, os.path.join(ROOT, out))
+    return out, make
+
+
+def trends(out):
+    def make():
+        from screenshot import screenshot
+        with Env() as env:
+            path = env.write("trends.json", TRENDS)
+            screenshot(env.preview(path, columns=84), 80, os.path.join(ROOT, out))
+    return out, make
+
+
+def gallery():
+    """A recipe per preset and per theme of the online gallery, from their index."""
+    out = {}
+    for entry in json.load(open(os.path.join(ROOT, "presets", "index.json"), encoding="utf-8")):
+        name = entry["name"]
+        out["gallery-" + name] = line(f"presets/screenshots/{name}.png", os.path.join(ROOT, "presets", name + ".json"))
+    for entry in json.load(open(os.path.join(ROOT, "presets", "themes", "index.json"), encoding="utf-8")):
+        name = entry["name"]
+        out["theme-" + name] = line(f"presets/themes/screenshots/{name}.png", "--theme", name, preset="default",
+                                    themes=[name])
+    return out
+
+
+DOWN = ["DOWN"]
+
+
+def recipes():
+    """{name: (path from the repository's root, make())}"""
+    return {
+        "statusline-framed": line("docs/screenshots/statusline-framed.png", preset="framed"),
+        "statusline-default": line("docs/screenshots/statusline-default.png", preset="default"),
+        "editor": editor("docs/screenshots/editor.png", 110, 22, ["RIGHT", "RIGHT"], preset="framed"),
+        "editor-options": editor("docs/screenshots/editor-options.png", 110, 33,
+                                 DOWN * 3 + ["RIGHT", "ENTER"] + DOWN * 10, preset="framed"),
+        "editor-add": editor("docs/screenshots/editor-add.png", 110, 30, DOWN * 2 + ["a"], preset="framed"),
+        "editor-width": editor("docs/screenshots/editor-width.png", 110, 20, ["w"]),
+        "editor-usage": editor("docs/screenshots/editor-usage.png", 100, 40, ["$"], config=BUDGETS, history=True),
+        "editor-gallery": editor("docs/screenshots/editor-gallery.png", 110, 26, ["o"] + DOWN * 5 + ["ENTER"] + DOWN * 3),
+        "presets": editor("docs/screenshots/presets.png", 110, 24, ["o"] + DOWN * 5, preset="sections", saved=["my-layout"]),
+        "themes": themes_grid("docs/screenshots/themes.png"),
+        "trends": trends("docs/screenshots/trends.png"),
+        **gallery(),
+    }
+
+
+IMAGE = re.compile(r"!\[[^\]]*\]\(([^)\s]+\.png)\)")
+
+
+def shown():
+    """{image path from the root: [pages that show it]}"""
+    import glob
+    out = {}
+    for pattern in PAGES:
+        for page in sorted(glob.glob(os.path.join(ROOT, pattern))):
+            with open(page, encoding="utf-8") as f:
+                for target in IMAGE.findall(f.read()):
+                    if "://" in target:
+                        continue
+                    path = os.path.relpath(os.path.normpath(os.path.join(os.path.dirname(page), target)), ROOT)
+                    out.setdefault(path.replace(os.sep, "/"), []).append(os.path.relpath(page, ROOT).replace(os.sep, "/"))
+    return out
+
+
+def problems():
+    made = {path for path, _make in recipes().values()}
+    used = shown()
+    files = {f"{folder}/{f}" for folder in FOLDERS if os.path.isdir(os.path.join(ROOT, folder))
+             for f in os.listdir(os.path.join(ROOT, folder)) if f.endswith(".png")}
+    out = []
+    for path, pages in sorted(used.items()):
+        if path not in made:
+            out.append(f"{path} (shown in {', '.join(pages)}) has no recipe in tools/screenshots.py")
+        if not os.path.exists(os.path.join(ROOT, path)):
+            out.append(f"{path} (shown in {', '.join(pages)}) does not exist: python3 tools/screenshots.py")
+    for path in sorted((files | made) - set(used)):
+        out.append(f"{path} is shown by no page")
+    return out
+
+
+def main(argv):
+    if "--check" in argv:
+        found = problems()
+        for p in found:
+            print(p)
+        return 1 if found else 0
+    all_recipes = recipes()
+    if "--list" in argv:
+        for name, (path, _make) in all_recipes.items():
+            print(f"{name:<20} {path}")
+        return 0
+    names = [a for a in argv if not a.startswith("-")] or list(all_recipes)
+    unknown = [n for n in names if n not in all_recipes]
+    if unknown:
+        sys.exit(f"no screenshot named {', '.join(unknown)} (python3 tools/screenshots.py --list)")
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    for name in names:
+        path, make = all_recipes[name]
+        make()
+        print("wrote", path)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
