@@ -6,6 +6,11 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 ## [Unreleased]
 
 ### Changed
+- **The docs are split into pages** in `docs/`: the editor, elements, colors and themes, usage and budgets, presets
+  and projects, commands and configuration, troubleshooting, development. The README keeps the overview, the
+  install and a quick start. The element reference (all 37, with every option, its values and its default) and the
+  command list are written from the code by `tools/docs.py`; tests fail when they are out of date and when a link
+  between the pages leads nowhere.
 - **Renders take about half the time** (154 → 76 ms with the default layout). `ccbar install` points Claude Code
   at a two-line launcher next to `ccbar.py` that imports it, so Python keeps its compiled code instead of compiling
   it at every render; `ccbar update` moves an existing install onto it and `ccbar doctor` tells when Claude Code
