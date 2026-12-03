@@ -65,6 +65,11 @@ def click(x, y, double=False):
     return ("mouse", (0, x, y, 0, _curses.BUTTON1_DOUBLE_CLICKED if double else _curses.BUTTON1_CLICKED))
 
 
+def drag(x0, y0, x1, y1):
+    """Keys for FakeScreen: the button pressed at x0, y0, then released at x1, y1."""
+    return [("mouse", (0, x0, y0, 0, _curses.BUTTON1_PRESSED)), ("mouse", (0, x1, y1, 0, _curses.BUTTON1_RELEASED))]
+
+
 def wheel(down=True):
     return ("mouse", (0, 0, 0, 0, getattr(_curses, "BUTTON5_PRESSED", 0x200000) if down else _curses.BUTTON4_PRESSED))
 

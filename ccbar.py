@@ -3729,9 +3729,9 @@ def fmt_value(key, kind, value):
 class Editor:
     HELP = [
         _("←→↑↓ select · ⇧+arrows/m move · a add · y duplicate · d delete · ⏎ options · c/b color/bg · n/D line +/-",
-          "←→↑↓ sélection · ⇧+flèches bouger · a ajout · y dupl. · d suppr. · ⏎ options · c/b couleur/fond · n/D ligne +/-"),
-        _("u undo · g settings · v raw · w width · p real data · o presets · $ usage · s/S save/as · i install · q quit",
-          "u annuler · g réglages · v brut · w largeur · p réel · o presets · $ usage · s/S sauver · i installer · q quitter"),
+          "←→↑↓ choisir · ⇧+flèches bouger · a ajout · y dupl. · d suppr. · ⏎ options · c/b couleur/fond · n/D ligne +/-"),
+        _("u/U undo/redo · g settings · v raw · w width · p real · o presets · $ usage · s/S save · i install · q quit",
+          "u/U annul./refaire · g régl. · v brut · w larg. · p réel · o presets · $ usage · s/S sauv. · i inst. · q fin"),
     ]
     GUTTER = 5
 
@@ -3747,6 +3747,10 @@ class Editor:
         self.sel = [0, None, None]  # [line, zone, index]
         self.fix_sel()
         self.history = []
+        self.future = []  # what u undid, for U, as long as nothing changed since
+        self.redo_from = None
+        self.drag = None  # the element under the mouse button, while it is held
+        self.canvas_w = 0
         self.moving = False
         self.clean = False
         self.real = os.path.exists(LAST_INPUT)
@@ -3765,7 +3769,8 @@ class Editor:
         self.hits = []  # canvas areas as drawn: (y, x0, x1, (line, zone, index))
         if os.environ.get("CCBAR_MOUSE", "1") != "0":
             try:  # the wheel down is BUTTON5_PRESSED (0x200000 in ncurses 6; older Pythons lack the name)
-                curses.mousemask(curses.BUTTON1_CLICKED | curses.BUTTON1_DOUBLE_CLICKED | curses.BUTTON4_PRESSED
+                curses.mousemask(curses.BUTTON1_CLICKED | curses.BUTTON1_DOUBLE_CLICKED | curses.BUTTON1_PRESSED
+                                 | curses.BUTTON1_RELEASED | curses.BUTTON4_PRESSED
                                  | getattr(curses, "BUTTON5_PRESSED", 0x200000))
                 curses.mouseinterval(250)
             except curses.error:
@@ -3793,12 +3798,28 @@ class Editor:
         del self.history[:-100]
 
     def undo(self):
+        now = self.snapshot()
+        while self.history and json.dumps(pruned(self.history[-1][0]), sort_keys=True) == now:
+            self.history.pop()  # a step that changed nothing (options opened and closed)
         if not self.history:
             self.msg = _("nothing to undo", "rien à annuler")
             return
+        self.future.append((copy.deepcopy(self.cfg), list(self.sel)))
         self.cfg, self.sel = self.history.pop()
+        self.redo_from = self.snapshot()
         self.fix_sel()
-        self.msg = "↶ " + _("undone", "annulé")
+        self.msg = "↶ " + _("undone · U to redo", "annulé · U pour rétablir")
+
+    def redo(self):
+        if not self.future or self.snapshot() != self.redo_from:  # changed since: what was undone is gone
+            self.future = []
+            self.msg = _("nothing to redo", "rien à rétablir")
+            return
+        self.history.append((copy.deepcopy(self.cfg), list(self.sel)))
+        self.cfg, self.sel = self.future.pop()
+        self.redo_from = self.snapshot()
+        self.fix_sel()
+        self.msg = "↷ " + _("redone", "rétabli")
 
     def preset_status(self):
         key = (self.snapshot(), self.cfg.get("preset"))
@@ -3962,6 +3983,7 @@ class Editor:
             return
         G = self.GUTTER
         cw = w - G - 2
+        self.canvas_w = cw
         dim = self.attr(None, "dim")
         d, raw, sample = self.data()
         ctx = Ctx(d, self.cfg, raw, sample)
@@ -4125,8 +4147,12 @@ class Editor:
             kind = "down"
         elif b & c.BUTTON1_DOUBLE_CLICKED:
             kind = "double"
-        elif b & (c.BUTTON1_CLICKED | c.BUTTON1_PRESSED):
+        elif b & c.BUTTON1_CLICKED:
             kind = "click"
+        elif b & c.BUTTON1_PRESSED:  # held: maybe a drag, which ends with the release
+            kind = "press"
+        elif b & c.BUTTON1_RELEASED:
+            kind = "release"
         else:
             return None
         return x, y, kind
@@ -4152,10 +4178,16 @@ class Editor:
         return None, row
 
     def on_mouse(self):
-        """The main screen: click an element to select it, double-click for its options, wheel between lines."""
+        """The main screen: click an element to select it, double-click for its options, drag it to move it,
+        wheel between lines."""
         x, y, kind = self.mouse
         if kind in ("up", "down"):
             self.nav("U" if kind == "up" else "D")
+            return True
+        if kind == "release":
+            source, self.drag = self.drag, None
+            if source:
+                self.drop(source, x, y)
             return True
         row = [h for h in self.hits if h[0] == y]
         if not row:
@@ -4169,9 +4201,45 @@ class Editor:
                 else (elements[0][3] if elements else (row[0][3][0], None, None))
         self.sel = list(target)
         self.fix_sel()
+        if kind == "press":
+            exact_hit = bool(exact)
+            self.drag = tuple(self.sel) if exact_hit and self.sel_item() else None
         if kind == "double" and self.sel_item():
             return self.handle("\n")
         return True
+
+    def drop(self, source, x, y):
+        """The element at `source`, dragged to (x, y): onto another element, it takes its place; onto the empty
+        part of a line, it goes to the zone under the pointer (the end of the left and center zones, the start
+        of the right one)."""
+        row = [h for h in self.hits if h[0] == y]
+        exact = [h[3] for h in row if h[1] <= x < h[2] and h[3][1] is not None]
+        if exact:
+            li, zone, i = exact[0]
+            if (li, zone, i) == tuple(source):
+                return
+        elif row and x >= self.GUTTER:
+            li = row[0][3][0]
+            third = max(1, self.canvas_w) / 3
+            zone = ZONES[min(2, int((x - self.GUTTER) // third))]
+            i = None
+        else:
+            return
+        sli, szone, si = source
+        lines = self.lines()
+        if not (sli < len(lines) and si < len(lines[sli][szone])):
+            return
+        self.checkpoint()
+        item = lines[sli][szone].pop(si)
+        dest = lines[li][zone]
+        if i is None:
+            i = 0 if zone == "right" else len(dest)
+        i = min(i, len(dest))
+        dest.insert(i, item)
+        self.sel = [li, zone, i]
+        self.fix_sel()
+        name = MODULES.get(item.get("type"), {}).get("name", item.get("type"))
+        self.msg = _(f"{name} moved · u to undo", f"{name} déplacé · u pour annuler")
 
     @staticmethod
     def is_enter(k):
@@ -4808,6 +4876,8 @@ class Editor:
             self.cycle("bg", BG_NAMES)
         elif k == "u":
             self.undo()
+        elif k == "U":
+            self.redo()
         elif k == "g":
             self.checkpoint()
             self.edit_fields(_("Settings", "Réglages généraux"), self.cfg, settings_fields(), GLOBAL_DEFAULTS)
