@@ -5,6 +5,10 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 
 ## [Unreleased]
 
+### Added
+- **The editor in ASCII mode** too: with ASCII only on (or `CCBAR_ASCII=1`), its boxes, arrows and marks get the
+  same stand-ins as the status line, as wide as the original, so nothing moves.
+
 ### Changed
 - **Every screenshot made again**, from sample data, by one command: `python3 tools/screenshots.py`. Several
   predated the usage view, the themes and the newer options. A test fails when a page shows an image that has no

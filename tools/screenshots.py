@@ -237,6 +237,7 @@ def recipes():
         "editor-options": editor("docs/screenshots/editor-options.png", 110, 33,
                                  DOWN * 3 + ["RIGHT", "ENTER"] + DOWN * 10, preset="framed"),
         "editor-add": editor("docs/screenshots/editor-add.png", 110, 30, DOWN * 2 + ["a"], preset="framed"),
+        "editor-ascii": editor("docs/screenshots/editor-ascii.png", 110, 22, ["o"], preset="framed", config={"ascii": True}),
         "editor-width": editor("docs/screenshots/editor-width.png", 110, 20, ["w"]),
         "editor-usage": editor("docs/screenshots/editor-usage.png", 100, 40, ["$"], config=BUDGETS, history=True),
         "editor-gallery": editor("docs/screenshots/editor-gallery.png", 110, 26, ["o"] + DOWN * 5 + ["ENTER"] + DOWN * 3),

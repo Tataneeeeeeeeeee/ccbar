@@ -18,7 +18,7 @@ Python never keeps the compiled code of a script it runs directly, so `python3 c
 
 ## Terminals without Unicode
 
-When bars, arrows and symbols show as `?` or boxes (a terminal that is not UTF-8, a font without them), turn on **ASCII only** in the settings (`g`), or set `CCBAR_ASCII=1` (`0` forces it off). Every character of the status line then gets an ASCII stand-in exactly as wide, so the layout does not move: bars become `###---`, `→` becomes `>`, `✓` becomes `v`, the git stash `s`, the reset time `@`, frames and rules `| - + < >`, and letters lose their accents (`été` → `ete`). It applies to your own text too, since a terminal that cannot show `→` cannot show `é` either. `ccbar doctor` suggests it when the locale is not UTF-8. The setting is yours: loading a preset keeps it.
+When bars, arrows and symbols show as `?` or boxes (a terminal that is not UTF-8, a font without them), turn on **ASCII only** in the settings (`g`), or set `CCBAR_ASCII=1` (`0` forces it off). Every character of the status line then gets an ASCII stand-in exactly as wide, so the layout does not move: bars become `###---`, `→` becomes `>`, `✓` becomes `v`, the git stash `s`, the reset time `@`, frames and rules `| - + < >`, and letters lose their accents (`été` → `ete`). It applies to your own text too, since a terminal that cannot show `→` cannot show `é` either, and to the editor: its boxes, arrows and marks. `ccbar doctor` suggests it when the locale is not UTF-8. The setting is yours: loading a preset keeps it.
 
 Claude Code trims the spaces at the start of a row, and the blank character ccbar uses to keep them is not ASCII: in ASCII mode, a row that starts with spaces (a right-aligned zone, a blank line) can move left or disappear.
 
@@ -26,6 +26,8 @@ Claude Code trims the spaces at the start of a row, and the blank character ccba
 Unicode  5h ▰▰▰▰▱▱  63% ↻ 15:59 ⚠ full 15:46 main ●3 ↑1 ⚑1 │ PR #42 ✓
 ASCII    5h ####--  63% @ 15:59 ! full 15:46 main *3 ^1 s1 | PR #42 v
 ```
+
+![The editor in ASCII mode](screenshots/editor-ascii.png)
 
 ## Uninstall
 
