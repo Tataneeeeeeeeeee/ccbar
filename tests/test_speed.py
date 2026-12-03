@@ -55,6 +55,41 @@ class Launcher(unittest.TestCase):
         self.assertTrue(any(f.startswith("ccbar.") for f in cached), cached)
 
 
+class Migration(unittest.TestCase):
+    """An install from before the launcher moves onto it at its first render, run as a script."""
+
+    def setUp(self):
+        self.dir = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.dir)
+        self.copy = os.path.realpath(os.path.join(self.dir, "ccbar.py"))
+        shutil.copy(os.path.join(ROOT, "ccbar.py"), self.copy)
+        self.settings = os.path.join(self.dir, "claude", "settings.json")
+        self.env = dict(os.environ, CCBAR_HOME=os.path.join(self.dir, "home"),
+                        CLAUDE_CONFIG_DIR=os.path.dirname(self.settings))
+
+    def render(self, command):
+        ccbar.write_json(self.settings, {"model": "opus", "statusLine": {"type": "command", "command": command}})
+        r = subprocess.run([sys.executable, self.copy, "render"], input='{"model": {"display_name": "Opus 5.5"}}',
+                           text=True, capture_output=True, env=self.env)
+        self.assertIn("Opus 5.5", r.stdout, r.stderr)
+        with open(self.settings, encoding="utf-8") as f:
+            return json.load(f)
+
+    @unittest.skipIf(os.name == "nt", "POSIX command")
+    def test_moves_once(self):
+        settings = self.render(f"python3 {self.copy} render")
+        self.assertTrue(ccbar.same_file(settings["statusLine"]["command"].split()[1],
+                                        os.path.join(self.dir, "ccbar_run.py")), settings)
+        self.assertEqual(settings["model"], "opus")  # the rest is kept
+        self.assertTrue(os.path.exists(os.path.join(self.dir, "ccbar_run.py")))
+
+    def test_other_commands_are_left_alone(self):
+        for command in ("sh ~/bin/my-ccbar-wrapper.sh", f"python3 {os.path.join(self.dir, 'other', 'ccbar.py')} render",
+                        "echo not ours"):
+            with self.subTest(command):
+                self.assertEqual(self.render(command)["statusLine"]["command"], command)
+
+
 class Doctor(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.mkdtemp()

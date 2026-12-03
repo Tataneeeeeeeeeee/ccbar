@@ -46,7 +46,7 @@ import sys
 import time
 import unicodedata
 
-__version__ = "1.12.0"
+__version__ = "1.12.1"
 REPO = "Tataneeeeeeeeeee/ccbar"
 
 HOME = os.path.expanduser("~")
@@ -3262,6 +3262,22 @@ def cmd_update(args):
     refresh_command()
 
 
+def move_to_launcher():
+    """An install from before the launcher: Claude Code runs this ccbar.py itself, which Python compiles at every
+    render. Point its command at the launcher, once. The copy that ran `ccbar update` was the old one, which could
+    not do it. Package installs and commands that run some other script are left alone."""
+    try:
+        line = read_settings().get("statusLine")
+        if managed_by() or not is_ours(line):
+            return
+        command = line["command"]
+        words = shlex.split(command.replace("\\", "/") if WINDOWS else command)
+        if any(w.endswith(".py") and same_file(w, SELF) for w in words) and launcher():
+            sync_if_installed(load_config())
+    except Exception:
+        pass
+
+
 def refresh_command():
     """After an update, the new copy writes Claude Code's command: it may run differently (a launcher…)."""
     try:
@@ -4753,6 +4769,9 @@ def main():
             cmd_render()
         except Exception as e:  # never break the status line
             print(f"ccbar: {e}")
+        if __name__ == "__main__":  # run as a script, not through the launcher or a package's command
+            sys.stdout.flush()
+            move_to_launcher()
     elif cmd in ("preview", "presets", "save", "load", "delete", "export", "update", "gallery", "project", "trust",
                  "edit", "doctor", "usage", "share", "theme", "themes"):
         commands = {"preview": cmd_preview, "save": cmd_save, "load": cmd_load, "delete": cmd_delete,
