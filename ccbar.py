@@ -32,11 +32,9 @@ anywhere, duplicated and styled (colors, background, margins, frames...).
 Config: ~/.config/ccbar/config.json (override the folder with CCBAR_HOME);
 a .ccbar.json in a project folder overrides it there.
 """
-import base64
 import copy
 import datetime
 import fnmatch
-import hashlib
 import json
 import locale
 import os
@@ -415,13 +413,21 @@ def git_status(path):
     try:
         r = _git(path, "status", "--porcelain=v2", "--branch")
         if r.returncode == 0:
-            status = {"changed": 0, "ahead": 0, "behind": 0, "stash": 0}
+            status = {"changed": 0, "ahead": 0, "behind": 0, "stash": 0, "branch": None}
+            oid = None
             for line in r.stdout.splitlines():
-                if line.startswith("# branch.ab "):
+                if line.startswith("# branch.head "):
+                    head = line[len("# branch.head "):].strip()
+                    status["branch"] = None if head == "(detached)" else head
+                elif line.startswith("# branch.oid "):
+                    oid = line.split()[2]
+                elif line.startswith("# branch.ab "):
                     ahead, behind = line.split()[2:4]
                     status["ahead"], status["behind"] = int(ahead), -int(behind)
                 elif line[:1] in ("1", "2", "u", "?"):
                     status["changed"] += 1
+            if not status["branch"] and oid and oid != "(initial)":
+                status["branch"] = oid[:7]  # detached: the commit, as git_branch shows it
             s = _git(path, "rev-list", "--walk-reflogs", "--count", "refs/stash")
             if s.returncode == 0 and s.stdout.strip().isdigit():
                 status["stash"] = int(s.stdout.strip())
@@ -908,6 +914,7 @@ def notifier(message):
         powershell = shutil.which("powershell")  # Windows PowerShell: pwsh cannot load the toast classes
         if not powershell:
             return None
+        import base64
         encoded = base64.b64encode(TOAST.encode("utf-16-le")).decode()
         return [powershell, "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-EncodedCommand", encoded]
     if sys.platform == "darwin" and shutil.which("osascript"):
@@ -1144,11 +1151,23 @@ def m_dir(c, o):
     return os.path.basename(d.rstrip("/")) or d
 
 
+def uses(cfg, kind):
+    """Whether a line of the layout shows an element of this type."""
+    return any(isinstance(item, dict) and item.get("type") == kind
+               for line in cfg.get("lines") or [] if isinstance(line, dict)
+               for zone in line.values() if isinstance(zone, list) for item in zone)
+
+
 def m_branch(c, o):
     if c.sample:
         return "main"
     d = _current_dir(c)
-    return git_branch(d) if d and os.path.isdir(d) else None
+    if not (d and os.path.isdir(d)):
+        return None
+    if uses(c.cfg, "git_status"):  # one git command for both elements
+        st = git_status(d)
+        return st["branch"] if st else None
+    return git_branch(d)
 
 
 def m_git_status(c, o):
@@ -2321,16 +2340,43 @@ UPGRADE = {"pipx": "pipx upgrade ccbar-statusline", "brew": "brew upgrade ccbar"
            "pip": "pip install -U ccbar-statusline"}
 
 
+LAUNCHER = "ccbar_run.py"
+LAUNCHER_CODE = """# Written by ccbar install. Python never keeps the compiled code of a script it runs directly, so
+# running ccbar.py would compile its thousands of lines at every render; imported, it is compiled once.
+import ccbar
+
+ccbar.main()
+"""
+
+
+def launcher():
+    """The launcher next to this copy, written if needed; None where it cannot be."""
+    path = os.path.join(os.path.dirname(SELF), LAUNCHER)
+    try:
+        with open(path, encoding="utf-8") as f:
+            if f.read() == LAUNCHER_CODE:
+                return path
+    except OSError:
+        pass
+    try:
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(LAUNCHER_CODE)
+        return path
+    except OSError:
+        return None
+
+
 def statusline_command():
     """What Claude Code runs. A package's own files move when it is upgraded (or Python is): its ccbar
-    command on the PATH does not."""
+    command on the PATH does not. Other copies run through the launcher, which imports ccbar."""
     if managed_by():
-        launcher = shutil.which("ccbar")
-        if launcher:
-            return f"{quote_path(launcher)} render"
+        found = shutil.which("ccbar")
+        if found:
+            return f"{quote_path(found)} render"
+    target = launcher() or SELF
     if WINDOWS:
-        return f"{quote_path(sys.executable)} {quote_path(SELF)} render"
-    return f"python3 {shlex.quote(SELF)} render"
+        return f"{quote_path(sys.executable)} {quote_path(target)} render"
+    return f"python3 {shlex.quote(target)} render"
 
 
 def quote_path(path):
@@ -2404,6 +2450,7 @@ def find_project(start):
 
 def file_hash(path):
     with open(path, "rb") as f:
+        import hashlib
         return hashlib.sha256(f.read()).hexdigest()
 
 
@@ -3148,6 +3195,17 @@ def cmd_update(args):
         raise ValueError(_(f"cannot write {SELF}: {e}", f"impossible d'écrire {SELF} : {e}"))
     print("✓ " + _(f"ccbar {old} → {new}", f"ccbar {old} → {new}"))
     print("  " + _("what's new:", "nouveautés :") + f" https://github.com/{REPO}/releases")
+    refresh_command()
+
+
+def refresh_command():
+    """After an update, the new copy writes Claude Code's command: it may run differently (a launcher…)."""
+    try:
+        if is_ours(read_settings().get("statusLine")):
+            code = "import sys; sys.path.insert(0, sys.argv[1]); import ccbar; ccbar.sync_if_installed(ccbar.load_config())"
+            subprocess.run([sys.executable, "-c", code, os.path.dirname(SELF)], capture_output=True, timeout=30)
+    except Exception:
+        pass
 
 
 def cmd_modules():
@@ -4399,12 +4457,17 @@ def doctor_checks(folder=None):
                 _("run ccbar install again from the copy you use", "relance ccbar install depuis la copie que tu utilises"))
         else:
             add("ok", _("installed in ", "installé dans ") + SETTINGS, command)
-            other = [w for w in scripts if w.endswith(".py") and os.path.realpath(os.path.expanduser(w)) != SELF]
+            ours = (SELF, os.path.join(os.path.dirname(SELF), LAUNCHER))
+            other = [w for w in scripts if w.endswith(".py") and os.path.realpath(os.path.expanduser(w)) not in ours]
             if other:
                 add("warn", _(f"Claude Code runs another copy of ccbar: {other[0]}",
                               f"Claude Code lance une autre copie de ccbar : {other[0]}"),
                     _(f"this one is {SELF}; ccbar install makes Claude Code use it",
                       f"celle-ci est {SELF} ; ccbar install la fait utiliser par Claude Code"))
+        if not managed_by() and any(os.path.realpath(os.path.expanduser(w)) == SELF for w in scripts):
+            add("warn", _("Claude Code runs ccbar.py directly: Python compiles it at every render",
+                          "Claude Code lance ccbar.py directement : Python le compile à chaque rendu"),
+                _("ccbar install makes each render about 70 ms faster", "ccbar install rend chaque rendu environ 70 ms plus rapide"))
         if settings.get("disableAllHooks"):
             add("fail", _("disableAllHooks is on: Claude Code shows no custom status line",
                           "disableAllHooks est activé : Claude Code n'affiche aucune status line perso"),

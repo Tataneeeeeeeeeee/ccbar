@@ -36,7 +36,8 @@ class Managed(unittest.TestCase):
                 self.assertEqual(ccbar.managed_by(path), "pipx")
 
     @mock.patch.object(ccbar, "WINDOWS", False)
-    def test_status_line_command(self):
+    @mock.patch.object(ccbar, "launcher", return_value=None)
+    def test_status_line_command(self, _launcher):
         with mock.patch.object(ccbar, "SELF", "/home/u/.local/share/ccbar/ccbar.py"):
             self.assertEqual(ccbar.statusline_command(), "python3 /home/u/.local/share/ccbar/ccbar.py render")
         with mock.patch.object(ccbar, "SELF", "/opt/homebrew/Cellar/ccbar/1.6.0/libexec/ccbar.py"), \
@@ -55,7 +56,8 @@ class Managed(unittest.TestCase):
                 self.assertIn(hint, str(e.exception))
 
     @mock.patch.object(ccbar, "WINDOWS", True)
-    def test_status_line_command_on_windows(self):
+    @mock.patch.object(ccbar, "launcher", return_value=None)
+    def test_status_line_command_on_windows(self, _launcher):
         with mock.patch.object(ccbar, "SELF", "C:\\Users\\me\\.local\\share\\ccbar\\ccbar.py"), \
                 mock.patch.object(sys, "executable", "C:\\Program Files\\Python313\\python.exe"):
             self.assertEqual(ccbar.statusline_command(),

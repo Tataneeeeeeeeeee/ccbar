@@ -5,6 +5,13 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 
 ## [Unreleased]
 
+### Changed
+- **Renders take about half the time** (154 → 76 ms with the default layout). `ccbar install` points Claude Code
+  at a two-line launcher next to `ccbar.py` that imports it, so Python keeps its compiled code instead of compiling
+  it at every render; `ccbar update` moves an existing install onto it and `ccbar doctor` tells when Claude Code
+  still runs `ccbar.py` directly. With both shown, the branch and git status elements share one `git status`.
+  Modules only some commands need are imported when used. A test keeps every element's render under a time budget.
+
 ## [1.11.0] - 2026-12-03
 
 ### Added

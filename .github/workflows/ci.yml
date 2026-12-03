@@ -56,6 +56,21 @@ jobs:
           curl -fsSL "https://raw.githubusercontent.com/$CCBAR_REPO/$CCBAR_REF/install.sh" | sh
           "$CCBAR_PREFIX/bin/ccbar" --version
           COLUMNS=100 "$CCBAR_PREFIX/bin/ccbar" preview framed -s
+      - name: Claude Code's command runs from compiled code
+        env:
+          CCBAR_PREFIX: ${{ runner.temp }}/prefix
+          CCBAR_HOME: ${{ runner.temp }}/config
+          CLAUDE_CONFIG_DIR: ${{ runner.temp }}/claude
+          CCBAR_LANG: en
+        run: |
+          "$CCBAR_PREFIX/bin/ccbar" install
+          command=$(python3 -c "import json, os; print(json.load(open(os.path.join(os.environ['CLAUDE_CONFIG_DIR'], 'settings.json')))['statusLine']['command'])")
+          echo "$command"
+          case "$command" in *ccbar_run.py*) ;; *) echo "not the launcher"; exit 1 ;; esac
+          for i in 1 2; do echo '{"model": {"display_name": "Opus 5.5"}}' | sh -c "$command" | grep -q "Opus 5.5"; done
+          ls "$CCBAR_PREFIX/share/ccbar/__pycache__" | grep -q '^ccbar\.'
+          report=$("$CCBAR_PREFIX/bin/ccbar" doctor 2>&1 || true)
+          if printf '%s\n' "$report" | grep -q "compiles it"; then echo "$report"; exit 1; fi
 
   package:
     name: pipx package
