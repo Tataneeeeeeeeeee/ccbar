@@ -6,7 +6,7 @@ Build your own [Claude Code](https://code.claude.com) status line in a visual te
 
 ![A framed status line made with ccbar](docs/screenshots/statusline-framed.png)
 
-- **37 elements**: model, effort, context window, tokens, cost and cost per hour, what you spent today or this week across sessions, sparklines of the context, cost rate and quotas, git branch and status, PR review state, 5-hour and weekly quotas with a forecast at the current pace, prompt cache, clock, custom text, any shell command…
+- **38 elements**: model, effort, context window, tokens, cost and cost per hour, what you spent today or this week across sessions, sparklines of the context, cost rate and quotas, git branch and status, PR review state, 5-hour and weekly quotas with a forecast at the current pace, prompt cache, clock, custom text, any shell command, a notice when a newer ccbar is out…
 - **Free layout**: as many lines as you want, each with a left, center and right zone; line breaks, spacers, rules that stretch to fill the width.
 - **Styling**: 20 colors (with automatic green / yellow / red thresholds), backgrounds, margins, bar styles, frames like `[ ]` or `⟨ ⟩`, separators, ornaments.
 - **Visual editor**: move elements with the arrow keys or by dragging them with the mouse, live preview with your real session data, undo and redo.
@@ -82,7 +82,7 @@ Nothing showing? `ccbar doctor` says why.
 ## Documentation
 
 - [The editor](docs/editor.md): keys and mouse, options, conditions, narrow terminals
-- [Elements](docs/elements.md): all 37, with their options
+- [Elements](docs/elements.md): all 38, with their options
 - [Colors and themes](docs/themes.md)
 - [Usage, budgets and alerts](docs/usage.md)
 - [Presets and projects](docs/presets.md): the gallery, sharing, a `.ccbar.json` per project
