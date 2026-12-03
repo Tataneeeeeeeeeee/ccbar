@@ -53,7 +53,7 @@ class Update(unittest.TestCase):
                 ccbar.cmd_update([])
             with open(settings, encoding="utf-8") as f:
                 command = json.load(f)["statusLine"]["command"]
-        self.assertEqual(command.split()[1], os.path.join(self.dir, "ccbar_run.py"))
+        self.assertTrue(ccbar.same_file(command.split()[1], os.path.join(self.dir, "ccbar_run.py")), command)
         self.assertTrue(os.path.exists(os.path.join(self.dir, "ccbar_run.py")))
 
     def test_up_to_date(self):

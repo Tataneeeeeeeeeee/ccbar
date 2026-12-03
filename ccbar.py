@@ -2405,6 +2405,13 @@ ccbar.main()
 """
 
 
+def same_file(a, b):
+    """Whether two paths name the same file (links, case on Windows, ~)."""
+    def norm(p):
+        return os.path.normcase(os.path.realpath(os.path.expanduser(p)))
+    return norm(a) == norm(b)
+
+
 def launcher():
     """The launcher next to this copy, written if needed; None where it cannot be."""
     path = os.path.join(os.path.dirname(SELF), LAUNCHER)
@@ -4571,13 +4578,13 @@ def doctor_checks(folder=None):
         else:
             add("ok", _("installed in ", "installé dans ") + SETTINGS, command)
             ours = (SELF, os.path.join(os.path.dirname(SELF), LAUNCHER))
-            other = [w for w in scripts if w.endswith(".py") and os.path.realpath(os.path.expanduser(w)) not in ours]
+            other = [w for w in scripts if w.endswith(".py") and not any(same_file(w, p) for p in ours)]
             if other:
                 add("warn", _(f"Claude Code runs another copy of ccbar: {other[0]}",
                               f"Claude Code lance une autre copie de ccbar : {other[0]}"),
                     _(f"this one is {SELF}; ccbar install makes Claude Code use it",
                       f"celle-ci est {SELF} ; ccbar install la fait utiliser par Claude Code"))
-        if not managed_by() and any(os.path.realpath(os.path.expanduser(w)) == SELF for w in scripts):
+        if not managed_by() and any(same_file(w, SELF) for w in scripts):
             add("warn", _("Claude Code runs ccbar.py directly: Python compiles it at every render",
                           "Claude Code lance ccbar.py directement : Python le compile à chaque rendu"),
                 _("ccbar install makes each render about 70 ms faster", "ccbar install rend chaque rendu environ 70 ms plus rapide"))
