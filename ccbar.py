@@ -287,6 +287,68 @@ SEPARATORS = [" | ", " │ ", " ┃ ", " ┊ ", " · ", " • ", " / ", " ❯ ",
 BLANK = "⠀"
 
 
+# ASCII mode, for terminals that cannot show Unicode: every character gets a stand-in exactly as wide, so the
+# layout is the same as in Unicode. Letters lose their accents (é → e).
+ASCII_MAP = {
+    "█": "#", "░": "-", "▒": "=", "▓": "#", "▰": "#", "▱": "-", "■": "#", "□": "-", "━": "=", "─": "-",
+    "═": "=", "┄": "-", "╌": "-", "▀": "#", "▌": "|", "▐": "|", "▕": "|", "▏": "|", "⣿": "#", "⣀": ".",
+    "▁": "_", "▂": "_", "▃": ".", "▄": "-", "▅": "-", "▆": "=", "▇": "#",
+    "●": "*", "○": "o", "◐": "o", "◦": "o", "◆": "*", "◇": "o", "★": "*", "☆": "+", "✦": "*", "✧": "+",
+    "✻": "*", "❖": "*", "⟡": "*", "∙": ".", "·": ".", "•": "*", "⋮": ":", "⋯": ".", "…": ".", "—": "-",
+    "│": "|", "┃": "|", "┆": "|", "┊": "|", "║": "|", "╱": "/", "╲": "\\",
+    "╭": "+", "╮": "+", "╯": "+", "╰": "+", "├": "+", "┤": "+",
+    "⟨": "<", "⟩": ">", "‹": "<", "›": ">", "«": "<", "»": ">", "⌈": "[", "⌋": "]",
+    "❯": ">", "▸": ">", "▶": ">", "➜": ">", "→": ">", "←": "<", "↑": "^", "↓": "v", "↻": "@", "↵": "<",
+    "⚑": "s", "⚠": "!", "✓": "v", "✗": "x", "≥": ">", "⎇": "&", "⏎": "<",
+}
+_ascii_cache = {}
+
+
+def ascii_char(ch):
+    """The ASCII stand-in of a character, as wide as it."""
+    if ch < "\x80":
+        return ch
+    hit = _ascii_cache.get(ch)
+    if hit is not None:
+        return hit
+    out = ASCII_MAP.get(ch)
+    if out is None:
+        folded = "".join(c for c in unicodedata.normalize("NFKD", ch) if c < "\x80")
+        name = unicodedata.name(ch, "")
+        if folded:
+            out = folded
+        elif ch == "\u2800":  # the braille blank
+            out = " "
+        elif name.startswith("BOX DRAWINGS"):
+            out = "|" if "VERTICAL" in name and "HORIZONTAL" not in name else "-" if "HORIZONTAL" in name else "+"
+        elif name.startswith(("BRAILLE", "FULL BLOCK", "LOWER", "UPPER")) or "SHADE" in name:
+            out = "#"
+        elif "ARROW" in name:
+            out = next((v for k, v in (("RIGHT", ">"), ("LEFT", "<"), ("UP", "^"), ("DOWN", "v")) if k in name), ">")
+        elif "TRIANGLE" in name or "ANGLE" in name:
+            out = "<" if "LEFT" in name else ">"
+        elif any(k in name for k in ("BULLET", "CIRCLE", "STAR", "DIAMOND", "ASTERISK", "SQUARE", "FLORETTE")):
+            out = "o" if "WHITE" in name and ("CIRCLE" in name or "BULLET" in name) else "*"
+        else:
+            out = "?"
+    width = char_width(ch)
+    out = (out * width)[:width] if len(out) == 1 else (out + " " * width)[:width]
+    _ascii_cache[ch] = out
+    return out
+
+
+def ascii_text(text):
+    return text if text.isascii() else "".join(ascii_char(c) for c in text)
+
+
+def ascii_mode(cfg):
+    """ASCII mode: the setting, or CCBAR_ASCII=1 / 0 to force it."""
+    forced = os.environ.get("CCBAR_ASCII", "")
+    if forced in ("0", "1"):
+        return forced == "1"
+    return bool(isinstance(cfg, dict) and cfg.get("ascii"))
+
+
 def seg(text, color=None, style="", link=None, bg=None):
     """A styled run of text: (text, color, style, hyperlink, background)."""
     return (str(text), color, style, link, bg)
@@ -448,6 +510,7 @@ class Ctx:
         self.now = time.time()
         self._history = None
         self.levels = None  # (yellow from, red from) of the element being rendered, when it has its own
+        self.ascii = ascii_mode(cfg)
 
     def history(self):
         if self._history is None:
@@ -1711,6 +1774,7 @@ GLOBAL_FIELDS = [
     ("budget_month", (_("Monthly budget ($, 0 = none)", "Budget du mois ($, 0 = aucun)"), "num", None)),
     ("alerts", (_("Desktop alerts (quotas, budgets)", "Alertes bureau (quotas, budgets)"), "bool", None)),
     ("alert_at", (_("Alert when a quota reaches (%)", "Alerte quand un quota atteint (%)"), "int", None)),
+    ("ascii", (_("ASCII only (terminals without Unicode)", "ASCII seulement (terminaux sans Unicode)"), "bool", None)),
 ]
 
 
@@ -1726,7 +1790,7 @@ def make_line(left=(), center=(), right=()):
 DEFAULT_CONFIG = {
     "separator": " | ", "separator_color": "default", "separator_style": "dim",
     "warn": 50, "crit": 80, "width": 0, "refresh": 60, "padding": 0, "theme": "none",
-    "budget_day": 0, "budget_week": 0, "budget_month": 0, "alerts": False, "alert_at": 90,
+    "budget_day": 0, "budget_week": 0, "budget_month": 0, "alerts": False, "alert_at": 90, "ascii": False,
     "lines": [
         make_line([{"type": "model"}, {"type": "effort", "hide": 3}, {"type": "dir"}, {"type": "branch"},
                    {"type": "git_status", "hide": 2}, {"type": "pr", "hide": 2}]),
@@ -1857,7 +1921,7 @@ BUILTIN_PRESETS = {
         ],
     },
 }
-PERSONAL = ("budget_day", "budget_week", "budget_month", "alerts", "alert_at")  # yours, whatever the layout
+PERSONAL = ("budget_day", "budget_week", "budget_month", "alerts", "alert_at", "ascii")  # yours, whatever the layout
 LAYOUT_ONLY = ("previous_statusline", "preset", "theme") + PERSONAL  # config keys that are not part of a layout
 KEPT_ON_LOAD = ("previous_statusline", "theme") + PERSONAL  # ...and those of them that a new layout keeps
 PRESET_NAME = re.compile(r"^[\w][\w.-]{0,63}$")
@@ -2034,6 +2098,8 @@ def render_item(ctx, item, fill_width=None):
     bg = o.get("bg")
     if bg and bg not in ("default", "auto"):
         r = [(t, c, s, link, bg) for (t, c, s, link, _bg) in r]
+    if ctx.ascii:
+        r = [(ascii_text(t), c, s, link, b) for (t, c, s, link, b) in r]
     return r
 
 
@@ -2043,7 +2109,8 @@ def joiner(cfg, join):
     if join == "space":
         return seg(" ")
     style = cfg.get("separator_style", "dim")
-    return seg(cfg.get("separator", " | "), cfg.get("separator_color"), "" if style == "normal" else style)
+    text = cfg.get("separator", " | ")
+    return seg(ascii_text(text) if ascii_mode(cfg) else text, cfg.get("separator_color"), "" if style == "normal" else style)
 
 
 def is_break(item):
@@ -2322,6 +2389,8 @@ def render_text(data, cfg, raw="", sample=False):
                 out.append(protect_blanks(placed_to_ansi(placed, cfg.get("theme"))))
             elif cut:
                 out.append(BLANK)
+    if ctx.ascii:  # what the layout added (…, the blank that keeps rows in place)
+        out = [ascii_text(line) for line in out]
     return "\n".join(out) + ("\n" if out else "")
 
 
@@ -4717,10 +4786,14 @@ def doctor_checks(folder=None):
 
     # terminal
     enc = (locale.getpreferredencoding(False) or "").lower().replace("-", "")
-    if enc != "utf8":
+    if ascii_mode(cfg):
+        add("info", _("ASCII mode is on: no Unicode in the status line", "mode ASCII activé : pas d'Unicode dans la status line"),
+            _("settings (g) or CCBAR_ASCII=0 to turn it off", "réglages (g) ou CCBAR_ASCII=0 pour l'enlever"))
+    elif enc != "utf8":
         add("warn", _(f"the locale is not UTF-8 ({enc or '?'}): bars and symbols may show as '?'",
                       f"la locale n'est pas en UTF-8 ({enc or '?'}) : barres et symboles peuvent s'afficher en « ? »"),
-            "export LANG=en_US.UTF-8")
+            _("export LANG=en_US.UTF-8, or turn on ASCII mode in the settings (g)",
+              "export LANG=fr_FR.UTF-8, ou active le mode ASCII dans les réglages (g)"))
     colors = [it.get(k) for line in cfg["lines"] for z in ZONES for it in line[z] for k in COLOR_KEYS]
     if (cfg.get("theme", "none") != "none" or any(hex_rgb(c) for c in colors)) and \
             os.environ.get("COLORTERM", "").lower() not in ("truecolor", "24bit"):
