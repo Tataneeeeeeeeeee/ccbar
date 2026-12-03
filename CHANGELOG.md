@@ -6,6 +6,9 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 ## [Unreleased]
 
 ### Added
+- **Redo and drag-and-drop in the editor**: `U` redoes what `u` undid (until the next change), and dragging an
+  element with the mouse moves it, onto another element's place or into the zone under the pointer, on any line.
+  Undo skips the steps that changed nothing, such as options opened and closed.
 - **`NO_COLOR`** is respected: no colors in the status line, the commands or the editor; bold and dim stay, a
   background shows as reverse video, and the selected element in the editor is also underlined. `ccbar doctor`
   says when it is on.

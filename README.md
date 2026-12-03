@@ -9,7 +9,7 @@ Build your own [Claude Code](https://code.claude.com) status line in a visual te
 - **37 elements**: model, effort, context window, tokens, cost and cost per hour, what you spent today or this week across sessions, sparklines of the context, cost rate and quotas, git branch and status, PR review state, 5-hour and weekly quotas with a forecast at the current pace, prompt cache, clock, custom text, any shell command…
 - **Free layout**: as many lines as you want, each with a left, center and right zone; line breaks, spacers, rules that stretch to fill the width.
 - **Styling**: 20 colors (with automatic green / yellow / red thresholds), backgrounds, margins, bar styles, frames like `[ ]` or `⟨ ⟩`, separators, ornaments.
-- **Visual editor**: move elements with the arrow keys, live preview with your real session data, undo.
+- **Visual editor**: move elements with the arrow keys or by dragging them with the mouse, live preview with your real session data, undo and redo.
 - **Your colors**: 19 named colors, any hex color (`#d97757`), and themes (catppuccin, nord, dracula, gruvbox, light) that recolor any layout.
 - **Per project**: a `.ccbar.json` in a repository gives it its own status line, or just its own theme.
 - **Shows what matters when it matters**: an element can wait until its value reaches a threshold, e.g. the weekly quota from 50%.

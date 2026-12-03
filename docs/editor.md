@@ -16,7 +16,7 @@ The top of the screen is the status line itself, drawn with sample data (or with
 | `y` | Duplicate the element |
 | `d` | Delete the element |
 | `n` / `D` | New line / delete the line |
-| `u` | Undo |
+| `u` / `U` | Undo / redo (redo works until the next change) |
 | `g` | Settings: separator, color thresholds, width, refresh interval, budgets, alerts |
 | `v` | Raw preview (exactly what Claude Code will show) |
 | `w` | Preview width: editor, Claude Code's last width, 40, 60, 80, 100, 120 columns |
@@ -30,7 +30,7 @@ The top of the screen is the status line itself, drawn with sample data (or with
 
 Saving is enough once ccbar is installed: Claude Code picks up the new layout at its next refresh.
 
-The mouse works too: click an element to select it, double-click it for its options, and use the wheel to go from line to line. In the dialogs (options, settings, presets, add), a click picks a row, a click on a value changes it, a double-click is ⏎, and a click outside closes. To select text with the mouse as usual, hold Shift (most terminals), or turn the mouse off with `CCBAR_MOUSE=0`.
+The mouse works too: click an element to select it, double-click it for its options, drag it to move it, and use the wheel to go from line to line. Dropped on another element, it takes its place; dropped on the empty part of a line, it goes to the zone under the pointer (left, center or right). A drag is one step to undo. In the dialogs (options, settings, presets, add), a click picks a row, a click on a value changes it, a double-click is ⏎, and a click outside closes. To select text with the mouse as usual, hold Shift (most terminals), or turn the mouse off with `CCBAR_MOUSE=0`.
 
 ## Options
 

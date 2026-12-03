@@ -5,7 +5,7 @@ import sys
 import unittest
 from unittest import mock
 
-from .fake_curses import ENTER, ESC, K, FakeCurses, FakeScreen, OutOfKeys, click, wheel
+from .fake_curses import ENTER, ESC, K, FakeCurses, FakeScreen, OutOfKeys, click, drag, wheel
 from .helpers import ccbar, frozen_time, isolated
 
 
@@ -461,3 +461,83 @@ class Mouse(EditorTest):
         with mock.patch.dict("os.environ", {"CCBAR_MOUSE": "0"}):
             ed, _scr = self.run_editor()
         self.assertFalse(hasattr(ed.c, "mask"))
+
+
+class Redo(EditorTest):
+    def setUp(self):
+        super().setUp()
+        self.write_config({"lines": [ccbar.make_line([{"type": "model"}, {"type": "cost"}])]})
+
+    def test_redo_what_was_undone(self):
+        ed, _scr = self.run_editor("d", "d", "u", "u", "U")
+        self.assertEqual(items(ed.lines()[0]), ["cost"])
+        self.assertIn("redone", ed.msg)
+        ed, _scr = self.run_editor("d", "d", "u", "u", "U", "U")
+        self.assertEqual(items(ed.lines()[0]), [])
+        ed, _scr = self.run_editor("d", "u", "U", "U")
+        self.assertEqual(ed.msg, "nothing to redo")
+
+    def test_a_change_drops_what_was_undone(self):
+        ed, _scr = self.run_editor("d", "u", "y", "U")
+        self.assertEqual(items(ed.lines()[0]), ["model", "model", "cost"])
+        self.assertEqual(ed.msg, "nothing to redo")
+
+    def test_looking_is_not_a_change(self):
+        # options opened and closed, settings opened and closed: u undoes the delete before them, U redoes it
+        ed, _scr = self.run_editor("d", "u", ENTER, ESC, "g", ESC, "U")
+        self.assertEqual(items(ed.lines()[0]), ["cost"])
+        ed, _scr = self.run_editor("d", ENTER, ESC, "u")
+        self.assertEqual(items(ed.lines()[0]), ["model", "cost"])
+
+    def test_the_help_line_fits(self):
+        for line in ccbar.Editor.HELP:
+            self.assertLessEqual(ccbar.text_width(line), 108)
+
+
+class Drag(EditorTest):
+    def setUp(self):
+        super().setUp()
+        self.write_config({"lines": [ccbar.make_line([{"type": "model"}, {"type": "cost"}], [], [{"type": "dir"}]),
+                                     ccbar.make_line([{"type": "duration"}])]})
+        _ed, self.first = self.run_editor()
+
+    def test_onto_another_element(self):
+        x0, y0 = find(self.first, "Opus 5.5")
+        x1, y1 = find(self.first, "$1.84")
+        ed, scr = self.run_editor(*drag(x0, y0, x1, y1))
+        self.assertEqual(items(ed.lines()[0]), ["cost", "model"])
+        self.assertEqual(ed.sel, [0, "left", 1])
+        self.assertIn("Model moved", ed.msg)
+        x1, y1 = find(self.first, "25m20s")
+        ed, _scr = self.run_editor(*drag(x0, y0, x1, y1))  # onto another line
+        self.assertEqual(items(ed.lines()[0]), ["cost"])
+        self.assertEqual(items(ed.lines()[1]), ["model", "duration"])
+
+    def test_onto_an_empty_zone(self):
+        x0, y0 = find(self.first, "$1.84")
+        _x, y1 = find(self.first, "25m20s")
+        ed, _scr = self.run_editor(*drag(x0, y0, self.cols // 2, y1))  # the middle of line 2
+        self.assertEqual(items(ed.lines()[1], "center"), ["cost"])
+        ed, _scr = self.run_editor(*drag(x0, y0, self.cols - 4, y1))
+        self.assertEqual(items(ed.lines()[1], "right"), ["cost"])
+        x2, _y = find(self.first, "my-app")
+        ed, _scr = self.run_editor(*drag(x0, y0, x2 - 3, y0))  # just left of the right zone: its start
+        self.assertEqual(items(ed.lines()[0], "right"), ["cost", "dir"])
+
+    def test_one_step_to_undo(self):
+        x0, y0 = find(self.first, "Opus 5.5")
+        x1, y1 = find(self.first, "25m20s")
+        ed, _scr = self.run_editor(*drag(x0, y0, x1, y1), "u")
+        self.assertEqual(items(ed.lines()[0]), ["model", "cost"])
+        self.assertEqual(items(ed.lines()[1]), ["duration"])
+
+    def test_nothing_moves(self):
+        x0, y0 = find(self.first, "Opus 5.5")
+        for x1, y1 in ((x0 + 1, y0), (5, 0), (x0, self.rows - 1)):  # itself, the header, the help line
+            ed, _scr = self.run_editor(*drag(x0, y0, x1, y1))
+            self.assertEqual(items(ed.lines()[0]), ["model", "cost"])
+            self.assertEqual(ed.history, [])
+        ed, _scr = self.run_editor(("mouse", (0, 0, 0, 0, K.BUTTON1_RELEASED)))  # a release without a press
+        self.assertEqual(ed.history, [])
+        ed, _scr = self.run_editor(*drag(x0, y0, x0, y0)[:1])  # pressed: it selects, like a click
+        self.assertEqual(ed.sel, [0, "left", 0])
