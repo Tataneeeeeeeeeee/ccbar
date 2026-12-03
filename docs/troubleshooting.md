@@ -29,6 +29,10 @@ ASCII    5h ####--  63% @ 15:59 ! full 15:46 main *3 ^1 s1 | PR #42 v
 
 ![The editor in ASCII mode](screenshots/editor-ascii.png)
 
+## No colors
+
+ccbar follows [`NO_COLOR`](https://no-color.org): when it is set (to anything but an empty value), the status line, `ccbar preview`, the other commands and the editor show no colors. Bold and dim stay, and an element with a background shows in reverse video, so a block stays a block; bars keep their two characters (`█░`, `━─`), which differ without colors. In the editor, the selected element is also underlined. `ccbar doctor` says when it is on. Claude Code passes its environment to the status line, so `NO_COLOR` set where you start `claude` applies there too.
+
 ## Uninstall
 
 ```sh

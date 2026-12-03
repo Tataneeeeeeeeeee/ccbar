@@ -47,7 +47,7 @@ pipx install git+https://github.com/Tataneeeeeeeeeee/ccbar
 
 A copy installed by a package manager is updated by it (`pipx upgrade ccbar-statusline`), not by `ccbar update`, and `ccbar install` then points Claude Code at its `ccbar` command, which keeps working across upgrades. Packaging files for the AUR and a Homebrew tap are in [packaging/](packaging/).
 
-Requirements: Python 3.8+ and a terminal with Unicode and 256 colors.
+Requirements: Python 3.8+. It looks best in a terminal with Unicode and 256 colors; without them, see [ASCII mode](docs/troubleshooting.md#terminals-without-unicode) and [`NO_COLOR`](docs/troubleshooting.md#no-colors).
 
 #### Windows
 

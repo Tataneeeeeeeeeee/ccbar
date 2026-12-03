@@ -5,6 +5,11 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 
 ## [Unreleased]
 
+### Added
+- **`NO_COLOR`** is respected: no colors in the status line, the commands or the editor; bold and dim stay, a
+  background shows as reverse video, and the selected element in the editor is also underlined. `ccbar doctor`
+  says when it is on.
+
 ## [1.14.0] - 2026-12-03
 
 ### Added
