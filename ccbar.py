@@ -3815,9 +3815,13 @@ class Editor:
         return a
 
     def put(self, y, x, s, a=0):
+        """Everything the editor draws goes through here: in ASCII mode, each character gets its stand-in, as
+        wide as it, so nothing moves."""
         h, w = self.scr.getmaxyx()
         if y < 0 or y >= h or x >= w or x < 0:
             return 0
+        if not s.isascii() and ascii_mode(self.cfg):
+            s = ascii_text(s)
         s = clip(s, w - x - (1 if y == h - 1 else 0))
         try:
             self.scr.addstr(y, x, s, a)

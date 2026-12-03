@@ -1,11 +1,14 @@
 """ASCII mode: nothing but ASCII in the status line, for terminals that cannot show Unicode."""
+import contextlib
 import glob
 import json
 import os
+import sys
 import unittest
 from unittest import mock
 
-from .helpers import ROOT, ccbar, isolated, plain, render
+from .fake_curses import ENTER, K, FakeCurses, FakeScreen, OutOfKeys
+from .helpers import ROOT, ccbar, frozen_time, isolated, plain, render
 
 ALL = {"lines": [ccbar.make_line([{"type": t} for t in ccbar.MODULES if t not in ("cmd", "newline")])]}
 
@@ -109,3 +112,61 @@ class Settings(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Editor(unittest.TestCase):
+    """The editor in ASCII mode: nothing it draws is outside ASCII, and nothing moves."""
+    rows, cols = 40, 110
+    SCENES = {"first screen": [], "options": [ENTER], "add": ["a"], "presets": ["o"], "usage": ["$"],
+              "settings": ["g"], "width": ["w"], "raw": ["v"], "color": ["c"], "help line": [K.KEY_DOWN, K.KEY_DOWN]}
+
+    def setUp(self):
+        stack = contextlib.ExitStack()
+        self.addCleanup(stack.close)
+        stack.enter_context(isolated())
+        stack.enter_context(frozen_time())
+        stack.enter_context(mock.patch.dict(sys.modules, {"curses": FakeCurses()}))
+        stack.enter_context(mock.patch.object(ccbar, "fetch_gallery", return_value=[("zen", "One quiet line")]))
+        stack.enter_context(mock.patch.dict(os.environ, {"CCBAR_ASCII": ""}))
+        ccbar.write_json(ccbar.HISTORY, {"days": {"2026-12-02": 5.89, "2026-12-01": 3.81}, "sessions": {},
+                                         "projects": {"/w/app": {"2026-12-02": 5.89}}, "models": {"Opus 5.5": {"2026-12-02": 5.89}}})
+
+    def screen(self, keys, ascii):
+        cfg = ccbar.apply_layout(dict(ccbar.DEFAULT_CONFIG), ccbar.read_preset("framed"))
+        ccbar.write_json(ccbar.CONF_PATH, dict(cfg, ascii=ascii, budget_day=15))
+        scr = FakeScreen(self.rows, self.cols, list(keys))
+        try:
+            ccbar.Editor(scr).run()
+        except OutOfKeys:
+            pass
+        return scr
+
+    def test_everything_is_ascii_and_in_place(self):
+        for name, keys in self.SCENES.items():
+            with self.subTest(name):
+                uni, asc = self.screen(keys, False), self.screen(keys, True)
+                text = asc.text()
+                self.assertTrue(text.isascii(), [c for c in text if not c.isascii()][:10])
+                self.assertNotIn("?", set(text) - set(uni.text()))
+                self.assertFalse(uni.text().isascii())  # there was something to translate
+                for row_u, row_a in zip(uni.chars, asc.chars):
+                    line_u, line_a = "".join(row_u), "".join(row_a)
+                    if "ASCII only" in line_u:  # the setting itself: off on one side, on on the other
+                        continue
+                    if line_u.isascii():  # rows already in ASCII are drawn exactly the same
+                        self.assertEqual(line_u, line_a)
+                    else:  # the others keep their shape: blank where the original is blank
+                        self.assertEqual([c == " " for c in row_u], [c == " " for c in row_a], (line_u, line_a))
+
+    def test_boxes_and_marks(self):
+        text = self.screen(["o"], True).text()
+        self.assertIn("+- Presets ", text)
+        self.assertIn("< left", text)
+        self.assertIn("right >", text)
+        self.assertIn("* ccbar", text)
+
+    def test_the_environment_turns_it_on(self):
+        with mock.patch.dict(os.environ, {"CCBAR_ASCII": "1"}):
+            self.assertTrue(self.screen([], False).text().isascii())
+        with mock.patch.dict(os.environ, {"CCBAR_ASCII": "0"}):
+            self.assertFalse(self.screen([], True).text().isascii())
