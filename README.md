@@ -228,7 +228,7 @@ The 5-hour and weekly quotas can show a **forecast** at the current pace (usage 
 
 **Spent** adds up every session, not only the current one: each time Claude Code renders the status line, ccbar notes what the session spent since its previous render and adds it to that day (`~/.config/ccbar/history.json`, safe with sessions running side by side). Periods: today, this week (from Monday), the last 7 days, this month. It counts from the day you start using a ccbar that has it. `ccbar usage` prints the daily totals of the last 4 weeks (`ccbar usage 8` for 8).
 
-With **Sessions: this project**, Spent counts only the sessions started in the same folder as the current one (Claude Code's project folder): `project today $3.20`. `ccbar usage --projects` lists today, this week and this month per project, the most expensive first. **This model** counts what went to the model the session runs (`Opus 5.5 today $8.20`; a session that switches model sends what follows to the new one), and `ccbar usage --models` lists them the same way.
+With **Sessions: this project**, Spent counts only the sessions started in the same folder as the current one (Claude Code's project folder): `project today $3.20`. `ccbar usage --projects` lists today, this week and this month per project, the most expensive first. **This model** counts what went to the model the session runs (`Opus 5.5 today $8.20`; a session that switches model sends what follows to the new one), and `ccbar usage --models` lists them the same way. `ccbar usage --csv > usage.csv` exports every day the history keeps (`date,scope,name,cost`: the day's total as `all`, then each `project` and `model`) for a spreadsheet or a chart.
 
 Set a **budget** in the settings (`g`: daily, weekly, monthly; the last 7 days use the weekly one) and Spent shows how much of it is gone: `today $12.40/$20 ██████░░░░ 62%`, green, yellow or red like the quotas. Its **forecast** works like theirs, from what was spent since the start of the period: `→ $28` by the end of it, or `⚠ budget 16:40` in red when the pace passes the budget before then. Budgets are for all sessions: a Spent for this project shows no bar.
 
@@ -322,7 +322,7 @@ ccbar project         which config applies in this folder (a .ccbar.json here or
 ccbar project init [PRESET]  create ./.ccbar.json from your layout or a preset
 ccbar trust [FILE]    let a project's .ccbar.json run its commands
 ccbar edit [FILE]     open the editor on a layout file (default: this project's .ccbar.json)
-ccbar usage [WEEKS]   what your sessions cost, day by day (--projects, --models: per project, per model)
+ccbar usage [WEEKS]   what your sessions cost, day by day (--projects, --models; --csv to export)
 ccbar themes          list the themes, yours too (ccbar theme new|add|use|delete)
 ccbar doctor          find out why the status line does not show (or is slow)
 ccbar update          update ccbar (--check, --ref TAG)
