@@ -5,6 +5,12 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 
 ## [Unreleased]
 
+### Added
+
+- **Context forecast**: the context element can show when the window fills up at the current pace
+  (`→ full ~25 min`, yellow under 30 minutes, red under 10), from the last 30 minutes since the last
+  compaction.
+
 ## [1.10.0] - 2026-12-02
 
 ### Added

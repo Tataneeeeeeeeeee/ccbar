@@ -768,17 +768,49 @@ def sparkline(values, top=None):
     return "".join(SPARK[max(0, min(len(SPARK) - 1, int(v / top * len(SPARK))))] for v in values)
 
 
+def session_points(c, live=None):
+    """The session's trend points from the history, with the live values as the last one."""
+    sess = c.history()["sessions"].get(c.d.get("session_id"))
+    points = list(sess.get("points") or []) if isinstance(sess, dict) else []
+    now = live or _point(c.d, c.now)
+    if not points or now[0] > points[-1][0]:
+        points.append(now)
+    return points
+
+
+def context_forecast(points, now):
+    """Minutes until the context window is full at the pace of the last 30 minutes since the last compaction.
+
+    None without enough history (3 points over 3 minutes), when it is not growing, or beyond 4 hours."""
+    pts = [(float(p[0]), float(p[1])) for p in points if len(p) > 1 and p[1] is not None]
+    start = 0
+    for i in range(1, len(pts)):
+        if pts[i][1] < pts[i - 1][1] - 5:  # compacted (or cleared): the pace starts again
+            start = i
+    pts = [p for p in pts[start:] if now - p[0] <= 1800]
+    if len(pts) < 3 or pts[-1][0] - pts[0][0] < 180:
+        return None
+    mt = sum(t for t, _v in pts) / len(pts)
+    mv = sum(v for _t, v in pts) / len(pts)
+    slope = sum((t - mt) * (v - mv) for t, v in pts) / sum((t - mt) ** 2 for t, _v in pts)  # % per second
+    left = 100 - pts[-1][1]
+    if slope <= 0 or left <= 0:
+        return None
+    minutes = left / slope / 60
+    return minutes if minutes <= 240 else None
+
+
+def fmt_minutes(m):
+    m = max(1, round(m))
+    return f"{m} min" if m < 60 else f"{m // 60}h{m % 60:02d}"
+
+
 def m_trend(c, o):
     metric = o.get("metric") if o.get("metric") in TREND_METRICS else "context"
     if c.sample:
         values = list(SAMPLE_TRENDS[metric])
     else:
-        sess = c.history()["sessions"].get(c.d.get("session_id"))
-        points = list(sess.get("points") or []) if isinstance(sess, dict) else []
-        now = _point(c.d, c.now)
-        if not points or now[0] > points[-1][0]:
-            points.append(now)  # the live value as the last point
-        values = trend_values(points, metric)
+        values = trend_values(session_points(c), metric)
     if len(values) < 2:
         return None
     pct = metric != "burn"
@@ -1017,6 +1049,12 @@ def m_context(c, o):
         parts.append([seg(f"{float(pct):.0f}%", col, o["style"])])
     if o.get("show_tokens") and used is not None and size:
         parts.append([seg(f"{fmt_tokens(used)}/{fmt_tokens(size)}", None, "dim")])
+    if o.get("forecast"):
+        live = [int(c.now), float(pct)]
+        minutes = 38 if c.sample else context_forecast(session_points(c, live), c.now)
+        if minutes is not None:
+            warn = "red" if minutes < 10 else ("yellow" if minutes < 30 else None)
+            parts.append([seg(f"→ {_('full', 'plein')} ~{fmt_minutes(minutes)}", warn, "" if warn else "dim")])
     return join_spaced(parts)
 
 
@@ -1265,8 +1303,8 @@ MODULES = {
                       style="dim"),
     # context & cost
     "context": module(_("Context", "Contexte"), _("Context window usage", "Remplissage de la fenêtre de contexte"),
-                      m_context, ["width", "bar", "pct", "show_tokens"],
-                      color="auto", width=5, bar="pills", pct=True, show_tokens=True),
+                      m_context, ["width", "bar", "pct", "show_tokens", "forecast"],
+                      color="auto", width=5, bar="pills", pct=True, show_tokens=True, forecast=False),
     "over200k": module(_("200k warning", "Alerte 200k"),
                        _("Shown when the context exceeds 200k tokens", "Affiché si le contexte dépasse 200k tokens"),
                        flag("exceeds_200k_tokens", ">200k"), color="red", style="bold"),
