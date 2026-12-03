@@ -5,6 +5,8 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 
 ## [Unreleased]
 
+## [1.11.0] - 2026-12-03
+
 ### Added
 
 - **Context forecast**: the context element can show when the window fills up at the current pace
@@ -12,6 +14,9 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
   compaction.
 - **`ccbar usage --csv`**: the whole usage history as `date,scope,name,cost` rows (the day's total, then per
   project and per model).
+- **Theme gallery** (`presets/themes/`, starting with `ember`): `ccbar gallery` lists the themes,
+  `ccbar theme add gallery/NAME` installs one, `ccbar share --theme NAME` proposes yours through a theme issue
+  form that the gallery workflow checks and, once accepted, adds with a screenshot.
 
 ## [1.10.0] - 2026-12-02
 
@@ -180,7 +185,8 @@ First release.
 - English interface, French when the locale is French.
 - One-line curl installer.
 
-[Unreleased]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.10.0...HEAD
+[Unreleased]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.11.0...HEAD
+[1.11.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.10.0...v1.11.0
 [1.10.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.9.0...v1.10.0
 [1.9.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.8.0...v1.9.0
 [1.8.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.7.0...v1.8.0

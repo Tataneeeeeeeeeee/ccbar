@@ -125,11 +125,11 @@ A **theme** gives the named colors its own shades, so the same layout follows yo
 ccbar themes                       # all themes, yours too, with a swatch of each
 ccbar theme new sunset nord        # start from nord: writes every color, to edit
 ccbar theme use sunset             # use it (or pick it in the settings, g)
-ccbar theme add https://…/sunset.json   # install one someone shared (a file works too)
+ccbar theme add gallery/ember     # install one from the gallery (a file or a URL works too)
 ccbar theme delete sunset
 ```
 
-Share yours by posting its file (a gist's "Raw" link works with `theme add`). Your themes work everywhere a theme does: the settings, `--theme`, a project's `.ccbar.json`. `ccbar doctor` tells when the theme in use is missing or has a color it cannot read.
+The [theme gallery](presets/themes/) collects themes made with ccbar: `ccbar gallery` lists them after the presets, and `ccbar theme add gallery/NAME` installs one. Propose yours with `ccbar share --theme NAME`, which works like sharing a layout, or post its file (a gist's "Raw" link works with `theme add`). Your themes work everywhere a theme does: the settings, `--theme`, a project's `.ccbar.json`. `ccbar doctor` tells when the theme in use is missing or has a color it cannot read.
 
 ![The powerline and gauges presets in each theme](docs/screenshots/themes.png)
 

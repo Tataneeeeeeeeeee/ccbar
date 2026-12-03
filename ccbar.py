@@ -14,7 +14,7 @@ Usage:
   ccbar delete NAME     delete a saved preset
   ccbar gallery         list the presets of the online gallery (ccbar load gallery/NAME)
   ccbar export FILE     write the current layout to a file, to share it
-  ccbar share NAME [PRESET]  propose your layout (or a preset) for the gallery
+  ccbar share NAME [PRESET]  propose your layout (or a preset) for the gallery (--theme NAME: a theme)
   ccbar themes          list the themes, yours too (ccbar theme new|add|use|delete)
   ccbar preview NAME    preview a preset without loading it (--theme NAME to try a theme)
   ccbar project         which config applies in this folder (a .ccbar.json here or above)
@@ -48,7 +48,7 @@ import sys
 import time
 import unicodedata
 
-__version__ = "1.10.0"
+__version__ = "1.11.0"
 REPO = "Tataneeeeeeeeeee/ccbar"
 
 HOME = os.path.expanduser("~")
@@ -228,8 +228,10 @@ def read_theme(name):
 
 
 def theme_palette(theme):
-    if theme in THEMES or not isinstance(theme, str) or not PRESET_NAME.match(theme):
-        return THEMES.get(theme, {})
+    if isinstance(theme, dict):  # a palette itself: previews of a theme that is not installed
+        return theme
+    if not isinstance(theme, str) or theme in THEMES or not PRESET_NAME.match(theme):
+        return THEMES.get(theme, {}) if isinstance(theme, str) else {}
     return read_theme(theme)[0]
 
 
@@ -2752,10 +2754,13 @@ def is_remote(ref):
     return ref.startswith(("gallery/", "https://", "http://"))
 
 
-def fetch_gallery(timeout=20):
-    """[(name, description)] of the online gallery."""
+GALLERY_THEMES = f"{GALLERY}/themes"
+
+
+def fetch_gallery(timeout=20, url=None):
+    """[(name, description)] of the online gallery (its themes with url=GALLERY_THEMES)."""
     try:
-        index = json.loads(http_get(f"{GALLERY}/index.json", timeout=timeout))
+        index = json.loads(http_get(f"{url or GALLERY}/index.json", timeout=timeout))
     except json.JSONDecodeError:
         raise ValueError(_("the gallery index is not JSON", "l'index de la galerie n'est pas du JSON"))
     return [(str(e["name"]), str(e.get("description", ""))) for e in (index if isinstance(index, list) else [])
@@ -2820,6 +2825,9 @@ def cmd_theme(args):
         return
     if sub == "add" and 1 <= len(rest) <= 2:
         src = rest[0]
+        if src.startswith("gallery/"):
+            check_preset_name(src[len("gallery/"):])
+            src = f"{GALLERY_THEMES}/{src[len('gallery/'):]}.json"
         url = src.startswith(("https://", "http://"))
         if url:
             text = http_get(src, limit=100_000)
@@ -2865,8 +2873,8 @@ def cmd_theme(args):
             print(_("  your config still names it: its colors are your terminal's until you pick another",
                     "  ta config le nomme encore : ses couleurs sont celles du terminal tant que tu n'en choisis pas un autre"))
         return
-    raise ValueError(_("usage: ccbar theme [list | new NAME [BASE] | add FILE|URL [NAME] | use NAME | delete NAME]",
-                       "usage : ccbar theme [list | new NOM [BASE] | add FICHIER|URL [NOM] | use NOM | delete NOM]"))
+    raise ValueError(_("usage: ccbar theme [list | new NAME [BASE] | add FILE|URL|gallery/NAME [NAME] | use NAME | delete NAME]",
+                       "usage : ccbar theme [list | new NOM [BASE] | add FICHIER|URL|gallery/NOM [NOM] | use NOM | delete NOM]"))
 
 
 # --------------------------------------------------------------------------- sharing to the gallery
@@ -2925,22 +2933,33 @@ def share_preview(layout, width=90):
     return render_text(sample_data(), cfg, "", True)
 
 
-def share_url(name, description, layout):
-    """The prefilled gallery issue; the layout is left out when it would make the link too long."""
+def theme_preview(theme, width=90):
+    """The default layout with sample data in a theme (a palette, or the JSON of a theme file)."""
+    palette = check_theme(theme)[0] if isinstance(theme, dict) and "colors" in theme else theme
+    cfg = normalize_config({"lines": copy.deepcopy(DEFAULT_CONFIG["lines"])})
+    cfg["width"], cfg["theme"] = width, palette
+    return render_text(sample_data(), cfg, "", True)
+
+
+def share_url(name, description, layout, kind="preset"):
+    """The prefilled gallery issue; the layout (or theme) is left out when it would make the link too long."""
     import urllib.parse
     base = f"https://github.com/{REPO}/issues/new?"
-    q = {"template": "preset.yml", "title": f"Preset: {name}", "name": name, "description": description}
+    q = {"template": f"{kind}.yml", "title": f"{kind.title()}: {name}", "name": name, "description": description}
     for indent in (2, None):
         text = json.dumps(layout, ensure_ascii=False, indent=indent, separators=None if indent else (",", ":"))
-        url = base + urllib.parse.urlencode(dict(q, layout=text), quote_via=urllib.parse.quote)
+        url = base + urllib.parse.urlencode(dict(q, **{"layout" if kind == "preset" else "theme": text}),
+                                            quote_via=urllib.parse.quote)
         if len(url) <= SHARE_URL_MAX:
             return url, True
     return base + urllib.parse.urlencode(q, quote_via=urllib.parse.quote), False
 
 
 def cmd_share(args):
-    """ccbar share NAME [PRESET|FILE] [-d DESCRIPTION] [--print]"""
+    """ccbar share NAME [PRESET|FILE] [-d DESCRIPTION] [--print] · ccbar share --theme NAME [-d …]"""
     args, description, open_it = list(args), None, True
+    kind = "theme" if "--theme" in args else "preset"
+    args = [a for a in args if a != "--theme"]
     if "-d" in args:
         i = args.index("-d")
         if i + 1 >= len(args):
@@ -2950,23 +2969,37 @@ def cmd_share(args):
     if "--print" in args:
         args.remove("--print")
         open_it = False
-    if not args or len(args) > 2:
-        raise ValueError(_("usage: ccbar share NAME [PRESET|FILE] [-d DESCRIPTION] [--print]",
-                           "usage : ccbar share NOM [PRESET|FICHIER] [-d DESCRIPTION] [--print]"))
+    if not args or len(args) > (1 if kind == "theme" else 2):
+        raise ValueError(_("usage: ccbar share NAME [PRESET|FILE] [-d DESCRIPTION] [--print] · ccbar share --theme NAME",
+                           "usage : ccbar share NOM [PRESET|FICHIER] [-d DESCRIPTION] [--print] · ccbar share --theme NOM"))
     name = args[0]
     check_preset_name(name)
-    layout = share_layout(read_preset(args[1]) if len(args) > 1 else load_config())
-    problems = gallery_problems(layout)
+    width = min(shutil.get_terminal_size((90, 24)).columns, 100)
+    if kind == "theme":
+        if name in THEMES or name not in custom_themes():
+            raise ValueError(_(f"you have no theme named '{name}' (ccbar themes)", f"tu n'as pas de thème nommé « {name} » (ccbar themes)"))
+        with open(theme_path(name), encoding="utf-8") as f:
+            data = json.load(f)
+        layout = {"base": data.get("base", "none"), "colors": data.get("colors", {})}
+        problems = check_theme(layout)[1]
+        preview = theme_preview(layout, width)
+    else:
+        layout = share_layout(read_preset(args[1]) if len(args) > 1 else load_config())
+        problems = gallery_problems(layout)
+        preview = None
     try:
-        if name in [n for n, _d in fetch_gallery(timeout=10)]:
-            problems.append(_(f"the gallery already has a preset named '{name}': pick another name",
-                              f"la galerie a déjà un preset nommé « {name} » : choisis un autre nom"))
+        taken = [n for n, _d in fetch_gallery(timeout=10, url=GALLERY_THEMES if kind == "theme" else None)]
+        if name in taken:
+            problems.append(_(f"the gallery already has a {kind} named '{name}': pick another name",
+                              f"la galerie a déjà un {'thème' if kind == 'theme' else 'preset'} nommé « {name} » : choisis un autre nom"))
     except ValueError as e:
-        print(_(f"(could not check the gallery's names: {e})", f"(impossible de vérifier les noms de la galerie : {e})"))
+        if kind == "preset" or "404" not in str(e):  # no theme index yet: no name is taken
+            print(_(f"(could not check the gallery's names: {e})", f"(impossible de vérifier les noms de la galerie : {e})"))
     if problems:
-        raise ValueError(_("this layout cannot go into the gallery:", "cette disposition ne peut pas aller dans la galerie :")
+        what = _("this theme", "ce thème") if kind == "theme" else _("this layout", "cette disposition")
+        raise ValueError(_(f"{what} cannot go into the gallery:", f"{what} ne peut pas aller dans la galerie :")
                          + "".join("\n  ✗ " + p for p in problems))
-    print(share_preview(layout, min(shutil.get_terminal_size((90, 24)).columns, 100)).rstrip("\n"))
+    print((preview or share_preview(layout, width)).rstrip("\n"))
     print("\033[2m" + _("(sample data: this is how the gallery will show it)",
                         "(données d'exemple : c'est ainsi que la galerie l'affichera)") + "\033[0m")
     if description is None:
@@ -2977,12 +3010,13 @@ def cmd_share(args):
     if not description or len(description) > 100 or re.search(r"[<>`\[\]]", description):
         raise ValueError(_("the description takes one line of at most 100 characters, without < > ` [ ]",
                            "la description tient sur une ligne de 100 caractères au plus, sans < > ` [ ]"))
-    url, complete = share_url(name, description, layout)
+    url, complete = share_url(name, description, layout, kind)
     if not complete:
         path = os.path.join(CONF_DIR, f"share-{name}.json")
         write_json(path, layout)
-        print(_(f"The layout is too long for a link: paste the content of {path} into the issue's Layout field.",
-                f"La disposition est trop longue pour un lien : colle le contenu de {path} dans le champ Layout de l'issue."))
+        field = "Theme" if kind == "theme" else "Layout"
+        print(_(f"It is too long for a link: paste the content of {path} into the issue's {field} field.",
+                f"C'est trop long pour un lien : colle le contenu de {path} dans le champ {field} de l'issue."))
     print(_("Everything you shared is public once you submit the issue. A maintainer then adds it to the gallery.",
             "Tout ce que tu partages devient public une fois l'issue envoyée. Un mainteneur l'ajoute ensuite à la galerie."))
     if open_it and sys.stdout.isatty():
@@ -3058,6 +3092,16 @@ def cmd_gallery():
     print("\033[2m  " + _("ccbar preview gallery/NAME -s to look · ccbar load gallery/NAME to use",
                            "ccbar preview gallery/NOM -s pour voir · ccbar load gallery/NOM pour l'utiliser"))
     print(f"  https://github.com/{REPO}/tree/main/presets\033[0m")
+    try:
+        themes = fetch_gallery(url=GALLERY_THEMES)
+    except ValueError:
+        themes = []
+    if themes:
+        print("\n" + _("Themes", "Thèmes"))
+        for name, description in themes:
+            print(f"  \033[1m{name:<14}\033[0m {description}")
+        print("\033[2m  " + _("ccbar theme add gallery/NAME to install one", "ccbar theme add gallery/NOM pour en installer un"))
+        print(f"  https://github.com/{REPO}/tree/main/presets/themes\033[0m")
 
 
 def is_git_checkout(path):

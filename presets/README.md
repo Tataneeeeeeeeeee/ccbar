@@ -1,5 +1,7 @@
 # Preset gallery
 
+Looking for colors? See the [theme gallery](themes/).
+
 Status lines made with ccbar. Try one without changing yours, then load it:
 
 ```sh

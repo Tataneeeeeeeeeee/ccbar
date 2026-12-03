@@ -1,0 +1,24 @@
+{
+  "base": "none",
+  "colors": {
+    "black": "#3a3330",
+    "red": "#e8594a",
+    "green": "#9ccc65",
+    "yellow": "#f4c56a",
+    "blue": "#6fa8dc",
+    "magenta": "#d7829e",
+    "cyan": "#7fc8c0",
+    "white": "#f2e6d8",
+    "gray": "#9a8f86",
+    "darkgray": "#2f2926",
+    "claude": "#f08a4b",
+    "orange": "#f5a25d",
+    "gold": "#f4c56a",
+    "lime": "#b5d56a",
+    "teal": "#5fb3a8",
+    "sky": "#8cc7e8",
+    "navy": "#3d5a80",
+    "purple": "#b59bd6",
+    "pink": "#f0a3b5"
+  }
+}
