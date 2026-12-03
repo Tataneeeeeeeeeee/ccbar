@@ -116,9 +116,9 @@ class Command(unittest.TestCase):
 class PersonalSettings(unittest.TestCase):
     def test_a_preset_keeps_your_budgets_and_alerts(self):
         mine = ccbar.normalize_config(dict(layout({"type": "cost"}), budget_day=20, budget_month=300, alerts=True,
-                                           alert_at=75))
+                                           alert_at=75, ascii=True))
         loaded = ccbar.apply_layout(mine, ccbar.read_preset(ZEN))
-        self.assertEqual([loaded[k] for k in ccbar.PERSONAL], [20, 0, 300, True, 75])
+        self.assertEqual([loaded[k] for k in ccbar.PERSONAL], [20, 0, 300, True, 75, True])
         self.assertFalse(set(ccbar.PERSONAL) & set(ccbar.layout_of(mine)))  # nor are they saved in presets
 
 

@@ -5,6 +5,11 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 
 ## [Unreleased]
 
+### Added
+- **ASCII mode** for terminals without Unicode (settings, `g`, or `CCBAR_ASCII=1`): every character of the status
+  line gets an ASCII stand-in as wide as it, so the layout does not change. `ccbar doctor` suggests it when the
+  locale is not UTF-8.
+
 ## [1.12.1] - 2026-12-03
 
 ### Fixed

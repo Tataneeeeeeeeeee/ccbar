@@ -16,6 +16,17 @@ Claude Code reads the status line setting when it starts: after `ccbar install`,
 
 Python never keeps the compiled code of a script it runs directly, so `python3 ccbar.py render` would compile ccbar's thousands of lines at every render. `ccbar install` therefore writes a two-line launcher, `ccbar_run.py`, next to `ccbar.py` and points Claude Code at it: the launcher imports ccbar, whose compiled code Python keeps, and each render takes about half the time. An install from an earlier version moves onto it at its first render, and `ccbar doctor` warns when Claude Code still runs `ccbar.py` directly. Packages (pipx, AUR, Homebrew) run their `ccbar` command, which works this way too, with the compiled code made when the package is installed.
 
+## Terminals without Unicode
+
+When bars, arrows and symbols show as `?` or boxes (a terminal that is not UTF-8, a font without them), turn on **ASCII only** in the settings (`g`), or set `CCBAR_ASCII=1` (`0` forces it off). Every character of the status line then gets an ASCII stand-in exactly as wide, so the layout does not move: bars become `###---`, `→` becomes `>`, `✓` becomes `v`, the git stash `s`, the reset time `@`, frames and rules `| - + < >`, and letters lose their accents (`été` → `ete`). It applies to your own text too, since a terminal that cannot show `→` cannot show `é` either. `ccbar doctor` suggests it when the locale is not UTF-8. The setting is yours: loading a preset keeps it.
+
+Claude Code trims the spaces at the start of a row, and the blank character ccbar uses to keep them is not ASCII: in ASCII mode, a row that starts with spaces (a right-aligned zone, a blank line) can move left or disappear.
+
+```
+Unicode  5h ▰▰▰▰▱▱  63% ↻ 15:59 ⚠ full 15:46 main ●3 ↑1 ⚑1 │ PR #42 ✓
+ASCII    5h ####--  63% @ 15:59 ! full 15:46 main *3 ^1 s1 | PR #42 v
+```
+
 ## Uninstall
 
 ```sh
