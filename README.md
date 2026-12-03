@@ -73,7 +73,7 @@ ccbar update --ref v1.0.0    # install a given version (downgrades included)
 
 ## Getting started
 
-Run `ccbar`: the top of the screen is your status line, drawn with sample data. Select an element with the arrow keys, move it with `⇧` + arrows, add one with `a`, change it with `⏎`, and save with `s`; once ccbar is installed, Claude Code shows the new layout at its next refresh. `o` opens the presets and the gallery, `g` the settings (separator, theme, budgets, alerts).
+Run `ccbar`: the top of the screen is your status line, drawn with sample data. Select an element with the arrow keys, move it with `⇧` + arrows, add one with `a`, change it with `⏎`, and save with `s`; once ccbar is installed, Claude Code shows the new layout at its next refresh. `o` opens the presets and the gallery, `g` the settings (separator, theme, budgets, alerts), `$` what your sessions spent.
 
 ![The ccbar editor](docs/screenshots/editor.png)
 
