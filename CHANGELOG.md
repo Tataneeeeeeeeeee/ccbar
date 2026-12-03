@@ -10,6 +10,9 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
   same stand-ins as the status line, as wide as the original, so nothing moves.
 
 ### Changed
+- **Tested against the real Claude Code**: a weekly CI job starts it, offline and without an account, with ccbar as
+  its status line, and checks that what it shows is what ccbar renders, row by row, and that its JSON still has the
+  fields ccbar reads (`tools/claude_code_e2e.py`).
 - **Every screenshot made again**, from sample data, by one command: `python3 tools/screenshots.py`. Several
   predated the usage view, the themes and the newer options. A test fails when a page shows an image that has no
   recipe, or a screenshot is shown by no page.
