@@ -5,6 +5,13 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 
 ## [Unreleased]
 
+## [1.12.1] - 2026-12-03
+
+### Fixed
+- Installs updated from an earlier version kept running `ccbar.py` directly, without the faster launcher: the
+  update is done by the old copy, which could not rewrite Claude Code's command. The first render of the new
+  version now does it, once, when the command runs that very `ccbar.py`.
+
 ## [1.12.0] - 2026-12-03
 
 ### Added
@@ -205,7 +212,8 @@ First release.
 - English interface, French when the locale is French.
 - One-line curl installer.
 
-[Unreleased]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.12.0...HEAD
+[Unreleased]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.12.1...HEAD
+[1.12.1]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.12.0...v1.12.1
 [1.12.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.11.0...v1.12.0
 [1.11.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.10.0...v1.11.0
 [1.10.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.9.0...v1.10.0
