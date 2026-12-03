@@ -26,12 +26,24 @@ ccbar project init [PRESET]  create ./.ccbar.json from your layout or a preset
 ccbar trust [FILE]    let a project's .ccbar.json run its commands
 ccbar edit [FILE]     open the editor on a layout file (default: this project's .ccbar.json)
 ccbar usage           what your sessions cost, day by day (--projects, --models, --csv)
+ccbar backup [FILE]   save your config, presets and themes in one file (--history: your usage too)
+ccbar restore FILE    put a backup back, after showing what it changes
 ccbar doctor          find out why the status line does not show (or is slow)
 ccbar update          update ccbar (--check: only look · --ref TAG: install that version)
 ccbar modules         list the available elements
 ccbar path            print the config file path
 ```
 <!-- end generated -->
+
+## Moving to another machine
+
+```sh
+ccbar backup                      # ccbar-backup-2026-12-03.json: config, presets, themes
+ccbar backup my.json --history    # with your usage history too (- writes it to stdout)
+ccbar restore my.json             # on the other machine: shows what it changes, then asks
+```
+
+`ccbar restore` checks the whole file before it writes anything, lists each change (new, replaces yours, already the same) and the shell commands of the layouts it brings, then asks (`--yes` when not in a terminal, plus `--allow-commands` when it brings commands). What it replaces is kept: each replaced file as `.bak`, and your layout as the `autosave` preset unless it is one of your presets already. The usage history is merged, not replaced: each day keeps the larger amount, so restoring twice counts nothing twice. What belongs to the machine stays out of a backup: the status line ccbar replaced, the projects you trusted.
 
 ## Configuration
 
