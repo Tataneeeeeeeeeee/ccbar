@@ -387,7 +387,7 @@ When the status line does not show, or shows something old, run `ccbar doctor`. 
 
 Claude Code reads the status line setting when it starts: after `ccbar install`, restart it.
 
-Python never keeps the compiled code of a script it runs directly, so `python3 ccbar.py render` would compile ccbar's thousands of lines at every render. `ccbar install` therefore writes a two-line launcher, `ccbar_run.py`, next to `ccbar.py` and points Claude Code at it: the launcher imports ccbar, whose compiled code Python keeps, and each render takes about half the time. `ccbar update` moves an existing install onto it, and `ccbar doctor` warns when Claude Code still runs `ccbar.py` directly. Packages (pipx, AUR, Homebrew) run their `ccbar` command, which already works this way.
+Python never keeps the compiled code of a script it runs directly, so `python3 ccbar.py render` would compile ccbar's thousands of lines at every render. `ccbar install` therefore writes a two-line launcher, `ccbar_run.py`, next to `ccbar.py` and points Claude Code at it: the launcher imports ccbar, whose compiled code Python keeps, and each render takes about half the time. `ccbar update` moves an existing install onto it, and `ccbar doctor` warns when Claude Code still runs `ccbar.py` directly. Packages (pipx, AUR, Homebrew) run their `ccbar` command, which works this way too, with the compiled code made when the package is installed.
 
 ## Uninstall
 

@@ -11,9 +11,17 @@ class Ccbar < Formula
   depends_on "python@3.13"
 
   def install
+    python = Formula["python@3.13"].opt_bin/"python3.13"
     libexec.install "ccbar.py"
-    rewrite_shebang detected_python_shebang, libexec/"ccbar.py"
-    bin.install_symlink libexec/"ccbar.py" => "ccbar"
+    system python, "-m", "compileall", "-q", libexec
+    # a launcher that imports ccbar: Python then uses the compiled code instead of compiling ccbar.py at every render
+    (bin/"ccbar").write <<~PYTHON
+      #!#{python}
+      import sys
+      sys.path.insert(0, "#{libexec}")
+      import ccbar
+      ccbar.main()
+    PYTHON
   end
 
   test do

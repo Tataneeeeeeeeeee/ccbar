@@ -11,6 +11,8 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
   it at every render; `ccbar update` moves an existing install onto it and `ccbar doctor` tells when Claude Code
   still runs `ccbar.py` directly. With both shown, the branch and git status elements share one `git status`.
   Modules only some commands need are imported when used. A test keeps every element's render under a time budget.
+- The AUR and Homebrew packages install a `ccbar` launcher that imports ccbar, with its code compiled at install
+  time, instead of a link to `ccbar.py`, which Python compiled at every render.
 
 ## [1.11.0] - 2026-12-03
 
