@@ -45,7 +45,7 @@ class Screenshots(unittest.TestCase):
             self.assertLess(time.strptime(day, "%Y-%m-%d").tm_wday, 5)
         today = time.strftime("%Y-%m-%d", time.gmtime(shots.NOW))
         self.assertEqual(days[today], 5.89)
-        self.assertEqual(sorted(h["projects"]), ["/home/x/notes", "/home/x/work/api", "/home/x/work/my-app"])
+        self.assertEqual(sorted(h["projects"]), [os.path.join("/home/x", p) for p in ("notes", "work/api", "work/my-app")])
         self.assertAlmostEqual(sum(m[today] for m in h["models"].values()), 5.89, places=1)
 
 
