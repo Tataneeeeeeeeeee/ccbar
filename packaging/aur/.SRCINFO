@@ -8,6 +8,6 @@ pkgbase = ccbar
 	checkdepends = git
 	depends = python
 	source = ccbar-1.12.1.tar.gz::https://github.com/Tataneeeeeeeeeee/ccbar/archive/refs/tags/v1.12.1.tar.gz
-	sha256sums = SKIP
+	sha256sums = e85c7af5355e359a8857afbd3158b973ab60820153bcfe5c60aa9bdc3548d2d4
 
 pkgname = ccbar
