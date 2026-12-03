@@ -1,6 +1,6 @@
 name: Gallery submissions
 
-# Issues opened by `ccbar share` (label "preset"): a comment with the check and a preview at each change;
+# Issues opened by `ccbar share` (label "preset", or "theme" for a theme): a comment with the check and a preview at each change;
 # when a maintainer labels one "accepted", the preset is added on a branch, with a link to open the PR.
 # The issue's text is untrusted: it is only read by .github/gallery_submission.py from the event file.
 
@@ -16,8 +16,9 @@ concurrency:
 jobs:
   check:
     if: >-
-      (github.event.action != 'labeled' && contains(github.event.issue.labels.*.name, 'preset'))
-      || (github.event.action == 'labeled' && github.event.label.name == 'preset')
+      (github.event.action != 'labeled' && (contains(github.event.issue.labels.*.name, 'preset')
+                                            || contains(github.event.issue.labels.*.name, 'theme')))
+      || (github.event.action == 'labeled' && (github.event.label.name == 'preset' || github.event.label.name == 'theme'))
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -38,7 +39,7 @@ jobs:
   accept:
     if: >-
       github.event.action == 'labeled' && github.event.label.name == 'accepted'
-      && contains(github.event.issue.labels.*.name, 'preset')
+      && (contains(github.event.issue.labels.*.name, 'preset') || contains(github.event.issue.labels.*.name, 'theme'))
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -67,7 +68,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -b "gallery/$NAME"
           git add presets tests/golden
-          git commit -q -m "Add the $NAME preset to the gallery" -m "Closes #$ISSUE"
+          git commit -q -m "Add $NAME to the gallery" -m "Closes #$ISSUE"
           git push -q origin "gallery/$NAME"
           url="https://github.com/$GITHUB_REPOSITORY/compare/main...gallery/$NAME?expand=1"
           gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" \
