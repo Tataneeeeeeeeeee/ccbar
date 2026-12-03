@@ -8,7 +8,7 @@
 ```
 ccbar                 open the visual editor
 ccbar render          render the status line (the command Claude Code runs; JSON on stdin)
-ccbar preview [-s]    print the status line in this terminal (-s: sample data)
+ccbar preview [-s]    print the status line in this terminal (-s: sample data, -w: follow changes)
 ccbar install         hook ccbar into ~/.claude/settings.json
 ccbar uninstall       restore the status line you had before ccbar
 ccbar presets         list saved and built-in presets

@@ -22,4 +22,6 @@ ccbar theme delete sunset
 
 The [theme gallery](../presets/themes/) collects themes made with ccbar: `ccbar gallery` lists them after the presets, and `ccbar theme add gallery/NAME` installs one. Propose yours with `ccbar share --theme NAME`, which works like sharing a layout, or post its file (a gist's "Raw" link works with `theme add`). Your themes work everywhere a theme does: the settings, `--theme`, a project's `.ccbar.json`. `ccbar doctor` tells when the theme in use is missing or has a color it cannot read.
 
+To tune a theme color by color, keep a live preview open next to your editor: `ccbar preview -s --watch` (or `-w`) draws the status line again each time you save the theme, your config, a preset or the project's `.ccbar.json`, and when the terminal is resized; Ctrl-C stops it. A file saved half-way shows its error until the next save fixes it. Without `-s` it uses your last real session, and follows it as Claude Code renders.
+
 ![The powerline and gauges presets in each theme](screenshots/themes.png)

@@ -4,7 +4,7 @@
 Usage:
   ccbar                 open the visual editor
   ccbar render          render the status line (the command Claude Code runs; JSON on stdin)
-  ccbar preview [-s]    print the status line in this terminal (-s: sample data)
+  ccbar preview [-s]    print the status line in this terminal (-s: sample data, -w: follow changes)
   ccbar install         hook ccbar into ~/.claude/settings.json
   ccbar uninstall       restore the status line you had before ccbar
   ccbar presets         list saved and built-in presets
@@ -59,9 +59,9 @@ CONF_PATH = os.path.join(CONF_DIR, "config.json")
 LAST_INPUT = os.path.join(CONF_DIR, "last-input.json")
 LAST_COLUMNS = os.path.join(CONF_DIR, "last-columns")  # Claude Code's terminal width at the last render
 PRESETS_DIR = os.path.join(CONF_DIR, "presets")
-TRUST_PATH = os.path.join(CONF_DIR, "trusted.json")
-HISTORY = os.path.join(CONF_DIR, "history.json")
-THEMES_DIR = os.path.join(CONF_DIR, "themes")  # your own themes, NAME.json  # cost per day, last cost and trend points per session  # project files allowed to run commands: path -> sha256
+TRUST_PATH = os.path.join(CONF_DIR, "trusted.json")  # project files allowed to run commands: path -> sha256
+HISTORY = os.path.join(CONF_DIR, "history.json")  # cost per day, last cost and trend points per session
+THEMES_DIR = os.path.join(CONF_DIR, "themes")  # your own themes, NAME.json
 PROJECT_FILE = ".ccbar.json"
 SETTINGS = os.path.join(os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join(HOME, ".claude"), "settings.json")
 SELF = os.path.realpath(__file__)
@@ -2785,22 +2785,22 @@ def theme_arg(args):
     return theme, rest
 
 
-def cmd_preview(args):
-    set_time_locale()
+def preview_text(args, fetched=None):
+    """What ccbar preview prints. fetched: a layout downloaded once (the watch does not download it again)."""
     theme, args = theme_arg(args)
     names = [a for a in args if not a.startswith("-")]
+    notes = []
     if names and is_remote(names[0]):
-        layout = fetch_layout(names[0])[1]
+        layout = fetched if fetched is not None else fetch_layout(names[0])[1]
         if layout_commands(layout):
-            print("\033[2m" + _("(commands are not run in a preview)", "(les commandes ne sont pas lancées en aperçu)")
-                  + "\033[0m")
+            notes.append(_("(commands are not run in a preview)", "(les commandes ne sont pas lancées en aperçu)"))
         cfg = apply_layout(load_config(), without_commands(layout))
     else:
         cfg = apply_layout(load_config(), read_preset(names[0])) if names else None
     if cfg is None:
         cfg, project = effective_config(os.getcwd())
         if project:
-            print("\033[2m" + _("(project config: ", "(config du projet : ") + project + ")\033[0m")
+            notes.append(_("(project config: ", "(config du projet : ") + project + ")")
     if theme is not None:
         cfg["theme"] = theme
     data, raw = (None, "") if ("-s" in args or "--sample" in args) else load_last_input()
@@ -2808,9 +2808,70 @@ def cmd_preview(args):
     if sample:
         data = sample_data()
         raw = json.dumps(data)
-    sys.stdout.write(render_text(data, cfg, raw, sample))
+    text = "".join(f"\033[2m{n}\033[0m\n" for n in notes) + render_text(data, cfg, raw, sample)
     if sample:
-        print("\033[2m" + _("(sample data)", "(données d'exemple)") + "\033[0m")
+        text += "\033[2m" + _("(sample data)", "(données d'exemple)") + "\033[0m\n"
+    return text
+
+
+def watched_files():
+    """The files a preview depends on: the config, the project's .ccbar.json, presets, themes, the last input."""
+    paths = [CONF_PATH, LAST_INPUT, find_project(os.getcwd())]
+    for folder in (PRESETS_DIR, THEMES_DIR):
+        try:
+            paths += [os.path.join(folder, f) for f in sorted(os.listdir(folder)) if f.endswith(".json")]
+        except OSError:
+            pass
+    return [p for p in paths if p]
+
+
+def watch_state():
+    state = []
+    for path in watched_files():
+        try:
+            st = os.stat(path)
+            state.append((path, st.st_mtime_ns, st.st_size))
+        except OSError:
+            state.append((path, None, None))
+    return state, tuple(shutil.get_terminal_size((100, 24)))
+
+
+def watch_preview(args, out=None, sleep=time.sleep, interval=0.5):
+    """ccbar preview --watch: draw the preview again whenever a file it reads changes, or the terminal's size.
+    Ctrl-C stops it. A file saved half-way (a JSON error…) shows its error until it is fixed."""
+    out = out or sys.stdout
+    names = [a for a in args if not a.startswith("-")]
+    fetched = fetch_layout(names[0])[1] if names and is_remote(names[0]) else None
+    last = None
+    out.write("\033[?25l")  # hide the cursor
+    try:
+        while True:
+            state = watch_state()
+            if state != last:
+                last = state
+                columns = state[1][0]
+                os.environ["COLUMNS"] = str(columns)
+                try:
+                    body = preview_text(args, fetched)
+                except Exception as e:  # keep watching: the next save may fix it
+                    body = f"\033[31m✗ {e}\033[0m\n"
+                stamp = time.strftime("%H:%M:%S")
+                footer = _(f"watching · updated {stamp} · Ctrl-C to stop", f"surveillance · mis à jour à {stamp} · Ctrl-C pour arrêter")
+                out.write("\033[H\033[2J" + body + f"\033[2m{footer}\033[0m\n")
+                out.flush()
+            sleep(interval)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        out.write("\033[?25h")
+        out.flush()
+
+
+def cmd_preview(args):
+    set_time_locale()
+    if "--watch" in args or "-w" in args:
+        return watch_preview([a for a in args if a not in ("--watch", "-w")])
+    sys.stdout.write(preview_text(args))
 
 
 def cmd_install():
