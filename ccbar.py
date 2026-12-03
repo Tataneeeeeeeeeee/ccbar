@@ -21,7 +21,7 @@ Usage:
   ccbar project init [PRESET]  create ./.ccbar.json from your layout or a preset
   ccbar trust [FILE]    let a project's .ccbar.json run its commands
   ccbar edit [FILE]     open the editor on a layout file (default: this project's .ccbar.json)
-  ccbar usage           what your sessions cost, day by day (--projects, --models: per project, model)
+  ccbar usage           what your sessions cost, day by day (--projects, --models, --csv)
   ccbar doctor          find out why the status line does not show (or is slow)
   ccbar update          update ccbar (--check: only look · --ref TAG: install that version)
   ccbar modules         list the available elements
@@ -833,10 +833,28 @@ def m_trend(c, o):
     return out
 
 
+def usage_csv(h, out):
+    """Every day of the history as date,scope,name,cost rows: the day's total, then per project and model."""
+    import csv
+    w = csv.writer(out, lineterminator="\n")
+    w.writerow(["date", "scope", "name", "cost"])
+    rows = [(d, 0, "all", "", v) for d, v in h["days"].items()]
+    for order, (group, scope) in enumerate((("projects", "project"), ("models", "model")), 1):
+        for name, days in h[group].items():
+            rows += [(d, order, scope, name, v) for d, v in (days if isinstance(days, dict) else {}).items()]
+    for d, _order, scope, name, v in sorted(rows, key=lambda r: (r[0], r[1], r[3])):
+        try:
+            w.writerow([d, scope, name, f"{float(v):.4f}"])
+        except (TypeError, ValueError):
+            continue
+
+
 def cmd_usage(args):
     """Daily totals of the last weeks, with a bar each."""
-    set_time_locale()
     h = read_history()
+    if "--csv" in args:
+        return usage_csv(h, sys.stdout)
+    set_time_locale()
     now = time.time()
     if not h["days"]:
         print(_("No usage yet: ccbar notes what your sessions spend each time Claude Code renders the status line.",
