@@ -5,11 +5,16 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 
 ## [Unreleased]
 
+## [1.14.0] - 2026-12-03
+
 ### Added
 - **The editor in ASCII mode** too: with ASCII only on (or `CCBAR_ASCII=1`), its boxes, arrows and marks get the
   same stand-ins as the status line, as wide as the original, so nothing moves.
 
 ### Changed
+- **Tested against the real Claude Code**: a weekly CI job starts it, offline and without an account, with ccbar as
+  its status line, and checks that what it shows is what ccbar renders, row by row, and that its JSON still has the
+  fields ccbar reads (`tools/claude_code_e2e.py`).
 - **Every screenshot made again**, from sample data, by one command: `python3 tools/screenshots.py`. Several
   predated the usage view, the themes and the newer options. A test fails when a page shows an image that has no
   recipe, or a screenshot is shown by no page.
@@ -234,7 +239,8 @@ First release.
 - English interface, French when the locale is French.
 - One-line curl installer.
 
-[Unreleased]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.13.0...HEAD
+[Unreleased]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.14.0...HEAD
+[1.14.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.13.0...v1.14.0
 [1.13.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.12.1...v1.13.0
 [1.12.1]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.12.0...v1.12.1
 [1.12.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.11.0...v1.12.0

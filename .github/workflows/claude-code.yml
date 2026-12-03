@@ -1,0 +1,34 @@
+# ccbar against the real Claude Code: its status line drawn in a pseudo-terminal, read and checked against what
+# ccbar renders (tools/claude_code_e2e.py). No account, no API key, no request leaves the runner.
+# Weekly, so that a change on Claude Code's side shows up without a commit here; by hand; and on the changes
+# that could break it.
+name: Claude Code
+
+on:
+  schedule:
+    - cron: "23 6 * * 1"
+  workflow_dispatch:
+  pull_request:
+    paths: [ccbar.py, tools/claude_code_e2e.py, .github/workflows/claude-code.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  status-line:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install Claude Code and pyte
+        run: |
+          npm install -g @anthropic-ai/claude-code
+          python -m pip install pyte
+      - name: Check the status line
+        run: python tools/claude_code_e2e.py
