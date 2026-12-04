@@ -5,6 +5,11 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 
 ## [Unreleased]
 
+### Added
+- **Tab completion** for bash, zsh and fish: `ccbar completion SHELL` prints the script; it completes commands,
+  options, your presets and themes (`ccbar load <Tab>`, `--theme <Tab>`) and files. The AUR and Homebrew packages
+  install it.
+
 ## [1.15.0] - 2026-12-03
 
 ### Added

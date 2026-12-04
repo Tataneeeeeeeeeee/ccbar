@@ -20,6 +20,7 @@ ccbar gallery         list the presets of the online gallery (ccbar load gallery
 ccbar export FILE     write the current layout to a file, to share it
 ccbar share NAME [PRESET]  propose your layout (or a preset) for the gallery (--theme NAME: a theme)
 ccbar themes          list the themes, yours too (ccbar theme new|add|use|delete)
+ccbar theme new|add|use|delete NAME  make, install, use or delete a theme of yours
 ccbar preview NAME    preview a preset without loading it (--theme NAME to try a theme)
 ccbar project         which config applies in this folder (a .ccbar.json here or above)
 ccbar project init [PRESET]  create ./.ccbar.json from your layout or a preset
@@ -31,9 +32,22 @@ ccbar restore FILE    put a backup back, after showing what it changes
 ccbar doctor          find out why the status line does not show (or is slow)
 ccbar update          update ccbar (--check: only look · --ref TAG: install that version)
 ccbar modules         list the available elements
+ccbar completion SHELL  print the Tab completion for bash, zsh or fish (see docs/commands.md)
 ccbar path            print the config file path
 ```
 <!-- end generated -->
+
+## Tab completion
+
+`ccbar completion bash|zsh|fish` prints a completion script: commands, options, and the names of your presets and themes where a command takes one (`ccbar load <Tab>`, `--theme <Tab>`), files too where a command takes a file. Turn it on once:
+
+```sh
+ccbar completion bash > ~/.local/share/bash-completion/completions/ccbar     # bash
+echo 'eval "$(ccbar completion zsh)"' >> ~/.zshrc                              # zsh, after compinit
+ccbar completion fish > ~/.config/fish/completions/ccbar.fish                 # fish
+```
+
+At each Tab the script asks `ccbar complete` what fits, so new presets and themes show at once; nothing goes on the network. The AUR and Homebrew packages install it for you.
 
 ## Moving to another machine
 
