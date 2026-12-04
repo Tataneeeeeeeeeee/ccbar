@@ -88,8 +88,8 @@ class Shells(unittest.TestCase):
         return dict(line.split("=", 1) for line in r.stdout.splitlines() if "=" in line)
 
     @unittest.skipUnless(shutil.which("bash"), "no bash")
-    def test_bash(self):
-        out = self.shell("bash", "-c", 'source <(ccbar completion bash); t(){ COMP_WORDS=("$@"); COMP_CWORD=$(($#-1)); '
+    def test_bash(self):  # eval, not source <(...): macOS's bash 3.2 reads nothing from the latter
+        out = self.shell("bash", "-c", 'eval "$(ccbar completion bash)"; t(){ COMP_WORDS=("$@"); COMP_CWORD=$(($#-1)); '
                          '_ccbar; echo "$*=${COMPREPLY[*]}"; }; t ccbar pr; t ccbar load fr; t ccbar load my; '
                          't ccbar preview --theme no')
         self.assertEqual(out, {"ccbar pr": "presets preview project", "ccbar load fr": "framed",
