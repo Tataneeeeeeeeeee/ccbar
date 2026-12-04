@@ -27,6 +27,9 @@ package() {
   printf '%s\n' '#!/usr/bin/python3' 'import sys' "sys.path.insert(0, '/usr/lib/$pkgname')" 'import ccbar' 'ccbar.main()' \
     > "$pkgdir/usr/bin/ccbar"
   chmod 755 "$pkgdir/usr/bin/ccbar"
+  python ccbar.py completion bash | install -Dm644 /dev/stdin "$pkgdir/usr/share/bash-completion/completions/ccbar"
+  python ccbar.py completion zsh | install -Dm644 /dev/stdin "$pkgdir/usr/share/zsh/site-functions/_ccbar"
+  python ccbar.py completion fish | install -Dm644 /dev/stdin "$pkgdir/usr/share/fish/vendor_completions.d/ccbar.fish"
   install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
   install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
   install -Dm644 docs/*.md -t "$pkgdir/usr/share/doc/$pkgname/docs"

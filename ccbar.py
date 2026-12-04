@@ -16,6 +16,7 @@ Usage:
   ccbar export FILE     write the current layout to a file, to share it
   ccbar share NAME [PRESET]  propose your layout (or a preset) for the gallery (--theme NAME: a theme)
   ccbar themes          list the themes, yours too (ccbar theme new|add|use|delete)
+  ccbar theme new|add|use|delete NAME  make, install, use or delete a theme of yours
   ccbar preview NAME    preview a preset without loading it (--theme NAME to try a theme)
   ccbar project         which config applies in this folder (a .ccbar.json here or above)
   ccbar project init [PRESET]  create ./.ccbar.json from your layout or a preset
@@ -27,6 +28,7 @@ Usage:
   ccbar doctor          find out why the status line does not show (or is slow)
   ccbar update          update ccbar (--check: only look · --ref TAG: install that version)
   ccbar modules         list the available elements
+  ccbar completion SHELL  print the Tab completion for bash, zsh or fish (see docs/commands.md)
   ccbar path            print the config file path
 
 Every line has three zones (left, center, right). Elements can be moved
@@ -2950,6 +2952,9 @@ def cmd_install():
     if cfg.get("previous_statusline"):
         print("  " + _("previous status line saved (ccbar uninstall restores it)",
                        "ancienne status line sauvegardée (ccbar uninstall pour la restaurer)"))
+    print("\033[2m  " + _("Tab completion in your shell: ccbar completion bash|zsh|fish (see docs/commands.md)",
+                           "complétion avec Tab dans ton shell : ccbar completion bash|zsh|fish (voir docs/commands.md)")
+          + "\033[0m")
 
 
 def cmd_uninstall():
@@ -3770,6 +3775,119 @@ def refresh_command():
             subprocess.run([sys.executable, "-c", code, os.path.dirname(SELF)], capture_output=True, timeout=30)
     except Exception:
         pass
+
+
+# --------------------------------------------------------------------------- shell completion
+# The shells' scripts are small: at each Tab they ask `ccbar complete WORD...` (the words before the one being
+# typed) and offer what it prints. FILES in its output means: file names too, which the shell completes itself.
+
+FILES = "@files"
+THEME_OPT = ["--theme"]
+COMPLETE = {  # command: (its options, what its arguments are)
+    "render": ([], None), "install": ([], None), "uninstall": ([], None), "presets": ([], None),
+    "gallery": ([], None), "themes": ([], None), "doctor": ([], None), "modules": ([], None), "path": ([], None),
+    "preview": (["-s", "--sample", "-w", "--watch"] + THEME_OPT, "layouts"),
+    "load": (["--force", "--allow-commands"], "layouts"),
+    "save": ([], "saved"), "delete": ([], "saved"), "export": ([], "files"),
+    "share": (["--print"] + THEME_OPT, "presets"),
+    "theme": (["--force"], "theme"), "project": ([], "project"),
+    "trust": ([], "files"), "edit": ([], "files"),
+    "usage": (["--projects", "--models", "--csv"], None),
+    "backup": (["--history", "--force"], "files"), "restore": (["--yes", "--allow-commands"], "files"),
+    "update": (["--check", "--ref", "--force"], None),
+    "completion": ([], "shells"),
+}
+
+
+def completions(words):
+    """What can come after `ccbar WORD...`: commands, options, names; FILES for file names."""
+    if not words:
+        return sorted(COMPLETE)
+    cmd, rest = words[0], words[1:]
+    if cmd not in COMPLETE:
+        return []
+    if rest and rest[-1] == "--theme":
+        return all_themes()
+    if rest and rest[-1] == "--ref":
+        return []
+    options, kind = COMPLETE[cmd]
+    args = [w for w in rest if not w.startswith("-")]
+    if kind == "theme":
+        if not args:
+            kind = "subcommands"
+            names = ["new", "add", "use", "delete"]
+        else:
+            names = custom_themes() if args[0] == "delete" else ([FILES, "gallery/"] if args[0] == "add" else all_themes())
+            if args[0] == "new" and len(args) > 2 or args[0] in ("use", "delete", "add") and len(args) > 1:
+                names = []
+        return options + names
+    if kind == "project":
+        return ["init"] if not args else ([n for n, _k in list_presets()] if args == ["init"] else [])
+    if kind == "shells":
+        return [] if args else ["bash", "zsh", "fish"]
+    if args and kind not in ("layouts",) or len(args) > 1:
+        return options
+    names = {"layouts": lambda: [n for n, _k in list_presets()] + ["gallery/", FILES],
+             "presets": lambda: [n for n, _k in list_presets()],
+             "saved": saved_presets, "files": lambda: [FILES]}.get(kind, list)()
+    return options + names
+
+
+def cmd_complete(args):
+    try:
+        print("\n".join(completions(list(args))))
+    except Exception:  # a Tab never shows an error
+        pass
+
+
+COMPLETION_SCRIPTS = {
+    "bash": r"""# ccbar completion for bash: ccbar completion bash > ~/.local/share/bash-completion/completions/ccbar
+_ccbar() {
+    local cur=${COMP_WORDS[COMP_CWORD]} items
+    items=$(ccbar complete "${COMP_WORDS[@]:1:COMP_CWORD-1}" 2>/dev/null)
+    local IFS=$'\n'  # only now: bash 3.2 joins the slice above into one word when IFS is changed
+    COMPREPLY=($(compgen -W "${items//@files/}" -- "$cur"))
+    if [[ $items == *@files* ]]; then
+        COMPREPLY+=($(compgen -f -- "$cur"))
+    fi
+    [[ ${COMPREPLY[0]} == */ ]] && compopt -o nospace 2>/dev/null
+    return 0
+}
+complete -o filenames -F _ccbar ccbar
+""",
+    "zsh": r"""#compdef ccbar
+# ccbar completion for zsh: eval "$(ccbar completion zsh)" in ~/.zshrc (after compinit)
+_ccbar() {
+    local -a items
+    items=("${(@f)$(ccbar complete "${(@)words[2,CURRENT-1]}" 2>/dev/null)}")
+    if (( ${items[(I)@files]} )); then
+        items=("${(@)items:#@files}")
+        _files
+    fi
+    items=("${(@)items:#}")
+    compadd -S '' -- ${(M)items:#*/}
+    compadd -- ${items:#*/}
+}
+if [ "$funcstack[1]" = "_ccbar" ]; then
+    _ccbar "$@"
+else
+    compdef _ccbar ccbar
+fi
+""",
+    "fish": r"""# ccbar completion for fish: ccbar completion fish > ~/.config/fish/completions/ccbar.fish
+function __ccbar_complete
+    ccbar complete (commandline -opc)[2..-1] 2>/dev/null
+end
+complete -c ccbar -f -a '(__ccbar_complete | string match -v @files)'
+complete -c ccbar -F -n '__ccbar_complete | string match -q @files'
+""",
+}
+
+
+def cmd_completion(args):
+    if len(args) != 1 or args[0] not in COMPLETION_SCRIPTS:
+        raise ValueError(_("usage: ccbar completion bash|zsh|fish", "usage : ccbar completion bash|zsh|fish"))
+    sys.stdout.write(COMPLETION_SCRIPTS[args[0]])
 
 
 def cmd_modules():
@@ -5345,13 +5463,15 @@ def main():
             sys.stdout.flush()
             move_to_launcher()
     elif cmd in ("preview", "presets", "save", "load", "delete", "export", "update", "gallery", "project", "trust",
-                 "edit", "doctor", "usage", "share", "theme", "themes", "backup", "restore", "check-update"):
+                 "edit", "doctor", "usage", "share", "theme", "themes", "backup", "restore", "check-update",
+                 "complete", "completion"):
         commands = {"preview": cmd_preview, "save": cmd_save, "load": cmd_load, "delete": cmd_delete,
                     "export": cmd_export, "update": cmd_update, "presets": lambda _args: cmd_presets(),
                     "gallery": lambda _args: cmd_gallery(), "project": cmd_project, "trust": cmd_trust,
                     "edit": cmd_edit, "doctor": cmd_doctor, "usage": cmd_usage,
                     "share": cmd_share, "theme": cmd_theme, "themes": cmd_themes, "backup": cmd_backup,
-                    "restore": cmd_restore, "check-update": cmd_check_update}
+                    "restore": cmd_restore, "check-update": cmd_check_update, "complete": cmd_complete,
+                    "completion": cmd_completion}
         try:
             commands[cmd](args[1:])
         except ValueError as e:

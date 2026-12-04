@@ -22,6 +22,7 @@ class Ccbar < Formula
       import ccbar
       ccbar.main()
     PYTHON
+    generate_completions_from_executable(bin/"ccbar", "completion")
   end
 
   test do
