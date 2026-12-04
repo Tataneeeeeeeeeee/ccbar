@@ -6,6 +6,9 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 ## [Unreleased]
 
 ### Added
+- **A guided first launch**: before there is a config, `ccbar` asks for a layout (built-in or from the gallery)
+  and colors, with the status line drawn above as you go, then offers to install it in Claude Code. Esc skips a
+  step; it shows only once.
 - **Tab completion** for bash, zsh and fish: `ccbar completion SHELL` prints the script; it completes commands,
   options, your presets and themes (`ccbar load <Tab>`, `--theme <Tab>`) and files. The AUR and Homebrew packages
   install it.

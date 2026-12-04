@@ -3928,8 +3928,9 @@ class Editor:
     ]
     GUTTER = 5
 
-    def __init__(self, scr, path=None):
+    def __init__(self, scr, path=None, welcome=False):
         import curses
+        self.welcoming = welcome  # the first launch: pick a layout and a theme before the editor
         self.c = curses
         self.scr = scr
         self.path = path  # a layout file (e.g. a project's .ccbar.json) instead of your config
@@ -4716,6 +4717,127 @@ class Editor:
                 if self.confirm(_(f"Delete preset '{name}'?", f"Supprimer le preset « {name} » ?")):
                     delete_preset(name)
 
+    # -- the first launch
+    def welcome(self):
+        """No config yet: pick a layout (built-in or from the gallery), then a theme, with the canvas showing them,
+        then show it in Claude Code or not. Esc skips a step. The config is written either way, so this shows once."""
+        own = self.cfg
+        self.dialog = True
+        try:
+            chosen = self.welcome_layout(own)
+            cfg = apply_layout(own, chosen[1], chosen[0]) if chosen else own
+            theme = self.welcome_theme(cfg)
+            if theme is not None:
+                cfg = dict(cfg, theme=theme)
+        finally:
+            self.dialog, self.previewing, self.welcoming = False, False, False
+        self.cfg = cfg
+        self.sel = [0, None, None]
+        self.fix_sel()
+        if self.confirm(_("Show it in Claude Code now? (ccbar install: its statusLine in settings.json)",
+                          "L'afficher dans Claude Code maintenant ? (ccbar install : son statusLine dans settings.json)")):
+            install(self.cfg)
+            self.saved = self.snapshot()
+            done = _("installed: Claude Code shows it at its next refresh", "installé : Claude Code l'affiche à son prochain rafraîchissement")
+        else:
+            self.save()
+            done = _("saved · i installs it in Claude Code", "sauvé · i l'installe dans Claude Code")
+        self.msg = "✓ " + done + _(" · now change anything: ⏎ options, a add, o presets",
+                                    " · change ce que tu veux : ⏎ options, a ajout, o presets")
+
+    def welcome_list(self, step, title, rows, preview, hint, sel=0):
+        """One step of the first launch: rows [(name, tag)], the canvas showing preview(index), a config. The
+        index of the row picked with ⏎, or None for esc."""
+        while True:
+            sel = max(0, min(sel, len(rows) - 1))
+            self.cfg, self.previewing = preview(sel), True
+            self.draw()
+            by, bx, bh, bw = self.overlay_geom(len(rows) + 6, 84)
+            self.box(by, bx, bh, bw, _("Welcome to ccbar", "Bienvenue dans ccbar") + f" · {step}/2 · {title}")
+            self.put(by + 1, bx + 4, clip(_("Above: the preview. Everything can be changed afterwards, in the editor.",
+                                            "Au-dessus : l'aperçu. Tout se change ensuite, dans l'éditeur."), bw - 6),
+                     self.attr(None, "dim"))
+            visible = max(1, bh - 5)
+            off = max(0, sel - visible + 1)
+            for i, (name, tag) in enumerate(rows[off:off + visible]):
+                y, on = by + 3 + i, off + i == sel
+                if on:
+                    self.put(y, bx + 2, "❯", self.attr("claude", "bold"))
+                self.put(y, bx + 4, name, self.attr(None, "bold") | (self.c.A_REVERSE if on else 0))
+                if tag:
+                    self.put(y, bx + 26, clip(tag, bw - 28), self.attr(None, "dim"))
+            self.put(by + bh - 1, bx + 3, hint, self.attr("claude"))
+            self.scr.refresh()
+            k, clicked = self.mouse_in_list(self.key(), sel, (by, bx, bh, bw), by + 3, visible, off, len(rows))
+            if clicked != sel:
+                sel, self.pending = clicked, ("\n" if self.is_enter(k) else None)
+                continue
+            if k == "\x1b":
+                return None
+            if k == self.c.KEY_UP:
+                sel -= 1
+            elif k == self.c.KEY_DOWN:
+                sel += 1
+            elif self.is_enter(k):
+                return sel
+
+    def welcome_layout(self, own):
+        """(name, layout) picked among the built-in presets and the gallery, or None."""
+        hint = _(" ↑↓ look · ⏎ take it · esc keep the default ", " ↑↓ regarder · ⏎ prendre · échap garder celle par défaut ")
+        while True:
+            entries = [(n, k) for n, k in list_presets() if k == "built-in"] + self.gallery_entries()
+            layouts = {}
+
+            def preview(i):
+                name, kind = entries[i]
+                if kind == "gallery":
+                    layout = self.gallery_layout(name)
+                    layout = without_commands(layout) if layout else None
+                elif kind == "built-in":
+                    layout = read_preset(name)
+                else:
+                    return own
+                layouts[i] = layout
+                return apply_layout(own, layout) if layout else own
+
+            rows = []
+            for name, kind in entries:
+                if kind == "gallery-fetch":
+                    rows.append((_("↓ more in the gallery…", "↓ plus dans la galerie…") if self.gallery is None
+                                 else "✗ " + _("gallery: ", "galerie : ") + str(self.gallery), ""))
+                elif kind == "gallery":
+                    got = self.gallery_layouts.get(name)
+                    rows.append((name, "✗ " + got if isinstance(got, str) else _("gallery · ", "galerie · ")
+                                 + dict(self.gallery).get(name, "")))
+                else:
+                    rows.append((name, _("built-in", "fourni")))
+            i = self.welcome_list(1, _("pick a layout", "choisis une disposition"), rows, preview, hint)
+            if i is None:
+                return None
+            name, kind = entries[i]
+            if kind == "gallery-fetch":
+                self.cfg = own
+                self.fetch_gallery()
+                continue
+            if kind == "gallery":
+                original = self.gallery_layout(name)
+                if original is None or not self.take_from_gallery(name, original):
+                    self.gallery_layouts.pop(name, None)
+                    continue
+                return name, read_preset(name)
+            if layouts.get(i):
+                return name, layouts[i]
+
+    def welcome_theme(self, cfg):
+        """The theme picked, or None."""
+        themes = all_themes()
+        rows = [(t, _("your terminal's colors", "les couleurs du terminal") if t == "none" else "") for t in themes]
+        hint = _(" ↑↓ look · ⏎ take it · esc keep these ", " ↑↓ regarder · ⏎ prendre · échap garder celles-ci ")
+        picked = self.welcome_list(2, _("pick colors", "choisis les couleurs"), rows,
+                                   lambda i: dict(cfg, theme=themes[i]), hint,
+                                   sel=themes.index(cfg["theme"]) if cfg.get("theme") in themes else 0)
+        return None if picked is None else themes[picked]
+
     def usage(self):
         self.dialog = True
         try:
@@ -5121,6 +5243,8 @@ class Editor:
         return True
 
     def run(self):
+        if self.welcoming:
+            self.welcome()
         while True:
             self.draw()
             k = self.key()
@@ -5167,7 +5291,8 @@ def cmd_editor(path=None):
         editable_config(path)  # refuse before the screen opens
     locale.setlocale(locale.LC_ALL, "")
     os.environ.setdefault("ESCDELAY", "25")
-    curses.wrapper(lambda scr: Editor(scr, path).run())
+    first = not path and not os.path.exists(CONF_PATH)
+    curses.wrapper(lambda scr: Editor(scr, path, welcome=first).run())
 
 
 # --------------------------------------------------------------------------- doctor

@@ -111,7 +111,7 @@ class Env:
     def setup(self, preset=None, config=None, saved=(), history=False, themes=()):
         if preset:
             self.ccbar("load", preset)
-        if config:
+        if config is not None:
             path = os.path.join(self.conf, "config.json")
             cfg = json.load(open(path, encoding="utf-8")) if os.path.exists(path) else {}
             self.write("config.json", dict(cfg, **config))
@@ -238,9 +238,11 @@ def recipes():
                                  DOWN * 3 + ["RIGHT", "ENTER"] + DOWN * 10, preset="framed"),
         "editor-add": editor("docs/screenshots/editor-add.png", 110, 30, DOWN * 2 + ["a"], preset="framed"),
         "editor-ascii": editor("docs/screenshots/editor-ascii.png", 110, 22, ["o"], preset="framed", config={"ascii": True}),
-        "editor-width": editor("docs/screenshots/editor-width.png", 110, 20, ["w"]),
+        "editor-width": editor("docs/screenshots/editor-width.png", 110, 20, ["w"], config={}),
         "editor-usage": editor("docs/screenshots/editor-usage.png", 100, 40, ["$"], config=BUDGETS, history=True),
-        "editor-gallery": editor("docs/screenshots/editor-gallery.png", 110, 26, ["o"] + DOWN * 5 + ["ENTER"] + DOWN * 3),
+        "editor-gallery": editor("docs/screenshots/editor-gallery.png", 110, 26, ["o"] + DOWN * 5 + ["ENTER"] + DOWN * 3,
+                                 config={}),
+        "welcome": editor("docs/screenshots/welcome.png", 110, 26, DOWN + ["ENTER"] + DOWN * 2),  # no config yet
         "presets": editor("docs/screenshots/presets.png", 110, 24, ["o"] + DOWN * 5, preset="sections", saved=["my-layout"]),
         "themes": themes_grid("docs/screenshots/themes.png"),
         "trends": trends("docs/screenshots/trends.png"),

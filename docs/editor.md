@@ -4,6 +4,12 @@
 
 ![The ccbar editor](screenshots/editor.png)
 
+## First launch
+
+The first time, before there is a config, `ccbar` asks two things, with the status line drawn above as you go: a layout to start from (the built-in presets, or the online gallery) and colors (a theme, or your terminal's). Then it offers to show it in Claude Code right away (`ccbar install`). Esc skips a step; either way your choice is saved, so this shows only once, and everything can be changed in the editor afterwards.
+
+![The first launch: picking colors](screenshots/welcome.png)
+
 The top of the screen is the status line itself, drawn with sample data (or with your last real Claude Code session, press `p`). The selected element is highlighted; elements that have nothing to show right now appear as `‹placeholders›` so you can still select them (`v` hides them).
 
 | Key | Action |
