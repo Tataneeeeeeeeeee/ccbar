@@ -43,6 +43,7 @@ ccbar path            print the config file path
 
 ```sh
 ccbar completion bash > ~/.local/share/bash-completion/completions/ccbar     # bash
+echo 'eval "$(ccbar completion bash)"' >> ~/.bash_profile                      # or this: macOS's bash 3.2
 echo 'eval "$(ccbar completion zsh)"' >> ~/.zshrc                              # zsh, after compinit
 ccbar completion fish > ~/.config/fish/completions/ccbar.fish                 # fish
 ```
