@@ -104,6 +104,46 @@ class Doctor(unittest.TestCase):
         ccbar.write_json(ccbar.CONF_PATH, {"lines": [{"left": [{"type": "cmd", "command": "sleep 0.4; echo x"}]}]})
         self.assertTrue(any(t.startswith("slow element: Command") for t in titles(self.checks(), "warn")))
 
+    def test_render_time(self):
+        ccbar.write_json(ccbar.CONF_PATH, {"lines": [{"left": [{"type": "model"}, {"type": "cost"}]}]})
+        line = [(lvl, t, h) for lvl, t, h in self.checks() if t.startswith("render:")]
+        self.assertEqual(len(line), 1, line)
+        self.assertEqual(line[0][0], "ok")
+        self.assertIn("with sample data", line[0][1])  # Claude Code has not called ccbar yet
+        ccbar.write_json(ccbar.LAST_INPUT, ccbar.sample_data())
+        self.assertTrue(any(t.startswith("render:") and t.endswith("with Claude Code's last input")
+                            for t in titles(self.checks(), "ok")))
+
+    def test_slow_render_names_the_heaviest(self):
+        ccbar.write_json(ccbar.CONF_PATH, {"lines": [{"left": [{"type": "model"}, {"type": "branch"},
+                                                               {"type": "cost"}]}]})
+        real = ccbar.render_item
+
+        def slow_git(ctx, item, fill_width=None):
+            if item["type"] == "branch":
+                self.clock[0] += 0.6
+            elif item["type"] == "cost":
+                self.clock[0] += 0.02
+            return real(ctx, item, fill_width)
+
+        self.clock = [0.0]
+        with mock.patch.object(ccbar, "render_item", side_effect=slow_git), \
+                mock.patch.object(ccbar.time, "perf_counter", side_effect=lambda: self.clock[0]):
+            checks = self.checks()
+        warn = [(t, h) for lvl, t, h in checks if lvl == "warn" and t.startswith("the render takes")]
+        self.assertEqual(len(warn), 1, checks)
+        self.assertTrue(warn[0][0].startswith("the render takes 620 ms"), warn)
+        self.assertTrue(warn[0][1].endswith("the heaviest: Git branch 600 ms · Cost 20 ms"), warn)
+        self.assertIn("slow element: Git branch (600 ms)", titles(checks, "warn"))
+
+    def test_render_costs_start_cold(self):
+        ccbar._git_cache["/x"] = (ccbar.time.time(), "main")
+        cfg = ccbar.normalize_config({"lines": [{"left": [{"type": "model"}]}]})
+        whole, costs = ccbar.render_costs(ccbar.sample_data(), cfg, "", True)
+        self.assertEqual([it["type"] for _t, it in costs], ["model"])
+        self.assertGreaterEqual(whole, 0)
+        self.assertEqual(ccbar._git_cache, {})
+
     def test_untrusted_project(self):
         ccbar.write_json(os.path.join(self.folder, ".ccbar.json"),
                          {"lines": [{"left": [{"type": "cmd", "command": "echo hi"}]}]})

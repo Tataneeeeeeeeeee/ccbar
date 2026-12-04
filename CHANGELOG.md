@@ -5,10 +5,15 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 
 ## [Unreleased]
 
+## [1.16.0] - 2026-12-04
+
 ### Added
 - **A guided first launch**: before there is a config, `ccbar` asks for a layout (built-in or from the gallery)
   and colors, with the status line drawn above as you go, then offers to install it in Claude Code. Esc skips a
   step; it shows only once.
+- **`ccbar doctor` times your render** with what Claude Code last sent (sample data before its first call),
+  says when it is slow and names the elements that cost the most. A test keeps every built-in and gallery preset
+  well under its budget.
 - **Tab completion** for bash, zsh and fish: `ccbar completion SHELL` prints the script; it completes commands,
   options, your presets and themes (`ccbar load <Tab>`, `--theme <Tab>`) and files. The AUR and Homebrew packages
   install it.
@@ -260,7 +265,8 @@ First release.
 - English interface, French when the locale is French.
 - One-line curl installer.
 
-[Unreleased]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.15.0...HEAD
+[Unreleased]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.16.0...HEAD
+[1.16.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.15.0...v1.16.0
 [1.15.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.14.0...v1.15.0
 [1.14.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.13.0...v1.14.0
 [1.13.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.12.1...v1.13.0
