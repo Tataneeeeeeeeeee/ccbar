@@ -124,14 +124,31 @@ class Budget(unittest.TestCase):
         best = min(self._time() for _ in range(5))
         self.assertLess(best, 0.05, f"{best * 1000:.0f} ms")
 
+    def test_every_preset_renders_quickly(self):
+        """The built-in presets and the gallery's, with sample data, best of 3: each in a fraction of a millisecond
+        on a laptop; the budget leaves slow CI machines room and still catches a network call or a command."""
+        layouts = {name: ccbar.read_preset(name) for name, kind in ccbar.list_presets() if kind == "built-in"}
+        folder = os.path.join(ROOT, "presets")
+        for file in sorted(os.listdir(folder)):
+            if file.endswith(".json") and file != "index.json":
+                with open(os.path.join(folder, file), encoding="utf-8") as f:
+                    layouts["gallery/" + file[:-5]] = json.load(f)
+        self.assertGreaterEqual(len(layouts), 8)
+        for name, layout in layouts.items():
+            cfg = ccbar.apply_layout(ccbar.load_config(), ccbar.without_commands(layout))
+            render(cfg, 120)  # warm, like the next refreshes
+            best = min(self._time(cfg) for _ in range(3))
+            with self.subTest(name):
+                self.assertLess(best, 0.05, f"{name}: {best * 1000:.1f} ms")
+
     def test_rarely_needed_modules_wait(self):
         code = "import sys; sys.path.insert(0, sys.argv[1]); import ccbar; print(sorted(set(sys.argv[2:]) & set(sys.modules)))"
         r = subprocess.run([sys.executable, "-c", code, ROOT, "base64", "hashlib"], capture_output=True, text=True)
         self.assertEqual(r.stdout.strip(), "[]", r.stderr)
 
-    def _time(self):
+    def _time(self, cfg=ALL):
         t = time.perf_counter()
-        render(ALL, 120)
+        render(cfg, 120)
         return time.perf_counter() - t
 
 

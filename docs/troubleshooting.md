@@ -2,7 +2,7 @@
 
 # Troubleshooting
 
-When the status line does not show, or shows something old, run `ccbar doctor`. It checks Claude Code's settings (status line set, pointing at this copy of ccbar, not overridden by the project, `disableAllHooks`), runs the exact command Claude Code runs and times it, checks your config and the project's, looks for slow elements, tells when Claude Code last called ccbar, and checks the terminal (UTF-8, 24-bit color). Each problem comes with its fix; the exit code is 1 when something is broken.
+When the status line does not show, or shows something old, run `ccbar doctor`. It checks Claude Code's settings (status line set, pointing at this copy of ccbar, not overridden by the project, `disableAllHooks`), runs the exact command Claude Code runs and times it, checks your config and the project's, times a render of your layout with what Claude Code last sent and names the elements that cost the most (git, the PR, your commands), tells when Claude Code last called ccbar, and checks the terminal (UTF-8, 24-bit color). Each problem comes with its fix; the exit code is 1 when something is broken.
 
 ```
 ✓ installed in ~/.claude/settings.json

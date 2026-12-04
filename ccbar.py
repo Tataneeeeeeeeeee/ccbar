@@ -50,7 +50,7 @@ import sys
 import time
 import unicodedata
 
-__version__ = "1.15.0"
+__version__ = "1.16.0"
 REPO = "Tataneeeeeeeeeee/ccbar"
 
 HOME = os.path.expanduser("~")
@@ -5360,6 +5360,39 @@ def project_settings_overrides(folder):
         d = parent
 
 
+SLOW_RENDER = 0.5  # seconds: past this the doctor says the render is slow
+SLOW_ELEMENT = 0.3  # and names an element that takes this long on its own
+
+
+def render_costs(data, cfg, raw="", sample=False):
+    """(seconds for the whole render, [(seconds, item)] slowest first). Each is timed from cold caches, as in
+    the fresh process Claude Code starts at each refresh; an element's time includes what it reads or runs."""
+    def cold():
+        _git_cache.clear()
+        _status_cache.clear()
+    cold()
+    t0 = time.perf_counter()
+    try:
+        render_text(data, cfg, raw, sample)
+    except Exception:
+        pass  # the doctor reports a failing render elsewhere
+    whole = time.perf_counter() - t0
+    costs = []
+    for line in cfg["lines"]:
+        for z in ZONES:
+            for it in line[z]:
+                cold()
+                t0 = time.perf_counter()
+                try:
+                    render_item(Ctx(data, cfg, raw, sample), it, None)
+                except Exception:
+                    pass
+                costs.append((time.perf_counter() - t0, it))
+    cold()
+    costs.sort(key=lambda c: -c[0])
+    return whole, costs
+
+
 def doctor_checks(folder=None):
     """[(level, title, hint)] with level in ok / warn / fail / info."""
     folder = folder or os.getcwd()
@@ -5493,19 +5526,26 @@ def doctor_checks(folder=None):
     if not any(line[z] for line in cfg["lines"] for z in ZONES):
         add("fail", _("the layout is empty", "la disposition est vide"), _("ccbar to add elements", "ccbar pour ajouter des éléments"))
 
-    # slow elements, timed with the last real input
-    data = load_last_input()[0] or sample_data()
-    ctx = Ctx(data, cfg, "", False)
-    for line in cfg["lines"]:
-        for z in ZONES:
-            for it in line[z]:
-                t0 = time.time()
-                render_item(ctx, it, None)
-                took = time.time() - t0
-                if took > 0.3:
-                    add("warn", _(f"slow element: {item_name(it)} ({took * 1000:.0f} ms)",
-                                  f"élément lent : {item_name(it)} ({took * 1000:.0f} ms)"),
-                        it.get("command", "") if it.get("type") == "cmd" else "")
+    # the render time, with what Claude Code last sent: it waits for the status line at each refresh
+    data, raw = load_last_input()
+    sample = data is None
+    whole, costs = render_costs(sample_data() if sample else data, cfg, raw, sample)
+    ms = f"{whole * 1000:.0f} ms"
+    with_what = _("with sample data (no call from Claude Code yet)", "avec les données d'exemple (pas encore d'appel de Claude Code)") \
+        if sample else _("with Claude Code's last input", "avec la dernière entrée de Claude Code")
+    heaviest = " · ".join(f"{item_name(it)} {took * 1000:.0f} ms" for took, it in costs[:3] if took >= 0.001)
+    if whole > SLOW_RENDER:
+        add("warn", _(f"the render takes {ms} {with_what}", f"le rendu prend {ms} {with_what}"),
+            _("Claude Code waits for it at each refresh; the heaviest: ", "Claude Code l'attend à chaque rafraîchissement ; les plus lourds : ")
+            + heaviest)
+    else:
+        add("ok", _(f"render: {ms} {with_what}", f"rendu : {ms} {with_what}"),
+            _("the heaviest: ", "les plus lourds : ") + heaviest if heaviest else "")
+    for took, it in costs:
+        if took > SLOW_ELEMENT:
+            add("warn", _(f"slow element: {item_name(it)} ({took * 1000:.0f} ms)",
+                          f"élément lent : {item_name(it)} ({took * 1000:.0f} ms)"),
+                it.get("command", "") if it.get("type") == "cmd" else "")
 
     # what Claude Code last sent
     try:
