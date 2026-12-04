@@ -3843,8 +3843,9 @@ def cmd_complete(args):
 COMPLETION_SCRIPTS = {
     "bash": r"""# ccbar completion for bash: ccbar completion bash > ~/.local/share/bash-completion/completions/ccbar
 _ccbar() {
-    local cur=${COMP_WORDS[COMP_CWORD]} IFS=$'\n' items
+    local cur=${COMP_WORDS[COMP_CWORD]} items
     items=$(ccbar complete "${COMP_WORDS[@]:1:COMP_CWORD-1}" 2>/dev/null)
+    local IFS=$'\n'  # only now: bash 3.2 joins the slice above into one word when IFS is changed
     COMPREPLY=($(compgen -W "${items//@files/}" -- "$cur"))
     if [[ $items == *@files* ]]; then
         COMPREPLY+=($(compgen -f -- "$cur"))
