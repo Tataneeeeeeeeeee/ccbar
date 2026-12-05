@@ -115,7 +115,7 @@ if __name__ == "__main__":
 
 
 class Editor(unittest.TestCase):
-    """The editor in ASCII mode: nothing it draws is outside ASCII, and nothing moves."""
+    """The editor in ASCII mode: nothing it draws is outside ASCII, and nothing moves (but after ⏎, as "Enter")."""
     rows, cols = 40, 110
     SCENES = {"first screen": [], "options": [ENTER], "add": ["a"], "presets": ["o"], "presets search": ["o", "/", "m"],
               "usage": ["$"],
@@ -155,7 +155,13 @@ class Editor(unittest.TestCase):
                     line_u, line_a = "".join(row_u), "".join(row_a)
                     if "ASCII only" in line_u:  # the setting itself: off on one side, on on the other
                         continue
-                    if line_u.isascii():  # rows already in ASCII are drawn exactly the same
+                    if "⏎" in uni.text():  # ⏎ is "Enter", wider: what follows may move, but says the same
+                        words = ccbar.ascii_text(line_u.replace("⏎", "Enter")).split()
+                        if row_u is uni.chars[-1]:  # the footer: a key may give its room to Enter
+                            self.assertLessEqual(set(line_a.split()), set(words))
+                        else:
+                            self.assertEqual(words, line_a.split())
+                    elif line_u.isascii():  # rows already in ASCII are drawn exactly the same
                         self.assertEqual(line_u, line_a)
                     else:  # the others keep their shape: blank where the original is blank
                         self.assertEqual([c == " " for c in row_u], [c == " " for c in row_a], (line_u, line_a))
@@ -170,10 +176,42 @@ class Editor(unittest.TestCase):
         self.assertIn("-- Presets ---", text)
         self.assertIn("-- default . built-in ---", text)
         self.assertIn("  >  default\n", text)
-        self.assertIn("< load it (your layout goes to autosave)", text)
+        self.assertIn("Enter load it (your layout goes to autosave)", text)
 
     def test_the_environment_turns_it_on(self):
         with mock.patch.dict(os.environ, {"CCBAR_ASCII": "1"}):
             self.assertTrue(self.screen([], False).text().isascii())
         with mock.patch.dict(os.environ, {"CCBAR_ASCII": "0"}):
             self.assertFalse(self.screen([], True).text().isascii())
+
+
+class EnterKey(unittest.TestCase):
+    """In ASCII mode ⏎ is "Enter": its one-character stand-in "<" read as half of "<>" (←→)."""
+
+    def setUp(self):
+        stack = contextlib.ExitStack()
+        self.addCleanup(stack.close)
+        stack.enter_context(mock.patch.dict(os.environ, {"CCBAR_ASCII": "1"}))
+
+    def test_every_screen(self):
+        from .test_french import SCENES, SIZES, Recorder  # every screen of the editor, in English here
+        for name, (keys, welcome) in SCENES.items():
+            for cols, rows in SIZES:
+                rec = Recorder(ccbar, keys, welcome, cols, rows)
+                with self.subTest(name, size=(cols, rows)):
+                    self.assertIsNone(rec.crash)
+                    self.assertEqual([text for _y, _x, text in rec.drawn if "⏎" in text], [])
+                    self.assertEqual(rec.overflows, [])
+                    self.assertTrue(rec.screen.text().isascii())
+
+    def test_footer_key_list_and_tips(self):
+        from .test_french import Recorder
+        rec = Recorder(ccbar, [], False, 110, 32)
+        self.assertIn("Enter options   a add", rec.lines[-1])
+        self.assertIn("Enter all options    c color", rec.screen.text())
+        rec = Recorder(ccbar, ["?"], False, 110, 32)
+        self.assertIn("Enter  options", rec.screen.text())  # in its column, right-aligned like the others
+        self.assertIn("    d  delete", rec.screen.text())
+        rec = Recorder(ccbar, ["o", K.KEY_DOWN], False, 110, 32)  # the presets view: its actions
+        self.assertIn("Enter load it", rec.screen.text())
+        self.assertEqual(ccbar.ASCII_MAP["⏎"], "<")  # elsewhere (it is not a key there), still as wide
