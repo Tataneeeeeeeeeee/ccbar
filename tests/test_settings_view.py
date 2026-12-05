@@ -1,6 +1,7 @@
 """The Settings view (g): the settings of the whole status line in groups, changed in place like an element's
 options while the canvas above shows them, a sentence on the focused one, and an About block."""
 import unittest
+from unittest import mock
 
 from .fake_curses import ENTER, ESC, K, click, wheel
 from .helpers import ccbar
@@ -57,6 +58,15 @@ class Screen(View):
         for text, color in (("40 %", "yellow"), ("70 %", "red")):
             x, y = find(scr, text)
             self.assertEqual(scr.attrs[y][x], ed.attr(color))
+
+    def test_a_long_config_path_keeps_its_name(self):
+        # outside the home folder (a Windows temp folder): cut at its start, never at config.json
+        path = "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\ccbar-test-abcdefgh\\ccbar\\config.json"
+        with mock.patch.object(ccbar.Editor, "about_path", return_value=path):
+            _ed, scr = self.run_editor("g")
+            self.assertIn("…", next(line for line in scr.text().splitlines() if line.rstrip().endswith("config.json")))
+            _ed, scr = self.run_editor("g", rows=30, cols=80)  # About in one row under the help
+            self.assertIn("config.json", scr.text())
 
     def test_installed(self):
         _ed, scr = self.run_editor("i", "g")

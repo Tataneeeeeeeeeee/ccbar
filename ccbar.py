@@ -5798,8 +5798,12 @@ class Editor:
         dim = self.attr(None, "dim")
         installed = [("✓ " + _("installed in Claude Code", "installé dans Claude Code"), self.attr("green"))] \
             if self.installed() else [("✗ " + _("not installed in Claude Code", "pas installé dans Claude Code"), dim)]
-        return [[(f"ccbar {__version__}", 0)], installed, [(short_home(self.path or CONF_PATH), dim)],
+        return [[(f"ccbar {__version__}", 0)], installed, [(self.about_path(), dim)],
                 [(_("not showing? ", "pas affiché ? "), dim), ("ccbar doctor", 0)]]
+
+    def about_path(self):
+        """The config file as About shows it: cut at its start (…) when it is long, to keep its name."""
+        return short_home(self.path or CONF_PATH)
 
     def settings_banner(self):
         """Over the canvas, in place of the zone ruler: what it shows."""
@@ -5861,7 +5865,7 @@ class Editor:
                 elif kind == "about":
                     xx = x
                     for text, a in about[val]:
-                        xx += self.put(y, xx, fit_start(text, maxx - xx) if text.startswith(("/", "~")) else
+                        xx += self.put(y, xx, fit_start(text, maxx - xx) if text == self.about_path() else
                                        clip(text, max(0, maxx - xx)), a)
                 elif kind == "option":
                     key = keys[val]
@@ -5882,7 +5886,8 @@ class Editor:
                 segs = [seg for row in about for seg in row[:1] + [(" · ", dim)] + row[1:]][:-1]
                 x = 4
                 for text, a in segs:
-                    x += self.put(bottom - 1, x, clip(text, max(0, w - 2 - x)), a)
+                    room = max(0, w - 2 - x)
+                    x += self.put(bottom - 1, x, fit_start(text, room) if text == self.about_path() else clip(text, room), a)
         if not self.msg and not foot:  # no room for the help under the settings: it goes on the message line
             self.put(h - 3, 1, fit(f"{labels[sel]}: " + help_text.replace("\n", " "), w - 2), dim)
 
