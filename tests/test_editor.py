@@ -258,7 +258,7 @@ class Dialogs(EditorTest):
     def test_settings(self):
         ed, scr = self.run_editor("g")
         self.assertIn("Settings", scr.text())
-        ed, _scr = self.run_editor("g", K.KEY_RIGHT, ESC)
+        ed, _scr = self.run_editor("g", K.KEY_DOWN, K.KEY_RIGHT, ESC)  # the separator, under the theme
         self.assertNotEqual(ed.cfg["separator"], ccbar.DEFAULT_CONFIG["separator"])
 
 

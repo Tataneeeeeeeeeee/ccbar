@@ -972,54 +972,62 @@ def short_home(path):
     return "~" + path[len(HOME):] if path == HOME or path.startswith((HOME + "/", HOME + os.sep)) else path
 
 
-def usage_view(h, now, tab, cfg, width=74, days=28):
-    """The editor's usage view ($): (summary, rows), segment lists. The summary has today, this week and this
-    month against their budgets; the rows are the last days with a bar each, or the spending per project or
-    per model, the most expensive this month first."""
-    summary = []
-    for period, label in (("today", _("today", "aujourd'hui")), ("week", _("week", "semaine")),
-                          ("month", _("month", "mois"))):
-        v, budget = spent(h, period, now), budget_for(cfg, period)
-        if summary:
-            summary.append(seg("   "))
-        summary.append(seg(label + " ", None, "dim"))
-        if budget:
-            pct = v / budget * 100
-            level = "red" if pct >= float(cfg.get("crit") or 80) else "yellow" if pct >= float(cfg.get("warn") or 50) else "green"
-            summary += [seg(fmt_money(round(v, 2)), level, "bold"), seg(f"/{fmt_money(budget)}", None, "dim")]
-        else:
-            summary.append(seg(fmt_money(round(v, 2)), "gold", "bold"))
-    if not h.get("days"):
-        return summary, [[seg(_("No usage yet: ccbar notes what your sessions spend each time Claude Code renders "
-                                "the status line.", "Pas encore d'usage : ccbar note ce que tes sessions dépensent "
-                                "à chaque rendu de la status line."), None, "dim")]]
-    if tab == "days":
-        today = datetime.date.fromtimestamp(now)
-        dates = [today - datetime.timedelta(days=k) for k in range(days)]
-        values = [float(h["days"].get(d.isoformat()) or 0) for d in dates]
-        top, bar_w = max(values) or 1, max(5, width - 22)
-        rows = []
-        for d, v in zip(dates, values):
-            bar = "█" * round(v / top * bar_w)
-            style = "bold" if d == today else ""
-            rows.append([seg(f"{d.strftime('%a %d/%m'):<10}", None, style or "dim"), seg("  "),
-                         seg(f"{bar:<{bar_w}}", "gold"), seg(f" {'$%.2f' % v:>9}" if v else f" {'·':>9}", None, style)])
-        return summary, rows
-    key, group = ("project", "projects") if tab == "projects" else ("model", "models")
-    found = [(k, [spent(h, period, now, **{key: k}) for period in ("today", "week", "month")]) for k in h.get(group) or {}]
-    found = sorted((r for r in found if r[1][2] > 0), key=lambda r: (-r[1][2], r[0]))
-    if not found:
-        return summary, [[seg(_("No spending this month.", "Aucune dépense ce mois-ci."), None, "dim")]]
-    name_w = max(8, width - 3 * 11)
-    heads = [_("today", "aujourd'hui"), _("week", "semaine"), _("month", "mois")]
-    rows = [[seg(f"{_('project', 'projet') if key == 'project' else _('model', 'modèle'):<{name_w}}", None, "dim")]
-            + [seg(f"{t:>11}", None, "dim") for t in heads]]
-    for name, values in found:
-        name = short_home(name) if key == "project" else name
-        name = name if text_width(name) <= name_w - 1 else "…" + name[-(name_w - 2):]
-        rows.append([seg(f"{name:<{name_w}}")] + [seg(f"{'$%.2f' % v:>11}", "gold") if v else seg(f"{'·':>11}", None, "dim")
-                                                    for v in values])
-    return summary, rows
+def cost_of(v):
+    """A cost of the history as a number: 0 for what a hand edit broke."""
+    try:
+        return max(0.0, float(v or 0))
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def usage_days(h, now, days=28):
+    """[(date, cost)] of the last days, today first."""
+    today = datetime.date.fromtimestamp(now)
+    return [(d, cost_of(h["days"].get(d.isoformat()))) for d in (today - datetime.timedelta(days=k) for k in range(days))]
+
+
+def usage_totals(h, group, now, days=28):
+    """[(name, cost)] of the projects or models ("projects", "models") over the last days, the most first."""
+    today = datetime.date.fromtimestamp(now)
+    lo, hi = (today - datetime.timedelta(days=days - 1)).isoformat(), today.isoformat()
+    out = []
+    for name, per_day in (h.get(group) or {}).items():
+        if isinstance(per_day, dict):
+            v = sum(cost_of(c) for d, c in per_day.items() if lo <= d <= hi)
+            if v > 0:
+                out.append((name, v))
+    return sorted(out, key=lambda r: (-r[1], r[0]))
+
+
+def usage_split(h, group, day):
+    """[(name, cost)] of a day (YYYY-MM-DD) per project or model, the most first."""
+    out = [(name, cost_of(per_day.get(day))) for name, per_day in (h.get(group) or {}).items()
+           if isinstance(per_day, dict)]
+    return sorted((r for r in out if r[1] > 0), key=lambda r: (-r[1], r[0]))
+
+
+def usage_item_days(h, group, name, now, days=28):
+    """[(date, cost)] of the days a project or model spent something, among the last days, the latest first."""
+    per_day = (h.get(group) or {}).get(name)
+    per_day = per_day if isinstance(per_day, dict) else {}
+    return [(d, v) for d, v in ((d, cost_of(per_day.get(d.isoformat()))) for d, _v in usage_days(h, now, days)) if v > 0]
+
+
+def day_label(d):
+    """A day as the Usage view lists it: Wed 02/12."""
+    return d.strftime("%a %d/%m")
+
+
+def fit_start(s, width):
+    """s in `width` columns, its start cut with … when it is longer: a path keeps its last folders."""
+    s = str(s)
+    if text_width(s) <= width:
+        return s
+    if width <= 1:
+        return "…"[:max(0, width)]
+    while s and text_width(s) > width - 1:
+        s = s[1:]
+    return "…" + s
 
 
 # --------------------------------------------------------------------------- alerts
@@ -3173,6 +3181,18 @@ def write_theme(name, base, colors):
     _theme_cache.pop(theme_path(name), None)
 
 
+def create_theme(name, base, palette=None, force=False):
+    """ccbar theme new NAME BASE: a theme of yours with each of the named colors written out, the base's shades or
+    the terminal's usual ones. `palette`: the base's colors when it is not installed (a theme of the gallery)."""
+    check_theme_name(name, force)
+    if palette is None:
+        if base not in all_themes():
+            raise ValueError(_(f"no theme named '{base}'", f"aucun thème nommé « {base} »"))
+        palette = theme_palette(base)
+    colors = {c: palette.get(c) or xterm_hex(COLORS[c]) for c in THEMEABLE}
+    write_theme(name, base if base in THEMES else "none", colors)
+
+
 def cmd_theme(args):
     args = list(args)
     force = "--force" in args
@@ -3182,12 +3202,7 @@ def cmd_theme(args):
         return cmd_themes()
     if sub == "new" and 1 <= len(rest) <= 2:
         name, base = rest[0], rest[1] if len(rest) > 1 else "none"
-        check_theme_name(name, force)
-        if base not in all_themes():
-            raise ValueError(_(f"no theme named '{base}'", f"aucun thème nommé « {base} »"))
-        palette = theme_palette(base)
-        colors = {c: palette.get(c) or xterm_hex(COLORS[c]) for c in THEMEABLE}
-        write_theme(name, base if base in THEMES else "none", colors)
+        create_theme(name, base, force=force)
         print("✓ " + _(f"theme '{name}' created: edit {theme_path(name)}, then ccbar theme use {name}",
                        f"thème « {name} » créé : modifie {theme_path(name)}, puis ccbar theme use {name}"))
         return
@@ -4171,8 +4186,9 @@ class Editor:
                      ("⏎", _("type a value", "taper une valeur")), ("r", _("reset", "défaut")),
                      ("tab", _("next group", "groupe suivant")), (ESC, _("back to the line", "retour à la ligne"))],
                     [ALL_KEYS]),
-        "settings": ([("↑↓", _("pick", "choisir")), ("←→", _("change", "changer")), ("⏎", _("edit", "éditer")),
-                      ("r", _("default", "défaut")), ESC_CLOSE], [TAB, ALL_KEYS]),
+        "settings": ([("↑↓", _("setting", "réglage")), ("←→", _("change", "changer")),
+                      ("⏎", _("type a value", "taper une valeur")), ("r", _("reset", "défaut")),
+                      ("tab", _("next group", "groupe suivant")), (ESC, _("back", "retour"))], [ALL_KEYS]),
         "presets": ([("↑↓", _("preview", "aperçu")), ("⏎", _("load", "charger")), ("s", _("keep", "garder")),
                      ("/", _("search", "chercher")), ("d", _("delete yours", "suppr. les tiens")),
                      (ESC, _("back", "retour"))], [TAB, ALL_KEYS]),
@@ -4184,10 +4200,24 @@ class Editor:
                            ("/", _("search", "chercher")), (ESC, _("back", "retour"))], [TAB, ALL_KEYS]),
         "presets-search": ([(_("type", "tape"), _("to filter", "pour filtrer")), ("↑↓", _("preview", "aperçu")),
                             ("⏎", _("load", "charger")), (ESC, _("clear · close", "effacer · fermer"))], [TAB]),
-        "usage": ([("←→", _("days · projects · models", "jours · projets · modèles")), ("↑↓", _("scroll", "défiler")),
-                   ESC_CLOSE], [TAB, ALL_KEYS]),
-        "themes": ([("↑↓", _("preview", "aperçu")), ("⏎", _("apply", "appliquer")), ("/", _("search", "chercher")),
-                    (ESC, _("cancel", "annuler"))], [TAB, ALL_KEYS]),
+        "usage": ([("←→", _("days · projects · models", "jours · projets · modèles")), ("↑↓", _("pick a day", "choisir un jour")),
+                   ("g", _("budgets", "budgets")), (ESC, _("back", "retour"))], [TAB, ALL_KEYS]),
+        "usage-projects": ([("←→", _("days · projects · models", "jours · projets · modèles")),
+                            ("↑↓", _("pick a project", "choisir un projet")), ("g", _("budgets", "budgets")),
+                            (ESC, _("back", "retour"))], [TAB, ALL_KEYS]),
+        "usage-models": ([("←→", _("days · projects · models", "jours · projets · modèles")),
+                          ("↑↓", _("pick a model", "choisir un modèle")), ("g", _("budgets", "budgets")),
+                          (ESC, _("back", "retour"))], [TAB, ALL_KEYS]),
+        "themes": ([("↑↓", _("preview", "aperçu")), ("⏎", _("apply", "appliquer")), ("n", _("new from this", "nouveau depuis")),
+                    ("/", _("search", "chercher")), (ESC, _("back", "retour"))], [TAB, ALL_KEYS]),
+        "themes-yours": ([("↑↓", _("preview", "aperçu")), ("⏎", _("apply", "appliquer")),
+                          ("n", _("new from this", "nouveau depuis")), ("/", _("search", "chercher")),
+                          ("d", _("delete", "supprimer")), (ESC, _("back", "retour"))], [TAB, ALL_KEYS]),
+        "themes-gallery": ([("↑↓", _("preview", "aperçu")), ("⏎", _("install and apply", "installer et appliquer")),
+                            ("n", _("new from this", "nouveau depuis")), ("/", _("search", "chercher")),
+                            (ESC, _("back", "retour"))], [TAB, ALL_KEYS]),
+        "themes-fetch": ([("↑↓", _("preview", "aperçu")), ("⏎", _("download the gallery", "télécharger la galerie")),
+                          ("/", _("search", "chercher")), (ESC, _("back", "retour"))], [TAB, ALL_KEYS]),
         "themes-search": ([(_("type", "tape"), _("to filter", "pour filtrer")), ("↑↓", _("preview", "aperçu")),
                            ("⏎", _("apply", "appliquer")), (ESC, _("clear · close", "effacer · fermer"))], [TAB]),
         "help": ([ESC_CLOSE], []),
@@ -4227,7 +4257,10 @@ class Editor:
             (_("double-click", "double-clic"), _("its options", "ses options")),
             (_("wheel", "molette"), _("line to line", "de ligne en ligne"))]),
          (_("Lines", "Lignes"), [("n", _("new line below", "nouvelle ligne dessous")),
-                                 ("D", _("delete the line", "supprimer la ligne"))])),
+                                 ("D", _("delete the line", "supprimer la ligne"))]),
+         (_("In the views", "Dans les vues"), [("n", _("Themes: a new one from it", "Thèmes : un nouveau depuis lui")),
+                                               ("g", _("Usage: set the budgets", "Usage : régler les budgets")),
+                                               ("d", _("delete one of yours", "supprimer un des tiens"))])),
         ((_("Edit", "Modifier"), [
             ("a", _("add an element", "ajouter un élément")), ("y", _("duplicate", "dupliquer")),
             ("d", _("delete", "supprimer")), ("⏎", _("options", "options")), ("c", _("color", "couleur")),
@@ -4292,6 +4325,8 @@ class Editor:
         self.tabs = []  # the header's tabs as drawn: (x0, x1, view name)
         self.inspector = (0, 0)  # rows [top, bottom) between the canvas and the footer, all columns
         self.layer = None  # what a view draws over the screen at the end of draw(), so prompts keep it
+        self.page = None  # a view drawn instead of the canvas and the inspector (usage): page(h, w)
+        self.settings_focus = None  # the setting the Settings view opens on (g in Usage: the budgets)
         self.editing = None  # the options in place (edit_item): the element, its groups, the focused option
         self.opt_hits = []  # the options as drawn: (y, x0, x1, index, x of the value)
         self.layout_cols = 0  # the canvas's width, as its label says
@@ -4309,6 +4344,8 @@ class Editor:
         self.gallery = None  # None: not downloaded yet; [(name, description)]; or an error message
         self.gallery_layouts = {}  # name -> layout or error message
         self.gallery_authors = {}  # name -> who made it
+        self.theme_gallery = None  # the same for the themes: None, [(name, description, author)] or an error
+        self.gallery_themes = {}  # name -> the theme's JSON (a dict) or an error message
         curses.curs_set(0)
         if curses.has_colors():
             curses.start_color()
@@ -4630,6 +4667,14 @@ class Editor:
         d, raw, sample = self.data()
         ctx = Ctx(d, self.cfg, raw, sample)
         self.draw_header(w, sample)
+        if self.page:  # a view of its own: no canvas, no inspector
+            self.hits = []
+            self.page(h, w)
+            self.draw_footer(h, w)
+            if self.layer:
+                self.layer()
+            s.refresh()
+            return
 
         # zone ruler: the selection's zone in the accent color
         active = self.sel[1] if not (self.clean or self.previewing) else None
@@ -4960,6 +5005,8 @@ class Editor:
         does. The message line says the focused value."""
         h, w = self.scr.getmaxyx()
         st = self.editing
+        if st.get("settings"):
+            return self.draw_settings(top, bottom)
         item, groups, fields = st["item"], st["groups"], st["fields"]
         dim = self.attr(None, "dim")
         unit = METRICS.get(item["type"], (None, ""))[1]
@@ -5552,10 +5599,220 @@ class Editor:
             return False
         return True
 
+    # -- the settings view (g): like an element's options, in place, under the canvas
+    SETTING_GROUPS = (
+        (_("Look", "Apparence"), ["theme", "separator", "separator_color", "separator_style", "ascii"]),
+        (_("Thresholds", "Seuils"), ["warn", "crit"]),
+        (_("Size", "Taille"), ["width", "padding", "refresh"]),
+        (_("Budgets", "Budgets"), ["budget_day", "budget_week", "budget_month"]),
+        (_("Alerts", "Alertes"), ["alerts", "alert_at"]),
+    )
+    SETTING_COLUMNS = {3: [[0, 1], [2, 3], [4]], 2: [[0, 1], [2, 3, 4]], 1: [[0, 1, 2, 3, 4]]}  # groups per column
+    SETTING_LABELS = {
+        "theme": _("Theme", "Thème"), "separator": _("Separator", "Séparateur"),
+        "separator_color": _("Separator color", "Couleur sép."), "separator_style": _("Separator style", "Style sép."),
+        "ascii": _("ASCII only", "ASCII seul"), "warn": _("Yellow from", "Jaune dès"), "crit": _("Red from", "Rouge dès"),
+        "width": _("Total width", "Largeur totale"), "padding": _("Padding", "Marge"),
+        "refresh": _("Auto refresh", "Rafraîchir"), "budget_day": _("Day", "Jour"), "budget_week": _("Week", "Semaine"),
+        "budget_month": _("Month", "Mois"), "alerts": _("Desktop alerts", "Alertes bureau"),
+        "alert_at": _("Alert at", "Alerte à"),
+    }
+    SETTING_HELP = {  # a sentence on each setting; a line break starts a new row
+        "theme": _("Gives the named colors its own shades; hex colors stay as they are. t shows each theme on your "
+                   "layout before you pick one.",
+                   "Donne ses teintes aux couleurs nommées ; les couleurs hex restent telles quelles. t montre chaque "
+                   "thème sur ta disposition avant de choisir."),
+        "separator": _("Goes between the elements linked by the separator (an element's Link option). ⏎ types your own.",
+                       "Se place entre les éléments liés par le séparateur (l'option Lien d'un élément). ⏎ pour taper "
+                       "le tien."),
+        "separator_color": _("The separator's color; default is the terminal's text color.",
+                             "La couleur du séparateur ; défaut est celle du texte du terminal."),
+        "separator_style": _("Normal, dim or bold: dim keeps the separators in the background.",
+                             "Normal, atténué ou gras : atténué laisse les séparateurs en retrait."),
+        "ascii": _("Draws everything with ASCII stand-ins of the same width, for terminals and fonts without Unicode.",
+                   "Dessine tout avec des équivalents ASCII de même largeur, pour les terminaux et polices sans Unicode."),
+        "warn": _("Percentages (context, quotas, budgets) turn yellow from here. An element can have its own threshold.",
+                  "Les pourcentages (contexte, quotas, budgets) passent en jaune dès ce seuil. Un élément peut avoir le "
+                  "sien."),
+        "crit": _("Percentages turn red from here. An element can have its own threshold.",
+                  "Les pourcentages passent en rouge dès ce seuil. Un élément peut avoir le sien."),
+        "width": _("The width the status line fills, in columns; auto follows Claude Code's width.",
+                   "La largeur que remplit la status line, en colonnes ; auto suit la largeur de Claude Code."),
+        "padding": _("Blank columns Claude Code adds on the left of the status line; ccbar leaves room for them.",
+                     "Les colonnes vides que Claude Code ajoute à gauche de la status line ; ccbar leur laisse la place."),
+        "refresh": _("Claude Code draws the status line again every so many seconds, so times and quotas stay current; "
+                     "off draws it only as the session changes.",
+                     "Claude Code redessine la status line toutes les tant de secondes, pour que les heures et les quotas "
+                     "restent à jour ; non la redessine seulement quand la session change."),
+        "budget_day": _("The spent element and the Usage view compare today's cost with it; 0 means no budget.\n"
+                        "Alerts, when on, also warn you once a budget is passed.",
+                        "L'élément dépensé et la vue Usage y comparent le coût du jour ; 0 veut dire aucun budget.\n"
+                        "Les alertes, si elles sont activées, préviennent aussi quand un budget est dépassé."),
+        "budget_week": _("The same for the week, from Monday (the last 7 days use it too); 0 means no budget.",
+                         "Pareil pour la semaine, depuis lundi (les 7 derniers jours aussi) ; 0 veut dire aucun budget."),
+        "budget_month": _("The same for the calendar month; 0 means no budget.",
+                          "Pareil pour le mois civil ; 0 veut dire aucun budget."),
+        "alerts": _("A desktop notification when a quota reaches the alert level or a budget is passed, once per "
+                    "window, whatever the number of sessions.",
+                    "Une notification de bureau quand un quota atteint le seuil d'alerte ou qu'un budget est dépassé, "
+                    "une fois par fenêtre, quel que soit le nombre de sessions."),
+        "alert_at": _("The quota percentage that sends an alert, when the alerts are on.",
+                      "Le pourcentage de quota qui déclenche une alerte, quand les alertes sont activées."),
+    }
+
     def settings(self):
-        """The settings view (g)."""
+        """The settings view (g): the settings of the whole status line in groups, changed in place like an
+        element's options (↑↓ ←→ ⏎ r, tab to the next group) while the canvas above shows each change, with a
+        sentence on the focused one and an About block. All of it is one step to undo."""
         self.checkpoint()
-        self.edit_fields(_("Settings", "Réglages généraux"), self.cfg, settings_fields(), GLOBAL_DEFAULTS)
+        keys = [k for _t, group in self.SETTING_GROUPS for k in group]
+        focus, self.settings_focus = self.settings_focus, None
+        self.editing = {"item": self.cfg, "settings": True, "groups": self.SETTING_GROUPS, "keys": keys,
+                        "fields": dict(settings_fields()), "defaults": GLOBAL_DEFAULTS,
+                        "sel": keys.index(focus) if focus in keys else 0, "off": 0, "label": self.setting_label}
+        self.previewing, self.layer = True, self.settings_banner
+        try:
+            with self.in_context("settings"):
+                self._edit_item()
+        finally:
+            self.editing, self.opt_hits, self.previewing, self.layer, self.msg = None, [], False, None, ""
+
+    def setting_label(self, key):
+        return self.SETTING_LABELS.get(key, key)
+
+    def setting_text(self, key, value):
+        """A setting's value as the Settings view writes it: 50 %, 60 s, $15, auto, off."""
+        try:
+            if key in ("ascii", "alerts"):
+                return _("on", "oui") if value else _("off", "non")
+            if key in ("warn", "crit", "alert_at"):
+                return f"{fmt_num(value or 0)} %"
+            if key == "width":
+                return _("auto", "auto") if not value else _(f"{fmt_num(value)} cols", f"{fmt_num(value)} col.")
+            if key == "refresh":
+                return _("off", "non") if not value else f"{fmt_num(value)} s"
+            if key.startswith("budget_"):
+                return _("none", "aucun") if not value else "$" + fmt_num(value)
+        except (TypeError, ValueError):  # a hand-edited config
+            return str(value)
+        if key == "separator":
+            return f"'{value}'"
+        if key == "separator_color" and value in (None, "default"):
+            return _("default", "défaut")
+        return str(value if value is not None else "none")
+
+    def setting_segs(self, key, value, focus=False):
+        """[(text, attr)] of a setting's value: thresholds in their color, the separator's color and style shown,
+        what is off dimmed; focused, in the accent color, reversed."""
+        text = self.setting_text(key, value)
+        if focus:
+            return [(f" {text} ", self.attr("claude", "bold") | self.c.A_REVERSE)]
+        if key == "separator_color":
+            return [(text, self.attr(value) if value not in (None, "default") else 0)]
+        if key == "separator_style":
+            return [(text, self.attr(None, value if value in STYLES else ""))]
+        if key in ("warn", "crit"):
+            return [(text, self.attr("yellow" if key == "warn" else "red"))]
+        off = (key in ("ascii", "alerts", "refresh") or key.startswith("budget_")) and not value
+        return [(text, self.attr(None, "dim") if off else 0)]
+
+    def about_rows(self):
+        """The About block: [[(text, attr)]] rows."""
+        dim = self.attr(None, "dim")
+        installed = [("✓ " + _("installed in Claude Code", "installé dans Claude Code"), self.attr("green"))] \
+            if self.installed() else [("✗ " + _("not installed in Claude Code", "pas installé dans Claude Code"), dim)]
+        return [[(f"ccbar {__version__}", 0)], installed, [(short_home(self.path or CONF_PATH), dim)],
+                [(_("not showing? ", "pas affiché ? "), dim), ("ccbar doctor", 0)]]
+
+    def settings_banner(self):
+        """Over the canvas, in place of the zone ruler: what it shows."""
+        w = self.scr.getmaxyx()[1]
+        self.put(2, 0, " " * w)
+        self.put(2, self.GUTTER, fit(_("Your layout — settings apply to every line and show here as you change them",
+                                       "Ta disposition — les réglages valent pour chaque ligne et s'affichent ici "
+                                       "dès que tu les changes"), max(0, w - 1 - self.GUTTER)), self.attr(None, "dim"))
+
+    def draw_settings(self, top, bottom):
+        """The settings in place of the inspector, rows [top, bottom): the groups in three columns (fewer on a
+        narrow screen, scrolling when they do not fit), the About block, then what the focused setting does."""
+        h, w = self.scr.getmaxyx()
+        st = self.editing
+        cfg, groups, keys = st["item"], st["groups"], st["keys"]
+        dim = self.attr(None, "dim")
+        self.opt_hits = []
+        n = 3 if w >= 100 else 2 if w >= 66 else 1
+        colw = (w - 2) // n
+        about = self.about_rows()
+        starts = [sum(len(g[1]) for g in groups[:i]) for i in range(len(groups))]
+        layout = []  # per column: ("title", text), ("option", index), ("about", row) or ("", None)
+        for col in self.SETTING_COLUMNS[n]:
+            rows = []
+            for g in col:
+                rows += [("", None)] if rows else []
+                rows += [("title", groups[g][0])] + [("option", starts[g] + j) for j in range(len(groups[g][1]))]
+            layout.append(rows)
+        if n == 3:
+            layout[-1] += [("", None), ("title", _("About", "À propos"))] + [("about", r) for r in range(len(about))]
+        need = max(len(rows) for rows in layout)
+        room = bottom - top - 1
+        # under them a blank row, the focused setting's name and up to three rows of help; without room for one,
+        # the message line helps
+        foot = min(5, room - need) if room - need >= 3 else 0
+        area = need if foot else room
+        sel = st["sel"]
+        frow, rows = next((r, rows) for rows in layout for r, row in enumerate(rows) if row == ("option", sel))
+        first = frow > 0 and rows[frow - 1][0] == "title"  # the group's title shows with its first setting
+        off = st["off"]
+        if frow - first < off:
+            off = frow - first
+        if frow >= off + area:
+            off = frow - area + 1
+        st["off"] = off = max(0, min(off, need - area))
+        extra = _("· for the whole status line", "· pour toute la status line")
+        if need > area:
+            extra += f"  {off + 1}-{min(need, off + area)}/{need}"
+        self.section(top, 0, w, _("Settings", "Réglages"), extra)
+        labels = [self.setting_label(k) for k in keys]
+        lw = min(max(text_width(t) for t in labels) + 1, max(8, (colw - 4) // 2 + 3))
+        for c, rows in enumerate(layout):
+            x = 4 + c * colw
+            maxx = min(w - 1, x + colw - 2)
+            for r, (kind, val) in enumerate(rows[off:off + area]):
+                y = top + 1 + r
+                if kind == "title":
+                    self.put(y, x, clip(val, maxx - x), self.attr("claude", "bold"))
+                elif kind == "about":
+                    xx = x
+                    for text, a in about[val]:
+                        xx += self.put(y, xx, fit_start(text, maxx - xx) if text.startswith(("/", "~")) else
+                                       clip(text, max(0, maxx - xx)), a)
+                elif kind == "option":
+                    key = keys[val]
+                    segs = self.setting_segs(key, cfg.get(key, st["defaults"].get(key)), focus=val == sel)
+                    vx = self.put_option(y, x, lw, maxx, labels[val], segs, focus=val == sel)
+                    self.opt_hits.append((y, x - 2, maxx, val, vx))
+        key = keys[sel]
+        help_text = self.SETTING_HELP.get(key, "")
+        if foot:
+            y = top + 1 + area + 1
+            self.put(y, 4, clip(labels[sel], w - 5), self.attr("claude", "bold"))
+            lines = [part for para in help_text.split("\n") for part in wrap_words(para, max(10, w - 6))]
+            if len(lines) > foot - 2:  # what does not fit ends with …
+                lines = lines[:foot - 3] + [fit(" ".join(lines[foot - 3:]), w - 6)]
+            for r, text in enumerate(lines):
+                self.put(y + 1 + r, 4, clip(text, w - 5), dim)
+            if n < 3 and bottom - 1 > y + 1 + min(3, len(lines)):  # room under the help: the About block, in a row
+                segs = [seg for row in about for seg in row[:1] + [(" · ", dim)] + row[1:]][:-1]
+                x = 4
+                for text, a in segs:
+                    x += self.put(bottom - 1, x, clip(text, max(0, w - 2 - x)), a)
+        if not self.msg and not foot:  # no room for the help under the settings: it goes on the message line
+            self.put(h - 3, 1, fit(f"{labels[sel]}: " + help_text.replace("\n", " "), w - 2), dim)
+
+    # -- the themes view (t): the canvas shows the highlighted theme on your layout
+    THEME_GROUPS = (("built-in", _("Built-in", "Fournis")), ("yours", _("Yours", "Les tiens")),
+                    ("gallery", _("Gallery", "Galerie")))
+    PALETTE = ("claude", "red", "green", "yellow", "blue", "magenta", "cyan", "gray")
 
     def theme_swatches(self, y, x, theme):
         """A row of the theme's main colors; returns its width."""
@@ -5565,90 +5822,452 @@ class Editor:
         return x - start
 
     def themes(self):
-        """The themes view (t): the canvas shows the highlighted theme on your layout; ⏎ applies it (one step to
-        undo), esc keeps yours."""
+        """The themes view (t): the built-in themes, yours and the gallery's, each with its colors; the canvas
+        shows the highlighted one on your layout and a pane its palette. ⏎ applies it (one step to undo; a
+        gallery theme is installed first), n makes a new theme of yours from it, d deletes one of yours, /
+        searches, esc keeps yours."""
         own = self.own = self.cfg
-        names = all_themes()
-        current = own.get("theme") or "none"
         self.dialog = True
         try:
             with self.in_context("themes"):
-                picked = self._themes(own, names, names.index(current) if current in names else 0)
+                picked = self._themes(own)
         finally:
-            self.cfg, self.dialog, self.previewing, self.own = own, False, False, None
+            self.cfg, self.dialog, self.previewing, self.layer, self.own = own, False, False, None, None
         if picked is None:
             return
-        if picked == current:
+        if picked == (own.get("theme") or "none"):
             self.msg = _(f"theme {picked}: already yours", f"thème {picked} : déjà le tien")
             return
         self.checkpoint()
         self.cfg["theme"] = picked
         self.msg = "✓ " + _(f"theme {picked} · s to save · u to undo", f"thème {picked} · s pour sauver · u pour annuler")
 
-    def _themes(self, own, names, sel):
+    def theme_entries(self, query=""):
+        """The Themes view's rows, [{kind, name, group, desc, author}]: the built-in themes, yours, then the
+        gallery's or a row that downloads it. With a query, the themes that match it (and that row)."""
+        out = [dict(kind="built-in", name=n, group="built-in") for n in THEMES]
+        out += [dict(kind="yours", name=n, group="yours") for n in custom_themes()]
+        if isinstance(self.theme_gallery, list):
+            out += [dict(kind="gallery", name=n, group="gallery", desc=d, author=a) for n, d, a in sorted(self.theme_gallery)]
+        else:
+            out.append(dict(kind="fetch", name="", group="gallery"))
+        q = query.strip().lower()
+        if q:
+            groups = dict(self.THEME_GROUPS)
+            out = [e for e in out if e["kind"] == "fetch" or q in " ".join(
+                (e["name"], e.get("desc", ""), e.get("author", ""), groups[e["group"]])).lower()]
+        return out
+
+    def fetch_theme_gallery(self):
+        """The gallery's list of themes, then each theme, for its colors."""
+        self.msg = _("downloading the theme gallery…", "téléchargement de la galerie de thèmes…")
+        self.draw()
+        self.scr.refresh()
+        try:
+            got = fetch_gallery(timeout=8, url=GALLERY_THEMES, full=True)
+            self.theme_gallery = [(e[0], e[1], e[2] if len(e) > 2 else "") for e in got]
+            for name, _d, _a in self.theme_gallery:
+                self.gallery_theme(name)
+        except ValueError as e:
+            self.theme_gallery = str(e)
+        self.msg = ""
+
+    def gallery_theme(self, name):
+        """The JSON of a gallery theme (downloaded once), or None."""
+        if name not in self.gallery_themes:
+            try:
+                data = json.loads(http_get(f"{GALLERY_THEMES}/{name}.json", limit=100_000, timeout=8))
+                problems = check_theme(data)[1]
+                self.gallery_themes[name] = "; ".join(problems) if problems else data
+            except ValueError as e:
+                self.gallery_themes[name] = str(e)
+        got = self.gallery_themes[name]
+        return got if isinstance(got, dict) else None
+
+    def theme_entry_palette(self, entry):
+        """(palette, error) of a row: what its theme gives each named color; ({}, None) for none."""
+        kind = entry["kind"] if entry else None
+        if kind == "built-in":
+            return THEMES[entry["name"]], None
+        if kind == "yours":
+            palette, problems = read_theme(entry["name"])
+            return (palette or None), (problems[0] if problems else None)
+        if kind == "gallery":
+            data = self.gallery_theme(entry["name"])
+            return (check_theme(data)[0], None) if data else (None, self.gallery_themes.get(entry["name"]))
+        return None, None
+
+    def install_gallery_theme(self, name):
+        """A gallery theme becomes one of yours; False if you said no or it cannot be."""
+        data = self.gallery_theme(name)
+        if data is None:
+            self.gallery_themes.pop(name, None)  # ⏎ again tries again
+            return False
+        try:
+            check_theme_name(name, force=True)
+        except ValueError as e:
+            self.msg = "✗ " + str(e)
+            return False
+        if name in custom_themes():
+            try:
+                with open(theme_path(name), encoding="utf-8") as f:
+                    same = json.load(f) == {"base": data.get("base", "none"), "colors": data.get("colors", {})}
+            except (OSError, ValueError):
+                same = False
+            if not same and not self.confirm(_(f"Replace your theme '{name}' with the gallery's?",
+                                               f"Remplacer ton thème « {name} » par celui de la galerie ?")):
+                return False
+        write_theme(name, data.get("base", "none"), data.get("colors", {}))
+        return True
+
+    def new_theme(self, entry, palette):
+        """n in the Themes view: a theme of yours, from the highlighted one, as ccbar theme new NAME BASE does.
+        The row of the new theme, or None."""
+        base = entry["name"]
+        name = self.prompt(_(f"A new theme of yours, from {base}, named:", f"Un nouveau thème à toi, depuis {base}, nommé :"),
+                           f"my-{base}")
+        if not name:
+            return None
+        try:
+            check_theme_name(name, force=True)
+        except ValueError as e:
+            self.msg = "✗ " + str(e)
+            return None
+        if name in custom_themes() and not self.confirm(_(f"Replace your theme '{name}'?", f"Remplacer ton thème « {name} » ?")):
+            return None
+        create_theme(name, base, palette if entry["kind"] == "gallery" else None, force=True)
+        self.msg = "✓ " + _(f"theme '{name}' made from {base}: edit {short_home(theme_path(name))} · ⏎ applies it",
+                            f"thème « {name} » fait depuis {base} : modifie {short_home(theme_path(name))} · ⏎ l'applique")
+        return "yours", name
+
+    def delete_theme(self, entry, current):
+        if entry["kind"] != "yours":
+            self.msg = _("d deletes your own themes only", "d ne supprime que tes propres thèmes")
+            return
+        name = entry["name"]
+        if not self.confirm(_(f"Delete theme '{name}'?", f"Supprimer le thème « {name} » ?")):
+            return
+        try:
+            os.remove(theme_path(name))
+        except OSError as e:
+            self.msg = "✗ " + str(e)
+            return
+        _theme_cache.pop(theme_path(name), None)
+        self.msg = "✓ " + _(f"theme '{name}' deleted", f"thème « {name} » supprimé")
+        if name == current:
+            self.msg += _(" · your layout still names it: the terminal's colors until you pick another",
+                          " · ta disposition le nomme encore : couleurs du terminal tant que tu n'en choisis pas un autre")
+
+    def _themes(self, own):
         current = own.get("theme") or "none"
-        query, searching, want = "", False, names[sel]
+        st = self.tv = {"own": own, "query": "", "searching": False, "off": 0, "hits": [], "current": current}
+        want = ("yours" if current in custom_themes() else "built-in", current)  # the row to highlight
+        sel = 0
+        self.layer = self.draw_themes
         while True:
-            shown = [n for n in names if query.lower() in n.lower()]  # / filters them
-            if want in shown:
-                sel = shown.index(want)
-            sel = max(0, min(sel, len(shown) - 1))
-            want = shown[sel] if shown else None
-            self.cfg, self.previewing = (dict(own, theme=want) if shown else own), True
-            self.context = "themes-search" if searching else "themes"
+            entries = self.theme_entries(st["query"])
+            keys = [(e["kind"], e["name"]) for e in entries]
+            if want in keys:
+                sel = keys.index(want)
+            sel = max(0, min(sel, len(entries) - 1))
+            entry = entries[sel] if entries else None
+            want = keys[sel] if entries else None
+            kind, name = (entry["kind"], entry["name"]) if entry else (None, None)
+            palette, error = self.theme_entry_palette(entry)
+            # the canvas shows the theme (a gallery one by its colors: it is not installed), or yours
+            shown = name if kind in ("built-in", "yours") else palette if kind == "gallery" and palette else None
+            self.cfg, self.previewing = (dict(own, theme=shown) if shown is not None else own), True
+            self.context = "themes-search" if st["searching"] else \
+                {"gallery": "themes-gallery", "fetch": "themes-fetch", "yours": "themes-yours"}.get(kind, "themes")
+            st.update(entries=entries, sel=sel, entry=entry, palette=palette, error=error)
             self.draw()
-            by, bx, bh, bw = self.overlay_geom(len(names) + 2, 72)
-            self.box(by, bx, bh, bw, _("Themes", "Thèmes"))
-            if searching or query:
-                x = bx + 4 + text_width(_("Themes", "Thèmes")) + 2
-                self.put(by, x, clip(f" / {query}" + ("▏ " if searching else " "), max(0, bx + bw - 2 - x)),
-                         self.attr("claude", "bold"))
-            visible = max(1, bh - 2)
-            off = max(0, sel - visible + 1)
-            if not shown:
-                self.put(by + 1, bx + 4, clip(_(f"no theme matches '{query}'", f"aucun thème ne correspond à « {query} »"),
-                                              bw - 6), self.attr(None, "dim"))
-            for i, name in enumerate(shown[off:off + visible]):
-                y, on = by + 1 + i, off + i == sel
-                if on:
-                    self.put(y, bx + 2, "❯", self.attr("claude", "bold"))
-                self.put(y, bx + 4, clip(name, 16), self.attr(None, "bold") | (self.c.A_REVERSE if on else 0))
-                x = bx + 22 + self.theme_swatches(y, bx + 22, name) + 2
-                tag = _("your terminal's colors", "couleurs du terminal") if name == "none" else \
-                    "" if name in THEMES else _("yours", "le tien")
-                if name == current:
-                    tag = (tag + " · " if tag else "") + _("current", "actuel")
-                self.put(y, x, fit(tag, max(0, bx + bw - 2 - x)), self.attr("claude" if name == current else None, "dim"))
-            self.scr.refresh()
-            k, clicked = self.mouse_in_list(self.key(), sel, (by, bx, bh, bw), by + 1, visible, off, len(shown))
-            if clicked != sel and shown:
-                sel, want, self.pending = clicked, None, ("\n" if self.is_enter(k) else None)
-                continue
-            if searching:
+            k = self.key()
+            self.msg = ""
+            if k == self.c.KEY_MOUSE:
+                k, row = self.view_mouse(st["hits"])
+                if row is not None and row != sel:  # preview the clicked row first; a double-click then applies it
+                    sel, want, self.pending = row, None, k
+                    continue
+                if k is None:
+                    continue
+                if k == self.LEAVE:
+                    return None
+            if st["searching"]:
                 if k == "\t" or k == self.btab():
                     self.view_switch(k)
                     return None
-                if k == "\x1b" or self.is_backspace(k) and not query:  # esc clears the search, then closes it
-                    query, searching = "", bool(query)
+                if k == "\x1b" or self.is_backspace(k) and not st["query"]:  # esc clears the search, then closes it
+                    if st["query"]:
+                        st["query"] = ""
+                    else:
+                        st["searching"] = False
                     continue
-                if self.is_backspace(k) or k == "\x15":
-                    query, sel, want = ("" if k == "\x15" else query[:-1]), 0, None
+                if self.is_backspace(k) or k == "\x15":  # ctrl-u clears
+                    st["query"] = "" if k == "\x15" else st["query"][:-1]
+                    sel, want = 0, None
                     continue
                 if isinstance(k, str) and k.isprintable():
-                    query, sel, want = query + k, 0, None
+                    st["query"] += k
+                    sel, want = 0, None
                     continue
             elif k in ("\x1b", "q") or self.view_switch(k):
                 return None
-            if k == "?" and not searching:
+            if k == "?" and not st["searching"]:
                 self.show_keys()
             elif k == "/":
-                searching = True
-            elif k in (self.c.KEY_UP, "k"):
-                sel, want = sel - 1, None
-            elif k in (self.c.KEY_DOWN, "j"):
-                sel, want = sel + 1, None
-            elif self.is_enter(k) and shown:
-                return shown[sel]
+                st["searching"] = True
+            elif k in (self.c.KEY_UP, "k", self.c.KEY_DOWN, "j", self.c.KEY_PPAGE, self.c.KEY_NPAGE):
+                step = max(1, self.inspector[1] - self.inspector[0] - 3) \
+                    if k in (self.c.KEY_PPAGE, self.c.KEY_NPAGE) else 1
+                sel += -step if k in (self.c.KEY_UP, "k", self.c.KEY_PPAGE) else step
+                sel, want = max(0, sel), None
+            elif not entry:
+                continue
+            elif self.is_enter(k):
+                if kind == "fetch":
+                    self.fetch_theme_gallery()
+                elif kind == "gallery":
+                    if self.install_gallery_theme(name):
+                        return name
+                elif palette is None:
+                    self.msg = "✗ " + str(error or "")
+                else:
+                    return name
+            elif k == "n":
+                if kind == "fetch" or palette is None:
+                    self.msg = _("n starts from a theme: highlight one first", "n part d'un thème : mets-en un en surbrillance")
+                else:
+                    want = self.new_theme(entry, palette) or want
+            elif k == "d":
+                self.delete_theme(entry, current)
+
+    def draw_themes(self):
+        """The Themes view over draw()'s screen: a banner over the canvas, then the list and, when the terminal is
+        wide enough, the highlighted theme's palette."""
+        h, w = self.scr.getmaxyx()
+        top, bottom = self.inspector
+        self.tv["hits"] = []
+        self.put(2, 0, " " * w)
+        x = self.GUTTER
+        for text, a in self.theme_banner():
+            x += self.put(2, x, fit(text, max(0, w - 1 - x)), a)
+        for y in range(top, bottom):
+            self.put(y, 0, " " * w)
+        split = w >= 76
+        lw = min(50, max(42, (w - 2) // 2)) if split else w - 1  # room for a name, its colors and "current"
+        self.draw_theme_list(top, bottom, lw, split)
+        if split:
+            self.draw_theme_details(top, bottom, lw + 2, w - 1)
+
+    def theme_banner(self):
+        """[(text, attr)] over the canvas: what it shows."""
+        st, dim, bold = self.tv, self.attr(None, "dim"), self.attr("claude", "bold")
+        e = st["entry"]
+        if e is None:
+            return [(_("No theme matches: this is your layout", "Aucun thème ne correspond : voici ta disposition"), dim)]
+        if e["kind"] == "fetch":
+            if isinstance(self.theme_gallery, str):
+                return [("✗ " + _("gallery: ", "galerie : ") + self.theme_gallery, self.attr("red"))]
+            return [(_("Your layout", "Ta disposition"), bold),
+                    (_(" — ⏎ downloads the gallery: themes made by others",
+                       " — ⏎ télécharge la galerie : des thèmes faits par d'autres"), dim)]
+        if st["palette"] is None:
+            return [("✗ " + str(st["error"] or ""), self.attr("red")), (_(" — this is your layout", " — voici ta disposition"), dim)]
+        out = [(_("Previewing ", "Aperçu de "), dim), (e["name"], bold)]
+        if e["kind"] != "gallery" and e["name"] == st["current"]:
+            return out + [(_(", your current theme", ", ton thème actuel"), dim)]
+        return out + [(_(" on your layout — nothing changes until you apply it",
+                         " sur ta disposition — rien ne change tant que tu ne l'appliques pas"), dim)]
+
+    def draw_theme_list(self, top, bottom, lw, split):
+        st = self.tv
+        entries, sel = st["entries"], st["sel"]
+        dim = self.attr(None, "dim")
+        extra = ("/ " + st["query"] + ("▏" if st["searching"] else "")) if st["searching"] or st["query"] else ""
+        self.pane_title(top, 0, lw, _("Themes", "Thèmes"), extra, self.attr("claude", "bold"))
+        groups = dict(self.THEME_GROUPS)
+        rows, group = [], None  # ("title", label), ("entry", index), ("none", text)
+        for i, e in enumerate(entries):
+            if e["group"] != group:
+                if group == "built-in" and e["group"] != "yours" and not st["query"]:  # none of yours yet: say how
+                    rows += [("title", groups["yours"]), ("none", _("none yet: n makes one from a theme",
+                                                                     "aucun : n en fait un depuis un thème"))]
+                group = e["group"]
+                rows.append(("title", groups[group]))
+            rows.append(("entry", i))
+        if not entries:
+            rows.append(("none", _(f"nothing matches '{st['query']}'", f"rien ne correspond à « {st['query']} »")))
+        visible = max(1, bottom - top - 1)
+        r = rows.index(("entry", sel)) if entries else 0
+        off = st["off"]
+        if r - 1 < off:  # with its group's title when it is the first of the group
+            off = r - 1 if r and rows[r - 1][0] == "title" else r
+        if r >= off + visible:
+            off = r - visible + 1
+        off = st["off"] = max(0, min(off, len(rows) - visible))
+        more = off + visible < len(rows)
+        namew = min(16, max([11] + [text_width(e["name"]) for e in entries]))
+        sx = 7 + namew  # the swatches
+        for j, (what, val) in enumerate(rows[off:off + visible]):
+            y = top + 1 + j
+            room = lw - 2 if more and y == bottom - 1 else lw  # the ↓ on the last row
+            if what == "title":
+                self.put(y, 2, fit(val, room - 2), self.attr("claude", "bold"))
+                continue
+            if what == "none":
+                self.put(y, 5, fit(val, room - 5), dim)
+                continue
+            e, on = entries[val], val == sel
+            st["hits"].append((y, 0, lw, val))
+            if on:
+                self.put(y, 2, "❯", self.attr("claude", "bold"))
+            if e["kind"] == "fetch":
+                label, a = (_("↓ gallery: themes made by others", "↓ galerie : thèmes faits par d'autres"),
+                            self.attr("claude")) if not isinstance(self.theme_gallery, str) else \
+                    ("✗ " + _("gallery: ", "galerie : ") + self.theme_gallery, self.attr("red"))
+                if on:
+                    self.put(y, 4, " " + fit(label, room - 7) + " ", a | self.c.A_REVERSE)
+                else:
+                    self.put(y, 5, fit(label, room - 6), a)
+                continue
+            mine = e["kind"] != "gallery" and e["name"] == st["current"]
+            a = self.attr(None, "bold" if mine else "")
+            if on:
+                self.put(y, 4, " " + fit(e["name"], min(namew, room - 7)).ljust(namew) + " ", a | self.c.A_REVERSE)
+            else:
+                self.put(y, 5, fit(e["name"], min(namew, room - 6)), a)
+            palette = self.theme_entry_palette(e)[0] if e["kind"] == "gallery" else e["name"]
+            x = sx
+            if palette is not None and sx + 14 <= room:
+                x += self.theme_swatches(y, sx, palette) + 2
+            tag = self.theme_tag(e)
+            if tag[0] and x < room - 1:
+                self.put(y, x, fit(tag[0], room - 1 - x), tag[1])
+        if more:
+            self.put(bottom - 1, lw - 2, "↓", dim)
+
+    def theme_tag(self, e):
+        """(text, attr) after a theme's colors in the list."""
+        st, dim = self.tv, self.attr(None, "dim")
+        if e["kind"] == "gallery":
+            got = self.gallery_themes.get(e["name"])
+            if isinstance(got, str):
+                return "✗ " + got, self.attr("red")
+            return (_("also yours", "aussi à toi"), dim) if e["name"] in custom_themes() else ("", 0)
+        if e["name"] == st["current"]:
+            return _("current", "actuel"), self.attr("claude")
+        if e["kind"] == "yours":
+            problems = read_theme(e["name"])[1]
+            return ("⚠ " + problems[0], self.attr("yellow")) if problems else ("", 0)
+        return "", 0
+
+    def draw_theme_details(self, top, bottom, x0, x1):
+        """The highlighted theme: its palette, how many colors it names, what the keys do with it."""
+        st = self.tv
+        e, palette = st["entry"], st["palette"]
+        dim, accent = self.attr(None, "dim"), self.attr("claude", "bold")
+        width = x1 - x0 - 2
+        rows = []  # (priority: the lowest go first when it does not fit, [(dx, text, attr, key)])
+
+        def text(s, a=dim, prio=4, lines=2):
+            parts = wrap_words(s, width)
+            shown = parts if len(parts) <= lines else parts[:lines - 1] + [fit(" ".join(parts[lines - 1:]), width)]
+            rows.extend((prio if i == 0 else 2, [(0, part, a, None)]) for i, part in enumerate(shown))
+
+        def actions(*lines):
+            """A row per key, or per list of keys: ⏎ apply it · / search · d delete."""
+            rows.append((1, []))
+            for pairs in lines:
+                row, dx = [], 0
+                for n, (key, label) in enumerate([pairs] if isinstance(pairs[0], str) else pairs):
+                    if n:
+                        row.append((dx, "·", dim, None))
+                        dx += 2
+                    row.append((dx, key, accent, key))
+                    dx += text_width(key) + 1
+                    label = fit(label, max(0, width - dx))
+                    row.append((dx, label, dim, key))
+                    dx += text_width(label) + 1
+                rows.append((5, row))
+
+        if e is None:
+            title, extra = _("No match", "Aucun résultat"), ""
+            text(_(f"No theme has '{st['query']}' in its name.", f"Aucun thème n'a « {st['query']} » dans son nom."))
+            actions((self.ESC, _("clear the search", "effacer la recherche")))
+        elif e["kind"] == "fetch":
+            title, extra = _("Gallery", "Galerie"), _("· themes made by others", "· thèmes faits par d'autres")
+            rows.append((0, []))
+            text(_("Themes that people made with ccbar and shared, from the ccbar repository on GitHub.",
+                   "Des thèmes faits avec ccbar et partagés, depuis le dépôt de ccbar sur GitHub."), 0, 4, 3)
+            if isinstance(self.theme_gallery, str):
+                text("✗ " + self.theme_gallery, self.attr("red"))
+            actions(("⏎", _("try again", "réessayer") if isinstance(self.theme_gallery, str)
+                     else _("download the list", "télécharger la liste")))
+        else:
+            title = e["name"]
+            extra = {"gallery": _("· from the gallery", "· de la galerie"), "built-in": _("· built-in", "· fourni"),
+                     "yours": _("· yours", "· à toi")}[e["kind"]]
+            if e.get("desc"):
+                text(e["desc"], 0, 3, 1)
+            if e.get("author"):
+                text(_("by ", "par ") + e["author"], dim, 2, 1)
+            if palette is None:
+                text("✗ " + str(st["error"] or ""), self.attr("red"), 4)
+            else:
+                rows.append((0, []))
+                rows.append((3, [(0, _("Palette", "Palette"), dim, None)]))
+                theme = palette if e["kind"] == "gallery" else e["name"]
+                colw = 27 if width >= 52 else max(14, width // 2)
+                for i in range(4):
+                    row = []
+                    for j in (0, 1):
+                        key = self.PALETTE[i + 4 * j]
+                        hexa = (palette.get(key) or xterm_hex(COLORS[key])).lower()
+                        dx = j * colw
+                        row += [(dx, "■", self.attr(key, theme=theme), None), (dx + 2, key, 0, None)]
+                        if colw >= 20:
+                            row.append((dx + 11, hexa, dim, None))
+                    rows.append((3, row))
+                rows.append((0, []))
+                if not palette:
+                    colors = _("none: your terminal's own colors", "aucune : celles de ton terminal")
+                else:
+                    colors = _(f"{len(palette)} named colors; your elements keep theirs",
+                               f"{len(palette)} couleurs nommées ; tes éléments gardent les leurs")
+                rows.append((3, [(0, _("Colors", "Couleurs"), dim, None), (12, fit(colors, width - 12), 0, None)]))
+                if e["kind"] == "yours":
+                    rows.append((2, [(0, _("File", "Fichier"), dim, None),
+                                     (12, fit_start(short_home(theme_path(e["name"])), width - 12), dim, None)]))
+                    if st["error"]:
+                        text("⚠ " + st["error"], self.attr("yellow"), 3, 1)
+            if e["kind"] == "gallery":
+                apply = ("⏎", _("install it, then apply it (one step to undo)", "l'installer, puis l'appliquer (un pas à annuler)"))
+            elif e["name"] == st["current"]:
+                apply = ("⏎", _("keep it (it is your theme)", "le garder (c'est ton thème)"))
+            else:
+                apply = ("⏎", _("apply it (one step to undo)", "l'appliquer (un pas à annuler)"))
+            new = ("n", _("a new theme of yours, starting from this one", "un nouveau thème à toi, à partir de celui-ci"))
+            search = ("/", _("search", "chercher"))
+            if palette is None:
+                if e["kind"] == "gallery":
+                    actions(("⏎", _("try again", "réessayer")))
+            elif e["kind"] == "yours":
+                actions(apply, new, [search, ("d", _("delete it", "le supprimer"))])
+            else:
+                actions(apply, new, [search, ("d", _("delete (yours only)", "supprimer (les tiens seulement)"))])
+        avail = max(0, bottom - top - 1)
+        while len(rows) > avail:  # what does not fit goes, the least important first, from the bottom
+            low = min(p for p, _parts in rows)
+            del rows[max(i for i, (p, _parts) in enumerate(rows) if p == low)]
+        self.pane_title(top, x0, x1, clip(title, max(1, width // 2)), extra)
+        for i, (_prio, parts) in enumerate(rows):
+            y = top + 1 + i
+            for dx, s, a, key in parts:
+                if dx >= width:
+                    continue
+                n = self.put(y, x0 + 2 + dx, clip(s, max(0, width - dx)), a)
+                if key:
+                    self.tv["hits"].append((y, x0 + 2 + dx, x0 + 2 + dx + n, key))
 
     # -- the list of keys
     def key_columns(self, w):
@@ -5990,9 +6609,19 @@ class Editor:
             return "saved", new
         return None
 
-    def presets_mouse(self):
-        """A mouse event in the Presets view, as (key, list row): the wheel moves, a click on a tab opens its view,
-        a click on a row previews it, a double-click loads it, a click on an action does it."""
+    def tab_click(self, x, y, kind):
+        """LEAVE for a click on another view's tab of the header (self.next_view then says which), else None."""
+        if y == 0 and kind in ("click", "double", "press"):
+            for x0, x1, name in self.tabs:
+                if x0 <= x < x1 and name != self.view:
+                    self.next_view = None if name == "layout" else name
+                    return self.LEAVE
+        return None
+
+    def view_mouse(self, hits):
+        """A mouse event in a view, as (key, list row): the wheel moves, a click on a tab opens its view, a click
+        on a row picks it, a double-click is ⏎ on it, a click on what `hits` lists does it. hits: (y, x0, x1,
+        what), what a row (an int), a key ("⏎", "esc", a letter) or anything else, handed back as the key."""
         if not self.mouse:
             return None, None
         x, y, kind = self.mouse
@@ -6000,16 +6629,18 @@ class Editor:
             return (self.c.KEY_UP if kind == "up" else self.c.KEY_DOWN), None
         if kind not in ("click", "double", "press"):
             return None, None
-        for x0, x1, name in self.tabs:
-            if y == 0 and x0 <= x < x1 and name != self.view:
-                self.next_view = None if name == "layout" else name
-                return self.LEAVE, None
-        for hy, x0, x1, what in self.pv.get("hits", []):
+        if self.tab_click(x, y, kind):
+            return self.LEAVE, None
+        for hy, x0, x1, what in hits:
             if hy == y and x0 <= x < x1:
                 if isinstance(what, int):
                     return ("\n" if kind == "double" else None), what
                 return {"⏎": "\n", self.ESC: "\x1b"}.get(what, what), None
         return None, None
+
+    def presets_mouse(self):
+        """A mouse event in the Presets view (view_mouse): a double-click on a preset loads it."""
+        return self.view_mouse(self.pv.get("hits", []))
 
     def saved_when(self, name):
         """When a saved preset was written, as "saved 2 h ago"."""
@@ -6583,114 +7214,270 @@ class Editor:
                 x += gap + 4
         self.welcome_view["hits"] = hits
 
+    # -- the usage view ($): a screen of its own, no canvas
+    USAGE_DAYS = 28
+
     def usage(self):
-        """The usage view ($)."""
-        self.dialog = True
+        """The usage view ($): today, this week and this month against your budgets, then the last 28 days with a
+        bar each (or the projects, or the models: ←→), and the picked row's details (↑↓). g sets the budgets."""
+        self.uv = {"tab": 0, "sel": 0, "off": 0, "hits": [], "history": read_history()}
+        self.page = self.draw_usage
         try:
             with self.in_context("usage"):
                 self._usage()
         finally:
-            self.dialog = False
+            self.page = None
+
+    def usage_rows(self, now):
+        """The rows of the tab: [(key, label, cost)]; a day's key is its date."""
+        st = self.uv
+        h = st["history"]
+        tab = USAGE_TABS[st["tab"]]
+        if tab == "days":
+            days = usage_days(h, now, self.USAGE_DAYS)
+            return [(d, day_label(d), v) for d, v in days] if any(v for _d, v in days) else []
+        return [(name, short_home(name) if tab == "projects" else name, v)
+                for name, v in usage_totals(h, tab, now, self.USAGE_DAYS)]
 
     def _usage(self):
-        """What the sessions spent ($): the last days, then per project and per model (←→)."""
-        h, tab, off = read_history(), 0, 0
-        names = [_("Days", "Jours"), _("Projects", "Projets"), _("Models", "Modèles")]
+        st = self.uv
+        c = self.c
         while True:
+            now = time.time()
+            rows = self.usage_rows(now)
+            st["rows"] = rows
+            st["sel"] = max(0, min(st["sel"], len(rows) - 1))
+            self.context = ("usage", "usage-projects", "usage-models")[st["tab"]]
             self.draw()
-            by, bx, bh, bw = self.overlay_geom(36, 80)
-            self.box(by, bx, bh, bw, _("Usage", "Usage"))
-            summary, rows = usage_view(h, time.time(), USAGE_TABS[tab], self.cfg, bw - 6)
-            x, spans = bx + 3, []
-            for i, name in enumerate(names):
-                a = self.attr("claude", "bold") | self.c.A_REVERSE if i == tab else self.attr(None, "dim")
-                width = self.put(by + 1, x, f" {name} ", a)
-                spans.append((x, x + width))
-                x += width + 1
-            self.put_segs(by + 2, bx + 3, summary, maxx=bx + bw - 2)
-            visible = max(1, bh - 5)
-            off = max(0, min(off, len(rows) - visible))
-            for i, row in enumerate(rows[off:off + visible]):
-                self.put_segs(by + 4 + i, bx + 3, row, maxx=bx + bw - 2)
-            if len(rows) > visible:
-                self.put(by + 3, bx + bw - 12, f"{off + 1}-{min(len(rows), off + visible)}/{len(rows)}", self.attr(None, "dim"))
-            self.scr.refresh()
             k = self.key()
-            if k == self.c.KEY_MOUSE and self.mouse:
-                mx, my, kind = self.mouse
-                hit = [i for i, (a, b) in enumerate(spans) if my == by + 1 and a <= mx < b]
-                if hit and kind in ("click", "double"):
-                    tab, off = hit[0], 0
+            self.msg = ""
+            if k == c.KEY_MOUSE:
+                k, row = self.view_mouse(st["hits"])
+                if row is not None:
+                    st["sel"] = row
                     continue
-                k, _sel = self.mouse_in_list(k, 0, (by, bx, bh, bw), by + 4, visible, off, len(rows))
+                if isinstance(k, tuple):  # a sub-tab
+                    st.update(tab=k[1], sel=0, off=0)
+                    continue
+                if k is None:
+                    continue
+                if k == self.LEAVE:
+                    return
+            k = {"h": c.KEY_LEFT, "l": c.KEY_RIGHT, "k": c.KEY_UP, "j": c.KEY_DOWN}.get(k, k)
+            if k == "g":  # the settings, on the budgets
+                self.settings_focus = "budget_day"
             if k in ("\x1b", "q") or self.view_switch(k):
                 return
             if k == "?":
                 self.show_keys()
-            elif k in (self.c.KEY_RIGHT, "l"):
-                tab, off = (tab + 1) % len(USAGE_TABS), 0
-            elif k in (self.c.KEY_LEFT, "h"):
-                tab, off = (tab - 1) % len(USAGE_TABS), 0
-            elif k in (self.c.KEY_UP, "k"):
-                off = max(0, off - 1)
-            elif k in (self.c.KEY_DOWN, "j"):
-                off = min(max(0, len(rows) - visible), off + 1)
-            elif k == self.c.KEY_PPAGE:
-                off = max(0, off - visible)
-            elif k == self.c.KEY_NPAGE:
-                off = min(max(0, len(rows) - visible), off + visible)
+            elif k in (c.KEY_LEFT, c.KEY_RIGHT):
+                st.update(tab=(st["tab"] + (1 if k == c.KEY_RIGHT else -1)) % len(USAGE_TABS), sel=0, off=0)
+            elif k in (c.KEY_UP, c.KEY_DOWN):
+                st["sel"] += 1 if k == c.KEY_DOWN else -1
+            elif k in (c.KEY_PPAGE, c.KEY_NPAGE):
+                st["sel"] += (st.get("visible") or 1) * (1 if k == c.KEY_NPAGE else -1)
+            elif k == c.KEY_HOME:
+                st["sel"] = 0
+            elif k == c.KEY_END:
+                st["sel"] = len(rows) - 1
+            st["sel"] = max(0, st["sel"])
 
-    def edit_fields(self, title, target, fields, defaults):
-        self.dialog = True
+    def level_attr(self, pct):
+        """Green, yellow or red for a share of a budget, by the thresholds of the settings."""
         try:
-            with self.in_context("settings" if self.view == "settings" else "options"):
-                self._edit_fields(title, target, fields, defaults)
-        finally:
-            self.dialog = False
+            warn, crit = float(self.cfg.get("warn") or 50), float(self.cfg.get("crit") or 80)
+        except (TypeError, ValueError):
+            warn, crit = 50.0, 80.0
+        return self.attr("red" if pct >= crit else "yellow" if pct >= warn else "green")
 
-    def _edit_fields(self, title, target, fields, defaults):
-        sel = 0
-        while True:
-            self.draw()
-            by, bx, bh, bw = self.overlay_geom(len(fields) + 4, 80)
-            self.box(by, bx, bh, bw, title)
-            visible = max(1, bh - 3)
-            off = max(0, sel - visible + 1)
-            col_x = bx + 4 + min(max(text_width(f[1][0]) for f in fields) + 3, bw - 22)
-            for i, (key, (label, kind, choices)) in enumerate(fields[off:off + visible]):
-                y = by + 1 + i
-                on = off + i == sel
-                value = target.get(key, defaults.get(key))
-                if on:
-                    self.put(y, bx + 2, "❯", self.attr("claude", "bold"))
-                self.put(y, bx + 4, label, self.attr(None, "bold" if on else ""))
-                if key in ("color", "title_color", "separator_color"):
-                    a = self.attr(value)
-                elif key == "bg":
-                    a = self.attr(None, "", value)
-                else:
-                    a = self.attr("claude" if on else None, "" if key in target else "dim")
-                shown = fmt_value(key, kind, value)
-                if kind in ("choice", "int", "num", "combo") and on:
-                    shown = f"‹ {shown} ›"
-                self.put(y, col_x, clip(shown, bx + bw - col_x - 2), a)
-            self.scr.refresh()
+    def draw_usage(self, h, w):
+        """The Usage view, between the header and the footer: the cards, the sub-tabs, the list and the details of
+        the picked row (on a narrow terminal, on the message line instead)."""
+        st = self.uv
+        hist, rows, sel = st["history"], st["rows"], st["sel"]
+        dim, bold = self.attr(None, "dim"), self.attr(None, "bold")
+        st["hits"] = []
+        now = time.time()
+        compact = h < 22
+        y = 2 if compact else 3
+        cw = (w - 2) // 3
+        for i, (period, name) in enumerate((("today", _("Today", "Aujourd'hui")), ("week", _("This week", "Cette semaine")),
+                                            ("month", _("This month", "Ce mois")))):
+            x = 2 + i * cw
+            v, budget = spent(hist, period, now), budget_for(self.cfg, period)
+            self.put(y, x, clip(name, cw - 2), dim)
+            end = x + self.put(y + 1, x, clip(f"${v:.2f}", cw - 2), bold)
+            if budget:
+                self.put(y + 1, end, clip(_(f" of {fmt_money(budget)}", f" sur {fmt_money(budget)}"), max(0, x + cw - 2 - end)), dim)
+                pct = v / budget * 100
+                gw = max(4, min(20, cw - 7))
+                fill = min(gw, round(min(pct, 100) / 100 * gw))
+                a = self.level_attr(pct)
+                self.put(y + 2, x, "▰" * fill, a)
+                self.put(y + 2, x + fill, "▱" * (gw - fill), dim)
+                self.put(y + 2, x + gw + 1, f"{pct:.0f}%", a)
+        ty = y + (3 if compact else 4)
+        x = 2
+        for i, name in enumerate((_("Days", "Jours"), _("Projects", "Projets"), _("Models", "Modèles"))):
+            a = self.attr("claude", "bold") | self.c.A_REVERSE if i == st["tab"] else dim
+            width = self.put(ty, x, f" {name} ", a)
+            st["hits"].append((ty, x, x + width, ("tab", i)))
+            x += width + 1
+        spent_days = [v for _d, v in usage_days(hist, now, self.USAGE_DAYS)]
+        total, working = sum(spent_days), sum(1 for v in spent_days if v > 0)
+        right = _(f"last {self.USAGE_DAYS} days · ${total:.2f}", f"{self.USAGE_DAYS} derniers jours · ${total:.2f}")
+        if working:
+            right += _(f" · ${total / working:.2f} a working day", f" · ${total / working:.2f} par jour travaillé")
+        if text_width(right) <= w - 3 - x:
+            self.put(ty, w - 2 - text_width(right), right, dim)
+        wide = w >= 90 and bool(rows)
+        lw = w - 44 if wide else w
+        self.put(ty + 1, 0, "─" * lw, dim)
+        if wide:
+            self.put(ty + 1, lw + 2, "─" * (w - lw - 2), dim)
+        top = ty + 2
+        visible = max(1, h - 4 - top)  # a row under the list: the scroll mark and the budget's
+        st["visible"] = visible
+        if not rows:
+            empty = _("No spending in the last 28 days.", "Aucune dépense ces 28 derniers jours.") if hist["days"] else \
+                _("No usage yet: ccbar notes what your sessions spend each time Claude Code renders the status line.",
+                  "Pas encore d'usage : ccbar note ce que tes sessions dépensent à chaque rendu de la status line.")
+            for r, part in enumerate(wrap_words(empty, max(10, w - 6))[:visible]):
+                self.put(top + r, 2, part, dim)
+            return
+        self.draw_usage_list(top, visible, lw, rows, sel)
+        if wide:
+            self.draw_usage_details(top, h - 4, lw + 2, w)
+        elif not self.msg:
+            self.put(h - 3, 1, fit(self.usage_summary(), w - 2), dim)
 
-            k, sel = self.mouse_in_list(self.key(), sel, (by, bx, bh, bw), by + 1, visible, off, len(fields), col_x)
-            key, field = fields[sel]
-            self.msg = ""
-            if k in ("\x1b", "q") or (self.view != "layout" and self.view_switch(k)):
-                return
-            if k == "?":
-                self.show_keys()
-            elif k == self.c.KEY_UP:
-                sel = (sel - 1) % len(fields)
-            elif k == self.c.KEY_DOWN:
-                sel = (sel + 1) % len(fields)
-            elif k == "r":
-                target.pop(key, None)
-            elif k in (self.c.KEY_LEFT, self.c.KEY_RIGHT) or self.is_enter(k) or k == " ":
-                self.change_field(k, target, key, field, defaults)
+    def draw_usage_list(self, top, visible, lw, rows, sel):
+        st = self.uv
+        dim = self.attr(None, "dim")
+        days = st["tab"] == 0
+        off = st["off"]
+        if sel < off:
+            off = sel
+        if sel >= off + visible:
+            off = sel - visible + 1
+        off = st["off"] = max(0, min(off, len(rows) - visible))
+        labw = min(max(text_width(label) for _k, label, _v in rows), max(8, lw // 3))
+        bx = 2 + labw + (3 if days else 2)
+        amount_end = lw - 7  # the amounts end there, right-aligned
+        bw = max(1, amount_end - 9 - bx)
+        budget = budget_for(self.cfg, "today") if days else 0
+        scale = bw / max([v for _k, _l, v in rows] + [budget, 0.01])
+        line_x = bx + min(bw, round(budget * scale)) if budget else None
+        today = datetime.date.fromtimestamp(time.time())
+        for r, (key, label, v) in enumerate(rows[off:off + visible]):
+            y, on = top + r, off + r == sel
+            st["hits"].append((y, 0, lw, off + r))
+            if on:
+                self.put(y, 0, "❯", self.attr("claude", "bold"))
+            strong = on or (days and key == today)
+            self.put(y, 2, fit_start(label, labw) if st["tab"] == 1 else fit(label, labw),
+                     self.attr(None, "bold") if strong else dim if days else 0)
+            bar = max(1, round(v * scale)) if v > 0 else 0
+            if bar:
+                self.put(y, bx, "█" * min(bar, bw), self.attr(None, "bold") if on else self.attr("claude"))
+            if line_x is not None and bar < line_x - bx + 1:
+                self.put(y, line_x, "┆", self.attr("yellow"))
+            amount = f"${v:.2f}" if v > 0 else "·"
+            self.put(y, amount_end - text_width(amount), amount, self.attr(None, "bold") if on else 0 if v > 0 else dim)
+        y = top + min(visible, len(rows) - off)
+        if len(rows) > visible:
+            mark = _(f"{off + 1}-{off + visible} of {len(rows)}", f"{off + 1}-{off + visible} sur {len(rows)}")
+            mark += " ↓" if off + visible < len(rows) else " ↑" if off else ""
+            self.put(y, 2, mark, dim)
+        if line_x is not None:
+            self.put(y, line_x, clip("└ " + _(f"budget {fmt_money(budget)}", f"budget {fmt_money(budget)}"), max(0, lw - line_x)),
+                     self.attr("yellow"))
+
+    def usage_detail(self):
+        """The picked row's details: (title, [(text, attr)] summary, [(heading, [(name, cost)], bar color, the cost
+        of a full bar)])."""
+        st = self.uv
+        hist = st["history"]
+        key, label, v = st["rows"][st["sel"]]
+        if st["tab"] == 0:
+            day = key.isoformat()
+            budget = budget_for(self.cfg, "today")
+            summary = [(f"${v:.2f}", self.attr(None, "bold"))]
+            if budget and v:
+                summary.append((_(f" · {v / budget * 100:.0f}% of the day's budget", f" · {v / budget * 100:.0f} % du budget du jour"),
+                                self.attr(None, "dim")))
+            return label, summary, [(_("Projects", "Projets"), [(short_home(n), c) for n, c in usage_split(hist, "projects", day)],
+                                     "claude", v), (_("Models", "Modèles"), usage_split(hist, "models", day), "blue", v)]
+        group = USAGE_TABS[st["tab"]]
+        scope = {"project" if group == "projects" else "model": key}
+        total = sum(c for _k, _l, c in st["rows"])
+        summary = [(f"${v:.2f}", self.attr(None, "bold")),
+                   (_(f" over {self.USAGE_DAYS} days · {v / total * 100:.0f}% of all",
+                      f" en {self.USAGE_DAYS} jours · {v / total * 100:.0f} % du total"), self.attr(None, "dim"))]
+        now = time.time()
+        periods = [(_("Today", "Aujourd'hui"), spent(hist, "today", now, **scope)),
+                   (_("This week", "Cette semaine"), spent(hist, "week", now, **scope)),
+                   (_("This month", "Ce mois"), spent(hist, "month", now, **scope))]
+        days = [(day_label(d), c) for d, c in usage_item_days(hist, group, key, now, self.USAGE_DAYS)]
+        return label, summary, [("", periods, None, 0), (_("Days", "Jours"), days, "claude", max([c for _d, c in days] + [0]))]
+
+    def usage_summary(self):
+        """The picked row's details in one line, for a terminal too narrow for its pane."""
+        title, summary, parts = self.usage_detail()
+        out = title + " · " + "".join(t for t, _a in summary).lstrip(" ·")
+        for heading, items, _color, _full in parts:
+            if items:
+                out += " · " + ", ".join(f"{name} ${c:.2f}" for name, c in items[:3])
+        return out
+
+    def draw_usage_details(self, top, bottom, x0, x1):
+        """The pane on the right: the picked day split by project and by model; or the picked project or model,
+        its periods and its days. Then the keys."""
+        dim = self.attr(None, "dim")
+        title, summary, parts = self.usage_detail()
+        self.pane_title(top, x0, x1, fit(title, x1 - x0 - 6))
+        width = x1 - x0 - 4
+        x = x0 + 2
+        y = top + 1
+        xx = x
+        for text, a in summary:
+            xx += self.put(y, xx, clip(text, max(0, x + width - xx)), a)
+        foot = 3  # a blank row, g, the csv
+        y += 2
+        if not any(items for _h, items, _c, _f in parts):
+            self.put(y, x, fit(_("Nothing spent that day.", "Rien de dépensé ce jour-là.") if summary[0][0] == "$0.00" else
+                               _("No split by project or model recorded for that day.",
+                                 "Aucune répartition par projet ou modèle notée ce jour-là."), width), dim)
+            y += 2
+        nw = min(16, max([text_width(n) for _h, items, color, _f in parts if color for n, _c in items] + [8]))
+        bw = max(0, min(14, width - nw - 12))
+        for heading, items, color, full in parts:
+            if not items or y >= bottom - foot:
+                continue
+            if heading:
+                self.put(y, x, heading, self.attr("claude", "bold"))
+                y += 1
+            room = bottom - 2 - y  # the last rows: a blank one, g and the csv
+            shown = items if len(items) <= room else items[:max(0, room - 1)]
+            namew = nw if color else min(20, max(text_width(n) for n, _c in items))
+            for name, c in shown:
+                self.put(y, x, fit_start(name, namew) if "/" in name else fit(name, namew), 0 if color else dim)
+                if color and bw:
+                    self.put(y, x + nw + 1, "█" * max(1, min(bw, round(c / (full or c) * bw))), self.attr(color))
+                amount = f"${c:.2f}"
+                self.put(y, x + width - 2 - text_width(amount), amount, dim if color else self.attr(None, "bold"))
+                y += 1
+            if len(shown) < len(items):
+                self.put(y, x, _(f"… {len(items) - len(shown)} more", f"… {len(items) - len(shown)} de plus"), dim)
+                y += 1
+            y += 1
+        y = min(y, bottom - 1)
+        if y > top + 1:
+            n = self.put(y, x, "g", self.attr("claude", "bold"))
+            n += 1 + self.put(y, x + n + 1, clip(_("set the budgets", "régler les budgets"), width - n - 1), dim)
+            self.uv["hits"].append((y, x, x + n, "g"))
+            n = self.put(y + 1, x, "ccbar usage --csv")
+            self.put(y + 1, x + n + 1, clip(_("exports it all", "exporte tout"), max(0, width - n - 1)), dim)
 
     def change_field(self, k, target, key, field, defaults):
         """One option of `target` changed by a key: ←→ step it, ⏎ types it (toggles a yes/no, steps a list).
@@ -6765,8 +7552,11 @@ class Editor:
             self.editing, self.opt_hits, self.msg = None, [], ""
 
     def _edit_item(self):
+        """The loop of the options in place, and of the settings (a view: the other views' keys go there)."""
         st = self.editing
         item, keys = st["item"], st["keys"]
+        view = bool(st.get("settings"))
+        label = st.get("label", short_label)
         starts = [sum(len(g[1]) for g in st["groups"][:n]) for n in range(len(st["groups"]))]
         c = self.c
         while True:
@@ -6777,9 +7567,13 @@ class Editor:
                 k = self.options_mouse() if self.mouse else None
             if k is None:
                 continue
+            if k == self.LEAVE:
+                return
             k = {"h": c.KEY_LEFT, "l": c.KEY_RIGHT, "k": c.KEY_UP, "j": c.KEY_DOWN}.get(k, k)
             key = keys[st["sel"]]
             if k in ("\x1b", "q"):
+                return
+            if view and k != "\t" and k != self.btab() and self.view_switch(k):  # tab is the next group here
                 return
             if k == "?":
                 self.show_keys()
@@ -6792,7 +7586,7 @@ class Editor:
                 st["sel"] = starts[(g + (1 if k == "\t" else -1)) % len(starts)]
             elif k == "r":
                 item.pop(key, None)
-                self.msg = _(f"{short_label(key)}: back to its default", f"{short_label(key)} : retour au défaut")
+                self.msg = _(f"{label(key)}: back to its default", f"{label(key)} : retour au défaut")
             elif k in (c.KEY_LEFT, c.KEY_RIGHT) or self.is_enter(k) or k == " ":
                 self.change_field(k, item, key, st["fields"][key], st["defaults"])
                 if key == "when" and item.get("when"):
@@ -6811,6 +7605,8 @@ class Editor:
         if kind == "release":
             return None
         if y < self.inspector[0]:
+            if self.editing.get("settings"):  # a view: a click on another tab goes there, the canvas is to look at
+                return self.tab_click(x, y, kind)
             self.pending = self.c.KEY_MOUSE  # self.mouse stays: the main loop gets this event
             return "\x1b"
         hit = [hh for hh in self.opt_hits if hh[0] == y and hh[1] <= x < hh[2]]

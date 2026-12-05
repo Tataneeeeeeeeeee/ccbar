@@ -5,6 +5,28 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 
 ## [Unreleased]
 
+### Added
+- **`n` in the Themes view makes a theme of yours** from the highlighted one: it asks for a name, then writes every
+  color as `ccbar theme new NAME BASE` does, for you to edit; `d` deletes one of yours (it asks first).
+- **The theme gallery in the editor**: the Themes view downloads it on demand, previews its themes on your layout
+  without installing them, and `⏎` installs one, then applies it.
+- **`g` in the Usage view opens the settings on the budgets.** The key list (`?`) has the keys of the views.
+
+### Changed
+- **Themes is a full view**, like Presets: the built-in themes, yours and the gallery's, each with its colors and
+  `current` on yours, the canvas showing the highlighted one ("Previewing dracula on your layout — nothing changes
+  until you apply it") and a pane with its palette (eight colors with their hex codes) and the actions. `/`
+  searches, `⏎` applies (one step to undo), and the mouse previews (click) and applies (double-click).
+- **Usage is a screen of its own**: Today, This week and This month in cards, with a gauge against each budget;
+  the last 28 days with a bar each and a dotted line at the daily budget (or the projects, or the models, `←` `→`),
+  their total and the average of a working day; `↑` `↓` pick a row, and a pane gives the picked day's split by
+  project and by model, or the picked project's or model's periods and days. On a narrow terminal the details go
+  to the message line.
+- **Settings is a full view that works like the options in place**: the canvas shows each change as you make it,
+  the settings are in groups (Look, Thresholds, Size, Budgets, Alerts) with a sentence on the focused one, and an
+  About block gives the version, whether Claude Code shows ccbar, the config file and `ccbar doctor`. In Settings
+  `tab` goes to the next group, as in the options; `esc` goes back.
+
 ## [2.0.0] - 2026-12-05
 
 The editor is reworked: views as tabs, an inspector under your status line, options that change it in place, a

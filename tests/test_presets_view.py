@@ -379,7 +379,8 @@ class ThemesSearch(View):
 
     def test_esc_clears_then_closes(self):
         _ed, scr = self.run_editor("t", "/", "x", "y", "z")
-        self.assertIn("no theme matches 'xyz'", scr.text())
+        self.assertIn("── Themes / xyz▏", scr.text())
+        self.assertNotIn("dracula", scr.text())  # only the row that downloads the gallery, whose themes may match
         _ed, scr = self.run_editor("t", "/", "x", "y", "z", ESC)
         self.assertIn("dracula", scr.text())
         self.assertIn("/ ▏", scr.text())

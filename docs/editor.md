@@ -4,7 +4,7 @@
 
 ![The ccbar editor](screenshots/editor.png)
 
-Run `ccbar` to open the editor. From top to bottom: a header with the views as tabs and where you stand, your status line drawn live on a canvas, the inspector for the selected element, and a line with the keys for what you are doing. Every key of the 1.x editor still works; 2.0 adds `tab` (the views), `t` (themes), `/` (search a list) and `?` (all the keys). Your config, presets and themes are the same files as before.
+Run `ccbar` to open the editor. From top to bottom: a header with the views as tabs and where you stand, your status line drawn live on a canvas, the inspector for the selected element, and a line with the keys for what you are doing. Every key of the 1.x editor still works; 2.0 adds `tab` (the views), `t` (themes), `/` (search a list) and `?` (all the keys), and in 2.1 Themes, Usage and Settings are full views like Presets. Your config, presets and themes are the same files as before.
 
 ## The screen
 
@@ -31,15 +31,15 @@ The bottom line lists the keys for what you are doing (editing, moving an elemen
 | `d` | Delete the element |
 | `n` / `D` | New line / delete the line |
 | `u` / `U` | Undo / redo (redo works until the next change) |
-| `g` | Settings: separator, color thresholds, theme, width, refresh interval, budgets, alerts |
+| `g` | [Settings](#settings): theme, separator, color thresholds, width, padding, refresh interval, budgets, alerts, ASCII only |
 | `v` | Raw preview (exactly what Claude Code will show) |
 | `w` | Preview width: editor, Claude Code's last width, 40, 60, 80, 100, 120 columns |
 | `p` | Toggle sample data / your real session data |
 | `tab` / shift-`tab` | Next / previous view: Layout, Themes, Presets, Usage, Settings |
-| `t` | Themes: the canvas shows each one on your layout; `⏎` applies it (`u` undoes it) |
+| `t` | [Themes](themes.md#the-themes-view): the canvas shows each one on your layout; `⏎` applies it (`u` undoes it), `n` makes a theme of yours from it, `d` deletes one of yours |
 | `o` | [Presets](presets.md): yours, the built-in ones and the gallery, previewed on the canvas; `⏎` loads one, `s` keeps it as yours, `d` deletes one of yours |
 | `/` | Search the list, in Presets and Themes: it filters as you type; esc clears the search, then closes it |
-| `$` | [Usage](usage.md#in-the-editor): what your sessions spent, by day, project and model |
+| `$` | [Usage](usage.md#in-the-editor): what your sessions spent, by day, project and model; `g` there sets the budgets |
 | `?` | All the keys, grouped |
 | `s` | Save |
 | `S` | Save the layout as a named preset |
@@ -48,20 +48,28 @@ The bottom line lists the keys for what you are doing (editing, moving an elemen
 
 Saving is enough once ccbar is installed: Claude Code picks up the new layout at its next refresh.
 
-The mouse works too: click a tab to open its view, click an element to select it, double-click it for its options, drag it to move it, and use the wheel to go from line to line. Dropped on another element, it takes its place; dropped on the empty part of a line, it goes to the zone under the pointer (left, center or right). A drag is one step to undo. In the options, a click picks one, a click on its value changes it, a double-click is ⏎, the wheel goes from one to the next, and a click on the canvas goes back to the line (selecting what you clicked). In the Presets view, a click on a preset previews it, a double-click loads it, and a click on an action under its details does it. In the dialogs (settings, themes, add), a click picks a row, a click on a value changes it, a double-click is ⏎, and a click outside closes. To select text with the mouse as usual, hold Shift (most terminals), or turn the mouse off with `CCBAR_MOUSE=0`.
+The mouse works too: click a tab to open its view, click an element to select it, double-click it for its options, drag it to move it, and use the wheel to go from line to line. Dropped on another element, it takes its place; dropped on the empty part of a line, it goes to the zone under the pointer (left, center or right). A drag is one step to undo. In the options, a click picks one, a click on its value changes it, a double-click is ⏎, the wheel goes from one to the next, and a click on the canvas goes back to the line (selecting what you clicked). In the Presets and Themes views, a click on a row previews it, a double-click loads or applies it, and a click on an action under its details does it. In Usage, a click picks a tab or a row. In Settings, as in the options, a click picks a setting, a click on its value changes it and a double-click is ⏎. In the add dialog, a click picks a row, a double-click adds it, and a click outside closes. To select text with the mouse as usual, hold Shift (most terminals), or turn the mouse off with `CCBAR_MOUSE=0`.
 
 ## Views
 
 The tabs of the header are views: `tab` and shift-`tab` go from one to the next, `t`, `o`, `$` and `g` open one directly, a click on a tab opens it, and `esc` (or `q`) goes back to the layout.
 
-- **Themes** (`t`): the themes with a row of their colors; the canvas shows the highlighted one on your layout, `⏎` applies it (one step to undo), `esc` keeps yours. More in [Colors and themes](themes.md).
+- **Themes** (`t`): the built-in themes, yours and the gallery's, each with a row of its colors; the canvas shows the highlighted one on your layout and a pane its palette. `⏎` applies it (one step to undo; a gallery theme is installed first), `n` makes a new theme of yours from it, `d` deletes one of yours, `esc` keeps yours. More in [Colors and themes](themes.md#the-themes-view).
 - **Presets** (`o`): yours, the built-in ones and the gallery, the highlighted one previewed on the canvas with your session; `⏎` loads it (your layout goes to autosave), `s` keeps it as one of yours, `d` deletes one of yours. More in [Presets](presets.md).
-- **Usage** (`$`): what your sessions spent, by day, project and model; `←` `→` switch between them (`tab`, which did it before 2.0, now goes to the next view). More in [Usage](usage.md#in-the-editor).
-- **Settings** (`g`): the separator, the color thresholds, the theme, the width, the refresh interval, budgets and alerts.
+- **Usage** (`$`): a screen of its own. Today, this week and this month against your budgets; the last 28 days with a bar each and your daily budget as a dotted line, or the projects, or the models (`←` `→`); `↑` `↓` pick one, and a pane gives its details. `g` sets the budgets. More in [Usage](usage.md#in-the-editor).
+- **Settings** (`g`): the settings of the whole status line, changed in place like an element's options, the canvas showing each change. More [below](#settings).
 
 In Presets and Themes, `/` searches the list: it filters as you type (letters are text then, `q` included), `↑` `↓` still move, `⏎` loads or applies, `esc` clears the search, then closes it.
 
 While a view previews a preset or a theme, the header keeps showing your own layout's state (`◆` its preset, `● unsaved`), not the previewed one's.
+
+## Settings
+
+![The Settings view](screenshots/editor-settings.png)
+
+`g` opens the settings of the whole status line under the canvas, which shows each change as you make it. They are in groups: **Look** (theme, separator, its color and style, ASCII only), **Thresholds** (the yellow and red levels of percentages), **Size** (total width, Claude Code's padding, how often Claude Code refreshes it), **Budgets** (day, week, month) and **Alerts** (desktop alerts, the quota level that sends one). Under them, a sentence on the focused setting; on a wide terminal, an About block: the ccbar version, whether Claude Code shows it, your config file, and `ccbar doctor` when it does not show.
+
+The keys are the options' (below): `↑` `↓` pick a setting, `←` `→` change it, `⏎` types a value, `r` resets it, `tab` / shift-`tab` go to the next / previous group, and `esc` goes back. Everything changed in the settings is one step to undo. The other views' keys (`t`, `o`, `$`) open them; in Settings, `tab` is the next group rather than the next view. Budgets and alerts are [in Usage](usage.md#budgets).
 
 ## Options
 

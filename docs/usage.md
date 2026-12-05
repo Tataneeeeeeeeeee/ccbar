@@ -6,7 +6,15 @@ ccbar keeps a small history of what your sessions cost (`~/.config/ccbar/history
 
 ## In the editor
 
-Press `$` in the editor: the last 28 days with a bar each, then (←→) today, this week and this month per project and per model, the most expensive first. The top line has today, this week and this month against your budgets, green, yellow or red. ↑↓ and Page Up / Down scroll, a click picks a tab, esc closes, and `tab` goes on to the editor's next view.
+Press `$` in the editor for the Usage view, a screen of its own:
+
+- At the top, **Today**, **This week** and **This month**: what all your sessions spent, and with a budget set, `of $15` and a gauge with its percentage, green, yellow or red like the quotas.
+- Under them, **Days**, **Projects** and **Models** (`←` `→` switch), and on the right the last 28 days in numbers: their total and the average of a working day (a day with spending).
+- **Days** lists the last 28 days with a bar each, today first, and a dotted line at your daily budget. `↑` `↓` pick a day (Page Up / Down, Home and End too): the pane on the right gives its total, its share of the day's budget, and what each project and each model spent that day, with a bar each.
+- **Projects** and **Models** list what each spent over the 28 days, the most first; the pane gives the picked one's today, this week and this month, and its days.
+- `g` opens the settings on the budgets, `esc` goes back, and `tab` goes on to the editor's next view. `ccbar usage --csv` exports it all.
+
+The mouse works too: a click picks a tab or a row, the wheel moves, a click on `g set the budgets` opens them. On a terminal narrower than 90 columns the pane goes, and the picked row's details take the message line instead.
 
 ![The usage view](screenshots/editor-usage.png)
 
@@ -20,7 +28,7 @@ With **Sessions: this project**, Spent counts only the sessions started in the s
 
 ## Budgets
 
-Set a **budget** in the settings (`g`: daily, weekly, monthly; the last 7 days use the weekly one) and Spent shows how much of it is gone: `today $12.40/$20 ██████░░░░ 62%`, green, yellow or red like the quotas. Its **forecast** works like theirs, from what was spent since the start of the period: `→ $28` by the end of it, or `⚠ budget 16:40` in red when the pace passes the budget before then. Budgets are for all sessions: a Spent for this project shows no bar.
+Set a **budget** in the settings (`g`, the Budgets group: Day, Week, Month; the last 7 days use the weekly one) and Spent shows how much of it is gone: `today $12.40/$20 ██████░░░░ 62%`, green, yellow or red like the quotas. Its **forecast** works like theirs, from what was spent since the start of the period: `→ $28` by the end of it, or `⚠ budget 16:40` in red when the pace passes the budget before then. Budgets are for all sessions: a Spent for this project shows no bar.
 
 ## Desktop alerts
 

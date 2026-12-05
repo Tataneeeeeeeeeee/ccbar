@@ -94,23 +94,30 @@ class Header(Frame):
 
 class Views(Frame):
     def test_tab_cycles(self):
-        expected = ["Themes", "Presets", "Usage", "Settings"]
-        for n, name in enumerate(expected, 1):
+        expected = [("Themes", "─ Themes "), ("Presets", "─ Presets "), ("Usage", " Days "), ("Settings", "─ Settings ")]
+        for n, (name, shown) in enumerate(expected, 1):
             with self.subTest(name):
                 ed, scr = self.run_editor(*[TAB] * n)
                 self.assertEqual(self.tab(scr), name)
-                self.assertIn(f"─ {name} ", scr.text())  # its dialog
-        ed, scr = self.run_editor(*[TAB] * 5)  # past Settings: Layout again
+                self.assertIn(shown, scr.text())  # the view
+        # in Settings, tab goes to the next group of settings, as in an element's options; esc goes back
+        ed, scr = self.run_editor(*[TAB] * 5)
+        self.assertEqual(self.tab(scr), "Settings")
+        self.assertIn("❯ Yellow from", scr.text())
+        ed, scr = self.run_editor(*[TAB] * 5, ESC)
         self.assertEqual((ed.view, self.tab(scr)), ("layout", "Layout"))
         self.assertNotIn("─ Settings ", scr.text())
 
     def test_shift_tab_goes_back(self):
         ed, scr = self.run_editor(BTAB)
         self.assertEqual(self.tab(scr), "Settings")
-        ed, scr = self.run_editor(BTAB, BTAB)
-        self.assertEqual(self.tab(scr), "Usage")
-        ed, scr = self.run_editor(TAB, BTAB)
+        ed, scr = self.run_editor("$", BTAB)
+        self.assertEqual(self.tab(scr), "Presets")
+        ed, scr = self.run_editor("t", BTAB)
         self.assertEqual(ed.view, "layout")
+        ed, scr = self.run_editor(BTAB, BTAB)  # in Settings: the previous group
+        self.assertEqual(self.tab(scr), "Settings")
+        self.assertIn("❯ Desktop alerts", scr.text())
 
     def test_view_keys(self):
         for key, name in (("t", "Themes"), ("o", "Presets"), ("$", "Usage"), ("g", "Settings")):
@@ -148,7 +155,7 @@ class Themes(Frame):
         _ed, scr = self.run_editor("t")
         for name in ccbar.all_themes():
             self.assertIn(name, scr.text())
-        self.assertIn("your terminal's colors · current", scr.text())
+        self.assertIn("none         ██████████████  current", scr.text())
         _ed, other = self.run_editor("t", K.KEY_DOWN, K.KEY_DOWN)  # nord: the canvas shows its colors
         self.assertIn("nord", other.highlighted())
         self.assertNotEqual(self.canvas_attrs(scr), self.canvas_attrs(other))
@@ -207,7 +214,7 @@ class Footer(Frame):
     def test_per_context(self):
         for keys, expected in (([], "tab views"), (["m"], "↑↓ to another line"), ([ENTER], "esc back to the line"),
                                (["a"], "type to search"), (["o", K.KEY_DOWN], "⏎ load"), (["$"], "days · projects · models"),
-                               (["g"], "r default"), (["t"], "⏎ apply"), (["?"], "esc close"),
+                               (["g"], "r reset   tab next group"), (["t"], "⏎ apply"), (["?"], "esc close"),
                                (["S"], "ctrl-u clear"), (["o", "/"], "esc clear · close"),
                                (["t", "/"], "⏎ apply"), (["D"], "y yes   n no"), (["y", "q"], "q quit without saving")):
             with self.subTest(keys):
@@ -224,7 +231,7 @@ class Footer(Frame):
 
     def test_esc_stays_when_keys_are_left_out(self):
         # esc is the way back: the keys before it go first
-        for keys, cols, rows, expected in (([ENTER], 80, 24, "esc back to the line"), (["g"], 60, 16, "esc close"),
+        for keys, cols, rows, expected in (([ENTER], 80, 24, "esc back to the line"), (["g"], 60, 16, "esc back"),
                                            (["a"], 60, 16, "esc cancel"), (["o"], 80, 24, "esc back")):
             with self.subTest(keys):
                 _ed, scr = self.run_editor(*keys, cols=cols, rows=rows)
@@ -282,6 +289,15 @@ class KeyList(Frame):
         _ed, scr = self.run_editor("?", K.KEY_DOWN, rows=24, cols=80)
         self.assertIn("2-16/", scr.text())
 
+    def test_the_keys_of_the_views(self):
+        _ed, scr = self.run_editor("?")
+        text = scr.text()
+        for expected in ("In the views", "n  Themes: a new one from it", "g  Usage: set the budgets",
+                         "d  delete one of yours"):
+            self.assertIn(expected, text)
+        for context, key in (("themes", "n"), ("usage", "g"), ("usage-projects", "g"), ("themes-yours", "d")):
+            self.assertIn(key, [k for k, _label in ccbar.Editor.FOOTER[context][0]])
+
     def test_new_in_2_0(self):
         keys = [k for col in ccbar.Editor.KEY_LIST for _group, pairs in col for k, _label in pairs]
         for key in ("tab", "t", "/", "?"):
@@ -298,7 +314,10 @@ class KeyList(Frame):
 class Small(Frame):
     SCENES = {"first": [], "moving": ["m"], "options": [ENTER], "add": ["a"], "presets": ["o"], "presets search": ["o", "/", "m"],
               "themes search": ["t", "/", "n"], "usage": ["$"],
-              "settings": ["g"], "themes": ["t"], "keys": ["?"], "width": ["w"], "prompt": ["S"]}
+              "settings": ["g"], "themes": ["t"], "keys": ["?"], "width": ["w"], "prompt": ["S"],
+              "theme details": ["t", K.KEY_DOWN, K.KEY_DOWN], "new theme": ["t", "n"], "usage projects": ["$", K.KEY_RIGHT],
+              "usage models": ["$", K.KEY_LEFT, K.KEY_DOWN], "settings budgets": ["g", TAB, TAB, TAB],
+              "settings prompt": ["g", TAB, TAB, TAB, ENTER]}
 
     def test_80_by_24(self):
         for name, keys in self.SCENES.items():
@@ -369,11 +388,12 @@ print(json.dumps(out))
 
     def test_esc_stays_in_the_footer(self):
         self.assertIn("échap retour à la ligne", self.footer("options"))
-        self.assertIn("échap fermer", self.footer("usage"))
+        self.assertIn("échap retour", self.footer("usage"))
+        self.assertIn("échap retour", self.footer("settings"))
         self.assertIn("échap retour", self.footer("presets"))
 
     def test_nothing_is_cut(self):
-        self.assertIn("couleurs du terminal · actuel", self.screens["themes"])
+        self.assertIn("none         ██████████████  actuel", self.screens["themes"])
         bottom = " ".join(line.strip() for line in self.screens["keys"].splitlines()[-5:-2])
         self.assertIn("? liste toutes les touches.", bottom)
         self.assertIn("+ sauver la disposition actuell…", self.screens["presets"])  # cut, and says so
@@ -387,5 +407,5 @@ print(json.dumps(out))
         self.assertTrue(self.screens["options"].startswith(" ✻ ccbar    Disposition"))  # 80 columns: room for it
 
     def test_the_yellow_threshold_is_yellow(self):
-        self.assertIn("Seuil jaune (%)", self.screens["settings"])
+        self.assertIn("Jaune dès", self.screens["settings"])
         self.assertNotIn("orange", self.screens["settings"])
