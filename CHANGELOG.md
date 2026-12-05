@@ -35,6 +35,11 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
   and shows each change as you make it. They are grouped (Appearance, Text, the element's own, Spacing,
   Visibility) in columns, with the colors to pick from and a sentence on the focused option; `tab` goes to the
   next group, `r` resets, `esc` goes back to the line. A click picks an option, a click on the canvas goes back.
+- **The first launch is one screen with a step bar** (`✓ Layout framed ── 2 Colors ── 3 Claude Code`): the
+  status line previews the row you are on, the list sits under it with a note on the right, and each theme shows
+  a row of its colors. Showing it in Claude Code is now the third step, with what `ccbar install` changes,
+  instead of a y/n question. `←` goes back a step keeping your choices, `esc` skips a step, `q` skips the rest;
+  the config is written either way, so it still shows once.
 
 ## [1.16.0] - 2026-12-04
 

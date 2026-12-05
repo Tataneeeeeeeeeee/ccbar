@@ -6,7 +6,21 @@
 
 ## First launch
 
-The first time, before there is a config, `ccbar` asks two things, with the status line drawn above as you go: a layout to start from (the built-in presets, or the online gallery) and colors (a theme, or your terminal's). Then it offers to show it in Claude Code right away (`ccbar install`). Esc skips a step; either way your choice is saved, so this shows only once, and everything can be changed in the editor afterwards.
+The first time, before there is a config, `ccbar` opens on three steps, shown in a step bar at the top (`✓ Layout framed ── 2 Colors ── 3 Claude Code`: the steps done in green with what you picked, the current one highlighted). The status line is drawn under it as you go, showing the row you are on:
+
+1. **Layout**: a layout to start from, among the built-in presets or the online gallery (`↓ more in the gallery…` downloads its list).
+2. **Colors**: a theme, each with a row of its colors, or `none` for your terminal's own colors. Only the status line changes color: your terminal and Claude Code keep theirs.
+3. **Claude Code**: show it in Claude Code now (`ccbar install`, which sets the `statusLine` in `~/.claude/settings.json` and keeps the one you had for `ccbar uninstall`), or not now (`i` installs it later, from the editor).
+
+| Key | Action |
+| --- | --- |
+| `↑` `↓` | Look at a row: the status line above shows it |
+| `⏎` | Choose it and go to the next step |
+| `←` | Back a step, keeping what you chose (or click a step done in the step bar) |
+| `esc` | Skip this step: the layout or colors stay as they are, and step 3 means not now |
+| `q` | Skip the rest and open the editor |
+
+The mouse works too: a click picks a row, a double-click chooses it, the wheel moves. Whatever you do, your config is written at the end, so this shows only once, and everything can be changed in the editor afterwards.
 
 ![The first launch: picking colors](screenshots/welcome.png)
 
