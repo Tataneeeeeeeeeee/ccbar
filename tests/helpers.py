@@ -27,8 +27,10 @@ def frozen_time():
 
 
 @contextlib.contextmanager
-def isolated():
-    """Point ccbar's config and Claude Code settings at a fresh temporary folder."""
+def isolated(module=None):
+    """Point ccbar's config and Claude Code settings at a fresh temporary folder (in `module`: a copy of ccbar,
+    such as the French one of tests/test_french.py)."""
+    module = module or ccbar
     tmp = tempfile.mkdtemp(prefix="ccbar-test-")
     conf = os.path.join(tmp, "ccbar")
     paths = {
@@ -43,8 +45,8 @@ def isolated():
     }
     try:
         # no launcher written next to the ccbar.py under test (tests/test_speed.py covers it), no update check
-        with mock.patch.multiple(ccbar, **paths), mock.patch.object(ccbar, "launcher", return_value=None), \
-                mock.patch.object(ccbar, "check_in_background"):
+        with mock.patch.multiple(module, **paths), mock.patch.object(module, "launcher", return_value=None), \
+                mock.patch.object(module, "check_in_background"):
             yield tmp
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
