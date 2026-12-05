@@ -95,18 +95,21 @@ class Editing(EditorTest):
         self.write_config({"lines": [ccbar.make_line([{"type": "model"}, {"type": "cost"}], [], [{"type": "dir"}]),
                                      ccbar.make_line([{"type": "duration"}])]})
 
-    def test_add_with_the_filter(self):
+    def test_add_with_the_search(self):
         ed, scr = self.run_editor("a", "c", "l", "o", "c", "k")
-        self.assertIn("Add an element", scr.text())
-        self.assertIn("Clock", scr.text())
+        self.assertIn("── Add an element · it goes after Model on line 1, left zone ──", scr.text())
+        self.assertIn("Search clock▏ 1 match", scr.text())
+        self.assertIn("❯ Clock", scr.text())
         ed, scr = self.run_editor("a", "c", "l", "o", "c", "k", ENTER)
         self.assertEqual(items(ed.lines()[0]), ["model", "clock", "cost"])
         self.assertEqual(ed.sel, [0, "left", 1])
         self.assertIn("Clock added", scr.text())
 
     def test_add_cancelled(self):
-        ed, _scr = self.run_editor("a", "x", ESC)
+        ed, scr = self.run_editor("a", "x", ESC)
         self.assertEqual(items(ed.lines()[0]), ["model", "cost"])
+        self.assertNotIn("Add an element", scr.text())
+        self.assertEqual(ed.history, [])  # nothing to undo
 
     def test_move_along_the_line_and_across_zones(self):
         ed, _scr = self.run_editor(K.KEY_SRIGHT)

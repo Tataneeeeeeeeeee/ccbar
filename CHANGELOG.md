@@ -11,6 +11,10 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
   `● unsaved`, sample or real data, and whether Claude Code shows ccbar.
 - **A theme picker** in the editor (`t`): the canvas shows each theme on your layout, `⏎` applies it, `u` undoes it.
 - **`?` lists all the keys**, grouped, in the editor and in its dialogs.
+- **Adding an element by category, with a preview in place** (`a`): the elements are sorted in six categories
+  (with counts) and typing searches them all. For the one picked, the dialog shows how it looks, the line with it
+  in place, its options and what it needs (a git repository, a pull request, a subscription…). It opens under the
+  canvas, where a caret `▌` marks where the element goes; a click picks, a double-click adds.
 
 ### Changed
 - The editor's bottom line now shows the keys for what you are doing (editing, moving an element, each dialog)
