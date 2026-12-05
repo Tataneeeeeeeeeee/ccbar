@@ -17,6 +17,11 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
   instead of two fixed help lines, with a tip or the last message above it. The ruler highlights the selection's
   zone, and the canvas' width is shown under its right edge.
 - In the usage dialog, `tab` goes to the next view; ←→ still switch between days, projects and models.
+- **The first launch is one screen with a step bar** (`✓ Layout framed ── 2 Colors ── 3 Claude Code`): the
+  status line previews the row you are on, the list sits under it with a note on the right, and each theme shows
+  a row of its colors. Showing it in Claude Code is now the third step, with what `ccbar install` changes,
+  instead of a y/n question. `←` goes back a step keeping your choices, `esc` skips a step, `q` skips the rest;
+  the config is written either way, so it still shows once.
 
 ## [1.16.0] - 2026-12-04
 
