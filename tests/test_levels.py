@@ -58,13 +58,18 @@ class Levels(unittest.TestCase):
 class EditorOptions(EditorTest):
     def test_labels_with_the_unit(self):
         self.write_config({"lines": [ccbar.make_line([{"type": "cost"}, {"type": "quota_7d"}])]})
-        _ed, scr = self.run_editor(ENTER)
+        keys = [k for _t, group in ccbar.option_groups({"type": "cost"}) for k in group]
+        down = [K.KEY_DOWN] * keys.index("warn_at")
+        _ed, scr = self.run_editor(ENTER, *down)
+        self.assertIn("Yellow from", scr.text())
+        self.assertIn("Red from", scr.text())
+        self.assertIn("0 turns that step off.", scr.text())
+        _ed, scr = self.run_editor(ENTER, *down, ENTER)  # the prompt says the unit
         self.assertIn("Yellow from ($, 0 = never)", scr.text())
-        self.assertIn("Red from ($, 0 = never)", scr.text())
-        _ed, scr = self.run_editor(K.KEY_RIGHT, ENTER)
+        keys = [k for _t, group in ccbar.option_groups({"type": "quota_7d"}) for k in group]
+        _ed, scr = self.run_editor(K.KEY_RIGHT, ENTER, *[K.KEY_DOWN] * keys.index("warn_at"), ENTER)
         self.assertIn("Yellow from (%, 0 = global)", scr.text())
-        row = (ccbar.COMMON + ccbar.MODULES["cost"]["opts"]).index("crit_at")
-        ed, _scr = self.run_editor(ENTER, *[K.KEY_DOWN] * row, ENTER, "\x15", "1", "0", ENTER, "\x1b")
+        ed, _scr = self.run_editor(ENTER, *down, K.KEY_DOWN, ENTER, "\x15", "1", "0", ENTER, "\x1b")
         self.assertEqual(ed.lines()[0]["left"][0]["crit_at"], 10)
 
 

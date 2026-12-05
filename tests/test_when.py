@@ -86,9 +86,9 @@ class InTheEditor(EditorTest):
 
     def test_typing_a_condition(self):
         self.write_config({"lines": [ccbar.make_line([{"type": "model"}])]})
-        row = (ccbar.COMMON + ccbar.MODULES["model"]["opts"]).index("when")
+        row = [k for _t, keys in ccbar.option_groups({"type": "model"}) for k in keys].index("when")
         ed, scr = self.run_editor(ENTER, *[K.KEY_DOWN] * row, ENTER, *"branch=main", ENTER)
-        self.assertIn('"branch=main"', scr.text())
+        self.assertIn("Show only if     branch=main", scr.text())
         self.assertEqual(ed.lines()[0]["left"][0]["when"], "branch=main")
 
 

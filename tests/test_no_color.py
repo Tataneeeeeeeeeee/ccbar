@@ -134,13 +134,20 @@ class Editor(unittest.TestCase):
         self.assertTrue([a for row in scr.attrs for a in row if a & curses.A_BOLD])  # styles stay
 
     def test_views_and_the_key_list(self):
-        for keys in (["t", K.KEY_DOWN], ["?"], ["y"], ["o"]):
+        for keys in (["t", K.KEY_DOWN], ["?"], ["y"], ["o"], ["o", K.KEY_DOWN, K.KEY_DOWN], ["o", "/", "m"],
+                     ["t", "/", "n"], ["\n"], ["\n", K.KEY_DOWN, K.KEY_RIGHT]):
             with self.subTest(keys):
                 scr = self.screen(ccbar.read_preset("framed"), keys)
                 self.assertEqual([a for row in scr.attrs for a in row if a & curses.A_COLOR], [])
         scr = self.screen(ccbar.read_preset("framed"), ["?"])
         x = "".join(scr.chars[0]).index(" Layout ")
         self.assertTrue(scr.attrs[0][x + 1] & curses.A_REVERSE)  # the active tab, in reverse video
+
+    def test_options_in_place(self):
+        scr = self.screen(ccbar.read_preset("framed"), ["\n"])
+        row = next(y for y, r in enumerate(scr.chars) if "❯ Color" in "".join(r))
+        x = "".join(scr.chars[row]).index("claude")  # the focused value, in reverse video
+        self.assertTrue(scr.attrs[row][x] & curses.A_REVERSE)
 
     def test_backgrounds_and_the_selection(self):
         line = ccbar.make_line([{"type": "model", "bg": "blue"}, {"type": "cost", "bg": "red"}])
