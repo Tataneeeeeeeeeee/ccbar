@@ -188,7 +188,7 @@ class Footer(Frame):
 
     def test_per_context(self):
         for keys, expected in (([], "tab views"), (["m"], "↑↓ to another line"), ([ENTER], "esc back to the line"),
-                               (["a"], "type to filter"), (["o"], "⏎ load"), (["$"], "days · projects · models"),
+                               (["a"], "type to search"), (["o"], "⏎ load"), (["$"], "days · projects · models"),
                                (["g"], "r default"), (["t"], "⏎ apply"), (["?"], "esc close"),
                                (["S"], "ctrl-u clear"), (["D"], "y yes   n no"), (["y", "q"], "q quit without saving")):
             with self.subTest(keys):

@@ -14,6 +14,10 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 - **The inspector** under the editor's canvas: the selected element's name and place (`line 3 · left zone · 2nd
   of 4`), its description and main options with their values; on a wide terminal, the line zone by zone and the
   layout in numbers (lines, elements, width, theme, render time). An empty line says how to fill it.
+- **Adding an element by category, with a preview in place** (`a`): the elements are sorted in six categories
+  (with counts) and typing searches them all. For the one picked, the dialog shows how it looks, the line with it
+  in place, its options and what it needs (a git repository, a pull request, a subscription…). It opens under the
+  canvas, where a caret `▌` marks where the element goes; a click picks, a double-click adds.
 
 ### Changed
 - The editor's bottom line now shows the keys for what you are doing (editing, moving an element, each dialog)

@@ -24,7 +24,7 @@ The bottom line lists the keys for what you are doing (editing, moving an elemen
 | --- | --- |
 | `←` `→` `↑` `↓` (or `h` `j` `k` `l`) | Select an element |
 | `⇧` + arrows (or `H` `J` `K` `L`, or `m` then arrows) | Move the element: along the line and across zones (left → center → right), or to another line |
-| `a` | Add an element after the selection |
+| `a` | Add an element after the selection (by category or by name, see below) |
 | `⏎` | The element's options, in place of the inspector |
 | `c` / `b` | Cycle the text color / background color |
 | `y` | Duplicate the element |
@@ -121,6 +121,13 @@ The editor keeps every element on its canvas so you can select it. Press `w` to 
 
 ![Adding an element](screenshots/editor-add.png)
 
-Pick an element in the list: the [element reference](elements.md) has what each one shows and its options. `ccbar modules` lists them in the terminal.
+`a` opens the list of elements under the canvas, which stays in sight: a caret `▌` marks where the new element goes, right after the selected one (at the start of an empty line), and the title says it too.
+
+- The elements are in six categories: Model & session, Context & tokens, Cost & time, Project & git, Limits, Text & layout. `←→` changes the category, `↑↓` picks an element.
+- Type to search all the elements by name or description: the categories then count the matches, and the list shows them all; `←→` jumps to the next category that has some. Backspace edits the search.
+- The right side shows the element picked: what it is, how it looks with the current data, the line with it in place (highlighted), its options and, when it shows only in some sessions, what it needs (a git repository, an open pull request, a claude.ai subscription…).
+- `⏎` adds it (`u` undoes it), `esc` cancels. With the mouse, a click picks a category or an element, a double-click adds it.
+
+In a terminal narrower than 100 columns, the category is a line above the list (`◂ Cost & time 7 ▸`, a click on the arrows changes it) instead of a column. The [element reference](elements.md) has what each element shows and its options; `ccbar modules` lists them in the terminal.
 
 Colors and themes have [their own page](themes.md).
