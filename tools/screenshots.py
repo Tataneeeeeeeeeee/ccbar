@@ -232,10 +232,13 @@ def recipes():
     return {
         "statusline-framed": line("docs/screenshots/statusline-framed.png", preset="framed"),
         "statusline-default": line("docs/screenshots/statusline-default.png", preset="default"),
-        "editor": editor("docs/screenshots/editor.png", 110, 22, ["RIGHT", "RIGHT"], preset="framed"),
-        "editor-options": editor("docs/screenshots/editor-options.png", 110, 33,
-                                 DOWN * 3 + ["RIGHT", "ENTER"] + DOWN * 10, preset="framed"),
-        "editor-add": editor("docs/screenshots/editor-add.png", 110, 30, DOWN * 2 + ["a"], preset="framed"),
+        "editor": editor("docs/screenshots/editor.png", 110, 24, DOWN * 2 + ["RIGHT"], preset="framed"),
+        # the cost's options: yellow from $5, red from $10 typed, then the focus back on yellow
+        "editor-options": editor("docs/screenshots/editor-options.png", 110, 32,
+                                 DOWN * 2 + ["RIGHT", "ENTER", "\t", "\t", "DOWN", "ENTER", "\x15", "5", "ENTER",
+                                             "DOWN", "ENTER", "\x15", "1", "0", "ENTER", "UP"], preset="framed"),
+        "editor-add": editor("docs/screenshots/editor-add.png", 110, 30, DOWN * 2 + ["RIGHT"] * 3 + ["a"] + DOWN,
+                             preset="framed"),
         "editor-keys": editor("docs/screenshots/editor-keys.png", 110, 28, ["?"], preset="framed"),
         "editor-ascii": editor("docs/screenshots/editor-ascii.png", 110, 22, ["o"], preset="framed", config={"ascii": True}),
         "editor-width": editor("docs/screenshots/editor-width.png", 110, 20, ["w"], config={}),

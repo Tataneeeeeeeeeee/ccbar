@@ -62,7 +62,7 @@ class Layout(View):
     def test_a_view_with_its_tab(self):
         _ed, scr = self.run_editor("o")
         self.assertEqual(self.view(scr), "Presets")
-        self.assertNotIn("── Selection", scr.text())
+        self.assertNotIn("· line 1 · left zone", scr.text())
         listed = self.listed(scr)
         for expected in ("Yours", "+ save the current layout as…", "Built-in", "default", "sections", "Gallery",
                          "↓ gallery: presets made by others"):
@@ -223,7 +223,7 @@ class Actions(View):
                 ed, scr = self.run_editor("o", DOWN, key)
                 self.assertEqual(self.view(scr), "Layout")
                 self.assertFalse(self.finished)
-                self.assertIn("── Selection", scr.text())
+                self.assertIn("· line 1 · left zone", scr.text())
                 self.assertEqual([i["type"] for i in ed.lines()[0]["left"]], ["model"])
 
 
@@ -394,7 +394,7 @@ class Views(View):
         x, y = find(scr, "Layout")
         ed, scr = self.run_editor("o", click(x + 1, y))
         self.assertEqual(self.view(scr), "Layout")
-        self.assertIn("── Selection", scr.text())
+        self.assertIn("· line 1 · left zone", scr.text())
 
     def test_the_key_list(self):
         ed, scr = self.run_editor("o", "?")

@@ -187,8 +187,8 @@ class Footer(Frame):
         self.assertNotIn("Tip: ", scr.text())
 
     def test_per_context(self):
-        for keys, expected in (([], "tab views"), (["m"], "↑↓ to another line"), ([ENTER], "r default"),
-                               (["a"], "type to filter"), (["o", K.KEY_DOWN], "⏎ load"), (["$"], "days · projects · models"),
+        for keys, expected in (([], "tab views"), (["m"], "↑↓ to another line"), ([ENTER], "esc back to the line"),
+                               (["a"], "type to search"), (["o", K.KEY_DOWN], "⏎ load"), (["$"], "days · projects · models"),
                                (["g"], "r default"), (["t"], "⏎ apply"), (["?"], "esc close"),
                                (["S"], "ctrl-u clear"), (["o", "/"], "esc clear · close"),
                                (["t", "/"], "⏎ apply"), (["D"], "y yes   n no"), (["y", "q"], "q quit without saving")):
@@ -267,7 +267,7 @@ class Small(Frame):
         ed, scr = self.run_editor(rows=24, cols=80)
         top, bottom = ed.inspector
         self.assertEqual(bottom, 24 - 3)
-        self.assertIn("── Selection", scr.text().splitlines()[top])
+        self.assertIn("── Model · line 1", scr.text().splitlines()[top])
         self.assertEqual(top, find(scr, "cols")[1] + 1)
 
 
