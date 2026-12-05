@@ -188,9 +188,10 @@ class Footer(Frame):
 
     def test_per_context(self):
         for keys, expected in (([], "tab views"), (["m"], "↑↓ to another line"), ([ENTER], "r default"),
-                               (["a"], "type to filter"), (["o"], "⏎ load"), (["$"], "days · projects · models"),
+                               (["a"], "type to filter"), (["o", K.KEY_DOWN], "⏎ load"), (["$"], "days · projects · models"),
                                (["g"], "r default"), (["t"], "⏎ apply"), (["?"], "esc close"),
-                               (["S"], "ctrl-u clear"), (["D"], "y yes   n no"), (["y", "q"], "q quit without saving")):
+                               (["S"], "ctrl-u clear"), (["o", "/"], "esc clear · close"),
+                               (["t", "/"], "⏎ apply"), (["D"], "y yes   n no"), (["y", "q"], "q quit without saving")):
             with self.subTest(keys):
                 _ed, scr = self.run_editor(*keys)
                 self.assertIn(expected, self.footer(scr))
@@ -243,7 +244,8 @@ class KeyList(Frame):
 
 
 class Small(Frame):
-    SCENES = {"first": [], "moving": ["m"], "options": [ENTER], "add": ["a"], "presets": ["o"], "usage": ["$"],
+    SCENES = {"first": [], "moving": ["m"], "options": [ENTER], "add": ["a"], "presets": ["o"], "presets search": ["o", "/", "m"],
+              "themes search": ["t", "/", "n"], "usage": ["$"],
               "settings": ["g"], "themes": ["t"], "keys": ["?"], "width": ["w"], "prompt": ["S"]}
 
     def test_80_by_24(self):

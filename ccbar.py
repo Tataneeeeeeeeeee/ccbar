@@ -1949,6 +1949,17 @@ BUILTIN_PRESETS = {
         ],
     },
 }
+# What the built-in presets look like, for the editor's Presets view
+PRESET_DESCRIPTIONS = {
+    "default": _("A line each for the session, the context, the spend and the two quotas",
+                 "Une ligne chacun pour la session, le contexte, la dépense et les deux quotas"),
+    "framed": _("Everything in a frame, the quotas under a titled rule",
+                "Tout dans un cadre, les quotas sous une règle titrée"),
+    "minimal": _("One calm line: model and folder, then context and the 5h quota",
+                 "Une seule ligne calme : modèle et dossier, puis contexte et quota 5h"),
+    "sections": _("Titled rules split the session from the usage",
+                  "Des règles titrées séparent la session de l'usage"),
+}
 PERSONAL = ("budget_day", "budget_week", "budget_month", "alerts", "alert_at", "ascii")  # yours, whatever the layout
 LAYOUT_ONLY = ("previous_statusline", "preset", "theme") + PERSONAL  # config keys that are not part of a layout
 KEPT_ON_LOAD = ("previous_statusline", "theme") + PERSONAL  # ...and those of them that a new layout keeps
@@ -3076,13 +3087,15 @@ def is_remote(ref):
 GALLERY_THEMES = f"{GALLERY}/themes"
 
 
-def fetch_gallery(timeout=20, url=None):
-    """[(name, description)] of the online gallery (its themes with url=GALLERY_THEMES)."""
+def fetch_gallery(timeout=20, url=None, full=False):
+    """[(name, description)] of the online gallery (its themes with url=GALLERY_THEMES); full: with the author,
+    [(name, description, author)]."""
     try:
         index = json.loads(http_get(f"{url or GALLERY}/index.json", timeout=timeout))
     except json.JSONDecodeError:
         raise ValueError(_("the gallery index is not JSON", "l'index de la galerie n'est pas du JSON"))
-    return [(str(e["name"]), str(e.get("description", ""))) for e in (index if isinstance(index, list) else [])
+    return [(str(e["name"]), str(e.get("description", ""))) + ((str(e.get("author", "")),) if full else ())
+            for e in (index if isinstance(index, list) else [])
             if isinstance(e, dict) and PRESET_NAME.match(str(e.get("name", "")))]
 
 
@@ -3921,6 +3934,17 @@ def fmt_value(key, kind, value):
     return str(value)
 
 
+def wrap_words(words, width):
+    """Words (or any pieces) put on lines of at most `width` columns, a space between them."""
+    lines = []
+    for word in words:
+        if lines and text_width(lines[-1]) + 1 + text_width(word) <= width:
+            lines[-1] += " " + word
+        else:
+            lines.append(clip(word, width))
+    return lines
+
+
 class Editor:
     # The views, the tabs of the header: (name, label, method, key). A view is a method that runs until the view
     # closes, with its own loop (self.draw(), then what it shows over it, then a key). open_view() sets self.view
@@ -3958,16 +3982,23 @@ class Editor:
                      ("r", _("default", "défaut")), ESC_CLOSE], [ALL_KEYS]),
         "settings": ([("↑↓", _("pick", "choisir")), ("←→", _("change", "changer")), ("⏎", _("edit", "éditer")),
                       ("r", _("default", "défaut")), ESC_CLOSE], [TAB, ALL_KEYS]),
-        "presets": ([("↑↓", _("preview", "aperçu")), ("⏎", _("load", "charger")), ("d", _("delete", "supprimer")),
-                     ESC_CLOSE], [TAB, ALL_KEYS]),
-        "presets-fetch": ([("⏎", _("download the gallery", "télécharger la galerie")), ESC_CLOSE], [TAB, ALL_KEYS]),
-        "presets-gallery": ([("↑↓", _("preview", "aperçu")),
-                             ("⏎", _("save as a preset and load", "garder en preset et charger")), ESC_CLOSE],
-                            [TAB, ALL_KEYS]),
+        "presets": ([("↑↓", _("preview", "aperçu")), ("⏎", _("load", "charger")), ("s", _("keep", "garder")),
+                     ("/", _("search", "chercher")), ("d", _("delete yours", "suppr. les tiens")),
+                     (ESC, _("back", "retour"))], [TAB, ALL_KEYS]),
+        "presets-gallery": ([("↑↓", _("preview", "aperçu")), ("⏎", _("load", "charger")), ("s", _("keep", "garder")),
+                             ("/", _("search", "chercher")), (ESC, _("back", "retour"))], [TAB, ALL_KEYS]),
+        "presets-save": ([("↑↓", _("preview", "aperçu")), ("⏎", _("save your layout as…", "sauver ta disposition sous…")),
+                          ("/", _("search", "chercher")), (ESC, _("back", "retour"))], [TAB, ALL_KEYS]),
+        "presets-fetch": ([("↑↓", _("preview", "aperçu")), ("⏎", _("download the gallery", "télécharger la galerie")),
+                           ("/", _("search", "chercher")), (ESC, _("back", "retour"))], [TAB, ALL_KEYS]),
+        "presets-search": ([(_("type", "tape"), _("to filter", "pour filtrer")), ("↑↓", _("preview", "aperçu")),
+                            ("⏎", _("load", "charger")), (ESC, _("clear · close", "effacer · fermer"))], [TAB]),
         "usage": ([("←→", _("days · projects · models", "jours · projets · modèles")), ("↑↓", _("scroll", "défiler")),
                    ESC_CLOSE], [TAB, ALL_KEYS]),
-        "themes": ([("↑↓", _("preview", "aperçu")), ("⏎", _("apply", "appliquer")), (ESC, _("cancel", "annuler"))],
-                   [TAB, ALL_KEYS]),
+        "themes": ([("↑↓", _("preview", "aperçu")), ("⏎", _("apply", "appliquer")), ("/", _("search", "chercher")),
+                    (ESC, _("cancel", "annuler"))], [TAB, ALL_KEYS]),
+        "themes-search": ([(_("type", "tape"), _("to filter", "pour filtrer")), ("↑↓", _("preview", "aperçu")),
+                           ("⏎", _("apply", "appliquer")), (ESC, _("clear · close", "effacer · fermer"))], [TAB]),
         "help": ([ESC_CLOSE], []),
         "help-scroll": ([("↑↓", _("scroll", "défiler")), ESC_CLOSE], []),
         "welcome": ([("↑↓", _("look", "regarder")), ("⏎", _("take it", "prendre")),
@@ -4010,15 +4041,16 @@ class Editor:
         ((_("Views", "Vues"), [
             ("tab", _("next view", "vue suivante")), ("⇧tab", _("previous view", "vue précédente")),
             ("o", _("presets", "presets")), ("t", _("themes", "thèmes")), ("$", _("usage", "usage")),
-            ("g", _("settings", "réglages")), ("?", _("this list", "cette liste"))]),
+            ("g", _("settings", "réglages")), ("/", _("search a list", "chercher dans une liste")),
+            ("?", _("this list", "cette liste"))]),
          (_("Layout", "Disposition"), [
             ("s", _("save", "sauver")), ("S", _("save as a preset", "sauver comme preset")),
             ("i", _("show it in Claude Code", "l'afficher dans Claude Code")),
             ("R", _("back to the default", "revenir au défaut")), ("q", _("quit", "quitter"))])),
     )
     NEW_IN = (_("New in 2.0:", "Nouveau en 2.0 :"),
-              _("tab switches views, t opens themes, ? lists every key.",
-                "tab change de vue, t ouvre les thèmes, ? liste toutes les touches."))
+              _("tab switches views, t opens themes, / searches a list, ? lists every key.",
+                "tab change de vue, t ouvre les thèmes, / cherche dans une liste, ? liste toutes les touches."))
     GUTTER = 5
 
     def __init__(self, scr, path=None, welcome=False):
@@ -4059,6 +4091,7 @@ class Editor:
         self.context = "normal"  # which keys the footer shows (FOOTER)
         self.tabs = []  # the header's tabs as drawn: (x0, x1, view name)
         self.inspector = (0, 0)  # rows [top, bottom) between the canvas and the footer, all columns
+        self.layer = None  # what a view draws over the screen at the end of draw(), so prompts keep it
         self._installed = (None, False)  # (settings.json's stat, whether ccbar is its statusLine)
         self.tip = int(time.time() // 86400) % len(self.TIPS)  # one tip a day
         if os.environ.get("CCBAR_MOUSE", "1") != "0":
@@ -4071,6 +4104,7 @@ class Editor:
                 pass
         self.gallery = None  # None: not downloaded yet; [(name, description)]; or an error message
         self.gallery_layouts = {}  # name -> layout or error message
+        self.gallery_authors = {}  # name -> who made it
         curses.curs_set(0)
         if curses.has_colors():
             curses.start_color()
@@ -4476,6 +4510,8 @@ class Editor:
         self.inspector = (y, h - 3)
         self.draw_inspector(ctx, y, h - 3)
         self.draw_footer(h, w)
+        if self.layer:  # a view drawn over this screen (presets)
+            self.layer()
         s.refresh()
 
     def draw_inspector(self, ctx, top, bottom):
@@ -4811,15 +4847,28 @@ class Editor:
 
     def _themes(self, own, names, sel):
         current = own.get("theme") or "none"
+        query, searching, want = "", False, names[sel]
         while True:
-            sel = max(0, min(sel, len(names) - 1))
-            self.cfg, self.previewing = dict(own, theme=names[sel]), True
+            shown = [n for n in names if query.lower() in n.lower()]  # / filters them
+            if want in shown:
+                sel = shown.index(want)
+            sel = max(0, min(sel, len(shown) - 1))
+            want = shown[sel] if shown else None
+            self.cfg, self.previewing = (dict(own, theme=want) if shown else own), True
+            self.context = "themes-search" if searching else "themes"
             self.draw()
             by, bx, bh, bw = self.overlay_geom(len(names) + 2, 72)
             self.box(by, bx, bh, bw, _("Themes", "Thèmes"))
+            if searching or query:
+                x = bx + 4 + text_width(_("Themes", "Thèmes")) + 2
+                self.put(by, x, clip(f" / {query}" + ("▏ " if searching else " "), max(0, bx + bw - 2 - x)),
+                         self.attr("claude", "bold"))
             visible = max(1, bh - 2)
             off = max(0, sel - visible + 1)
-            for i, name in enumerate(names[off:off + visible]):
+            if not shown:
+                self.put(by + 1, bx + 4, clip(_(f"no theme matches '{query}'", f"aucun thème ne correspond à « {query} »"),
+                                              bw - 6), self.attr(None, "dim"))
+            for i, name in enumerate(shown[off:off + visible]):
                 y, on = by + 1 + i, off + i == sel
                 if on:
                     self.put(y, bx + 2, "❯", self.attr("claude", "bold"))
@@ -4831,20 +4880,35 @@ class Editor:
                     tag = (tag + " · " if tag else "") + _("current", "actuel")
                 self.put(y, x, clip(tag, max(0, bx + bw - 2 - x)), self.attr("claude" if name == current else None, "dim"))
             self.scr.refresh()
-            k, clicked = self.mouse_in_list(self.key(), sel, (by, bx, bh, bw), by + 1, visible, off, len(names))
-            if clicked != sel:
-                sel, self.pending = clicked, ("\n" if self.is_enter(k) else None)
+            k, clicked = self.mouse_in_list(self.key(), sel, (by, bx, bh, bw), by + 1, visible, off, len(shown))
+            if clicked != sel and shown:
+                sel, want, self.pending = clicked, None, ("\n" if self.is_enter(k) else None)
                 continue
-            if k in ("\x1b", "q") or self.view_switch(k):
+            if searching:
+                if k == "\t" or k == self.btab():
+                    self.view_switch(k)
+                    return None
+                if k == "\x1b" or self.is_backspace(k) and not query:  # esc clears the search, then closes it
+                    query, searching = "", bool(query)
+                    continue
+                if self.is_backspace(k) or k == "\x15":
+                    query, sel, want = ("" if k == "\x15" else query[:-1]), 0, None
+                    continue
+                if isinstance(k, str) and k.isprintable():
+                    query, sel, want = query + k, 0, None
+                    continue
+            elif k in ("\x1b", "q") or self.view_switch(k):
                 return None
-            if k == "?":
+            if k == "?" and not searching:
                 self.show_keys()
+            elif k == "/":
+                searching = True
             elif k in (self.c.KEY_UP, "k"):
-                sel -= 1
+                sel, want = sel - 1, None
             elif k in (self.c.KEY_DOWN, "j"):
-                sel += 1
-            elif self.is_enter(k):
-                return names[sel]
+                sel, want = sel + 1, None
+            elif self.is_enter(k) and shown:
+                return shown[sel]
 
     # -- the list of keys
     def key_columns(self, w):
@@ -4947,15 +5011,23 @@ class Editor:
         self.save()
         self.msg = "✓ " + _("preset saved:", "preset sauvé :") + f" {name}"
 
+    # -- the presets view
+    PRESET_GROUPS = (("yours", _("Yours", "Les tiens")), ("built-in", _("Built-in", "Fournis")),
+                     ("gallery", _("Gallery", "Galerie")))
+    NOT_ELEMENTS = ("sep", "spacer", "newline", "deco", "rule", "text")  # left out of a preset's elements
+    LEAVE = "leave the view"  # a key that is no key: a click on another view's tab
+
     def presets(self):
-        """Preset browser: the canvas previews the highlighted preset."""
+        """The presets view (o): the canvas previews the highlighted preset with your session, the list is grouped
+        (yours, built-in, the gallery), a pane tells what it is. ⏎ loads it (your layout goes to autosave; u
+        undoes), s keeps it as one of yours, d deletes one of yours, / searches."""
         own = self.cfg
         self.dialog = True
         try:
             with self.in_context("presets"):
                 choice = self._presets(own)
         finally:
-            self.cfg, self.dialog, self.previewing = own, False, False
+            self.cfg, self.dialog, self.previewing, self.layer = own, False, False, None
         if choice:
             name, layout = choice
             autosave(self.cfg)
@@ -4976,7 +5048,9 @@ class Editor:
         self.draw()
         self.scr.refresh()
         try:
-            self.gallery = fetch_gallery(timeout=8)
+            got = fetch_gallery(timeout=8, full=True)
+            self.gallery = [(e[0], e[1]) for e in got]
+            self.gallery_authors = {e[0]: e[2] for e in got if len(e) > 2 and e[2]}
             self.msg = ""
         except ValueError as e:
             self.gallery = str(e)
@@ -5007,96 +5081,455 @@ class Editor:
             store_download(name, layout, force=True)
         return True
 
+    def preset_entries(self, query=""):
+        """The Presets view's rows, [{kind, name, group, desc, author}]: yours, a row that saves your layout, the
+        built-in ones, then the gallery or a row that downloads it. With a query, the presets that match it (and
+        the row that downloads the gallery, whose presets may match)."""
+        listed = list_presets()
+        out = [dict(kind="saved", name=n, group="yours") for n, k in listed if k == "saved"]
+        out.append(dict(kind="save", name="", group="yours"))
+        out += [dict(kind="built-in", name=n, group="built-in", desc=PRESET_DESCRIPTIONS.get(n, ""))
+                for n, k in listed if k == "built-in"]
+        if isinstance(self.gallery, list):
+            out += [dict(kind="gallery", name=n, group="gallery", desc=d, author=self.gallery_authors.get(n, ""))
+                    for n, d in sorted(self.gallery)]
+        else:
+            out.append(dict(kind="fetch", name="", group="gallery"))
+        q = query.strip().lower()
+        if q:
+            groups = dict(self.PRESET_GROUPS)
+            out = [e for e in out if e["kind"] == "fetch" or e["kind"] != "save" and q in " ".join(
+                (e["name"], e.get("desc", ""), e.get("author", ""), groups[e["group"]])).lower()]
+        return out
+
+    def preset_preview(self, entry):
+        """(layout shown, layout as it is, error) for a row: a gallery preset's commands are not run."""
+        kind = entry["kind"] if entry else None
+        if kind == "gallery":
+            original = self.gallery_layout(entry["name"])
+            if original is None:
+                return None, None, self.gallery_layouts.get(entry["name"])
+            return without_commands(original), original, None
+        if kind in ("saved", "built-in"):
+            try:
+                layout = read_preset(entry["name"])
+            except ValueError as e:
+                return None, None, str(e)
+            return layout, layout, None
+        return None, None, None
+
     def _presets(self, own):
+        current = preset_status(own)[0]
+        listed = dict((n, k) for n, k in list_presets())
+        st = self.pv = {"own": own, "query": "", "searching": False, "off": 0, "hits": []}
+        want = (listed[current], current) if current in listed else ("save", "")  # the row to highlight
         sel = 0
+        self.layer = self.draw_presets
         while True:
-            # first row: save the current layout; then yours and the built-in ones; then the gallery
-            entries = [(None, None)] + list_presets() + self.gallery_entries()
+            entries = self.preset_entries(st["query"])
+            keys = [(e["kind"], e["name"]) for e in entries]
+            if want in keys:
+                sel = keys.index(want)
             sel = max(0, min(sel, len(entries) - 1))
-            name, kind = entries[sel]
-            layout = None
-            if kind == "gallery":
-                layout = self.gallery_layout(name)
-                layout = without_commands(layout) if layout else None
-            elif name:
-                try:
-                    layout = read_preset(name)
-                except ValueError:
-                    pass
-            self.previewing = layout is not None
-            self.cfg = apply_layout(own, layout) if layout else own
-            self.context = {"gallery-fetch": "presets-fetch", "gallery": "presets-gallery"}.get(kind, "presets")
+            entry = entries[sel] if entries else None
+            want = keys[sel] if entries else None
+            layout, original, error = self.preset_preview(entry)
+            # the canvas shows the preset, or your layout, never with the selection marks
+            self.cfg, self.previewing = (apply_layout(own, layout) if layout else own), True
+            kind = entry["kind"] if entry else None
+            name = entry["name"] if entry else None
+            self.context = "presets-search" if st["searching"] else \
+                {"gallery": "presets-gallery", "save": "presets-save", "fetch": "presets-fetch"}.get(kind, "presets")
+            st.update(entries=entries, sel=sel, entry=entry, layout=layout, original=original, error=error,
+                      status=preset_status(own))
             self.draw()
-            by, bx, bh, bw = self.overlay_geom(len(entries) + 4, 84)
-            self.box(by, bx, bh, bw, _("Presets", "Presets"))
-            current, modified = preset_status(own)
-            visible = max(1, bh - 3)
-            off = max(0, sel - visible + 1)
-            for i, (n, k) in enumerate(entries[off:off + visible]):
-                y = by + 1 + i
-                on = off + i == sel
-                if on:
-                    self.put(y, bx + 2, "❯", self.attr("claude", "bold"))
-                if n is None:
-                    self.put(y, bx + 4, _("+ save the current layout as…", "+ sauver la disposition actuelle sous…"),
-                             self.attr("claude", "bold" if on else ""))
+            k = self.key()
+            self.msg = ""
+            if k == self.c.KEY_MOUSE:
+                k, row = self.presets_mouse()
+                if row is not None and row != sel:  # preview the clicked row first; a double-click then loads it
+                    sel, want, self.pending = row, None, k
                     continue
-                if k == "gallery-fetch":
-                    label = _("↓ gallery: presets made by others", "↓ galerie : presets faits par d'autres") \
-                        if self.gallery is None else "✗ " + _("gallery: ", "galerie : ") + str(self.gallery)
-                    self.put(y, bx + 4, clip(label, bw - 6), self.attr("red" if self.gallery else "claude",
-                                                                     "bold" if on else ""))
+                if k is None:
                     continue
-                self.put(y, bx + 4, n, self.attr(None, "bold") | (self.c.A_REVERSE if on else 0))
-                if k == "gallery":
-                    got = self.gallery_layouts.get(n)
-                    tag = "✗ " + got if isinstance(got, str) else \
-                        _("gallery · ", "galerie · ") + dict(self.gallery).get(n, "")
-                    self.put(y, bx + 26, clip(tag, bw - 28), self.attr("red" if isinstance(got, str) else None, "dim"))
-                    continue
-                tag = _("saved", "sauvé") if k == "saved" else _("built-in", "fourni")
-                if n == current:
-                    tag += _(" · current", " · actuel") + (_(" (modified)", " (modifié)") if modified else "")
-                self.put(y, bx + 26, tag, self.attr("claude" if n == current else None, "dim"))
-            box = (by, bx, bh, bw)
-            self.scr.refresh()
-            k, clicked = self.mouse_in_list(self.key(), sel, box, by + 1, visible, off, len(entries))
-            if clicked != sel:  # preview the clicked row first; a double-click then loads it
-                sel, self.pending = clicked, ("\n" if self.is_enter(k) else None)
-                continue
-            if k in ("\x1b", "q") or self.view_switch(k):
-                return None
-            if k == "?":
-                self.cfg, self.previewing = own, False
-                self.show_keys()
-            elif k == self.c.KEY_UP:
-                sel -= 1
-            elif k == self.c.KEY_DOWN:
-                sel += 1
-            elif self.is_enter(k):
-                if name is None:
-                    self.cfg, self.previewing = own, False
-                    self.save_as()
+                if k == self.LEAVE:
                     return None
-                if kind == "gallery-fetch":
-                    self.cfg, self.previewing = own, False
-                    self.fetch_gallery()
+            if st["searching"]:
+                if k == "\t" or k == self.btab():
+                    self.view_switch(k)
+                    return None
+                if k == "\x1b" or self.is_backspace(k) and not st["query"]:
+                    if st["query"]:
+                        st["query"] = ""
+                    else:
+                        st["searching"] = False
                     continue
-                if kind == "gallery":
-                    self.cfg, self.previewing = own, False
-                    original = self.gallery_layout(name)
+                if self.is_backspace(k) or k == "\x15":  # ctrl-u clears
+                    st["query"] = "" if k == "\x15" else st["query"][:-1]
+                    sel, want = 0, None
+                    continue
+                if isinstance(k, str) and k.isprintable():
+                    st["query"] += k
+                    sel, want = 0, None
+                    continue
+            elif k in ("\x1b", "q") or self.view_switch(k):
+                return None
+            if k == "?" and not st["searching"]:
+                self.show_keys()
+            elif k == "/":
+                st["searching"] = True
+            elif k in (self.c.KEY_UP, "k", self.c.KEY_DOWN, "j", self.c.KEY_PPAGE, self.c.KEY_NPAGE):
+                step = max(1, self.inspector[1] - self.inspector[0] - 3) \
+                    if k in (self.c.KEY_PPAGE, self.c.KEY_NPAGE) else 1
+                sel += -step if k in (self.c.KEY_UP, "k", self.c.KEY_PPAGE) else step
+                sel, want = max(0, sel), None
+            elif not entry:
+                continue
+            elif self.is_enter(k):
+                if kind == "save":
+                    self.cfg = own
+                    self.save_as()
+                    want = ("saved", own.get("preset")) if own.get("preset") in saved_presets() else want
+                elif kind == "fetch":
+                    self.fetch_gallery()
+                elif kind == "gallery":
                     if original is None:
                         self.gallery_layouts.pop(name, None)  # ⏎ again tries again
-                        continue
-                    if not self.take_from_gallery(name, original):
-                        continue
-                    return name, read_preset(name)
-                if layout is not None:
+                    elif self.take_from_gallery(name, original):
+                        return name, read_preset(name)
+                elif layout is not None:
                     return name, layout
-            elif k == "d" and kind == "saved":
-                self.cfg, self.previewing = own, False
-                if self.confirm(_(f"Delete preset '{name}'?", f"Supprimer le preset « {name} » ?")):
-                    delete_preset(name)
+            elif k == "s" or k == "S":
+                if k == "S" or kind == "save":
+                    self.cfg = own
+                    self.save_as()
+                    want = ("saved", own.get("preset")) if own.get("preset") in saved_presets() else want
+                else:
+                    want = self.keep_preset(entry, layout, original) or want
+            elif k == "d":
+                if kind != "saved":
+                    self.msg = _("d deletes your own presets only", "d ne supprime que tes propres presets")
+                elif self.confirm(_(f"Delete preset '{name}'?", f"Supprimer le preset « {name} » ?")):
+                    try:
+                        delete_preset(name)
+                        self.msg = "✓ " + _(f"preset '{name}' deleted", f"preset « {name} » supprimé")
+                    except ValueError as e:
+                        self.msg = "✗ " + str(e)
+
+    def keep_preset(self, entry, layout, original):
+        """s in the Presets view: a gallery preset or a copy of a built-in one becomes one of yours. The row of the
+        new preset, if it is listed apart."""
+        kind, name = entry["kind"], entry["name"]
+        if kind == "saved":
+            self.msg = _(f"'{name}' is one of yours already", f"« {name} » est déjà à toi")
+        elif kind == "gallery":
+            if original is None:
+                self.gallery_layouts.pop(name, None)
+            elif self.take_from_gallery(name, original):
+                self.msg = "✓ " + _(f"'{name}' is one of your presets now · ⏎ loads it",
+                                    f"« {name} » fait partie de tes presets · ⏎ le charge")
+        elif kind == "built-in" and layout is not None:
+            new = self.prompt(_(f"Keep a copy of '{name}' as:", f"Garder une copie de « {name} » sous :"), f"my-{name}")
+            if not new:
+                return None
+            try:
+                check_preset_name(new)
+            except ValueError as e:
+                self.msg = str(e)
+                return None
+            if new in saved_presets() and not self.confirm(_(f"Replace preset '{new}'?", f"Remplacer le preset « {new} » ?")):
+                return None
+            write_preset(new, normalize_config(copy.deepcopy(layout)))
+            self.msg = "✓ " + _(f"kept as your preset '{new}' · ⏎ loads it", f"gardé dans ton preset « {new} » · ⏎ le charge")
+            return "saved", new
+        return None
+
+    def presets_mouse(self):
+        """A mouse event in the Presets view, as (key, list row): the wheel moves, a click on a tab opens its view,
+        a click on a row previews it, a double-click loads it, a click on an action does it."""
+        if not self.mouse:
+            return None, None
+        x, y, kind = self.mouse
+        if kind in ("up", "down"):
+            return (self.c.KEY_UP if kind == "up" else self.c.KEY_DOWN), None
+        if kind not in ("click", "double", "press"):
+            return None, None
+        for x0, x1, name in self.tabs:
+            if y == 0 and x0 <= x < x1 and name != self.view:
+                self.next_view = None if name == "layout" else name
+                return self.LEAVE, None
+        for hy, x0, x1, what in self.pv.get("hits", []):
+            if hy == y and x0 <= x < x1:
+                if isinstance(what, int):
+                    return ("\n" if kind == "double" else None), what
+                return {"⏎": "\n", self.ESC: "\x1b"}.get(what, what), None
+        return None, None
+
+    def saved_when(self, name):
+        """When a saved preset was written, as "saved 2 h ago"."""
+        try:
+            seconds = time.time() - os.path.getmtime(preset_path(name))
+        except OSError:
+            return ""
+        return _("saved just now", "sauvé à l'instant") if seconds < 60 else _("saved ", "sauvé ") + ago(seconds)
+
+    def preset_elements(self, cfg):
+        """The names of a layout's elements, each once, without separators, spacers, rules and text."""
+        out = []
+        for line in cfg.get("lines", []):
+            for zone in ZONES:
+                for item in line.get(zone, []):
+                    if item.get("type") not in self.NOT_ELEMENTS and item_name(item) not in out:
+                        out.append(item_name(item))
+        return out
+
+    def pane_title(self, y, x0, x1, title, extra="", extra_attr=None):
+        """── Title extra ───── from x0 to x1."""
+        dim = self.attr(None, "dim")
+        x = x0 + self.put(y, x0, "── ", dim)
+        x += self.put(y, x, clip(title, max(0, x1 - x)), self.attr(None, "bold"))
+        if extra and x + 2 < x1:
+            x += 1 + self.put(y, x + 1, clip(extra, x1 - x - 2), extra_attr or dim)
+        if x + 1 < x1:
+            self.put(y, x + 1, "─" * (x1 - x - 1), dim)
+
+    def draw_presets(self):
+        """The Presets view over draw()'s screen: a banner over the canvas, then the list and, when the terminal is
+        wide enough, the highlighted preset's details."""
+        h, w = self.scr.getmaxyx()
+        top, bottom = self.inspector
+        self.pv["hits"] = []
+        self.put(2, 0, " " * w)
+        x = self.GUTTER
+        for text, a in self.preset_banner():
+            x += self.put(2, x, clip(text, max(0, w - 1 - x)), a)
+        for y in range(top, bottom):
+            self.put(y, 0, " " * w)
+        split = w >= 76
+        lw = min(50, (w - 2) // 2) if split else w - 1
+        self.draw_preset_list(top, bottom, lw, split)
+        if split:
+            self.draw_preset_details(top, bottom, lw + 2, w - 1)
+
+    def preset_banner(self):
+        """[(text, attr)] over the canvas: what it shows."""
+        st, dim, bold = self.pv, self.attr(None, "dim"), self.attr("claude", "bold")
+        e = st["entry"]
+        current, modified = st["status"]
+        if e is None:
+            return [(_("No preset matches: this is your layout", "Aucun preset ne correspond : voici ta disposition"), dim)]
+        if e["kind"] == "save":
+            return [(_("Your layout as it is now", "Ta disposition telle qu'elle est"), bold),
+                    (_(" — ⏎ saves it as one of your presets", " — ⏎ la garde parmi tes presets"), dim)]
+        if e["kind"] == "fetch":
+            if isinstance(self.gallery, str):
+                return [("✗ " + _("gallery: ", "galerie : ") + self.gallery, self.attr("red"))]
+            return [(_("Your layout", "Ta disposition"), bold),
+                    (_(" — ⏎ downloads the gallery: presets made by others",
+                       " — ⏎ télécharge la galerie : des presets faits par d'autres"), dim)]
+        if st["layout"] is None:
+            return [("✗ " + str(st["error"] or ""), self.attr("red")),
+                    (_(" — this is your layout", " — voici ta disposition"), dim)]
+        out = [(_("Previewing ", "Aperçu de "), dim), (e["name"], bold)]
+        if e["kind"] != "gallery" and e["name"] == current:
+            out.append((_(", your current layout", ", ta disposition actuelle"), dim))
+            if modified:
+                out.append((_(" — as saved, without your unsaved changes", " — telle que sauvée, sans tes changements"),
+                            self.attr("yellow")))
+            return out
+        return out + [(_(" with your session — nothing changes until you load it",
+                         " avec ta session — rien ne change tant que tu ne le charges pas"), dim)]
+
+    def preset_tag(self, e, split):
+        """(text, attr) after a row's name."""
+        current, modified = self.pv["status"]
+        dim = self.attr(None, "dim")
+        if e["kind"] == "gallery":
+            got = self.gallery_layouts.get(e["name"])
+            if isinstance(got, str):
+                return "✗ " + got, self.attr("red")
+            if e["name"] in saved_presets():
+                return _("also yours", "aussi à toi"), dim
+            return (e.get("desc", "") if not split else ""), dim
+        if e["name"] == current:
+            if modified:
+                return _("current · unsaved changes", "actuel · changements non sauvés"), self.attr("yellow")
+            when = self.saved_when(e["name"]) if e["kind"] == "saved" else ""
+            return _("current", "actuel") + (" · " + when if when else ""), self.attr("claude")
+        if e["kind"] == "saved":
+            return self.saved_when(e["name"]), dim
+        return (e.get("desc", "") if not split else ""), dim
+
+    def draw_preset_list(self, top, bottom, lw, split):
+        st = self.pv
+        entries, sel = st["entries"], st["sel"]
+        extra = ("/ " + st["query"] + ("▏" if st["searching"] else "")) if st["searching"] or st["query"] else ""
+        self.pane_title(top, 0, lw, _("Presets", "Presets"), extra, self.attr("claude", "bold"))
+        groups = dict(self.PRESET_GROUPS)
+        rows, group = [], None  # ("title", label) and ("entry", index)
+        for i, e in enumerate(entries):
+            if e["group"] != group:
+                group = e["group"]
+                rows.append(("title", groups[group]))
+            rows.append(("entry", i))
+        if not entries:
+            rows.append(("none", _(f"nothing matches '{st['query']}'", f"rien ne correspond à « {st['query']} »")))
+        visible = max(1, bottom - top - 1)
+        r = rows.index(("entry", sel)) if entries else 0
+        off = st["off"]
+        if r - 1 < off:  # with its group's title when it is the first of the group
+            off = r - 1 if r and rows[r - 1][0] == "title" else r
+        if r >= off + visible:
+            off = r - visible + 1
+        off = st["off"] = max(0, min(off, len(rows) - visible))
+        namew = min(20, max([10] + [text_width(e["name"]) for e in entries]))
+        for j, (what, val) in enumerate(rows[off:off + visible]):
+            y = top + 1 + j
+            if what == "title":
+                self.put(y, 2, clip(val, lw - 2), self.attr("claude", "bold"))
+                continue
+            if what == "none":
+                self.put(y, 5, clip(val, lw - 5), self.attr(None, "dim"))
+                continue
+            e, on = entries[val], val == sel
+            st["hits"].append((y, 0, lw, val))
+            if on:
+                self.put(y, 2, "❯", self.attr("claude", "bold"))
+            tag = ("", 0)
+            if e["kind"] == "save":
+                label, a = _("+ save the current layout as…", "+ sauver la disposition actuelle sous…"), self.attr("claude")
+            elif e["kind"] == "fetch":
+                label, a = (_("↓ gallery: presets made by others", "↓ galerie : presets faits par d'autres"),
+                            self.attr("claude")) if not isinstance(self.gallery, str) else \
+                    ("✗ " + _("gallery: ", "galerie : ") + self.gallery, self.attr("red"))
+            else:
+                mine = e["kind"] == "saved" or e["name"] == st["status"][0] and e["kind"] != "gallery"
+                label, a = clip(e["name"], namew), self.attr(None, "bold" if mine else "")
+                tag = self.preset_tag(e, split)
+            if on:
+                self.put(y, 4, " " + clip(label, lw - 6) + " ", a | self.c.A_REVERSE)
+            else:
+                self.put(y, 5, clip(label, lw - 5), a)
+            if tag[0] and 7 + namew < lw:
+                self.put(y, 7 + namew, clip(tag[0], lw - 7 - namew), tag[1])
+        if off + visible < len(rows):  # more below
+            self.put(bottom - 1, lw - 2, "↓", self.attr(None, "dim"))
+
+    def draw_preset_details(self, top, bottom, x0, x1):
+        """The highlighted row: what it is, what is in it, what the keys do with it."""
+        st = self.pv
+        e, own = st["entry"], st["own"]
+        dim, width = self.attr(None, "dim"), x1 - x0 - 2
+        current, modified = st["status"]
+        rows = [(0, [])]  # (priority: the lowest go first when it does not fit, [(dx, text, attr, key)])
+
+        def text(s, a, prio, lines=2):
+            for i, part in enumerate(wrap_words(s.split(" "), width)[:lines]):
+                rows.append((prio if i == 0 else min(prio, 2), [(0, part, a, None)]))
+
+        def field(label, value, a=0, lines=1, tokens=None, prio=3):
+            parts = wrap_words(tokens or value.split(" "), width - 12) or [""]
+            if len(parts) > lines:
+                parts = parts[:lines]
+                parts[-1] = clip(parts[-1] + " …", width - 12)
+            for i, part in enumerate(parts):
+                rows.append((prio if i == 0 else 2, ([(0, label, dim, None)] if i == 0 else []) + [(12, part, a, None)]))
+
+        def actions(*pairs):
+            rows.append((0, []))
+            for key, label in pairs:
+                dx = text_width(key) + 1
+                parts = wrap_words(label.split(" "), width - dx)
+                rows.append((5, [(0, key, self.attr("claude", "bold"), key), (dx, parts[0], dim, key)]))
+                rows.extend((1, [(dx, part, dim, key)]) for part in parts[1:])
+
+        if e is None:
+            title, extra = _("No match", "Aucun résultat"), ""
+            text(_(f"No preset has '{st['query']}' in its name or description.",
+                   f"Aucun preset n'a « {st['query']} » dans son nom ou sa description."), dim, 4)
+            actions((self.ESC, _("clear the search", "effacer la recherche")))
+        elif e["kind"] == "fetch":
+            title, extra = _("Gallery", "Galerie"), _("· presets made by others", "· presets faits par d'autres")
+            text(_("Status lines that people made with ccbar and shared, from the ccbar repository on GitHub.",
+                   "Des lignes de statut faites avec ccbar et partagées, depuis le dépôt de ccbar sur GitHub."), 0, 4, 3)
+            if isinstance(self.gallery, str):
+                text("✗ " + self.gallery, self.attr("red"), 4)
+            actions(("⏎", _("try again", "réessayer") if isinstance(self.gallery, str)
+                     else _("download the list", "télécharger la liste")))
+        else:
+            if e["kind"] == "save":
+                title, extra = _("Your layout", "Ta disposition"), _("· as it is now", "· telle qu'elle est")
+                text(_("Keep it as a preset, to come back to it later or to share it.",
+                       "Garde-la comme preset, pour y revenir plus tard ou la partager."), 0, 4)
+            else:
+                title = e["name"]
+                extra = {"gallery": _("· from the gallery", "· de la galerie"), "built-in": _("· built-in", "· fourni"),
+                         "saved": _("· yours", "· à toi")}[e["kind"]]
+                if e["kind"] == "saved":
+                    when = self.saved_when(e["name"])
+                    if e["name"] == "autosave":
+                        when = _("Your layout before the last preset you loaded",
+                                 "Ta disposition d'avant le dernier preset chargé") + " · " + when
+                    text(when[:1].upper() + when[1:], 0, 4)
+                elif e.get("desc"):
+                    text(e["desc"], 0, 4)
+                if e.get("author"):
+                    text(_("by ", "par ") + e["author"], dim, 2, 1)
+                if e["kind"] != "gallery" and e["name"] == current:
+                    text(_("Your current layout, with unsaved changes", "Ta disposition actuelle, avec des changements non sauvés")
+                         if modified else _("Your current layout", "Ta disposition actuelle"),
+                         self.attr("yellow" if modified else "claude"), 4, 1)
+            shown = own if e["kind"] == "save" else (self.cfg if st["layout"] is not None else None)
+            if st["layout"] is None and e["kind"] != "save":
+                text("✗ " + str(st["error"] or ""), self.attr("red"), 4)
+            if shown is not None:
+                rows.append((0, []))
+                field(_("Lines", "Lignes"), str(len(shown.get("lines", []))), prio=1)
+                names = self.preset_elements(shown)
+                field(_("Elements", "Éléments"), "", 0, 3,
+                      [n + "," for n in names[:-1]] + names[-1:] if names else [_("none", "aucun")])
+                commands = layout_commands(st["original"] if e["kind"] != "save" else own)
+                if not commands:
+                    field(_("Commands", "Commandes"), _("none", "aucune"), self.attr("green"))
+                elif e["kind"] == "gallery":
+                    field(_("Commands", "Commandes"), _(f"{len(commands)}, removed until you load it with "
+                                                        f"ccbar load gallery/{e['name']}",
+                                                        f"{len(commands)}, retirées tant que tu ne le charges pas avec "
+                                                        f"ccbar load gallery/{e['name']}"), self.attr("yellow"), 3)
+                else:
+                    field(_("Commands", "Commandes"), ", ".join(commands), self.attr("yellow"), 2)
+                theme = _("keeps yours", "garde le tien") + f" ({own.get('theme') or 'none'})"
+                made = (st["original"] or {}).get("theme") if e["kind"] != "save" else None
+                if made and made != own.get("theme"):
+                    theme += _(f" · made with {made}", f" · fait avec {made}")
+                field(_("Theme", "Thème"), theme, prio=1)
+            if e["kind"] == "save":
+                actions(("⏎", _("save it as one of your presets", "la garder parmi tes presets")))
+            elif st["layout"] is None:
+                if e["kind"] == "gallery":
+                    actions(("⏎", _("try again", "réessayer")))
+            elif e["kind"] == "gallery" and layout_commands(st["original"]):
+                pass  # ⏎ and s say why not: the commands are to be seen first, with ccbar load
+            else:
+                load = ("⏎", _("load it (your layout goes to autosave)", "le charger (ta disposition va dans autosave)"))
+                if e["kind"] == "saved":
+                    actions(load, ("d", _("delete it", "le supprimer")))
+                elif e["kind"] == "built-in":
+                    actions(load, ("s", _("keep a copy as one of your presets", "en garder une copie dans tes presets")))
+                else:
+                    actions(load, ("s", _("keep it as one of your presets", "le garder dans tes presets")))
+        avail = max(0, bottom - top - 1)
+        while len(rows) > avail:  # what does not fit goes, the least important first, from the bottom
+            low = min(p for p, _parts in rows)
+            del rows[max(i for i, (p, _parts) in enumerate(rows) if p == low)]
+        self.pane_title(top, x0, x1, clip(title, max(1, width // 2)), extra)
+        for i, (_prio, parts) in enumerate(rows):
+            y = top + 1 + i
+            for dx, s, a, key in parts:
+                n = self.put(y, x0 + 2 + dx, clip(s, max(0, width - dx)), a)
+                if key:
+                    self.pv["hits"].append((y, x0 + 2, x0 + 2 + dx + n, key))
+
 
     # -- the first launch
     def welcome(self):

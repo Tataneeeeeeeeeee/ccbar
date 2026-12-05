@@ -11,6 +11,13 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
   `● unsaved`, sample or real data, and whether Claude Code shows ccbar.
 - **A theme picker** in the editor (`t`): the canvas shows each theme on your layout, `⏎` applies it, `u` undoes it.
 - **`?` lists all the keys**, grouped, in the editor and in its dialogs.
+- **Presets is a view of its own** (`o`): the canvas previews the highlighted preset with your session under a
+  banner ("nothing changes until you load it"), the list is grouped (yours, built-in, the gallery) and tags the
+  current one and its unsaved changes, and a pane gives the preset's description, author, lines, elements,
+  commands and theme. `⏎` loads it (your layout goes to autosave), `s` keeps it as one of yours (a gallery preset,
+  or a copy of a built-in one), `d` deletes one of yours.
+- **`/` searches the list** in the Presets and Themes views, filtering as you type; esc clears the search, then
+  closes it.
 
 ### Changed
 - The editor's bottom line now shows the keys for what you are doing (editing, moving an element, each dialog)

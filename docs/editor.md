@@ -35,7 +35,8 @@ The bottom line lists the keys for what you are doing (editing, moving an elemen
 | `p` | Toggle sample data / your real session data |
 | `tab` / shift-`tab` | Next / previous view: Layout, Themes, Presets, Usage, Settings |
 | `t` | Themes: the canvas shows each one on your layout; `⏎` applies it (`u` undoes it) |
-| `o` | Presets: browse, preview, load, delete |
+| `o` | [Presets](presets.md): yours, the built-in ones and the gallery, previewed on the canvas; `⏎` loads one, `s` keeps it as yours, `d` deletes one of yours |
+| `/` | Search the list, in Presets and Themes: it filters as you type; esc clears the search, then closes it |
 | `$` | [Usage](usage.md#in-the-editor): what your sessions spent, by day, project and model |
 | `?` | All the keys, grouped |
 | `s` | Save |
@@ -45,7 +46,7 @@ The bottom line lists the keys for what you are doing (editing, moving an elemen
 
 Saving is enough once ccbar is installed: Claude Code picks up the new layout at its next refresh.
 
-The mouse works too: click a tab to open its view, click an element to select it, double-click it for its options, drag it to move it, and use the wheel to go from line to line. Dropped on another element, it takes its place; dropped on the empty part of a line, it goes to the zone under the pointer (left, center or right). A drag is one step to undo. In the dialogs (options, settings, presets, add), a click picks a row, a click on a value changes it, a double-click is ⏎, and a click outside closes. To select text with the mouse as usual, hold Shift (most terminals), or turn the mouse off with `CCBAR_MOUSE=0`.
+The mouse works too: click a tab to open its view, click an element to select it, double-click it for its options, drag it to move it, and use the wheel to go from line to line. Dropped on another element, it takes its place; dropped on the empty part of a line, it goes to the zone under the pointer (left, center or right). A drag is one step to undo. In the Presets view, a click on a preset previews it, a double-click loads it, and a click on an action under its details does it. In the dialogs (options, settings, themes, add), a click picks a row, a click on a value changes it, a double-click is ⏎, and a click outside closes. To select text with the mouse as usual, hold Shift (most terminals), or turn the mouse off with `CCBAR_MOUSE=0`.
 
 ## Options
 

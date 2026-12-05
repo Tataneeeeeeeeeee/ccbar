@@ -239,7 +239,7 @@ class Presets(EditorTest):
         self.write_config({"lines": [ccbar.make_line([{"type": "model"}])]})
 
     def test_browser_previews_without_changing_the_layout(self):
-        # rows: "+ save…", default, framed, minimal, sections
+        # rows: "+ save…" (highlighted first: no preset is current), default, framed, minimal, sections
         ed, scr = self.run_editor("o", K.KEY_DOWN, K.KEY_DOWN)
         self.assertIn("Presets", scr.text())
         self.assertIn("╭─", scr.text())  # canvas shows framed
@@ -259,10 +259,13 @@ class Presets(EditorTest):
         self.run_editor("S", "m", "i", "n", "e", ENTER)
         self.assertIn("mine", ccbar.saved_presets())
         self.assertEqual(self.saved()["preset"], "mine")
-        # the saved preset is the first one listed after "+ save…"
-        _ed, scr = self.run_editor("o", K.KEY_DOWN)
-        self.assertIn("saved · current", scr.text())
-        self.run_editor("o", K.KEY_DOWN, "d", "y")
+        # the saved preset comes first, under "Yours", highlighted as the current one
+        _ed, scr = self.run_editor("o")
+        self.assertIn("mine        current · saved just now", scr.text())
+        self.assertEqual(scr.highlighted(), ["mine"])
+        self.run_editor("o", "d", "n")
+        self.assertIn("mine", ccbar.saved_presets())
+        self.run_editor("o", "d", "y")
         self.assertNotIn("mine", ccbar.saved_presets())
 
     def test_bad_preset_name(self):
@@ -323,6 +326,7 @@ class GalleryInTheBrowser(EditorTest):
     ZEN = {"lines": [{"left": [{"type": "model"}, {"type": "clock"}]}]}
     RISKY = {"lines": [{"left": [{"type": "model"}, {"type": "cmd", "command": "rm -rf ~/nope"}]}]}
     FETCH = (K.KEY_DOWN,) * 5  # rows: + save…, default, framed, minimal, sections, gallery
+    # once downloaded, the gallery is listed by name: risky, then zen
 
     def setUp(self):
         super().setUp()
@@ -348,34 +352,38 @@ class GalleryInTheBrowser(EditorTest):
         self.assertIn("↓ gallery: presets made by others", scr.text())
         self.assertEqual(self.http.call_count, 0)  # nothing downloaded until asked
         _ed, scr = self.run_editor("o", *self.FETCH, ENTER)
-        self.assertIn("gallery · One quiet line", scr.text())
-        self.assertIn("risky", scr.text())
+        self.assertEqual(scr.highlighted(), ["risky"])  # the first of the gallery
+        self.assertIn("zen", scr.text())
         self.assertNotIn("../bad", scr.text())
-        self.assertIn("Opus 5.5", scr.text())  # the canvas previews zen
+        _ed, scr = self.run_editor("o", *self.FETCH, ENTER, K.KEY_DOWN)
+        self.assertIn("── zen · from the gallery", scr.text())
+        self.assertIn("One quiet line", scr.text())
+        self.assertIn("Previewing zen", scr.text())
+        self.assertIn("Opus 5.5 | ", scr.text())  # the canvas shows zen: the model, then the clock
 
     def test_load_a_gallery_preset(self):
-        ed, scr = self.run_editor("o", *self.FETCH, ENTER, ENTER)
+        ed, scr = self.run_editor("o", *self.FETCH, ENTER, K.KEY_DOWN, ENTER)
         self.assertIn("zen", ccbar.saved_presets())
         self.assertEqual(ed.cfg["preset"], "zen")
         self.assertEqual(items(ed.lines()[0]), ["model", "clock"])
         self.assertIn("preset 'zen' loaded", scr.text())
 
     def test_presets_with_commands_are_not_taken(self):
-        ed, scr = self.run_editor("o", *self.FETCH, ENTER, K.KEY_DOWN)
+        ed, scr = self.run_editor("o", *self.FETCH, ENTER)
         self.assertIn("‹cmd›", scr.text())  # previewed without running it
-        ed, scr = self.run_editor("o", *self.FETCH, ENTER, K.KEY_DOWN, ENTER)
+        ed, scr = self.run_editor("o", *self.FETCH, ENTER, ENTER)
         self.assertIn("'risky' runs commands", scr.text())
         self.assertNotIn("risky", ccbar.saved_presets())
         self.assertEqual(items(ed.lines()[0]), ["cost"])
 
     def test_your_preset_of_the_same_name(self):
         ccbar.write_json(ccbar.preset_path("zen"), {"lines": [{"left": [{"type": "dir"}]}]})
-        rows = ("o",) + (K.KEY_DOWN,) * 6  # your 'zen' adds a row
-        ed, scr = self.run_editor(*rows, ENTER, ENTER)  # download the gallery, then take its zen
+        rows = ("o",) + self.FETCH + (ENTER, K.KEY_DOWN)  # your 'zen' comes before "+ save…", highlighted first
+        ed, scr = self.run_editor(*rows, ENTER)  # download the gallery, then take its zen
         self.assertIn("Replace your preset 'zen' with the gallery's?", scr.text())
-        self.run_editor(*rows, ENTER, ENTER, "n")
+        self.run_editor(*rows, ENTER, "n")
         self.assertEqual(ccbar.read_preset("zen")["lines"][0]["left"], [{"type": "dir"}])
-        self.run_editor(*rows, ENTER, ENTER, "y")
+        self.run_editor(*rows, ENTER, "y")
         self.assertEqual(ccbar.read_preset("zen")["lines"][0]["left"][0]["type"], "model")
 
     def test_offline(self):
