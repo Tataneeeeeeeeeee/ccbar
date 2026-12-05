@@ -59,6 +59,25 @@ class Screen(pyte.Screen):
             i += 1
         return super().select_graphic_rendition(*out, **kw)
 
+    # ncurses scrolls a region with SU / SD (CSI n S, CSI n T), which pyte lacks: Stream feeds them here.
+    def scroll_up(self, count=None, *_args, **_kw):
+        y, x = self.cursor.y, self.cursor.x
+        self.cursor.y = self.margins.bottom if self.margins else self.lines - 1
+        for _ in range(count or 1):
+            self.index()
+        self.cursor.y, self.cursor.x = y, x
+
+    def scroll_down(self, count=None, *_args, **_kw):
+        y, x = self.cursor.y, self.cursor.x
+        self.cursor.y = self.margins.top if self.margins else 0
+        for _ in range(count or 1):
+            self.reverse_index()
+        self.cursor.y, self.cursor.x = y, x
+
+
+class Stream(pyte.ByteStream):
+    csi = dict(pyte.ByteStream.csi, S="scroll_up", T="scroll_down")
+
 
 def color(name, default):
     if name == "default":

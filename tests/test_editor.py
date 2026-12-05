@@ -45,7 +45,7 @@ class Screen(EditorTest):
     def test_first_screen(self):
         ed, scr = self.run_editor()
         text = scr.text()
-        for expected in ("✻ ccbar", "preview: sample", "◂ left", "center", "right ▸", "Opus 5.5", "── Selection",
+        for expected in ("✻ ccbar", "◉ sample", "◂ left", "center", "right ▸", "Opus 5.5", "── Selection",
                          "a add", "q quit"):
             self.assertIn(expected, text)
         self.assertEqual(scr.highlighted(), ["Opus 5.5"])
@@ -64,7 +64,7 @@ class Screen(EditorTest):
             self.assertIn("‹Agent›", scr.text())
             _ed, scr = self.run_editor("v")
             self.assertNotIn("‹Agent›", scr.text())
-            self.assertIn("preview: sample · raw", scr.text())
+            self.assertIn("◉ sample · raw", scr.text())
 
 
 class Selection(EditorTest):
@@ -275,7 +275,7 @@ class PreviewWidth(EditorTest):
     def test_cycles_through_the_widths(self):
         ed, scr = self.run_editor("w")
         self.assertEqual(ed.preview_width, ("fixed", 40))
-        self.assertIn("preview: sample · 40 cols", scr.text())
+        self.assertIn("◉ sample · 40 cols", scr.text().splitlines()[0])
         ed, _scr = self.run_editor(*["w"] * 5)
         self.assertEqual(ed.preview_width, ("fixed", 120))
         ed, scr = self.run_editor(*["w"] * 6)  # back to the editor's width
@@ -489,9 +489,6 @@ class Redo(EditorTest):
         ed, _scr = self.run_editor("d", ENTER, ESC, "u")
         self.assertEqual(items(ed.lines()[0]), ["model", "cost"])
 
-    def test_the_help_line_fits(self):
-        for line in ccbar.Editor.HELP:
-            self.assertLessEqual(ccbar.text_width(line), 108)
 
 
 class Drag(EditorTest):

@@ -118,7 +118,8 @@ class Editor(unittest.TestCase):
     """The editor in ASCII mode: nothing it draws is outside ASCII, and nothing moves."""
     rows, cols = 40, 110
     SCENES = {"first screen": [], "options": [ENTER], "add": ["a"], "presets": ["o"], "usage": ["$"],
-              "settings": ["g"], "width": ["w"], "raw": ["v"], "color": ["c"], "help line": [K.KEY_DOWN, K.KEY_DOWN]}
+              "settings": ["g"], "width": ["w"], "raw": ["v"], "color": ["c"], "help line": [K.KEY_DOWN, K.KEY_DOWN],
+              "themes": ["t"], "all keys": ["?"], "moving": ["m"], "unsaved": ["y"]}
 
     def setUp(self):
         stack = contextlib.ExitStack()

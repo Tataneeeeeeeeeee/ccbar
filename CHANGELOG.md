@@ -5,6 +5,19 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 
 ## [Unreleased]
 
+### Added
+- **Editor 2.0, the frame**: the header has the views as tabs (Layout, Themes, Presets, Usage, Settings; `tab`
+  and shift-`tab` go from one to the next, a click on a tab opens it) and the state on the right: the preset,
+  `● unsaved`, sample or real data, and whether Claude Code shows ccbar.
+- **A theme picker** in the editor (`t`): the canvas shows each theme on your layout, `⏎` applies it, `u` undoes it.
+- **`?` lists all the keys**, grouped, in the editor and in its dialogs.
+
+### Changed
+- The editor's bottom line now shows the keys for what you are doing (editing, moving an element, each dialog)
+  instead of two fixed help lines, with a tip or the last message above it. The ruler highlights the selection's
+  zone, and the canvas' width is shown under its right edge.
+- In the usage dialog, `tab` goes to the next view; ←→ still switch between days, projects and models.
+
 ## [1.16.0] - 2026-12-04
 
 ### Added

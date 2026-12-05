@@ -10,7 +10,13 @@ The first time, before there is a config, `ccbar` asks two things, with the stat
 
 ![The first launch: picking colors](screenshots/welcome.png)
 
-The top of the screen is the status line itself, drawn with sample data (or with your last real Claude Code session, press `p`). The selected element is highlighted; elements that have nothing to show right now appear as `‹placeholders›` so you can still select them (`v` hides them).
+The header has the editor's views as tabs (Layout, Themes, Presets, Usage, Settings: `tab` and shift-`tab` go from one to the next) and, on the right, where you stand: `◆ framed` when the layout comes from a preset, `● unsaved` when there are changes to save, `◉ sample` or `◉ real` for the data of the preview, and `✓ installed` when Claude Code shows ccbar (`✗ not installed` otherwise). On a narrow terminal the least important of these go first.
+
+Under it is the status line itself, drawn with sample data (or with your last real Claude Code session, press `p`). The selected element is highlighted, and so is its zone on the ruler above; the width of the canvas is under its right edge. Elements that have nothing to show right now appear as `‹placeholders›` so you can still select them (`v` hides them).
+
+The bottom line lists the keys for what you are doing (editing, moving an element, a dialog), with a tip or the last message above it. `?` shows all the keys at once:
+
+![All the keys (?)](screenshots/editor-keys.png)
 
 | Key | Action |
 | --- | --- |
@@ -23,12 +29,15 @@ The top of the screen is the status line itself, drawn with sample data (or with
 | `d` | Delete the element |
 | `n` / `D` | New line / delete the line |
 | `u` / `U` | Undo / redo (redo works until the next change) |
-| `g` | Settings: separator, color thresholds, width, refresh interval, budgets, alerts |
+| `g` | Settings: separator, color thresholds, theme, width, refresh interval, budgets, alerts |
 | `v` | Raw preview (exactly what Claude Code will show) |
 | `w` | Preview width: editor, Claude Code's last width, 40, 60, 80, 100, 120 columns |
 | `p` | Toggle sample data / your real session data |
+| `tab` / shift-`tab` | Next / previous view: Layout, Themes, Presets, Usage, Settings |
+| `t` | Themes: the canvas shows each one on your layout; `⏎` applies it (`u` undoes it) |
 | `o` | Presets: browse, preview, load, delete |
 | `$` | [Usage](usage.md#in-the-editor): what your sessions spent, by day, project and model |
+| `?` | All the keys, grouped |
 | `s` | Save |
 | `S` | Save the layout as a named preset |
 | `i` | Save and install into Claude Code |
@@ -36,7 +45,7 @@ The top of the screen is the status line itself, drawn with sample data (or with
 
 Saving is enough once ccbar is installed: Claude Code picks up the new layout at its next refresh.
 
-The mouse works too: click an element to select it, double-click it for its options, drag it to move it, and use the wheel to go from line to line. Dropped on another element, it takes its place; dropped on the empty part of a line, it goes to the zone under the pointer (left, center or right). A drag is one step to undo. In the dialogs (options, settings, presets, add), a click picks a row, a click on a value changes it, a double-click is ⏎, and a click outside closes. To select text with the mouse as usual, hold Shift (most terminals), or turn the mouse off with `CCBAR_MOUSE=0`.
+The mouse works too: click a tab to open its view, click an element to select it, double-click it for its options, drag it to move it, and use the wheel to go from line to line. Dropped on another element, it takes its place; dropped on the empty part of a line, it goes to the zone under the pointer (left, center or right). A drag is one step to undo. In the dialogs (options, settings, presets, add), a click picks a row, a click on a value changes it, a double-click is ⏎, and a click outside closes. To select text with the mouse as usual, hold Shift (most terminals), or turn the mouse off with `CCBAR_MOUSE=0`.
 
 ## Options
 
