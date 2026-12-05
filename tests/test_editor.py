@@ -45,11 +45,11 @@ class Screen(EditorTest):
     def test_first_screen(self):
         ed, scr = self.run_editor()
         text = scr.text()
-        for expected in ("✻ ccbar", "◉ sample", "◂ left", "center", "right ▸", "Opus 5.5", "── Selection",
+        for expected in ("✻ ccbar", "◉ sample", "◂ left", "center", "right ▸", "Opus 5.5", "── Model ·",
                          "a add", "q quit"):
             self.assertIn(expected, text)
         self.assertEqual(scr.highlighted(), ["Opus 5.5"])
-        self.assertIn("Model   line 1 · left zone · position 1/", text)
+        self.assertIn("── Model · line 1 · left zone · 1st of 6 ──", text)
 
     def test_terminal_too_small(self):
         ed, scr = self.run_editor(rows=10, cols=50)
@@ -163,28 +163,87 @@ class Dialogs(EditorTest):
         super().setUp()
         self.write_config({"lines": [ccbar.make_line([{"type": "quota_5h"}, {"type": "cost"}])]})
 
-    def test_options_dialog(self):
+    def test_options_in_place(self):
         ed, scr = self.run_editor(ENTER)
-        self.assertIn("Options · 5h quota", scr.text())
-        self.assertIn("Forecast at the current pace", scr.text())
-        # first row is the color: ← → change it, esc closes
-        ed, _scr = self.run_editor(ENTER, K.KEY_RIGHT, ESC)
+        text = scr.text()
+        self.assertIn("── 5h quota · options · changes show above as you type", text)
+        for group in ("Appearance", "Text", "5h quota", "Spacing", "Visibility"):
+            self.assertIn(group, text)
+        self.assertIn("Forecast", text)
+        self.assertIn("5h ███", text)  # the canvas stays
+        self.assertNotIn("╭", text)  # no box over it
+        self.assertIn("esc back to the line", text)
+        # first the color: ← → change it, the options stay open; esc goes back to the line
+        ed, scr = self.run_editor(ENTER, K.KEY_RIGHT)
+        self.assertIn("── 5h quota · options", scr.text())
         self.assertNotEqual(ed.lines()[0]["left"][0].get("color", "auto"), "auto")
+        ed, scr = self.run_editor(ENTER, K.KEY_RIGHT, ESC)
+        self.assertNotIn("· options", scr.text())
+        self.assertNotEqual(ed.lines()[0]["left"][0].get("color", "auto"), "auto")
+        self.assertIn("── 5h quota · line 1 · left zone · 1st of 2", scr.text())
         # r puts the default back
         ed, _scr = self.run_editor(ENTER, K.KEY_RIGHT, "r", ESC)
         self.assertNotIn("color", ed.lines()[0]["left"][0])
+        # u after esc undoes what the options changed
+        ed, _scr = self.run_editor(ENTER, K.KEY_RIGHT, K.KEY_RIGHT, K.KEY_DOWN, K.KEY_RIGHT, ESC, "u")
+        self.assertEqual(ed.lines()[0]["left"][0], {"type": "quota_5h"})
+
+    def test_the_canvas_follows(self):
+        # the prefix typed shows on the canvas while the options are still open
+        ed, scr = self.run_editor(K.KEY_RIGHT, ENTER, "\t", ENTER, "\x15", *"spent:", ENTER)
+        canvas, options = scr.text().split("── Cost")
+        self.assertIn("spent: $1.84", canvas)
+        self.assertIn("· options", options)
+        self.assertEqual(ed.lines()[0]["left"][1]["label"], "spent:")
+
+    def test_groups_and_tab(self):
+        groups = ccbar.option_groups({"type": "cost"})
+        self.assertEqual([title for title, _keys in groups], ["Appearance", "Text", "Cost", "Spacing", "Visibility"])
+        self.assertEqual(groups[2][1], ["show_from", "warn_at", "crit_at"])
+        for keys, focused in ((["\t"], "❯ Prefix"), (["\t", "\t"], "❯ Show from"), ([K.KEY_BTAB], "❯ Hide if narrow"),
+                              ([K.KEY_UP], "❯ Show only if"),  # ↑ from the first goes round to the last
+                              ([K.KEY_DOWN, "\t"], "❯ Prefix")):
+            with self.subTest(keys):
+                _ed, scr = self.run_editor(K.KEY_RIGHT, ENTER, *keys)
+                self.assertIn(focused, scr.text())
+
+    def test_help_for_the_focused_option(self):
+        self.write_config({"lines": [ccbar.make_line([{"type": "cost", "warn_at": 5, "crit_at": 10}])]})
+        keys = ["\t", "\t", K.KEY_DOWN]  # the cost's own group: show from, yellow from
+        _ed, scr = self.run_editor(ENTER, *keys)
+        text = scr.text()
+        self.assertIn("From $5 the cost turns yellow, from $10 red.", text)
+        self.assertIn("step off.", text)
+        self.assertIn("Yellow from: $5", text)  # the message line
+        self.assertIn("$5", scr.highlighted())
+        _ed, scr = self.run_editor(ENTER)
+        self.assertIn("Color choices", scr.text())
+        self.assertIn("The text's color", scr.text())
 
     def test_typing_a_value(self):
         # the label (prefix) is a text field: ⏎ opens a prompt
-        ed, _scr = self.run_editor(ENTER, K.KEY_DOWN, K.KEY_DOWN, K.KEY_DOWN, ENTER, "\x15", "Q", ENTER, ESC)
+        ed, _scr = self.run_editor(ENTER, "\t", ENTER, "\x15", "Q", ENTER, ESC)
         self.assertEqual(ed.lines()[0]["left"][0]["label"], "Q")
+        # a color typed: a name or #rrggbb; anything else says so
+        ed, _scr = self.run_editor(ENTER, ENTER, "\x15", *"ff8800", ENTER)
+        self.assertEqual(ed.lines()[0]["left"][0]["color"], "#ff8800")
+        _ed, scr = self.run_editor(ENTER, ENTER, "\x15", *"bleu", ENTER)
+        self.assertIn("✗ not a color: bleu", scr.text())
+
+    def test_a_condition_that_cannot_be_read(self):
+        keys = [K.KEY_UP, ENTER, *"colour=red", ENTER]  # ↑ from the first: show only if
+        ed, scr = self.run_editor(ENTER, *keys)
+        self.assertEqual(ed.lines()[0]["left"][0]["when"], "colour=red")
+        self.assertIn("✗ unknown field 'colour'", scr.text())
 
     def test_show_from(self):
-        row = (ccbar.COMMON + ccbar.MODULES["quota_5h"]["opts"]).index("show_from")
+        row = [k for _t, keys in ccbar.option_groups({"type": "quota_5h"}) for k in keys].index("show_from")
         down = [K.KEY_DOWN] * row
         ed, scr = self.run_editor(ENTER, *down)
+        self.assertIn("Show from", scr.text())
+        self.assertIn("always", scr.highlighted())
+        _ed, scr = self.run_editor(ENTER, *down, ENTER)  # the prompt says the unit
         self.assertIn("Show from (%, 0 = always)", scr.text())
-        self.assertIn("‹ always ›", scr.text())
         ed, _scr = self.run_editor(ENTER, *down, ENTER, "\x15", "4", "0", ",", "5", ENTER, ESC)
         self.assertEqual(ed.lines()[0]["left"][0]["show_from"], 40.5)
         ed, _scr = self.run_editor(ENTER, *down, K.KEY_RIGHT, K.KEY_RIGHT, ESC)
@@ -394,6 +453,68 @@ def find(scr, text):
     raise AssertionError(f"{text!r} is not on the screen")
 
 
+class Inspector(EditorTest):
+    """The panel under the canvas: the selected element, its main options, the line and the layout."""
+
+    def setUp(self):
+        super().setUp()
+        self.write_config({"lines": [ccbar.make_line([{"type": "model"}, {"type": "cost", "warn_at": 5, "crit_at": 10}],
+                                                     [], [{"type": "pr"}]),
+                                     ccbar.make_line([{"type": "duration"}])]})
+
+    def test_the_selected_element(self):
+        _ed, scr = self.run_editor(K.KEY_RIGHT)
+        text = scr.text()
+        self.assertIn("── Cost · line 1 · left zone · 2nd of 2 ──", text)
+        self.assertIn("Estimated session cost", text)
+        for row in ("Color        yellow", "Background   none", "Yellow from      $5", "Red from         $10",
+                    "Show only if     always", "Margins      0 · 0", "⏎ all options    c color    b background"):
+            self.assertIn(row, text)
+        # the thresholds in their colors
+        x, y = find(scr, "$10")
+        self.assertEqual(scr.attrs[y][x], self.editor.attr("red"))
+        x, y = find(scr, "$5 ")
+        self.assertEqual(scr.attrs[y][x], self.editor.attr("yellow"))
+
+    def test_the_line_and_the_layout(self):
+        _ed, scr = self.run_editor(K.KEY_RIGHT)
+        text = scr.text()
+        self.assertIn("── Line 1 ──", text)
+        self.assertIn("left    Model · Cost", text)
+        self.assertIn("center  —", text)
+        self.assertIn("right   PR", text)
+        x, y = find(scr, "Model · Cost")
+        self.assertTrue(scr.attrs[y][x + 8] & K.A_UNDERLINE)  # the selected one
+        self.assertFalse(scr.attrs[y][x] & K.A_UNDERLINE)
+        self.assertIn("2 lines · 4 elements · 103 cols", text)
+        self.assertIn("theme  none (terminal colors)", text)
+        self.assertIn("render < 1 ms", text)  # timed at the frozen instant
+
+    def test_narrow(self):
+        # 80 columns: no outline nor summary, the options still in two columns
+        _ed, scr = self.run_editor(K.KEY_RIGHT, rows=24, cols=80)
+        text = scr.text()
+        self.assertIn("── Cost · line 1", text)
+        self.assertIn("Yellow from", text)
+        self.assertNotIn("── Line 1", text)
+        self.assertNotIn("── Layout", text)
+
+    def test_an_empty_line(self):
+        _ed, scr = self.run_editor("n")
+        self.assertIn("── Line 2 · empty", scr.text())
+        self.assertIn("Empty line · a adds an element · D deletes the line", scr.text())
+
+    def test_options_on_a_small_screen(self):
+        # 80×24 with a tall layout: the options scroll, the focused one stays in view, the help on the message line
+        self.write_config({"lines": [ccbar.make_line([{"type": "quota_5h"}])] * 8})
+        _ed, scr = self.run_editor(ENTER, K.KEY_UP, rows=24, cols=80)
+        text = scr.text()
+        self.assertIn("── 5h quota · options", text)
+        self.assertRegex(text, r"\d+-\d+/\d+ ─")
+        self.assertIn("❯ Show only if", text)
+        self.assertIn("Show only if: Show it only when this holds", text)
+
+
 class Mouse(EditorTest):
     def setUp(self):
         super().setUp()
@@ -422,7 +543,7 @@ class Mouse(EditorTest):
     def test_double_click_opens_the_options(self):
         x, y = find(self.first, "$1.84")
         _ed, scr = self.run_editor(click(x, y, double=True))
-        self.assertIn("Options · Cost", scr.text())
+        self.assertIn("── Cost · options", scr.text())
 
     def test_wheel_moves_between_lines(self):
         ed, _scr = self.run_editor(wheel())
@@ -430,16 +551,25 @@ class Mouse(EditorTest):
         ed, _scr = self.run_editor(wheel(), wheel(down=False))
         self.assertEqual(ed.sel[0], 0)
 
-    def test_options_dialog(self):
+    def test_options_in_place(self):
         _ed, scr = self.run_editor(ENTER)
         x, y = find(scr, "Style")
-        ed, scr = self.run_editor(ENTER, click(x, y))
+        ed, scr = self.run_editor(ENTER, click(x, y))  # a click on an option focuses it
         self.assertIn("❯ Style", scr.text())
         vx = find(scr, "normal")[0]
         ed, _scr = self.run_editor(ENTER, click(vx, y), ESC)  # a click on the value changes it
         self.assertEqual(ed.lines()[0]["left"][0]["style"], "dim")
-        _ed, scr = self.run_editor(ENTER, click(1, 1))  # outside the box: closed
-        self.assertNotIn("Options · Model", scr.text())
+        _ed, scr = self.run_editor(ENTER, wheel())  # the wheel moves between the options
+        self.assertIn("❯ Background", scr.text())
+        # a click on the canvas: back to the line, that element selected
+        cx, cy = find(self.first, "$1.84")
+        ed, scr = self.run_editor(ENTER, click(cx, cy))
+        self.assertNotIn("· options", scr.text())
+        self.assertEqual(ed.sel, [0, "left", 1])
+        self.assertIn("── Cost · line 1", scr.text())
+        # a double-click there opens that element's options
+        _ed, scr = self.run_editor(ENTER, click(cx, cy, double=True))
+        self.assertIn("── Cost · options", scr.text())
 
     def test_preset_browser(self):
         _ed, scr = self.run_editor("o")
