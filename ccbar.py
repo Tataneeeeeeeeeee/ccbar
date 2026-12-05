@@ -5183,11 +5183,43 @@ class Editor:
             k = self.scr.get_wch()
         except self.c.error:
             return None
+        if k == "\x1b":
+            return self.escape()
         if k == self.c.KEY_MOUSE:
             self.mouse = self.read_mouse()
             if self.mouse is None:
                 return None
         return k
+
+    # Keys as terminals send them, for when curses does not decode them: its terminfo entry for $TERM lists
+    # another sequence (End is ESC [ F or ESC [ 4 ~ in many terminals, ESC O F in xterm's entry).
+    ESCAPES = {"A": "KEY_UP", "B": "KEY_DOWN", "C": "KEY_RIGHT", "D": "KEY_LEFT", "H": "KEY_HOME", "F": "KEY_END",
+               "1~": "KEY_HOME", "7~": "KEY_HOME", "4~": "KEY_END", "8~": "KEY_END", "3~": "KEY_DC",
+               "5~": "KEY_PPAGE", "6~": "KEY_NPAGE"}
+
+    def escape(self):
+        """The key that starts with esc. curses hands a sequence it does not know as esc, then its characters, all
+        already waiting; a lone esc has nothing behind it. So: esc, the key of a sequence (ESCAPES), or None for
+        any other sequence, which no screen handles (read as esc, it closed the view or quit the editor)."""
+        seq = ""
+        self.scr.nodelay(True)
+        try:
+            while len(seq) < 16:
+                try:
+                    k = self.scr.get_wch()
+                except self.c.error:
+                    break
+                if k == self.c.KEY_MOUSE:
+                    self.mouse = self.read_mouse()
+                if not isinstance(k, str) or not seq and k not in ("[", "O"):  # alt+key, or esc then a key: esc,
+                    self.pending = k                                           # then that key
+                    break
+                seq += k
+                if len(seq) > 1 and "@" <= k <= "~" and (seq[0] == "[" or len(seq) == 2):  # its last character
+                    return getattr(self.c, self.ESCAPES.get(seq[1:], ""), None)
+        finally:
+            self.scr.nodelay(False)
+        return None if seq else "\x1b"
 
     def read_mouse(self):
         """(x, y, kind) of a mouse event: kind is click, double, up or down (the wheel); None for others."""
@@ -6103,6 +6135,8 @@ class Editor:
                     if k in (self.c.KEY_PPAGE, self.c.KEY_NPAGE) else 1
                 sel += -step if k in (self.c.KEY_UP, "k", self.c.KEY_PPAGE) else step
                 sel, want = max(0, sel), None
+            elif k in (self.c.KEY_HOME, self.c.KEY_END):  # the first row, the last
+                sel, want = (0 if k == self.c.KEY_HOME else len(entries) - 1), None
             elif not entry:
                 continue
             elif self.is_enter(k):
@@ -6630,6 +6664,8 @@ class Editor:
                     if k in (self.c.KEY_PPAGE, self.c.KEY_NPAGE) else 1
                 sel += -step if k in (self.c.KEY_UP, "k", self.c.KEY_PPAGE) else step
                 sel, want = max(0, sel), None
+            elif k in (self.c.KEY_HOME, self.c.KEY_END):  # the first row, the last
+                sel, want = (0 if k == self.c.KEY_HOME else len(entries) - 1), None
             elif not entry:
                 continue
             elif self.is_enter(k):
@@ -7669,6 +7705,8 @@ class Editor:
                 st["sel"] = (st["sel"] - 1) % len(keys)
             elif k == c.KEY_DOWN:
                 st["sel"] = (st["sel"] + 1) % len(keys)
+            elif k in (c.KEY_HOME, c.KEY_END):  # the first option, the last
+                st["sel"] = 0 if k == c.KEY_HOME else len(keys) - 1
             elif k == "\t" or k == self.btab():  # the first option of the next (previous) group
                 g = max(n for n, s in enumerate(starts) if s <= st["sel"])
                 st["sel"] = starts[(g + (1 if k == "\t" else -1)) % len(starts)]

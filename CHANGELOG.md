@@ -62,6 +62,11 @@ the new keys are `n` (a theme of yours from the highlighted one) and `d` (delete
     budgets ("Budget par semaine") are shorter;
   - the add dialog's category ran into the element's name on a narrow terminal.
 - Screenshots: `tools/screenshot.py` draws underlined text (the selected element in the outline, a chosen style).
+- A key that the terminal sends as an escape sequence curses does not know (End as `ESC [ F` or `ESC [ 4 ~` when
+  the terminfo entry of `$TERM` lists another one, as in tmux and some terminals) was read as esc: it closed the
+  view or dialog you were in, and quit the editor from the Layout screen. Home, End, the arrows, PgUp, PgDn and
+  Delete sent that way now do what they do otherwise, and any other such key does nothing. Home and End also go
+  to the first and last row in Themes and Presets, and to the first and last option in the options and Settings.
 
 ## [2.0.0] - 2026-12-05
 
