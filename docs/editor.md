@@ -14,6 +14,8 @@ The header has the editor's views as tabs (Layout, Themes, Presets, Usage, Setti
 
 Under it is the status line itself, drawn with sample data (or with your last real Claude Code session, press `p`). The selected element is highlighted, and so is its zone on the ruler above; the width of the canvas is under its right edge. Elements that have nothing to show right now appear as `‹placeholders›` so you can still select them (`v` hides them).
 
+Under the canvas, the inspector shows the selected element: its name and where it sits (`Cost · line 3 · left zone · 2nd of 4`), what it shows, and its main options with their values (the colors in their color, the thresholds in yellow and red). On the right, when the terminal is wide enough (about 100 columns), the selected line zone by zone, the selected element underlined, then the layout in numbers: lines, elements, width, theme and how long it takes to render. An empty line says so, and that `a` adds an element.
+
 The bottom line lists the keys for what you are doing (editing, moving an element, a dialog), with a tip or the last message above it. `?` shows all the keys at once:
 
 ![All the keys (?)](screenshots/editor-keys.png)
@@ -23,7 +25,7 @@ The bottom line lists the keys for what you are doing (editing, moving an elemen
 | `←` `→` `↑` `↓` (or `h` `j` `k` `l`) | Select an element |
 | `⇧` + arrows (or `H` `J` `K` `L`, or `m` then arrows) | Move the element: along the line and across zones (left → center → right), or to another line |
 | `a` | Add an element after the selection (by category or by name, see below) |
-| `⏎` | Element options |
+| `⏎` | The element's options, in place of the inspector |
 | `c` / `b` | Cycle the text color / background color |
 | `y` | Duplicate the element |
 | `d` | Delete the element |
@@ -45,11 +47,23 @@ The bottom line lists the keys for what you are doing (editing, moving an elemen
 
 Saving is enough once ccbar is installed: Claude Code picks up the new layout at its next refresh.
 
-The mouse works too: click a tab to open its view, click an element to select it, double-click it for its options, drag it to move it, and use the wheel to go from line to line. Dropped on another element, it takes its place; dropped on the empty part of a line, it goes to the zone under the pointer (left, center or right). A drag is one step to undo. In the dialogs (options, settings, presets, add), a click picks a row, a click on a value changes it, a double-click is ⏎, and a click outside closes. To select text with the mouse as usual, hold Shift (most terminals), or turn the mouse off with `CCBAR_MOUSE=0`.
+The mouse works too: click a tab to open its view, click an element to select it, double-click it for its options, drag it to move it, and use the wheel to go from line to line. Dropped on another element, it takes its place; dropped on the empty part of a line, it goes to the zone under the pointer (left, center or right). A drag is one step to undo. In the options, a click picks one, a click on its value changes it, a double-click is ⏎, the wheel goes from one to the next, and a click on the canvas goes back to the line (selecting what you clicked). In the dialogs (settings, presets, add), a click picks a row, a click on a value changes it, a double-click is ⏎, and a click outside closes. To select text with the mouse as usual, hold Shift (most terminals), or turn the mouse off with `CCBAR_MOUSE=0`.
 
 ## Options
 
 Every element has a color, a background, a style (normal, dim, bold), a prefix, a frame, left and right margins, a link to the previous element (the global separator, a space, or nothing), and a hide order for narrow terminals. Many have their own options too: bar width and style, which parts to show (bar, percentage, reset time, time left), date format, rule pattern and title…
+
+`⏎` (or a double-click on the element) opens them in place of the inspector, so the canvas stays in view and shows each change as you make it. They are grouped: Appearance (color, background, style, frame), Text (the prefix), the element's own options under its name, Spacing (margins, link to the previous element) and Visibility (hide if narrow, show only if). The groups sit in columns, fewer on a narrow terminal, and scroll when they do not fit. Under them, the colors to pick from and a sentence on the focused option.
+
+| Key | In the options |
+| --- | --- |
+| `↑` `↓` | The previous / next option |
+| `←` `→` | Change its value |
+| `⏎` | Type a value (a color as a name or `#rrggbb`, a number, a text, a condition) |
+| `r` | Back to its default |
+| `tab` / shift-`tab` | The first option of the next / previous group |
+| `esc` | Back to the line; `u` then undoes everything changed in the options |
+| `?` | All the keys |
 
 ![Element options](screenshots/editor-options.png)
 
@@ -92,7 +106,7 @@ Percentages turn yellow at 50% and red at 80% (the settings, `g`). Any element w
 
 ## Narrow terminals
 
-When Claude Code runs in a narrow pane, a row that does not fit is cut at the right, so the right zone disappears first. Give elements a **Hide order if too narrow** level instead: `0` (the default) never hides, `1` is hidden first, then `2`, and so on. When a row is too wide, ccbar first makes its bars narrower (quotas, context, spend; widest first, down to 5 columns). If that is not enough, it hides the row's level-1 elements, then its level-2 ones, until it fits; bars and rules get back the space that frees. Bars that have the same width at full size keep the same width when they shrink, so stacked bars (5h above 7d) stay lined up. The built-in presets already use it, e.g. `minimal`:
+When Claude Code runs in a narrow pane, a row that does not fit is cut at the right, so the right zone disappears first. Give elements a **Hide if narrow** level instead: `0` (the default) never hides, `1` is hidden first, then `2`, and so on. When a row is too wide, ccbar first makes its bars narrower (quotas, context, spend; widest first, down to 5 columns). If that is not enough, it hides the row's level-1 elements, then its level-2 ones, until it fits; bars and rules get back the space that frees. Bars that have the same width at full size keep the same width when they shrink, so stacked bars (5h above 7d) stay lined up. The built-in presets already use it, e.g. `minimal`:
 
 ```
 90 columns │Opus 5.5  my-app main                                   ▰▰▱▱▱ 42%  5h ▰▰▰▰▰▱▱▱  63%  $1.84

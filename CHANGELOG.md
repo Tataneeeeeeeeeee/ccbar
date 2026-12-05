@@ -11,6 +11,9 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
   `● unsaved`, sample or real data, and whether Claude Code shows ccbar.
 - **A theme picker** in the editor (`t`): the canvas shows each theme on your layout, `⏎` applies it, `u` undoes it.
 - **`?` lists all the keys**, grouped, in the editor and in its dialogs.
+- **The inspector** under the editor's canvas: the selected element's name and place (`line 3 · left zone · 2nd
+  of 4`), its description and main options with their values; on a wide terminal, the line zone by zone and the
+  layout in numbers (lines, elements, width, theme, render time). An empty line says how to fill it.
 - **Adding an element by category, with a preview in place** (`a`): the elements are sorted in six categories
   (with counts) and typing searches them all. For the one picked, the dialog shows how it looks, the line with it
   in place, its options and what it needs (a git repository, a pull request, a subscription…). It opens under the
@@ -21,6 +24,10 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
   instead of two fixed help lines, with a tip or the last message above it. The ruler highlights the selection's
   zone, and the canvas' width is shown under its right edge.
 - In the usage dialog, `tab` goes to the next view; ←→ still switch between days, projects and models.
+- **Element options open in place** of the inspector instead of a box over the editor: the canvas stays in view
+  and shows each change as you make it. They are grouped (Appearance, Text, the element's own, Spacing,
+  Visibility) in columns, with the colors to pick from and a sentence on the focused option; `tab` goes to the
+  next group, `r` resets, `esc` goes back to the line. A click picks an option, a click on the canvas goes back.
 
 ## [1.16.0] - 2026-12-04
 
