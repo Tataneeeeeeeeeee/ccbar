@@ -3,9 +3,10 @@ projects, or the models) with a bar each, and the details of the picked one."""
 import datetime
 import os
 import unittest
+from unittest import mock
 
 from .fake_curses import ESC, K, click, wheel
-from .helpers import NOW, ccbar
+from .helpers import NOW, ccbar, plain, render
 from .test_editor import EditorTest, find
 
 # Wed 2026-12-02 is today; Mon 30/11 starts the week
@@ -60,6 +61,30 @@ class Data(unittest.TestCase):
         self.assertEqual(ccbar.fit_start("~/code/my-app", 20), "~/code/my-app")
         self.assertEqual(ccbar.fit_start("~/code/" + "x" * 30 + "/my-app", 12), "…xxxx/my-app")
         self.assertEqual(ccbar.fit_start("abc", 1), "…")
+
+
+class FrenchDates(unittest.TestCase):
+    """In French, day and month names are French whatever the system's locale (the tests run in C)."""
+
+    def test_names(self):
+        d = datetime.date(2026, 12, 2)
+        self.assertEqual(ccbar.fmt_date(d, "%a %d/%m"), "Wed 02/12")  # English: what the locale says
+        with mock.patch.object(ccbar, "LANG", "fr"):
+            self.assertEqual(ccbar.fmt_date(d, "%a %d/%m"), "mer. 02/12")
+            self.assertEqual(ccbar.fmt_date(d, "%A %d %B, 100%% %%a"), "mercredi 02 décembre, 100% %a")
+            self.assertEqual(ccbar.fmt_date(datetime.datetime(2026, 2, 1, 9), "%a %b %Hh"), "dim. févr. 09h")
+
+    def test_the_usage_view(self):
+        with mock.patch.object(ccbar, "LANG", "fr"):
+            labels = [ccbar.day_label(d) for d, _v in ccbar.usage_days(HISTORY, NOW)[:3]]
+        self.assertEqual(labels, ["mer. 02/12", "mar. 01/12", "lun. 30/11"])
+
+    def test_the_status_line(self):
+        cfg = {"lines": [ccbar.make_line([{"type": "quota_7d", "reset": True}, {"type": "clock", "format": "%a"}])]}
+        with mock.patch.object(ccbar, "LANG", "fr"):
+            out = plain(render(cfg, 100))
+        self.assertIn("↻ dim. 01h", out)
+        self.assertRegex(out.strip(), r"\| (lun|mar|mer|jeu|ven|sam|dim)\.$")  # the clock: today, not frozen
 
 
 class Editor(EditorTest):
@@ -216,7 +241,8 @@ class Editor(EditorTest):
         _ed, scr = self.run_editor("$", cols=80, rows=24)
         self.assertNotIn("── Wed 02/12", scr.text())
         self.assertIn("Wed 02/12 · $3.50 · /w/app $3.00, /w/site $0.50 · Opus 5.5 $3.50", self.lines(scr)[-3])
-        self.assertTrue(self.lines(scr)[-1].endswith("tab views   ? all keys"))
+        # the view's own keys stay before tab and ? (the header shows the views, ? works without its hint)
+        self.assertEqual(self.lines(scr)[-1].strip(), "←→ days · projects · models   ↑↓ pick a day   g budgets   esc back")
         _ed, scr = self.run_editor("$", cols=60, rows=16)
         self.assertIn(" Days ", scr.text())
         self.assertIn("❯ Wed 02/12", scr.text())

@@ -226,6 +226,19 @@ class Add(EditorTest):
         row = next(r for r in scr.text().splitlines() if "On line 1" in r)
         self.assertIn("On line 1   … in 152.3k out 9.9k | ctx ▁▁▂▂▂▂▃▃▃▃▄▄", row)  # whole elements, the new one in
 
+    def test_a_long_line_is_cut_on_the_right(self):
+        # a stretching rule makes the zone as wide as the preview: what follows the new element ends with "…"
+        self.write_config({"lines": [ccbar.make_line([{"type": "model"}, {"type": "context"}, {"type": "tokens"},
+                                                      {"type": "rule"}, {"type": "cost"}])]})
+        for cols, rows in ((80, 24), (110, 32)):
+            _ed, scr = self.run_editor("a", rows=rows, cols=cols)
+            row = next(r for r in scr.text().splitlines() if "On line 1" in r)
+            self.assertTrue(row.endswith("On line 1   Opus 5.5 | Opus 5.5 …"), row)  # whole elements, then …
+        self.write_config({})  # the default layout: no rule, just longer than the pane
+        _ed, scr = self.run_editor("a", rows=24, cols=80)
+        row = next(r for r in scr.text().splitlines() if "On line 1" in r)
+        self.assertTrue(row.endswith("On line 1   Opus 5.5 | Opus 5.5 high | my-app main …"), row)
+
     def test_the_list_scrolls(self):
         self.write_config({"lines": [ccbar.make_line([{"type": "model"}])] * 9})
         _ed, scr = self.run_editor("a", *[K.KEY_DOWN] * 9, rows=24, cols=80)

@@ -11,6 +11,10 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 - **The theme gallery in the editor**: the Themes view downloads it on demand, previews its themes on your layout
   without installing them, and `⏎` installs one, then applies it.
 - **`g` in the Usage view opens the settings on the budgets.** The key list (`?`) has the keys of the views.
+- A test runs every editor screen in French (`tests/test_french.py`), at 110×32, 80×24 and 60×16: main, options,
+  add (with and without a search), Presets with the gallery, Themes, Usage, Settings, the key list, the three
+  welcome steps and the quit prompt. It fails when a row goes past the edge, a French text is cut without `…` or
+  runs into the next one, the footer loses `⏎` or esc (or an answer of a question), or an English string shows.
 
 ### Changed
 - **Themes is a full view**, like Presets: the built-in themes, yours and the gallery's, each with its colors and
@@ -26,6 +30,27 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
   the settings are in groups (Look, Thresholds, Size, Budgets, Alerts) with a sentence on the focused one, and an
   About block gives the version, whether Claude Code shows ccbar, the config file and `ccbar doctor`. In Settings
   `tab` goes to the next group, as in the options; `esc` goes back.
+
+### Fixed
+- Add dialog: the "On line N" preview of the line with the new element was cut on the right without `…` when the
+  line went on past the pane (a stretching rule, a long line). It ends after the last whole element with `…`.
+- ASCII mode: `⏎` showed as `<`, easy to read as half of `<>` (`←→`). Where it names the key (the footer, the key
+  list, the panes, tips and messages) it is `Enter`; footers still fit their width.
+- In French, dates use French day and month names (`mer. 02/12`) whatever the system's locale: the Usage view,
+  `ccbar usage`, reset times and the clock (`%a %A %b %B` of a date format too), and desktop alerts.
+- Footers at 60 columns kept `⏎` and esc but lost the hints a view is for (Usage lost `←→ days · projects ·
+  models`). Each footer has an order of what stays first; `tab views` and `? all keys` go early (the header shows
+  the views, and `?` works without its hint).
+- Screenshots: `tools/screenshot.py` draws underlined text (the selected element in the outline, a chosen style).
+- The editor in French, as that test found it:
+  - the welcome's step bar went past the edge at 60 columns: what you picked hides when there is no room for it;
+  - the welcome's section titles and tags were cut mid-word: they end with `…`;
+  - in Presets, the `↓` that says more rows follow covered the end of a description;
+  - the Presets footer lost `échap retour` at 60 columns (`⏎ sauver sous…` now), and the quit prompt lost its `q`
+    answer (`q ne pas sauver`);
+  - Settings: a long label ran into its value; labels end with `…` when they do not fit, and "Rafraîchissement
+    (s, 0 = jamais)" and the budgets ("Budget par semaine") are shorter;
+  - the add dialog's category ran into the element's name on a narrow terminal.
 
 ## [2.0.0] - 2026-12-05
 

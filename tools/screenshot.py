@@ -130,6 +130,9 @@ def draw(screen, rows, out):
             if ch.data and ch.data != " ":
                 font = FONTS[(bool(ch.bold), ord(ch.data[0]) not in CMAP)]
                 d.text((px, py + ASC), ch.data, font=font, fill=fg, anchor="ls")
+            if ch.underscore:  # under the baseline, as wide as the cell, like a terminal
+                uy = py + ASC + 2 * S
+                d.rectangle([px, uy, px + CW - 1, uy + S - 1], fill=fg)
     img.save(out, optimize=True)
 
 

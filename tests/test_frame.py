@@ -240,6 +240,31 @@ class Footer(Frame):
         _ed, scr = self.run_editor(ENTER, cols=80)
         self.assertIn("↑↓ option", self.footer(scr))  # from the end, not from the start
 
+    def test_the_main_hints_stay_at_60_columns(self):
+        # each context keeps what it is for, before tab and ? (whose hints go first: the header shows the views)
+        for keys, expected in (([], ["⏎ options", "a add", "←→↑↓ select", "q quit"]),
+                               (["$"], ["←→ days · projects · models", "↑↓ pick a day", "esc back"]),
+                               (["g"], ["←→ change", "⏎ type a value", "esc back"]),
+                               ([ENTER], ["←→ change", "⏎ type a value", "esc back to the line"]),
+                               (["o", K.KEY_DOWN], ["↑↓ preview", "⏎ load", "s keep", "esc back"]),
+                               (["t"], ["↑↓ preview", "⏎ apply", "n new from this", "esc back"])):
+            with self.subTest(keys):
+                _ed, scr = self.run_editor(*keys, cols=60, rows=16)
+                footer = self.footer(scr)
+                for hint in expected:
+                    self.assertIn(hint, footer)
+                self.assertNotIn("tab views", footer)
+                self.assertLessEqual(ccbar.text_width(footer), 59)
+                _ed, scr = self.run_editor(*keys, "?", cols=60, rows=16)  # ? works without its hint
+                self.assertIn("All keys", scr.text())
+
+    def test_every_order_names_keys_of_its_context(self):
+        for context, order in ccbar.Editor.FOOTER_ORDER.items():
+            with self.subTest(context):
+                keys, right = ccbar.Editor.FOOTER[context]
+                self.assertLessEqual(set(order), {k for k, _label in keys + right})
+                self.assertEqual(len(set(order)), len(order))
+
     def test_long_lines_end_with_an_ellipsis(self):
         # cut text says so, instead of stopping mid-word
         _ed, scr = self.run_editor("a", cols=60, rows=16)
@@ -292,8 +317,8 @@ class KeyList(Frame):
     def test_the_keys_of_the_views(self):
         _ed, scr = self.run_editor("?")
         text = scr.text()
-        for expected in ("In the views", "n  Themes: a new one from it", "g  Usage: set the budgets",
-                         "d  delete one of yours"):
+        for expected in ("In the views", "n  Themes: new from it", "g  Usage: budgets",
+                         "d  Themes: delete yours"):
             self.assertIn(expected, text)
         for context, key in (("themes", "n"), ("usage", "g"), ("usage-projects", "g"), ("themes-yours", "d")):
             self.assertIn(key, [k for k, _label in ccbar.Editor.FOOTER[context][0]])
@@ -397,7 +422,7 @@ print(json.dumps(out))
         bottom = " ".join(line.strip() for line in self.screens["keys"].splitlines()[-5:-2])
         self.assertIn("? liste toutes les touches.", bottom)
         self.assertIn("+ sauver la disposition actuell…", self.screens["presets"])  # cut, and says so
-        self.assertIn("⏎ sauver ta disposition sous…   échap retour", self.footer("presets"))
+        self.assertIn("⏎ sauver sous…   / chercher   échap retour", self.footer("presets"))
 
     def test_every_tab_on_a_small_terminal(self):
         # the French tabs take more room: at 60 columns the logo gets shorter so that none is cut

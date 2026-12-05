@@ -604,6 +604,29 @@ def day_key(t):
     return time.strftime("%Y-%m-%d", time.localtime(t))
 
 
+# Day and month names in French, as a French locale writes them: when the UI is French, dates use them whatever
+# locale the system has (often none in French), so they match the words around them.
+FRENCH_DATES = {
+    "a": ("lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."),
+    "A": ("lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"),
+    "b": ("janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."),
+    "B": ("janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre",
+          "décembre"),
+}
+
+
+def fmt_date(when, fmt):
+    """when.strftime(fmt) (a datetime or a date), with French day and month names (%a %A %b %B) in French."""
+    if LANG == "fr":
+        def name(m):
+            code = m.group(1)
+            if code not in FRENCH_DATES:
+                return m.group()
+            return FRENCH_DATES[code][when.weekday() if code in "aA" else when.month - 1].replace("%", "%%")
+        fmt = re.sub(r"%(.)", name, fmt)
+    return when.strftime(fmt)
+
+
 def _point(data, now):
     def num(path):
         v = get(data, path)
@@ -807,7 +830,7 @@ def m_spent(c, o):
         parts.append([seg(f"{pct:.0f}%", color, o["style"])])
     f = spend_forecast(v, period, c.now, budget) if o.get("forecast") else None
     if f and f[0] == "full":
-        when = datetime.datetime.fromtimestamp(f[1]).strftime({"today": "%H:%M", "week": "%a %Hh"}.get(period, "%d/%m"))
+        when = fmt_date(datetime.datetime.fromtimestamp(f[1]), {"today": "%H:%M", "week": "%a %Hh"}.get(period, "%d/%m"))
         parts.append([seg(f"⚠ {_('budget', 'budget')} {when}", "red")])
     elif f:
         parts.append([seg(f"→ {fmt_money(round(f[1]))}", None, "dim")])
@@ -957,7 +980,7 @@ def cmd_usage(args):
     for d, v in zip(days, values):
         bar = "█" * round(v / top * 30)
         mark = "\033[1m" if d == today else ""
-        print(f"  {mark}{d.strftime('%a %d/%m')}\033[0m  \033[33m{bar:<30}\033[0m {'$%.2f' % v if v else '·'}")
+        print(f"  {mark}{fmt_date(d, '%a %d/%m')}\033[0m  \033[33m{bar:<30}\033[0m {'$%.2f' % v if v else '·'}")
     print()
     for period, label in (("today", _("today", "aujourd'hui")), ("week", _("this week", "cette semaine")),
                           ("month", _("this month", "ce mois"))):
@@ -1014,8 +1037,8 @@ def usage_item_days(h, group, name, now, days=28):
 
 
 def day_label(d):
-    """A day as the Usage view lists it: Wed 02/12."""
-    return d.strftime("%a %d/%m")
+    """A day as the Usage view lists it: Wed 02/12 (mer. 02/12 in French)."""
+    return fmt_date(d, "%a %d/%m")
 
 
 def fit_start(s, width):
@@ -1100,7 +1123,7 @@ def due_alerts(data, cfg, h, now):
         fmt = "%H:%M" if key == "quota_5h" else "%a %H:%M"
         message = _(f"{name} at {pct:.0f}%", f"{name} à {pct:.0f} %")
         if when:
-            message += _(f", resets {when.strftime(fmt)}", f", reset {when.strftime(fmt)}")
+            message += _(f", resets {fmt_date(when, fmt)}", f", reset {fmt_date(when, fmt)}")
         out.append((key, window, message))
     for period, name in (("today", _("Today's budget", "Budget du jour")),
                          ("week", _("This week's budget", "Budget de la semaine")),
@@ -1380,14 +1403,14 @@ def quota(path, datefmt, window=None):
             parts.append([seg(f"{float(p):3.0f}%" if parts else f"{float(p):.0f}%", col, o["style"])])
         resets = get(c.d, path + ".resets_at")
         if resets and o.get("reset"):
-            when = datetime.datetime.fromtimestamp(float(resets)).strftime(o.get("format") or datefmt)
+            when = fmt_date(datetime.datetime.fromtimestamp(float(resets)), o.get("format") or datefmt)
             parts.append([seg("↻ " + when, None, "dim")])
         if resets and o.get("remaining"):
             txt = f"{_('in', 'dans')} {fmt_remaining(resets, c.now)}"
             parts.append([seg(f"({txt})" if o.get("reset") else txt, None, "dim")])
         f = forecast(p, resets, c.now, window) if (resets and window and o.get("forecast")) else None
         if f and f[0] == "full":
-            when = datetime.datetime.fromtimestamp(f[1]).strftime(o.get("format") or datefmt)
+            when = fmt_date(datetime.datetime.fromtimestamp(f[1]), o.get("format") or datefmt)
             parts.append([seg(f"⚠ {_('full', 'plein')} {when}", "red")])
         elif f:
             end_color = c.color("auto", f[1]) if o["color"] == "auto" else None
@@ -1397,7 +1420,7 @@ def quota(path, datefmt, window=None):
 
 
 def m_clock(c, o):
-    return datetime.datetime.now().strftime(o.get("format") or "%H:%M")
+    return fmt_date(datetime.datetime.now(), o.get("format") or "%H:%M")
 
 
 def m_text(c, o):
@@ -1839,11 +1862,11 @@ GLOBAL_FIELDS = [
     ("warn", (_("Yellow threshold (%)", "Seuil jaune (%)"), "int", None)),
     ("crit", (_("Red threshold (%)", "Seuil rouge (%)"), "int", None)),
     ("width", (_("Total width (0 = auto)", "Largeur totale (0 = auto)"), "int", None)),
-    ("refresh", (_("Auto refresh (s, 0 = off)", "Rafraîchissement auto (s, 0 = off)"), "int", None)),
+    ("refresh", (_("Auto refresh (s, 0 = off)", "Rafraîchissement (s, 0 = jamais)"), "int", None)),
     ("padding", (_("Claude Code padding", "Padding Claude Code"), "int", None)),
-    ("budget_day", (_("Daily budget ($, 0 = none)", "Budget du jour ($, 0 = aucun)"), "num", None)),
-    ("budget_week", (_("Weekly budget ($, 0 = none)", "Budget de la semaine ($, 0 = aucun)"), "num", None)),
-    ("budget_month", (_("Monthly budget ($, 0 = none)", "Budget du mois ($, 0 = aucun)"), "num", None)),
+    ("budget_day", (_("Daily budget ($, 0 = none)", "Budget par jour ($, 0 = aucun)"), "num", None)),
+    ("budget_week", (_("Weekly budget ($, 0 = none)", "Budget par semaine ($, 0 = aucun)"), "num", None)),
+    ("budget_month", (_("Monthly budget ($, 0 = none)", "Budget par mois ($, 0 = aucun)"), "num", None)),
     ("alerts", (_("Desktop alerts (quotas, budgets)", "Alertes bureau (quotas, budgets)"), "bool", None)),
     ("alert_at", (_("Alert when a quota reaches (%)", "Alerte quand un quota atteint (%)"), "int", None)),
     ("ascii", (_("ASCII only (terminals without Unicode)", "ASCII seulement (terminaux sans Unicode)"), "bool", None)),
@@ -4173,13 +4196,14 @@ class Editor:
     QUIT = ("q", _("quit", "quitter"))
     TAB = ("tab", _("views", "vues"))
     ESC_CLOSE = (ESC, _("close", "fermer"))
+    TYPE = _("type", "tape")
     FOOTER = {
         "normal": ([("←→↑↓", _("select", "choisir")), ("⇧←→", _("move", "bouger")), ("⏎", _("options", "options")),
                     ("a", _("add", "ajouter")), ("d", _("delete", "suppr.")), ("u", _("undo", "annuler")),
                     ("s", _("save", "sauver")), TAB], [ALL_KEYS, QUIT]),
         "moving": ([("←→", _("along the line and across zones", "dans la ligne et entre zones")),
                     ("↑↓", _("to another line", "vers une autre ligne")), ("⏎", _("done", "terminé"))], []),
-        "add": ([(_("type", "tape"), _("to search", "pour chercher")), ("↑↓", _("pick", "choisir")),
+        "add": ([(TYPE, _("to search", "pour chercher")), ("↑↓", _("pick", "choisir")),
                  ("←→", _("category", "catégorie")), ("⏎", _("add here", "ajouter ici")),
                  (ESC, _("cancel", "annuler"))], []),
         "options": ([("↑↓", _("option", "option")), ("←→", _("change", "changer")),
@@ -4194,11 +4218,11 @@ class Editor:
                      (ESC, _("back", "retour"))], [TAB, ALL_KEYS]),
         "presets-gallery": ([("↑↓", _("preview", "aperçu")), ("⏎", _("load", "charger")), ("s", _("keep", "garder")),
                              ("/", _("search", "chercher")), (ESC, _("back", "retour"))], [TAB, ALL_KEYS]),
-        "presets-save": ([("↑↓", _("preview", "aperçu")), ("⏎", _("save your layout as…", "sauver ta disposition sous…")),
+        "presets-save": ([("↑↓", _("preview", "aperçu")), ("⏎", _("save your layout as…", "sauver sous…")),
                           ("/", _("search", "chercher")), (ESC, _("back", "retour"))], [TAB, ALL_KEYS]),
         "presets-fetch": ([("↑↓", _("preview", "aperçu")), ("⏎", _("download the gallery", "télécharger la galerie")),
                            ("/", _("search", "chercher")), (ESC, _("back", "retour"))], [TAB, ALL_KEYS]),
-        "presets-search": ([(_("type", "tape"), _("to filter", "pour filtrer")), ("↑↓", _("preview", "aperçu")),
+        "presets-search": ([(TYPE, _("to filter", "pour filtrer")), ("↑↓", _("preview", "aperçu")),
                             ("⏎", _("load", "charger")), (ESC, _("clear · close", "effacer · fermer"))], [TAB]),
         "usage": ([("←→", _("days · projects · models", "jours · projets · modèles")), ("↑↓", _("pick a day", "choisir un jour")),
                    ("g", _("budgets", "budgets")), (ESC, _("back", "retour"))], [TAB, ALL_KEYS]),
@@ -4218,7 +4242,7 @@ class Editor:
                             (ESC, _("back", "retour"))], [TAB, ALL_KEYS]),
         "themes-fetch": ([("↑↓", _("preview", "aperçu")), ("⏎", _("download the gallery", "télécharger la galerie")),
                           ("/", _("search", "chercher")), (ESC, _("back", "retour"))], [TAB, ALL_KEYS]),
-        "themes-search": ([(_("type", "tape"), _("to filter", "pour filtrer")), ("↑↓", _("preview", "aperçu")),
+        "themes-search": ([(TYPE, _("to filter", "pour filtrer")), ("↑↓", _("preview", "aperçu")),
                            ("⏎", _("apply", "appliquer")), (ESC, _("clear · close", "effacer · fermer"))], [TAB]),
         "help": ([ESC_CLOSE], []),
         "help-scroll": ([("↑↓", _("scroll", "défiler")), ESC_CLOSE], []),
@@ -4233,8 +4257,33 @@ class Editor:
         "prompt": ([("⏎", _("confirm", "valider")), (ESC, _("cancel", "annuler")), ("ctrl-u", _("clear", "effacer"))],
                    []),
         "confirm": ([(_("y", "o"), _("yes", "oui")), ("n", _("no", "non"))], []),
-        "quit": ([("s", _("save and quit", "sauver et quitter")), ("q", _("quit without saving", "quitter sans sauver")),
+        "quit": ([("s", _("save and quit", "sauver et quitter")), ("q", _("quit without saving", "ne pas sauver")),
                   (ESC, _("cancel", "annuler"))], []),
+    }
+    # Which keys of a context's footer stay when they do not all fit (60 columns, or French), the most useful
+    # first: the main action and the way back, then the keys of what the context is for. The keys not listed go
+    # first, from the end. A context without an order keeps ⏎ and esc, then its right side. ? works without its hint.
+    FOOTER_ORDER = {
+        "normal": ("⏎", "a", "←→↑↓", "q", "?", "⇧←→", "d", "u", "s", "tab"),
+        "add": ("⏎", ESC, TYPE, "↑↓", "←→"),
+        "options": ("⏎", ESC, "←→", "↑↓", "?", "r", "tab"),
+        "settings": ("⏎", ESC, "←→", "↑↓", "?", "r", "tab"),
+        "presets": ("⏎", ESC, "↑↓", "s", "/", "?", "d", "tab"),
+        "presets-gallery": ("⏎", ESC, "↑↓", "s", "/", "?", "tab"),
+        "presets-save": ("⏎", ESC, "↑↓", "/", "?", "tab"),
+        "presets-fetch": ("⏎", ESC, "↑↓", "/", "?", "tab"),
+        "presets-search": (TYPE, "⏎", ESC, "↑↓", "tab"),
+        "usage": ("←→", ESC, "↑↓", "g", "?", "tab"),
+        "usage-projects": ("←→", ESC, "↑↓", "g", "?", "tab"),
+        "usage-models": ("←→", ESC, "↑↓", "g", "?", "tab"),
+        "themes": ("⏎", ESC, "↑↓", "n", "/", "?", "tab"),
+        "themes-yours": ("⏎", ESC, "↑↓", "n", "d", "/", "?", "tab"),
+        "themes-gallery": ("⏎", ESC, "↑↓", "n", "/", "?", "tab"),
+        "themes-fetch": ("⏎", ESC, "↑↓", "/", "?", "tab"),
+        "themes-search": (TYPE, "⏎", ESC, "↑↓", "tab"),
+        "welcome-layout": ("⏎", ESC, "↑↓", "q"),
+        "welcome-colors": ("⏎", ESC, "↑↓", "q", "←"),
+        "welcome-install": ("⏎", ESC, "↑↓", "q", "←"),
     }
     TIPS = (
         _("drag an element with the mouse to move it; double-click opens its options.",
@@ -4258,9 +4307,9 @@ class Editor:
             (_("wheel", "molette"), _("line to line", "de ligne en ligne"))]),
          (_("Lines", "Lignes"), [("n", _("new line below", "nouvelle ligne dessous")),
                                  ("D", _("delete the line", "supprimer la ligne"))]),
-         (_("In the views", "Dans les vues"), [("n", _("Themes: a new one from it", "Thèmes : un nouveau depuis lui")),
-                                               ("g", _("Usage: set the budgets", "Usage : régler les budgets")),
-                                               ("d", _("delete one of yours", "supprimer un des tiens"))])),
+         (_("In the views", "Dans les vues"), [("n", _("Themes: new from it", "Thèmes : nouveau depuis")),
+                                               ("g", _("Usage: budgets", "Usage : budgets")),
+                                               ("d", _("Themes: delete yours", "Thèmes : suppr. les tiens"))])),
         ((_("Edit", "Modifier"), [
             ("a", _("add an element", "ajouter un élément")), ("y", _("duplicate", "dupliquer")),
             ("d", _("delete", "supprimer")), ("⏎", _("options", "options")), ("c", _("color", "couleur")),
@@ -4476,6 +4525,11 @@ class Editor:
             pass
         return text_width(s)
 
+    def keys_text(self, s):
+        """A text naming keys, as the editor shows it: in ASCII mode ⏎ is "Enter", since its one-character stand-in
+        "<" reads as half of "<>" (←→). Wider than ⏎: measure the text after this."""
+        return s.replace("⏎", "Enter") if "⏎" in s and ascii_mode(self.cfg) else s
+
     def put_segs(self, y, x, segs, extra=0, maxx=None):
         for text, color, style, _link, bg in segs:
             if maxx is not None:
@@ -4616,22 +4670,30 @@ class Editor:
         self.put(1, 0, "─" * w, self.attr(None, "dim"))
 
     def footer_keys(self):
-        """(keys, right keys) of the footer, for the context."""
+        """(keys, right keys, which stay first: FOOTER_ORDER) of the footer, for the context."""
         context = "moving" if self.context == "normal" and self.moving else self.context
-        return self.FOOTER.get(context, ([], []))
+        return self.FOOTER.get(context, ([], [])) + (self.FOOTER_ORDER.get(context),)
 
-    def draw_keys(self, y, w, keys, right):
+    def draw_keys(self, y, w, keys, right, order=None):
         """A line of keys: each key in the accent color, then what it does; `right` against the right edge. Keys
-        that do not fit are left out, from the end, ⏎ and esc last: the main action and the way back."""
+        that do not fit are left out, the least useful first: the last of `order` (keys), and before them the
+        keys it does not list, from the end. Without an order: ⏎ and esc stay, then the right side."""
         def width(pairs):
             return sum(text_width(k) + 1 + text_width(label) for k, label in pairs) + 3 * max(0, len(pairs) - 1)
-        right = list(right)
-        while right and width(right) > w - 3:
-            right.pop(0)
-        end = w - 2 - width(right) - (3 if right else 0)  # the last column is not drawn on the last row
-        keys = list(keys)
-        while keys and 1 + width(keys) > end:
-            keys.pop(max((i for i, (k, _l) in enumerate(keys) if k not in ("⏎", self.ESC)), default=len(keys) - 1))
+        if order is None:
+            order = ("⏎", self.ESC) + tuple(k for k, _l in right)
+        rank = {k: i for i, k in enumerate(order)}
+        # (shown key, label, on the right, how useful: the lower the more); ⏎ is "Enter" in ASCII mode
+        pairs = [(self.keys_text(k), label, side, rank.get(k, len(order) + i))
+                 for i, (k, label, side) in enumerate([(k, label, False) for k, label in keys]
+                                                      + [(k, label, True) for k, label in right])]
+
+        def fits():
+            left, rest = [p[:2] for p in pairs if not p[2]], [p[:2] for p in pairs if p[2]]
+            return 1 + width(left) + (3 + width(rest) if rest else 0) <= w - 2  # not the last column of the last row
+        while pairs and not fits():
+            pairs.remove(max(pairs, key=lambda p: p[3]))
+        keys, right = [p[:2] for p in pairs if not p[2]], [p[:2] for p in pairs if p[2]]
         for x, pairs in ((1, keys), (w - 1 - width(right), right)):
             for k, label in pairs:
                 x += self.put(y, x, k, self.attr("claude", "bold"))
@@ -4644,9 +4706,10 @@ class Editor:
             name = MODULES.get(item.get("type"), {}).get("name", item.get("type")) if item else ""
             self.put(h - 3, 1, fit(_("MOVING ", "DÉPLACEMENT ") + name, w - 2), self.attr("claude", "bold"))
         elif self.msg:
-            self.put(h - 3, 1, fit(self.msg, w - 2), self.attr("claude", "bold"))
+            self.put(h - 3, 1, fit(self.keys_text(self.msg), w - 2), self.attr("claude", "bold"))
         elif self.context == "normal":
-            self.put(h - 3, 1, fit(_("Tip: ", "Astuce : ") + self.TIPS[self.tip], w - 2), self.attr(None, "dim"))
+            self.put(h - 3, 1, fit(_("Tip: ", "Astuce : ") + self.keys_text(self.TIPS[self.tip]), w - 2),
+                     self.attr(None, "dim"))
         self.put(h - 2, 0, "─" * w, self.attr(None, "dim"))
         self.draw_keys(h - 1, w, *self.footer_keys())
 
@@ -4909,7 +4972,8 @@ class Editor:
             more = sum(max(0, len(col) - (room - 1)) for col in (left, right))
             left, right = left[:room - 1], right[:room - 1]
             rows = room
-            self.put(top + room - 1, 4, _(f"… {more} more: ⏎", f"… {more} de plus : ⏎"), self.attr(None, "dim"))
+            self.put(top + room - 1, 4, self.keys_text(_(f"… {more} more: ⏎", f"… {more} de plus : ⏎")),
+                     self.attr(None, "dim"))
         for col, x, maxx in ((left, 4, x2 - 2), (right, x2, split - 1)):
             lw = min(max([text_width(label) for label, _s in col] + [8]) + 2, 18)
             for r, (label, segs) in enumerate(col):
@@ -4918,7 +4982,7 @@ class Editor:
         x = 4
         for k, label in (("⏎", _("all options", "toutes les options")), ("c", _("color", "couleur")),
                          ("b", _("background", "fond"))):
-            x += self.put(y, x, k, self.attr("claude", "bold"))
+            x += self.put(y, x, self.keys_text(k), self.attr("claude", "bold"))
             x += 1 + self.put(y, x + 1, label, self.attr(None, "dim")) + 4
 
     def render_ms(self, ctx):
@@ -5071,7 +5135,7 @@ class Editor:
         key = st["keys"][sel]
         label, kind, choices = fields[key]
         value = item.get(key, st["defaults"].get(key))
-        help_text = option_help(item, key)
+        help_text = self.keys_text(option_help(item, key))
         problem = ""
         if key == "when" and value:
             try:
@@ -5432,7 +5496,9 @@ class Editor:
                 self.put(y, 23, f"{counts[n]:>2}", a if on else dim)
                 hits.append((y, 4, 26, ("category", n)))
         else:
-            lx, ly, dx = 2, y0 + 1, 26
+            # the details start after the longest category and its arrows (French names are longer)
+            lx, ly = 2, y0 + 1
+            dx = max(26, lx + 6 + max(text_width(f"{name} {len(keys)}") for name, keys in CATEGORIES))
             x = lx + self.put(y0, lx, "◂ ", dim)
             hits.append((y0, lx, x, ("key", self.c.KEY_LEFT)))
             x += self.put(y0, x, f"{CATEGORIES[cat][0]} {counts[cat]}", accent | self.c.A_REVERSE)
@@ -5451,7 +5517,7 @@ class Editor:
                 y, on = ly + n, off + n == sel
                 if on:
                     self.put(y, lx, "❯", accent)
-                self.put(y, lx + 2, clip(MODULES[key]["name"], nw), bold if on else 0)
+                self.put(y, lx + 2, fit(MODULES[key]["name"], nw), bold if on else 0)
                 hits.append((y, lx, lx + 2 + nw, ("element", off + n)))
             if off and sel != off:
                 self.put(ly, lx, "↑", dim)
@@ -5528,7 +5594,8 @@ class Editor:
 
     def add_preview(self, ctx, key, width):
         """The zone the element goes to, with it in place: [(x, segs, whether it is the new element)] from x 0; cut
-        on the left (…) when the new element would end past `width`."""
+        on the left (…) when the new element would end past `width`, and on the right (…) when what follows it
+        does, at whole elements both ways."""
         li, zone, i = self.insertion()
         line = copy.deepcopy(self.lines()[li])
         for z in ZONES:
@@ -5544,13 +5611,23 @@ class Editor:
             return []
         x_min = min(p["x"] for p in placed)
         out = [(p["x"] - x_min, p["segs"], p["ref"] == (zone, i), p["ref"] is None) for p in placed]
+        def end_of(o):
+            return o[0] + segs_width(o[1])
+
         new = next(o for o in out if o[2])
-        end = new[0] + segs_width(new[1])
-        if end > width:  # start at the first element that leaves room for it, after a …
-            need = end - width + 2
+        cut_right = max(map(end_of, out)) > width and any(o[0] > new[0] and not o[3] for o in out)
+        room = width - 2 if cut_right else width  # with " …" after it when what follows is cut
+        end = end_of(new)
+        if end > room:  # start at the first element that leaves room for it, after a …
+            need = end - room + 2
             shift = min([x for x, _s, _n, sep in out if not sep and x >= need] or [new[0]]) - 2
             out = [o for o in out if o[0] - shift >= 2]
             out = [(0, [seg("…", None, "dim")], False, True)] + [(x - shift, s, n, sep) for x, s, n, sep in out]
+        if max(map(end_of, out)) > width:  # end after the last whole element that fits, with a …
+            out = [o for o in out if end_of(o) <= width - 2 or o[2]]
+            while out and out[-1][3] and not out[-1][2]:  # not on a separator
+                out.pop()
+            out.append((max(map(end_of, out), default=0) + 1, [seg("…", None, "dim")], False, True))
         return [(x, s, n) for x, s, n, _sep in out]
 
     def draw_caret(self):
@@ -5792,7 +5869,7 @@ class Editor:
                     vx = self.put_option(y, x, lw, maxx, labels[val], segs, focus=val == sel)
                     self.opt_hits.append((y, x - 2, maxx, val, vx))
         key = keys[sel]
-        help_text = self.SETTING_HELP.get(key, "")
+        help_text = self.keys_text(self.SETTING_HELP.get(key, ""))
         if foot:
             y = top + 1 + area + 1
             self.put(y, 4, clip(labels[sel], w - 5), self.attr("claude", "bold"))
@@ -6050,7 +6127,7 @@ class Editor:
         self.put(2, 0, " " * w)
         x = self.GUTTER
         for text, a in self.theme_banner():
-            x += self.put(2, x, fit(text, max(0, w - 1 - x)), a)
+            x += self.put(2, x, fit(self.keys_text(text), max(0, w - 1 - x)), a)
         for y in range(top, bottom):
             self.put(y, 0, " " * w)
         split = w >= 76
@@ -6183,8 +6260,8 @@ class Editor:
                     if n:
                         row.append((dx, "·", dim, None))
                         dx += 2
-                    row.append((dx, key, accent, key))
-                    dx += text_width(key) + 1
+                    row.append((dx, self.keys_text(key), accent, key))
+                    dx += text_width(self.keys_text(key)) + 1
                     label = fit(label, max(0, width - dx))
                     row.append((dx, label, dim, key))
                     dx += text_width(label) + 1
@@ -6273,7 +6350,7 @@ class Editor:
     def key_columns(self, w):
         """The ? screen's columns as [[(group, keys)]] and their widths: three, or fewer on a narrow screen."""
         def width(col):
-            kw = max(text_width(k) for _g, keys in col for k, _l in keys)
+            kw = max(text_width(self.keys_text(k)) for _g, keys in col for k, _l in keys)
             return max(max(text_width(g) for g, _k in col), kw + 2 + max(text_width(l) for _g, keys in col for _k, l in keys))
         groups = [g for col in self.KEY_LIST for g in col]
         for n in (3, 2, 1):
@@ -6306,7 +6383,7 @@ class Editor:
                 rows = []
                 for title, keys in col:
                     rows.append(("title", title, ""))
-                    rows += [("key", k, label) for k, label in keys]
+                    rows += [("key", self.keys_text(k), label) for k, label in keys]
                     rows.append(("", "", ""))
                 lines.append(rows[:-1])
             nx = 3 + text_width(self.NEW_IN[0])
@@ -6679,7 +6756,7 @@ class Editor:
         self.put(2, 0, " " * w)
         x = self.GUTTER
         for text, a in self.preset_banner():
-            x += self.put(2, x, fit(text, max(0, w - 1 - x)), a)
+            x += self.put(2, x, fit(self.keys_text(text), max(0, w - 1 - x)), a)
         for y in range(top, bottom):
             self.put(y, 0, " " * w)
         split = w >= 76
@@ -6760,13 +6837,15 @@ class Editor:
             off = r - visible + 1
         off = st["off"] = max(0, min(off, len(rows) - visible))
         namew = min(20, max([10] + [text_width(e["name"]) for e in entries]))
+        more = off + visible < len(rows)
         for j, (what, val) in enumerate(rows[off:off + visible]):
             y = top + 1 + j
+            lw_row = lw - 2 if more and y == bottom - 1 else lw  # room for the ↓ on the last row
             if what == "title":
-                self.put(y, 2, clip(val, lw - 2), self.attr("claude", "bold"))
+                self.put(y, 2, fit(val, lw_row - 2), self.attr("claude", "bold"))
                 continue
             if what == "none":
-                self.put(y, 5, clip(val, lw - 5), self.attr(None, "dim"))
+                self.put(y, 5, fit(val, lw_row - 5), self.attr(None, "dim"))
                 continue
             e, on = entries[val], val == sel
             st["hits"].append((y, 0, lw, val))
@@ -6784,12 +6863,12 @@ class Editor:
                 label, a = clip(e["name"], namew), self.attr(None, "bold" if mine else "")
                 tag = self.preset_tag(e, split)
             if on:
-                self.put(y, 4, " " + fit(label, lw - 7) + " ", a | self.c.A_REVERSE)
+                self.put(y, 4, " " + fit(label, lw_row - 7) + " ", a | self.c.A_REVERSE)
             else:
-                self.put(y, 5, fit(label, lw - 6), a)
-            if tag[0] and 7 + namew < lw:
-                self.put(y, 7 + namew, fit(tag[0], lw - 8 - namew), tag[1])
-        if off + visible < len(rows):  # more below
+                self.put(y, 5, fit(label, lw_row - 6), a)
+            if tag[0] and 7 + namew < lw_row:
+                self.put(y, 7 + namew, fit(tag[0], lw_row - 8 - namew), tag[1])
+        if more:
             self.put(bottom - 1, lw - 2, "↓", self.attr(None, "dim"))
 
     def draw_preset_details(self, top, bottom, x0, x1):
@@ -6821,9 +6900,9 @@ class Editor:
         def actions(*pairs):
             rows.append((0, []))
             for key, label in pairs:
-                dx = text_width(key) + 1
+                dx = text_width(self.keys_text(key)) + 1
                 parts = wrap_words(label.split(" "), width - dx)
-                mine = [(5, [(0, key, self.attr("claude", "bold"), key), (dx, parts[0], dim, key)])] + \
+                mine = [(5, [(0, self.keys_text(key), self.attr("claude", "bold"), key), (dx, parts[0], dim, key)])] + \
                     [(1, [(dx, part, dim, key)]) for part in parts[1:]]
                 rows.extend(mine)
                 wrapped.append((mine, parts, width - dx))
@@ -7108,8 +7187,8 @@ class Editor:
             return
         dim = self.attr(None, "dim")
         x = 1 + self.put(0, 1, "✻ ccbar", self.attr("claude", "bold"))
-        self.put(0, x + 3, clip(_("Welcome — three steps, then the editor", "Bienvenue — trois étapes, puis l'éditeur"),
-                                max(0, w - x - 4)), dim)
+        self.put(0, x + 3, fit(_("Welcome — three steps, then the editor", "Bienvenue — trois étapes, puis l'éditeur"),
+                               max(0, w - x - 4)), dim)
         self.put(1, 0, "─" * w, dim)
         self.draw_steps(2, w, v["step"], v["done"])
 
@@ -7147,7 +7226,7 @@ class Editor:
         title, extra = v["section"]
         x = self.put(y, 0, "── ", dim)
         x += self.put(y, x, title, self.attr(None, "bold"))
-        x += 1 + self.put(y, x + 1, clip(extra, max(0, w - x - 3)), dim)
+        x += 1 + self.put(y, x + 1, fit(extra, max(0, w - x - 3)), dim)
         self.put(y, x + 1, "─" * max(0, w - x - 1), dim)
         top = y + 2
         note_x = max(62, w - 46)
@@ -7170,17 +7249,18 @@ class Editor:
             if theme and x + 14 <= left:
                 x += self.theme_swatches(y, x, theme) + 2
             if tag:
-                self.put(y, x, clip(tag, max(0, left - x)), dim)
+                self.put(y, x, fit(tag, max(0, left - x)), dim)
         y = top + min(len(rows), visible) + 1
         if v["explain"]:
-            for text in [part for paragraph in v["explain"] for part in textwrap.wrap(paragraph, max(20, left - 5))]:
+            for text in [part for paragraph in v["explain"]
+                         for part in textwrap.wrap(self.keys_text(paragraph), max(20, left - 5))]:
                 if y >= h - 3:
                     break
                 self.put(y, 5, text, dim)
                 y += 1
         y = top
         for text, style in v["note"] if note_w else ():
-            for part in textwrap.wrap(text, note_w) or [""]:
+            for part in textwrap.wrap(self.keys_text(text), note_w) or [""]:
                 if y >= h - 3:
                     break
                 self.put(y, note_x, part, self.attr("claude", "bold") if style == "head" else dim)
@@ -7191,16 +7271,19 @@ class Editor:
     def draw_steps(self, y, w, step, done):
         """The step bar: the steps done in green with what was picked, the current one highlighted, the next dim.
         Remembers where the steps done are, for a click to go back to one."""
-        short = 16 if w >= 100 else 8
-        parts = []
-        for i, (_context, name) in enumerate(self.WELCOME_STEPS):
-            if i < step:
-                parts.append((i, [("✓ " + name, self.attr("green")), (" " + clip(str(done[i]), short), self.attr(None, "dim"))]))
-            elif i == step:
-                parts.append((i, [(f" {i + 1} {name} ", self.attr("claude", "bold") | self.c.A_REVERSE)]))
-            else:
-                parts.append((i, [(f"{i + 1} {name}", self.attr(None, "dim"))]))
-        total = sum(text_width(t) for _i, p in parts for t, _a in p)
+        for short in (16 if w >= 100 else 8, 0):  # what was picked, when there is room for it (French is longer)
+            parts = []
+            for i, (_context, name) in enumerate(self.WELCOME_STEPS):
+                if i < step:
+                    parts.append((i, [("✓ " + name, self.attr("green"))] + (
+                        [(" " + fit(str(done[i]), short), self.attr(None, "dim"))] if short else [])))
+                elif i == step:
+                    parts.append((i, [(f" {i + 1} {name} ", self.attr("claude", "bold") | self.c.A_REVERSE)]))
+                else:
+                    parts.append((i, [(f"{i + 1} {name}", self.attr(None, "dim"))]))
+            total = sum(text_width(t) for _i, p in parts for t, _a in p)
+            if 5 + total + 6 * (len(parts) - 1) <= w - 1:
+                break
         gap = max(2, min(12, (w - 6 - total) // 2 - 4))
         x, hits = 5, []
         for i, p in parts:
