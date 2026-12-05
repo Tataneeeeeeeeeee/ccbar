@@ -36,6 +36,7 @@ anywhere, duplicated and styled (colors, background, margins, frames...).
 Config: ~/.config/ccbar/config.json (override the folder with CCBAR_HOME);
 a .ccbar.json in a project folder overrides it there.
 """
+import contextlib
 import copy
 import datetime
 import fnmatch
@@ -298,7 +299,7 @@ ASCII_MAP = {
     "█": "#", "░": "-", "▒": "=", "▓": "#", "▰": "#", "▱": "-", "■": "#", "□": "-", "━": "=", "─": "-",
     "═": "=", "┄": "-", "╌": "-", "▀": "#", "▌": "|", "▐": "|", "▕": "|", "▏": "|", "⣿": "#", "⣀": ".",
     "▁": "_", "▂": "_", "▃": ".", "▄": "-", "▅": "-", "▆": "=", "▇": "#",
-    "●": "*", "○": "o", "◐": "o", "◦": "o", "◆": "*", "◇": "o", "★": "*", "☆": "+", "✦": "*", "✧": "+",
+    "●": "*", "○": "o", "◉": "o", "◐": "o", "◦": "o", "◆": "*", "◇": "o", "★": "*", "☆": "+", "✦": "*", "✧": "+",
     "✻": "*", "❖": "*", "⟡": "*", "∙": ".", "·": ".", "•": "*", "⋮": ":", "⋯": ".", "…": ".", "—": "-",
     "│": "|", "┃": "|", "┆": "|", "┊": "|", "║": "|", "╱": "/", "╲": "\\",
     "╭": "+", "╮": "+", "╯": "+", "╰": "+", "├": "+", "┤": "+",
@@ -3921,12 +3922,103 @@ def fmt_value(key, kind, value):
 
 
 class Editor:
-    HELP = [
-        _("←→↑↓ select · ⇧+arrows/m move · a add · y duplicate · d delete · ⏎ options · c/b color/bg · n/D line +/-",
-          "←→↑↓ choisir · ⇧+flèches bouger · a ajout · y dupl. · d suppr. · ⏎ options · c/b couleur/fond · n/D ligne +/-"),
-        _("u/U undo/redo · g settings · v raw · w width · p real · o presets · $ usage · s/S save · i install · q quit",
-          "u/U annul./refaire · g régl. · v brut · w larg. · p réel · o presets · $ usage · s/S sauv. · i inst. · q fin"),
-    ]
+    # The views, the tabs of the header: (name, label, method, key). A view is a method that runs until the view
+    # closes, with its own loop (self.draw(), then what it shows over it, then a key). open_view() sets self.view
+    # to its name meanwhile, so the header highlights its tab and draw() can tell what is on screen. Inside a view,
+    # self.view_switch(k) handles tab / shift-tab and the other views' keys: it returns True when the view must
+    # return, with self.next_view telling open_view() which view comes next (None: back to Layout). To make a
+    # view a screen of its own instead of a dialog over the layout, give it a method that draws it: draw_header()
+    # and draw_footer() frame any screen, and self.context picks the footer's keys (FOOTER).
+    VIEWS = (
+        ("layout", _("Layout", "Disposition"), None, None),
+        ("themes", _("Themes", "Thèmes"), "themes", "t"),
+        ("presets", _("Presets", "Presets"), "presets", "o"),
+        ("usage", _("Usage", "Usage"), "usage", "$"),
+        ("settings", _("Settings", "Réglages"), "settings", "g"),
+    )
+    VIEW_KEYS = {key: name for name, _label, _method, key in VIEWS if key}
+
+    # The footer: the keys of what you are doing, per context (self.context), as (left, right) lists of
+    # (key, label). Register a context with Editor.FOOTER["name"] = (keys, right), then draw with
+    # `with self.in_context("name"):` around the loop of a dialog or view.
+    ESC = _("esc", "échap")
+    ALL_KEYS = ("?", _("all keys", "touches"))
+    QUIT = ("q", _("quit", "quitter"))
+    TAB = ("tab", _("views", "vues"))
+    ESC_CLOSE = (ESC, _("close", "fermer"))
+    FOOTER = {
+        "normal": ([("←→↑↓", _("select", "choisir")), ("⇧←→", _("move", "bouger")), ("⏎", _("options", "options")),
+                    ("a", _("add", "ajouter")), ("d", _("delete", "suppr.")), ("u", _("undo", "annuler")),
+                    ("s", _("save", "sauver")), TAB], [ALL_KEYS, QUIT]),
+        "moving": ([("←→", _("along the line and across zones", "dans la ligne et entre zones")),
+                    ("↑↓", _("to another line", "vers une autre ligne")), ("⏎", _("done", "terminé"))], []),
+        "add": ([(_("type", "tape"), _("to filter", "pour filtrer")), ("↑↓", _("pick", "choisir")),
+                 ("⏎", _("add", "ajouter")), (ESC, _("cancel", "annuler"))], []),
+        "options": ([("↑↓", _("pick", "choisir")), ("←→", _("change", "changer")), ("⏎", _("edit", "éditer")),
+                     ("r", _("default", "défaut")), ESC_CLOSE], [ALL_KEYS]),
+        "settings": ([("↑↓", _("pick", "choisir")), ("←→", _("change", "changer")), ("⏎", _("edit", "éditer")),
+                      ("r", _("default", "défaut")), ESC_CLOSE], [TAB, ALL_KEYS]),
+        "presets": ([("↑↓", _("preview", "aperçu")), ("⏎", _("load", "charger")), ("d", _("delete", "supprimer")),
+                     ESC_CLOSE], [TAB, ALL_KEYS]),
+        "presets-fetch": ([("⏎", _("download the gallery", "télécharger la galerie")), ESC_CLOSE], [TAB, ALL_KEYS]),
+        "presets-gallery": ([("↑↓", _("preview", "aperçu")),
+                             ("⏎", _("save as a preset and load", "garder en preset et charger")), ESC_CLOSE],
+                            [TAB, ALL_KEYS]),
+        "usage": ([("←→", _("days · projects · models", "jours · projets · modèles")), ("↑↓", _("scroll", "défiler")),
+                   ESC_CLOSE], [TAB, ALL_KEYS]),
+        "themes": ([("↑↓", _("preview", "aperçu")), ("⏎", _("apply", "appliquer")), (ESC, _("cancel", "annuler"))],
+                   [TAB, ALL_KEYS]),
+        "help": ([ESC_CLOSE], []),
+        "help-scroll": ([("↑↓", _("scroll", "défiler")), ESC_CLOSE], []),
+        "welcome": ([("↑↓", _("look", "regarder")), ("⏎", _("take it", "prendre")),
+                     (ESC, _("skip this step", "passer cette étape"))], []),
+        "prompt": ([("⏎", _("confirm", "valider")), (ESC, _("cancel", "annuler")), ("ctrl-u", _("clear", "effacer"))],
+                   []),
+        "confirm": ([(_("y", "o"), _("yes", "oui")), ("n", _("no", "non"))], []),
+        "quit": ([("s", _("save and quit", "sauver et quitter")), ("q", _("quit without saving", "quitter sans sauver")),
+                  (ESC, _("cancel", "annuler"))], []),
+    }
+    TIPS = (
+        _("drag an element with the mouse to move it; double-click opens its options.",
+          "glisse un élément à la souris pour le déplacer ; un double-clic ouvre ses options."),
+        _("y duplicates an element: show its bar on one copy and its reset time on the other.",
+          "y duplique un élément : sa barre sur une copie, son heure de reset sur l'autre."),
+        _("w previews the line at Claude Code's width, and lists what it hides.",
+          "w montre la ligne à la largeur de Claude Code, et liste ce qu'elle masque."),
+        _("p shows your last real Claude Code session instead of the sample.",
+          "p montre ta dernière vraie session Claude Code au lieu de l'exemple."),
+        _("t tries the themes on your layout; ⏎ keeps one, u undoes it.",
+          "t essaie les thèmes sur ta disposition ; ⏎ en garde un, u l'annule."),
+    )
+    # The ? screen: columns of (group, [(key, what it does)])
+    KEY_LIST = (
+        ((_("Select & move", "Choisir et bouger"), [
+            ("←→↑↓", _("select an element", "choisir un élément")), ("hjkl", _("the same", "pareil")),
+            (_("⇧+arrows", "⇧+flèches"), _("move it", "le déplacer")), ("m", _("move mode", "mode déplacement")),
+            (_("click", "clic"), _("select", "choisir")), (_("drag", "glisser"), _("move with the mouse", "déplacer à la souris")),
+            (_("double-click", "double-clic"), _("its options", "ses options")),
+            (_("wheel", "molette"), _("line to line", "de ligne en ligne"))]),
+         (_("Lines", "Lignes"), [("n", _("new line below", "nouvelle ligne dessous")),
+                                 ("D", _("delete the line", "supprimer la ligne"))])),
+        ((_("Edit", "Modifier"), [
+            ("a", _("add an element", "ajouter un élément")), ("y", _("duplicate", "dupliquer")),
+            ("d", _("delete", "supprimer")), ("⏎", _("options", "options")), ("c", _("color", "couleur")),
+            ("b", _("background", "fond")), ("u", _("undo", "annuler")), ("U", _("redo", "rétablir"))]),
+         (_("Preview", "Aperçu"), [("p", _("real session / sample", "vraie session / exemple")),
+                                   ("w", _("width", "largeur")),
+                                   ("v", _("raw, as Claude Code shows it", "brut, comme Claude Code"))])),
+        ((_("Views", "Vues"), [
+            ("tab", _("next view", "vue suivante")), ("⇧tab", _("previous view", "vue précédente")),
+            ("o", _("presets", "presets")), ("t", _("themes", "thèmes")), ("$", _("usage", "usage")),
+            ("g", _("settings", "réglages")), ("?", _("this list", "cette liste"))]),
+         (_("Layout", "Disposition"), [
+            ("s", _("save", "sauver")), ("S", _("save as a preset", "sauver comme preset")),
+            ("i", _("show it in Claude Code", "l'afficher dans Claude Code")),
+            ("R", _("back to the default", "revenir au défaut")), ("q", _("quit", "quitter"))])),
+    )
+    NEW_IN = (_("New in 2.0:", "Nouveau en 2.0 :"),
+              _("tab switches views, t opens themes, ? lists every key.",
+                "tab change de vue, t ouvre les thèmes, ? liste toutes les touches."))
     GUTTER = 5
 
     def __init__(self, scr, path=None, welcome=False):
@@ -3962,6 +4054,13 @@ class Editor:
         self.mouse = None  # (x, y, kind) of the last mouse event
         self.pending = None  # a key to hand out before reading the terminal
         self.hits = []  # canvas areas as drawn: (y, x0, x1, (line, zone, index))
+        self.view = "layout"  # the view on screen (VIEWS), its tab highlighted
+        self.next_view = None  # set by view_switch(): the view to open when the current one returns
+        self.context = "normal"  # which keys the footer shows (FOOTER)
+        self.tabs = []  # the header's tabs as drawn: (x0, x1, view name)
+        self.inspector = (0, 0)  # rows [top, bottom) between the canvas and the footer, all columns
+        self._installed = (None, False)  # (settings.json's stat, whether ccbar is its statusLine)
+        self.tip = int(time.time() // 86400) % len(self.TIPS)  # one tip a day
         if os.environ.get("CCBAR_MOUSE", "1") != "0":
             try:  # the wheel down is BUTTON5_PRESSED (0x200000 in ncurses 6; older Pythons lack the name)
                 curses.mousemask(curses.BUTTON1_CLICKED | curses.BUTTON1_DOUBLE_CLICKED | curses.BUTTON1_PRESSED
@@ -4052,11 +4151,14 @@ class Editor:
         return d, json.dumps(d), True
 
     # -- drawing
-    def attr(self, color=None, style="", bg=None):
+    def attr(self, color=None, style="", bg=None, theme=None):
+        """A curses attribute: a color (and background) of the config's theme, or of `theme`."""
         c = self.c
+        if theme is None and isinstance(getattr(self, "cfg", None), dict):
+            theme = self.cfg.get("theme")
 
         def index(name):
-            n = resolve_color(name, self.cfg.get("theme") if isinstance(getattr(self, "cfg", None), dict) else None)
+            n = resolve_color(name, theme)
             if isinstance(n, tuple):
                 return rgb_to_256(n) if c.COLORS >= 256 else rgb_to_8(n)
             if not isinstance(n, int):
@@ -4168,6 +4270,111 @@ class Editor:
             out += [(li, item_name(line[z][i])) for z, i in sorted(gone, key=lambda r: (ZONES.index(r[0]), r[1]))]
         return out
 
+    @contextlib.contextmanager
+    def in_context(self, name):
+        """The footer shows the keys of `name` (FOOTER) until the block ends."""
+        before, self.context = self.context, name
+        try:
+            yield
+        finally:
+            self.context = before
+
+    def installed(self):
+        """Whether Claude Code runs ccbar as its status line; settings.json is read again when it changes."""
+        try:
+            st = os.stat(SETTINGS)
+            stamp = (st.st_mtime_ns, st.st_size)
+        except OSError:
+            return False
+        if self._installed[0] != stamp:
+            try:
+                ours = is_ours(read_settings().get("statusLine"))
+            except (OSError, ValueError, AttributeError):
+                ours = False
+            self._installed = (stamp, ours)
+        return self._installed[1]
+
+    def header_state(self, sample, short=False):
+        """The right of the header, [(text, attr)] by importance: the preset (or layout file), unsaved changes,
+        the preview's data, whether Claude Code shows it. Short: without the preset's "(modified)"."""
+        parts = []
+        if not self.previewing:
+            name, modified = self.preset_status()
+            if self.path:
+                parts.append(("◆ " + clip(os.path.basename(self.path), 30), self.attr("claude")))
+            elif name:
+                parts.append((f"◆ {name}" + (_(" (modified)", " (modifié)") if modified and not short else ""),
+                              self.attr("claude")))
+            if self.dirty():
+                parts.append(("● " + _("unsaved", "non sauvé"), self.attr("yellow")))
+        data = "◉ " + (_("sample", "exemple") if sample else _("real", "réel"))
+        if self.clean:
+            data += _(" · raw", " · brut")
+        if self.preview_width:
+            data += f" · {self.preview_width[1]} cols"
+        parts.append((data, self.attr(None, "dim")))
+        if self.installed():
+            parts.append(("✓ " + _("installed", "installé"), self.attr("green")))
+        else:
+            parts.append(("✗ " + _("not installed", "pas installé"), self.attr(None, "dim")))
+        return parts
+
+    def draw_header(self, w, sample):
+        """✻ ccbar, the tabs (the view's highlighted), then the state on the right, as much of it as fits."""
+        x = 4 + self.put(0, 1, "✻ ccbar", self.attr("claude", "bold"))
+        self.tabs = []
+        for name, label, _method, _key in self.VIEWS:
+            a = self.attr("claude", "bold") | self.c.A_REVERSE if name == self.view else self.attr(None, "dim")
+            width = self.put(0, x, f" {label} ", a)
+            self.tabs.append((x, x + width, name))
+            x += width + 1
+        def width(parts):
+            return sum(text_width(t) + 2 for t, _a in parts) - 2
+        parts = self.header_state(sample)
+        if width(parts) > w - 1 - (x + 2):
+            parts = self.header_state(sample, short=True)
+        while parts and width(parts) > w - 1 - (x + 2):
+            parts.pop()  # the least important first
+        xr = w - 1 - width(parts)
+        for text, a in parts:
+            xr += self.put(0, xr, text, a) + 2
+        self.put(1, 0, "─" * w, self.attr(None, "dim"))
+
+    def footer_keys(self):
+        """(keys, right keys) of the footer, for the context."""
+        context = "moving" if self.context == "normal" and self.moving else self.context
+        return self.FOOTER.get(context, ([], []))
+
+    def draw_keys(self, y, w, keys, right):
+        """A line of keys: each key in the accent color, then what it does; `right` against the right edge. Keys
+        that do not fit are left out, from the end."""
+        def width(pairs):
+            return sum(text_width(k) + 1 + text_width(label) for k, label in pairs) + 3 * max(0, len(pairs) - 1)
+        right = list(right)
+        while right and width(right) > w - 3:
+            right.pop(0)
+        end = w - 2 - width(right) - (3 if right else 0)  # the last column is not drawn on the last row
+        keys = list(keys)
+        while keys and 1 + width(keys) > end:
+            keys.pop()
+        for x, pairs in ((1, keys), (w - 1 - width(right), right)):
+            for k, label in pairs:
+                x += self.put(y, x, k, self.attr("claude", "bold"))
+                x += 1 + self.put(y, x + 1, label, self.attr(None, "dim")) + 3
+
+    def draw_footer(self, h, w):
+        """The message line (a tip when there is nothing to say), a rule, the keys of the context."""
+        if self.moving and self.context == "normal":
+            item = self.sel_item()
+            name = MODULES.get(item.get("type"), {}).get("name", item.get("type")) if item else ""
+            self.put(h - 3, 1, clip(_("MOVING ", "DÉPLACEMENT ") + name, w - 2), self.attr("claude", "bold"))
+        elif self.msg:
+            self.put(h - 3, 1, clip(self.msg, w - 2), self.attr("claude", "bold"))
+        elif self.context == "normal":
+            self.put(h - 3, 1, clip(_("Tip: ", "Astuce : ") + self.TIPS[self.tip], w - 2), self.attr(None, "dim"))
+        self.put(h - 2, 0, "─" * w, self.attr(None, "dim"))
+        self.draw_keys(h - 1, w, *self.footer_keys())
+
     def draw(self):
         s = self.scr
         s.erase()
@@ -4182,30 +4389,13 @@ class Editor:
         dim = self.attr(None, "dim")
         d, raw, sample = self.data()
         ctx = Ctx(d, self.cfg, raw, sample)
+        self.draw_header(w, sample)
 
-        # header
-        x = self.put(0, 1, "✻ ccbar", self.attr("claude", "bold"))
-        x += 1 + self.put(0, 2 + x, _("Claude Code status line", "status line de Claude Code"), dim)
-        name, modified = self.preset_status()
-        if self.path and not self.previewing:
-            self.put(0, 2 + x, "   ◆ " + clip(os.path.basename(self.path), 30), self.attr("claude"))
-        elif name and not self.previewing:
-            label = f"   ◆ {name}" + (_(" (modified)", " (modifié)") if modified else "")
-            self.put(0, 2 + x, label, self.attr("claude"))
-        right = _("preview: ", "aperçu : ") + (_("sample", "exemple") if sample else _("real data", "données réelles"))
-        if self.clean:
-            right += _(" · raw", " · brut")
-        if self.preview_width:
-            right += f" · {self.preview_width[1]} cols"
-        if self.dirty() and not self.previewing:
-            right = "● " + _("unsaved", "non sauvé") + "   " + right
-        self.put(0, w - text_width(right) - 2, right, self.attr("yellow") if self.dirty() and not self.previewing else dim)
-        self.put(1, 0, "─" * w, dim)
-
-        # zone ruler
-        self.put(2, G, "◂ " + _("left", "gauche"), dim)
-        self.put(2, G + cw // 2 - 3, _("center", "centre"), dim)
-        self.put(2, G + cw - 8, _("right", "droite") + " ▸", dim)
+        # zone ruler: the selection's zone in the accent color
+        active = self.sel[1] if not (self.clean or self.previewing) else None
+        for zone, x, label in (("left", G, "◂ " + _("left", "gauche")), ("center", G + cw // 2 - 3, _("center", "centre")),
+                               ("right", G + cw - 8, _("right", "droite") + " ▸")):
+            self.put(2, x, label, self.attr("claude", "bold") if zone == active else dim)
 
         # canvas: one row per piece of line (line breaks split lines)
         li_sel, sel_ref = self.sel[0], (self.sel[1], self.sel[2])
@@ -4230,7 +4420,7 @@ class Editor:
         self.sel_row = next((r for r, (li, refs) in enumerate(self.rowpos)
                              if li == li_sel and any(ref == sel_ref for ref, _x in refs)),
                             next((r for r, (li, _refs) in enumerate(self.rowpos) if li == li_sel), 0))
-        max_rows = max(3, h - 3 - 8)
+        max_rows = max(3, h - 3 - 9)
         if self.sel_row < self.ctop:
             self.ctop = self.sel_row
         if self.sel_row >= self.ctop + max_rows:
@@ -4238,6 +4428,7 @@ class Editor:
         self.ctop = max(0, min(self.ctop, max(0, len(rows) - max_rows)))
         y = 3
         self.hits = []
+        edge = min(lw, cw)
         for r in range(self.ctop, min(len(rows), self.ctop + max_rows)):
             li, k, placed = rows[r]
             self.hits.append((y, 0, G, (li, None, None)))
@@ -4259,13 +4450,17 @@ class Editor:
                     extra |= self.c.A_UNDERLINE
                 if selected and self.moving:
                     extra |= self.c.A_BOLD
-                self.put_segs(y, G + p["x"], p["segs"], extra, G + min(lw, cw))
-            edge = min(lw, cw)
+                self.put_segs(y, G + p["x"], p["segs"], extra, G + edge)
             self.put(y, G + edge + 1, "┊" if lw <= cw else "›", dim)
             y += 1
+
+        # under the canvas: the rows not shown, and its width against its right edge
+        label = _(f"{lw} cols", f"{lw} col.")
+        self.put(y, G + edge - text_width(label), label, dim)
         if len(rows) > max_rows:
-            self.put(y, G, _(f"… {len(rows)} rows (↑↓ to scroll)", f"… {len(rows)} rangées (↑↓ pour défiler)"), dim)
-            y += 1
+            self.put(y, G, clip(_(f"… {len(rows)} rows (↑↓ to scroll)", f"… {len(rows)} rangées (↑↓ pour défiler)"),
+                                max(0, edge - text_width(label) - 2)), dim)
+        y += 1
 
         hidden = self.hidden_at_width(ctx, lw) if self.preview_width else []
         if self.preview_width:
@@ -4277,22 +4472,31 @@ class Editor:
             self.put(y, G, clip(note, w - G - 1), self.attr("claude"))
             y += 1
 
-        # selection panel
-        y += 1
         self.overlay_top = y
+        self.inspector = (y, h - 3)
+        self.draw_inspector(ctx, y, h - 3)
+        self.draw_footer(h, w)
+        s.refresh()
+
+    def draw_inspector(self, ctx, top, bottom):
+        """The area between the canvas and the footer, rows [top, bottom): the selection."""
+        h, w = self.scr.getmaxyx()
+        dim = self.attr(None, "dim")
+        y = top
         title = _("── Selection ", "── Sélection ")
         self.put(y, 0, title + "─" * (w - len(title)), self.attr("claude"))
-        item = None if self.dialog else self.sel_item()
-        li, zone, i = self.sel
         if self.dialog:
-            pass
-        elif item:
+            return
+        item = self.sel_item()
+        li, zone, i = self.sel
+        if item:
             mod = MODULES.get(item.get("type"), {"name": item.get("type"), "desc": ""})
             xx = 2 + self.put(y + 1, 2, mod["name"], self.attr(None, "bold"))
             where = _(f"   line {li + 1} · {VALUE_LABELS[zone]} zone · position {i + 1}/{len(self.lines()[li][zone])}",
                       f"   ligne {li + 1} · zone {VALUE_LABELS[zone]} · position {i + 1}/{len(self.lines()[li][zone])}")
             xx += self.put(y + 1, xx, where, self.attr("claude"))
-            if self.preview_width and not any(ref == sel_ref for _li, refs in self.rowpos if _li == li for ref, _x in refs):
+            if self.preview_width and not any(ref == (zone, i) for _li, refs in self.rowpos if _li == li
+                                              for ref, _x in refs):
                 xx += self.put(y + 1, xx, _("  (not shown at this width)", "  (pas affiché à cette largeur)"),
                                self.attr("yellow"))
             self.put(y + 1, xx + 3, mod["desc"], dim)
@@ -4300,19 +4504,6 @@ class Editor:
         else:
             self.put(y + 1, 2, _(f"line {li + 1} is empty", f"ligne {li + 1} vide"), self.attr(None, "bold"))
             self.put(y + 2, 2, _("a: add an element · D: delete the line", "a : ajouter un élément · D : supprimer la ligne"), dim)
-
-        # help
-        self.put(h - 3, 0, "─" * w, dim)
-        if self.moving:
-            self.put(h - 2, 1, _("MOVING  ←→ within the line / across zones · ↑↓ change line · ⏎ or m when done",
-                                 "DÉPLACEMENT  ←→ dans la ligne / entre zones · ↑↓ change de ligne · ⏎ ou m pour terminer"),
-                     self.attr("claude", "bold"))
-        elif self.msg:
-            self.put(h - 2, 1, self.msg, self.attr("claude", "bold"))
-        else:
-            self.put(h - 2, 1, self.HELP[0], dim)
-        self.put(h - 1, 1, self.HELP[1], dim)
-        s.refresh()
 
     # -- input
     def key(self):
@@ -4384,6 +4575,10 @@ class Editor:
             if source:
                 self.drop(source, x, y)
             return True
+        tab = [name for x0, x1, name in self.tabs if y == 0 and x0 <= x < x1 and kind in ("click", "double")]
+        if tab:
+            self.open_view(tab[0])
+            return True
         row = [h for h in self.hits if h[0] == y]
         if not row:
             return True
@@ -4445,41 +4640,42 @@ class Editor:
         return k in ("\x7f", "\b") or k == 263  # KEY_BACKSPACE
 
     def prompt(self, label, initial=""):
+        """A value typed on the message line; None for esc."""
         buf = list(str(initial))
         self.c.curs_set(1)
         try:
-            while True:
-                self.draw()
-                h, w = self.scr.getmaxyx()
-                self.put(h - 2, 0, " " * w)
-                self.put(h - 1, 0, " " * (w - 1))
-                self.put(h - 2, 1, label + _("   (⏎ confirm · esc cancel · ctrl-u clear)",
-                                             "   (⏎ valider · échap annuler · ctrl-u effacer)"), self.attr("claude", "bold"))
-                x = 1 + self.put(h - 1, 1, "› ", self.attr("claude"))
-                x += self.put(h - 1, x, "".join(buf))
-                try:
-                    self.scr.move(h - 1, min(x, w - 2))
-                except self.c.error:
-                    pass
-                k = self.key()
-                if self.is_enter(k):
-                    return "".join(buf)
-                if k == "\x1b":
-                    return None
-                if self.is_backspace(k):
-                    if buf:
-                        buf.pop()
-                elif k == "\x15":  # ctrl-u
-                    buf = []
-                elif isinstance(k, str) and k.isprintable():
-                    buf.append(k)
+            with self.in_context("prompt"):
+                while True:
+                    self.draw()
+                    h, w = self.scr.getmaxyx()
+                    self.put(h - 3, 0, " " * w)
+                    x = 1 + self.put(h - 3, 1, clip(label, w // 2), self.attr("claude", "bold"))
+                    x += self.put(h - 3, x, "› ", self.attr("claude"))
+                    x += self.put(h - 3, x, "".join(buf))
+                    try:
+                        self.scr.move(h - 3, min(x, w - 2))
+                    except self.c.error:
+                        pass
+                    k = self.key()
+                    if self.is_enter(k):
+                        return "".join(buf)
+                    if k == "\x1b":
+                        return None
+                    if self.is_backspace(k):
+                        if buf:
+                            buf.pop()
+                    elif k == "\x15":  # ctrl-u
+                        buf = []
+                    elif isinstance(k, str) and k.isprintable():
+                        buf.append(k)
         finally:
             self.c.curs_set(0)
 
     def confirm(self, question):
         self.msg = question + _(" (y/n)", " (o/n)")
-        self.draw()
-        k = self.key()
+        with self.in_context("confirm"):
+            self.draw()
+            k = self.key()
         self.msg = ""
         return k in ("y", "Y", "o", "O")
 
@@ -4487,7 +4683,8 @@ class Editor:
     def pick_module(self):
         self.dialog = True
         try:
-            return self._pick_module()
+            with self.in_context("add"):
+                return self._pick_module()
         finally:
             self.dialog = False
 
@@ -4546,6 +4743,191 @@ class Editor:
                 query += k
                 sel = 0
 
+    # -- views (see VIEWS)
+    def open_view(self, name):
+        """Show a view until it closes; tab, shift-tab and the views' keys inside it go on to another one."""
+        methods = {n: m for n, _label, m, _key in self.VIEWS}
+        while name in methods and methods[name]:
+            self.view, self.next_view = name, None
+            try:
+                getattr(self, methods[name])()
+            finally:
+                self.view = "layout"
+            name = self.next_view
+        self.next_view = None
+
+    def next_view_name(self, step):
+        """The view after (step 1) or before (step -1) the one on screen, as tab and shift-tab go."""
+        names = [n for n, _label, _m, _key in self.VIEWS]
+        return names[(names.index(self.view) + step) % len(names)]
+
+    def btab(self):
+        """Shift-tab's key code (353 where curses lacks the name)."""
+        return getattr(self.c, "KEY_BTAB", 353)
+
+    def view_switch(self, k):
+        """In a view: tab / shift-tab, or another view's key, ask for that view (self.next_view; None for
+        Layout); the view's own key closes it. True when the view must return."""
+        if k == "\t" or k == self.btab():
+            self.next_view = self.next_view_name(1 if k == "\t" else -1)
+        elif k in self.VIEW_KEYS:
+            self.next_view = None if self.VIEW_KEYS[k] == self.view else self.VIEW_KEYS[k]
+        else:
+            return False
+        return True
+
+    def settings(self):
+        """The settings view (g)."""
+        self.checkpoint()
+        self.edit_fields(_("Settings", "Réglages généraux"), self.cfg, settings_fields(), GLOBAL_DEFAULTS)
+
+    def theme_swatches(self, y, x, theme):
+        """A row of the theme's main colors; returns its width."""
+        start = x
+        for color in ("claude", "red", "green", "yellow", "blue", "magenta", "cyan"):
+            x += self.put(y, x, "██", self.attr(color, theme=theme))
+        return x - start
+
+    def themes(self):
+        """The themes view (t): the canvas shows the highlighted theme on your layout; ⏎ applies it (one step to
+        undo), esc keeps yours."""
+        own = self.cfg
+        names = all_themes()
+        current = own.get("theme") or "none"
+        self.dialog = True
+        try:
+            with self.in_context("themes"):
+                picked = self._themes(own, names, names.index(current) if current in names else 0)
+        finally:
+            self.cfg, self.dialog, self.previewing = own, False, False
+        if picked is None:
+            return
+        if picked == current:
+            self.msg = _(f"theme {picked}: already yours", f"thème {picked} : déjà le tien")
+            return
+        self.checkpoint()
+        self.cfg["theme"] = picked
+        self.msg = "✓ " + _(f"theme {picked} · s to save · u to undo", f"thème {picked} · s pour sauver · u pour annuler")
+
+    def _themes(self, own, names, sel):
+        current = own.get("theme") or "none"
+        while True:
+            sel = max(0, min(sel, len(names) - 1))
+            self.cfg, self.previewing = dict(own, theme=names[sel]), True
+            self.draw()
+            by, bx, bh, bw = self.overlay_geom(len(names) + 2, 72)
+            self.box(by, bx, bh, bw, _("Themes", "Thèmes"))
+            visible = max(1, bh - 2)
+            off = max(0, sel - visible + 1)
+            for i, name in enumerate(names[off:off + visible]):
+                y, on = by + 1 + i, off + i == sel
+                if on:
+                    self.put(y, bx + 2, "❯", self.attr("claude", "bold"))
+                self.put(y, bx + 4, clip(name, 16), self.attr(None, "bold") | (self.c.A_REVERSE if on else 0))
+                x = bx + 22 + self.theme_swatches(y, bx + 22, name) + 2
+                tag = _("your terminal's colors", "les couleurs du terminal") if name == "none" else \
+                    "" if name in THEMES else _("yours", "le tien")
+                if name == current:
+                    tag = (tag + " · " if tag else "") + _("current", "actuel")
+                self.put(y, x, clip(tag, max(0, bx + bw - 2 - x)), self.attr("claude" if name == current else None, "dim"))
+            self.scr.refresh()
+            k, clicked = self.mouse_in_list(self.key(), sel, (by, bx, bh, bw), by + 1, visible, off, len(names))
+            if clicked != sel:
+                sel, self.pending = clicked, ("\n" if self.is_enter(k) else None)
+                continue
+            if k in ("\x1b", "q") or self.view_switch(k):
+                return None
+            if k == "?":
+                self.show_keys()
+            elif k in (self.c.KEY_UP, "k"):
+                sel -= 1
+            elif k in (self.c.KEY_DOWN, "j"):
+                sel += 1
+            elif self.is_enter(k):
+                return names[sel]
+
+    # -- the list of keys
+    def key_columns(self, w):
+        """The ? screen's columns as [[(group, keys)]] and their widths: three, or fewer on a narrow screen."""
+        def width(col):
+            kw = max(text_width(k) for _g, keys in col for k, _l in keys)
+            return max(max(text_width(g) for g, _k in col), kw + 2 + max(text_width(l) for _g, keys in col for _k, l in keys))
+        groups = [g for col in self.KEY_LIST for g in col]
+        for n in (3, 2, 1):
+            if n == len(self.KEY_LIST):
+                cols = [list(col) for col in self.KEY_LIST]
+            else:  # the groups in order, about as many rows in each column
+                target, cols = sum(len(keys) + 2 for _g, keys in groups) / n, [[]]
+                for g in groups:
+                    if cols[-1] and sum(len(keys) + 2 for _g, keys in cols[-1]) + len(g[1]) / 2 > target and len(cols) < n:
+                        cols.append([])
+                    cols[-1].append(g)
+            widths = [width(col) for col in cols]
+            if sum(widths) + 4 * (n - 1) + 4 <= w or n == 1:
+                return cols, widths
+
+    def show_keys(self):
+        """?: every key, grouped, over the whole screen. esc, ? or q close it; ↑↓ scroll when it does not fit."""
+        off = 0
+        while True:
+            h, w = self.scr.getmaxyx()
+            if h < 16 or w < 60:
+                self.draw()
+                k = self.key()
+                if k in ("\x1b", "?", "q"):
+                    return
+                continue
+            cols, widths = self.key_columns(w)
+            lines = []  # per column: (kind, text, text) rows
+            for col in cols:
+                rows = []
+                for title, keys in col:
+                    rows.append(("title", title, ""))
+                    rows += [("key", k, label) for k, label in keys]
+                    rows.append(("", "", ""))
+                lines.append(rows[:-1])
+            top, visible = 4, max(1, h - 3 - 5)
+            total = max(len(rows) for rows in lines)
+            off = max(0, min(off, total - visible))
+            self.scr.erase()
+            self.draw_header(w, self.data()[2])
+            x = 2 + self.put(2, 2, _("All keys", "Toutes les touches"), self.attr(None, "bold"))
+            self.put(2, x + 1, clip(_("· the line at the bottom shows the ones for what you are doing",
+                                      "· la ligne du bas montre celles de ce que tu fais"), max(0, w - x - 2)),
+                     self.attr(None, "dim"))
+            gap = max(4, min(10, (w - 4 - sum(widths)) // max(1, len(cols))))
+            x = 2
+            for rows, cw in zip(lines, widths):
+                kw = max(text_width(r[1]) for r in rows if r[0] == "key")
+                for i, (kind, a, b) in enumerate(rows[off:off + visible]):
+                    y = top + i
+                    if kind == "title":
+                        self.put(y, x, a, self.attr("claude", "bold"))
+                    elif kind == "key":
+                        self.put(y, x + kw - text_width(a), a, self.attr("claude", "bold"))
+                        self.put(y, x + kw + 2, b)
+                x += cw + gap
+            if total > visible:
+                self.put(top - 1, w - 12, f"{off + 1}-{min(total, off + visible)}/{total}", self.attr(None, "dim"))
+            x = 3 + self.put(h - 3, 2, self.NEW_IN[0], self.attr("yellow"))
+            self.put(h - 3, x, clip(self.NEW_IN[1], max(0, w - x - 1)), self.attr(None, "dim"))
+            self.put(h - 2, 0, "─" * w, self.attr(None, "dim"))
+            self.draw_keys(h - 1, w, *self.FOOTER["help-scroll" if total > visible else "help"])
+            self.scr.refresh()
+            k = self.key()
+            if k == self.c.KEY_MOUSE and self.mouse:
+                k = {"up": self.c.KEY_UP, "down": self.c.KEY_DOWN}.get(self.mouse[2])
+            if k in ("\x1b", "?", "q"):
+                return
+            if k in (self.c.KEY_UP, "k"):
+                off -= 1
+            elif k in (self.c.KEY_DOWN, "j"):
+                off += 1
+            elif k == self.c.KEY_PPAGE:
+                off -= visible
+            elif k == self.c.KEY_NPAGE:
+                off += visible
+
     def save_as(self):
         name, _modified = self.preset_status()
         name = self.prompt(_("Save the layout as preset:", "Sauver la disposition comme preset :"),
@@ -4570,7 +4952,8 @@ class Editor:
         own = self.cfg
         self.dialog = True
         try:
-            choice = self._presets(own)
+            with self.in_context("presets"):
+                choice = self._presets(own)
         finally:
             self.cfg, self.dialog, self.previewing = own, False, False
         if choice:
@@ -4642,6 +5025,7 @@ class Editor:
                     pass
             self.previewing = layout is not None
             self.cfg = apply_layout(own, layout) if layout else own
+            self.context = {"gallery-fetch": "presets-fetch", "gallery": "presets-gallery"}.get(kind, "presets")
             self.draw()
             by, bx, bh, bw = self.overlay_geom(len(entries) + 4, 84)
             self.box(by, bx, bh, bw, _("Presets", "Presets"))
@@ -4675,21 +5059,17 @@ class Editor:
                     tag += _(" · current", " · actuel") + (_(" (modified)", " (modifié)") if modified else "")
                 self.put(y, bx + 26, tag, self.attr("claude" if n == current else None, "dim"))
             box = (by, bx, bh, bw)
-            hint = _(" ↑↓ preview · ⏎ load · d delete · esc close ", " ↑↓ aperçu · ⏎ charger · d supprimer · échap fermer ")
-            if kind == "gallery-fetch":
-                hint = _(" ⏎ download the gallery · esc close ", " ⏎ télécharger la galerie · échap fermer ")
-            elif kind == "gallery":
-                hint = _(" ↑↓ preview · ⏎ save as a preset and load · esc close ",
-                         " ↑↓ aperçu · ⏎ garder en preset et charger · échap fermer ")
-            self.put(by + bh - 1, bx + 3, hint, self.attr("claude"))
             self.scr.refresh()
             k, clicked = self.mouse_in_list(self.key(), sel, box, by + 1, visible, off, len(entries))
             if clicked != sel:  # preview the clicked row first; a double-click then loads it
                 sel, self.pending = clicked, ("\n" if self.is_enter(k) else None)
                 continue
-            if k in ("\x1b", "q", "o"):
+            if k in ("\x1b", "q") or self.view_switch(k):
                 return None
-            if k == self.c.KEY_UP:
+            if k == "?":
+                self.cfg, self.previewing = own, False
+                self.show_keys()
+            elif k == self.c.KEY_UP:
                 sel -= 1
             elif k == self.c.KEY_DOWN:
                 sel += 1
@@ -4725,11 +5105,12 @@ class Editor:
         own = self.cfg
         self.dialog = True
         try:
-            chosen = self.welcome_layout(own)
-            cfg = apply_layout(own, chosen[1], chosen[0]) if chosen else own
-            theme = self.welcome_theme(cfg)
-            if theme is not None:
-                cfg = dict(cfg, theme=theme)
+            with self.in_context("welcome"):
+                chosen = self.welcome_layout(own)
+                cfg = apply_layout(own, chosen[1], chosen[0]) if chosen else own
+                theme = self.welcome_theme(cfg)
+                if theme is not None:
+                    cfg = dict(cfg, theme=theme)
         finally:
             self.dialog, self.previewing, self.welcoming = False, False, False
         self.cfg = cfg
@@ -4840,9 +5221,11 @@ class Editor:
         return None if picked is None else themes[picked]
 
     def usage(self):
+        """The usage view ($)."""
         self.dialog = True
         try:
-            self._usage()
+            with self.in_context("usage"):
+                self._usage()
         finally:
             self.dialog = False
 
@@ -4868,8 +5251,6 @@ class Editor:
                 self.put_segs(by + 4 + i, bx + 3, row, maxx=bx + bw - 2)
             if len(rows) > visible:
                 self.put(by + 3, bx + bw - 12, f"{off + 1}-{min(len(rows), off + visible)}/{len(rows)}", self.attr(None, "dim"))
-            self.put(by + bh - 1, bx + 3, _(" ←→ days · projects · models · ↑↓ scroll · esc close ",
-                                            " ←→ jours · projets · modèles · ↑↓ défiler · échap fermer "), self.attr("claude"))
             self.scr.refresh()
             k = self.key()
             if k == self.c.KEY_MOUSE and self.mouse:
@@ -4879,9 +5260,11 @@ class Editor:
                     tab, off = hit[0], 0
                     continue
                 k, _sel = self.mouse_in_list(k, 0, (by, bx, bh, bw), by + 4, visible, off, len(rows))
-            if k in ("\x1b", "q", "$"):
+            if k in ("\x1b", "q") or self.view_switch(k):
                 return
-            if k in (self.c.KEY_RIGHT, "\t", "l"):
+            if k == "?":
+                self.show_keys()
+            elif k in (self.c.KEY_RIGHT, "l"):
                 tab, off = (tab + 1) % len(USAGE_TABS), 0
             elif k in (self.c.KEY_LEFT, "h"):
                 tab, off = (tab - 1) % len(USAGE_TABS), 0
@@ -4897,7 +5280,8 @@ class Editor:
     def edit_fields(self, title, target, fields, defaults):
         self.dialog = True
         try:
-            self._edit_fields(title, target, fields, defaults)
+            with self.in_context("settings" if self.view == "settings" else "options"):
+                self._edit_fields(title, target, fields, defaults)
         finally:
             self.dialog = False
 
@@ -4927,9 +5311,6 @@ class Editor:
                 if kind in ("choice", "int", "num", "combo") and on:
                     shown = f"‹ {shown} ›"
                 self.put(y, col_x, clip(shown, bx + bw - col_x - 2), a)
-            self.put(by + bh - 1, bx + 3, _(" ↑↓ pick · ←→ change · ⏎ edit · r default · esc close ",
-                                            " ↑↓ choisir · ←→ changer · ⏎ éditer · r défaut · échap fermer "),
-                     self.attr("claude"))
             self.scr.refresh()
 
             k, sel = self.mouse_in_list(self.key(), sel, (by, bx, bh, bw), by + 1, visible, off, len(fields), col_x)
@@ -4942,9 +5323,11 @@ class Editor:
                 else:
                     target[key] = v
 
-            if k in ("\x1b", "q"):
+            if k in ("\x1b", "q") or (self.view != "layout" and self.view_switch(k)):
                 return
-            if k == self.c.KEY_UP:
+            if k == "?":
+                self.show_keys()
+            elif k == self.c.KEY_UP:
                 sel = (sel - 1) % len(fields)
             elif k == self.c.KEY_DOWN:
                 sel = (sel + 1) % len(fields)
@@ -5194,9 +5577,12 @@ class Editor:
             self.undo()
         elif k == "U":
             self.redo()
-        elif k == "g":
-            self.checkpoint()
-            self.edit_fields(_("Settings", "Réglages généraux"), self.cfg, settings_fields(), GLOBAL_DEFAULTS)
+        elif k in self.VIEW_KEYS:  # t o $ g
+            self.open_view(self.VIEW_KEYS[k])
+        elif k == "\t" or k == self.btab():
+            self.open_view(self.next_view_name(1 if k == "\t" else -1))
+        elif k == "?":
+            self.show_keys()
         elif k == "v":
             self.clean = not self.clean
         elif k == "w":
@@ -5211,13 +5597,10 @@ class Editor:
             self.save()
         elif k == "S":
             self.save_as()
-        elif k == "o":
-            self.presets()
-        elif k == "$":
-            self.usage()
         elif k == "i":
             install(self.cfg)
             self.saved = self.snapshot()
+            self._installed = (None, False)
             self.msg = "✓ " + _("installed in settings.json · shows up at Claude Code's next refresh",
                                 "installé dans settings.json · visible au prochain rafraîchissement de Claude Code")
         elif k == "R" and self.confirm(_("Reset to the default layout?", "Revenir à la configuration par défaut ?")):
@@ -5231,10 +5614,11 @@ class Editor:
         elif k in ("q", "\x1b"):
             if not self.dirty():
                 return False
-            self.msg = _("Unsaved changes: s save and quit · q quit without saving · esc cancel",
-                         "Modifications non sauvées : s sauver et quitter · q quitter sans sauver · échap annuler")
-            self.draw()
-            k2 = self.key()
+            self.msg = _("Unsaved changes: save them before quitting?",
+                         "Modifications non sauvées : les sauver avant de quitter ?")
+            with self.in_context("quit"):
+                self.draw()
+                k2 = self.key()
             self.msg = ""
             if k2 == "s":
                 self.save()

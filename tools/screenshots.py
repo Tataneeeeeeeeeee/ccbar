@@ -139,11 +139,10 @@ def editor_screen(env, cols, rows, keys):
     import struct
     import termios
 
-    import pyte
-    from screenshot import Screen
+    from screenshot import Screen, Stream
 
     screen = Screen(cols, rows)
-    stream = pyte.ByteStream(screen)
+    stream = Stream(screen)
     pid, fd = pty.fork()
     if pid == 0:  # the child: ccbar's editor
         os.execve(sys.executable, env.argv(), dict(env.vars, COLUMNS=str(cols), LINES=str(rows)))
@@ -237,6 +236,7 @@ def recipes():
         "editor-options": editor("docs/screenshots/editor-options.png", 110, 33,
                                  DOWN * 3 + ["RIGHT", "ENTER"] + DOWN * 10, preset="framed"),
         "editor-add": editor("docs/screenshots/editor-add.png", 110, 30, DOWN * 2 + ["a"], preset="framed"),
+        "editor-keys": editor("docs/screenshots/editor-keys.png", 110, 28, ["?"], preset="framed"),
         "editor-ascii": editor("docs/screenshots/editor-ascii.png", 110, 22, ["o"], preset="framed", config={"ascii": True}),
         "editor-width": editor("docs/screenshots/editor-width.png", 110, 20, ["w"], config={}),
         "editor-usage": editor("docs/screenshots/editor-usage.png", 100, 40, ["$"], config=BUDGETS, history=True),

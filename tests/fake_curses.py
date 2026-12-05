@@ -120,10 +120,11 @@ class FakeScreen:
     def text(self):
         return "\n".join("".join(row).rstrip() for row in self.chars)
 
-    def highlighted(self):
-        """Text drawn in reverse video (the selected element), row by row."""
+    def highlighted(self, header=False):
+        """Text drawn in reverse video (the selected element), row by row; the header's (its active tab) only
+        when asked."""
         out = []
-        for row, attrs in zip(self.chars, self.attrs):
+        for row, attrs in list(zip(self.chars, self.attrs))[0 if header else 1:]:
             s = "".join(ch for ch, a in zip(row, attrs) if a & _curses.A_REVERSE).strip()
             if s:
                 out.append(s)

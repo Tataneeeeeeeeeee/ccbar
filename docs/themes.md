@@ -4,7 +4,7 @@
 
 A color is one of the 19 names (`claude`, `teal`, `gold`…), `auto` for values that turn yellow then red, or any hex code: in an element's options, select a color field and press ⏎ to type `#d97757` (or a name). Hex colors are shown in 24-bit color, which most terminals support; the editor's canvas uses the closest of its 256 colors.
 
-A **theme** gives the named colors its own shades, so the same layout follows your terminal's palette. Pick one in the settings (`g`), or try one first with `ccbar preview --theme nord -s`. Themes: `none` (your terminal's colors, the default), `catppuccin`, `nord`, `dracula`, `gruvbox`, and `light` for light backgrounds. The theme is not part of a layout: loading a preset keeps yours. Hex colors are never changed by a theme.
+A **theme** gives the named colors its own shades, so the same layout follows your terminal's palette. In the editor, `t` shows each theme on your layout and `⏎` applies it (also in the settings, `g`); or try one first with `ccbar preview --theme nord -s`. Themes: `none` (your terminal's colors, the default), `catppuccin`, `nord`, `dracula`, `gruvbox`, and `light` for light backgrounds. The theme is not part of a layout: loading a preset keeps yours. Hex colors are never changed by a theme.
 
 **Your own theme** is a small file in `~/.config/ccbar/themes/`: a base theme and the shades you change, for any of the 19 color names.
 

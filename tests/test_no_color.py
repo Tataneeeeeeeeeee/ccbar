@@ -11,7 +11,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-from .fake_curses import FakeCurses, FakeScreen, OutOfKeys
+from .fake_curses import K, FakeCurses, FakeScreen, OutOfKeys
 from .helpers import ROOT, SCRIPT, ccbar, frozen_time, isolated, plain, render
 
 def colors(text):
@@ -121,9 +121,9 @@ class Editor(unittest.TestCase):
         stack.enter_context(mock.patch.dict(sys.modules, {"curses": FakeCurses()}))
         stack.enter_context(mock.patch.dict(os.environ, {"NO_COLOR": "1"}))
 
-    def screen(self, layout):
+    def screen(self, layout, keys=()):
         ccbar.write_json(ccbar.CONF_PATH, ccbar.apply_layout(dict(ccbar.DEFAULT_CONFIG), layout))
-        scr = FakeScreen(32, 110, [])
+        scr = FakeScreen(32, 110, list(keys))
         with contextlib.suppress(OutOfKeys):
             ccbar.Editor(scr).run()
         return scr
@@ -132,6 +132,15 @@ class Editor(unittest.TestCase):
         scr = self.screen(ccbar.read_preset("framed"))
         self.assertEqual([a for row in scr.attrs for a in row if a & curses.A_COLOR], [])
         self.assertTrue([a for row in scr.attrs for a in row if a & curses.A_BOLD])  # styles stay
+
+    def test_views_and_the_key_list(self):
+        for keys in (["t", K.KEY_DOWN], ["?"], ["y"], ["o"]):
+            with self.subTest(keys):
+                scr = self.screen(ccbar.read_preset("framed"), keys)
+                self.assertEqual([a for row in scr.attrs for a in row if a & curses.A_COLOR], [])
+        scr = self.screen(ccbar.read_preset("framed"), ["?"])
+        x = "".join(scr.chars[0]).index(" Layout ")
+        self.assertTrue(scr.attrs[0][x + 1] & curses.A_REVERSE)  # the active tab, in reverse video
 
     def test_backgrounds_and_the_selection(self):
         line = ccbar.make_line([{"type": "model", "bg": "blue"}, {"type": "cost", "bg": "red"}])
