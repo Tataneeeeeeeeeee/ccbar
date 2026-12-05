@@ -6,7 +6,7 @@ ccbar keeps a small history of what your sessions cost (`~/.config/ccbar/history
 
 ## In the editor
 
-Press `$` in the editor: the last 28 days with a bar each, then (←→) today, this week and this month per project and per model, the most expensive first. The top line has today, this week and this month against your budgets, green, yellow or red. ↑↓ and Page Up / Down scroll, a click picks a tab, esc closes.
+Press `$` in the editor: the last 28 days with a bar each, then (←→) today, this week and this month per project and per model, the most expensive first. The top line has today, this week and this month against your budgets, green, yellow or red. ↑↓ and Page Up / Down scroll, a click picks a tab, esc closes, and `tab` goes on to the editor's next view.
 
 ![The usage view](screenshots/editor-usage.png)
 

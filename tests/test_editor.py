@@ -359,7 +359,7 @@ class PreviewWidth(EditorTest):
         # default preset at 40 columns: git status and PR (level 2) and tokens (level 1) go
         _ed, scr = self.run_editor("w")
         self.assertIn("at 40 columns, hidden: Git status (line 1), PR (line 1), Tokens in/out (line 2)", scr.text())
-        canvas = scr.text().split("── Selection")[0]
+        canvas = scr.text().split("\n── ")[0]  # down to the inspector
         self.assertNotIn("PR #42", canvas)
         self.assertNotIn("in 152.3k", canvas)
         # shrunk bars: the quota rows are no wider than the edge

@@ -9,7 +9,7 @@ Build your own [Claude Code](https://code.claude.com) status line in a visual te
 - **38 elements**: model, effort, context window, tokens, cost and cost per hour, what you spent today or this week across sessions, sparklines of the context, cost rate and quotas, git branch and status, PR review state, 5-hour and weekly quotas with a forecast at the current pace, prompt cache, clock, custom text, any shell command, a notice when a newer ccbar is out…
 - **Free layout**: as many lines as you want, each with a left, center and right zone; line breaks, spacers, rules that stretch to fill the width.
 - **Styling**: 20 colors (with automatic green / yellow / red thresholds), backgrounds, margins, bar styles, frames like `[ ]` or `⟨ ⟩`, separators, ornaments.
-- **Visual editor**: move elements with the arrow keys or by dragging them with the mouse, live preview with your real session data, undo and redo.
+- **Visual editor**: your status line drawn live as you edit it, with your real session data or a sample; move elements with the arrow keys or the mouse, change their options in place while the line follows, add them by category or by name, undo and redo. Themes, presets, usage and settings are views one `tab` away, and `?` lists every key.
 - **Your colors**: 19 named colors, any hex color (`#d97757`), and themes (catppuccin, nord, dracula, gruvbox, light) that recolor any layout.
 - **Per project**: a `.ccbar.json` in a repository gives it its own status line, or just its own theme.
 - **Shows what matters when it matters**: an element can wait until its value reaches a threshold, e.g. the weekly quota from 50%.
@@ -73,7 +73,7 @@ ccbar update --ref v1.0.0    # install a given version (downgrades included)
 
 ## Getting started
 
-Run `ccbar`: the top of the screen is your status line, drawn with sample data. Select an element with the arrow keys, move it with `⇧` + arrows, add one with `a`, change it with `⏎`, and save with `s`; once ccbar is installed, Claude Code shows the new layout at its next refresh. `o` opens the presets and the gallery, `g` the settings (separator, theme, budgets, alerts), `$` what your sessions spent.
+Run `ccbar`. The first time, three steps pick a layout, colors, and whether Claude Code shows it now. Then the editor: your status line at the top, drawn with sample data, and under it the inspector for the selected element. Select an element with the arrow keys, move it with `⇧` + arrows, add one with `a`, change its options with `⏎`, and save with `s`; once ccbar is installed, Claude Code shows the new layout at its next refresh. `tab` goes through the views in the header: Themes (`t`), Presets and the gallery (`o`), Usage (`$`) and Settings (`g`). The bottom line shows the keys for what you are doing, `?` all of them.
 
 ![The ccbar editor](docs/screenshots/editor.png)
 

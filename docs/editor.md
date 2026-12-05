@@ -4,35 +4,21 @@
 
 ![The ccbar editor](screenshots/editor.png)
 
-## First launch
+Run `ccbar` to open the editor. From top to bottom: a header with the views as tabs and where you stand, your status line drawn live on a canvas, the inspector for the selected element, and a line with the keys for what you are doing. Every key of the 1.x editor still works; 2.0 adds `tab` (the views), `t` (themes), `/` (search a list) and `?` (all the keys). Your config, presets and themes are the same files as before.
 
-The first time, before there is a config, `ccbar` opens on three steps, shown in a step bar at the top (`✓ Layout framed ── 2 Colors ── 3 Claude Code`: the steps done in green with what you picked, the current one highlighted). The status line is drawn under it as you go, showing the row you are on:
+## The screen
 
-1. **Layout**: a layout to start from, among the built-in presets or the online gallery (`↓ more in the gallery…` downloads its list).
-2. **Colors**: a theme, each with a row of its colors, or `none` for your terminal's own colors. Only the status line changes color: your terminal and Claude Code keep theirs.
-3. **Claude Code**: show it in Claude Code now (`ccbar install`, which sets the `statusLine` in `~/.claude/settings.json` and keeps the one you had for `ccbar uninstall`), or not now (`i` installs it later, from the editor).
+The **header** has the editor's views as tabs (Layout, Themes, Presets, Usage, Settings: `tab` and shift-`tab` go from one to the next) and, on the right, where you stand: `◆ framed` when the layout comes from a preset, `● unsaved` when there are changes to save, `◉ sample` or `◉ real` for the data of the preview, and `✓ installed` when Claude Code shows ccbar (`✗ not installed` otherwise). On a narrow terminal the least important of these go first.
 
-| Key | Action |
-| --- | --- |
-| `↑` `↓` | Look at a row: the status line above shows it |
-| `⏎` | Choose it and go to the next step |
-| `←` | Back a step, keeping what you chose (or click a step done in the step bar) |
-| `esc` | Skip this step: the layout or colors stay as they are, and step 3 means not now |
-| `q` | Skip the rest and open the editor |
+Under it is the **canvas**: the status line itself, drawn with sample data (or with your last real Claude Code session, press `p`). The selected element is highlighted, and so is its zone on the ruler above; the width of the canvas is under its right edge. Elements that have nothing to show right now appear as `‹placeholders›` so you can still select them (`v` hides them).
 
-The mouse works too: a click picks a row, a double-click chooses it, the wheel moves. Whatever you do, your config is written at the end, so this shows only once, and everything can be changed in the editor afterwards.
+Under the canvas, the **inspector** shows the selected element: its name and where it sits (`Cost · line 3 · left zone · 2nd of 4`), what it shows, and its main options with their values (the colors in their color, the thresholds in yellow and red). On the right, when the terminal is wide enough (about 100 columns), the selected line zone by zone, the selected element underlined, then the layout in numbers: lines, elements, width, theme and how long it takes to render. An empty line says so, and that `a` adds an element.
 
-![The first launch: picking colors](screenshots/welcome.png)
-
-The header has the editor's views as tabs (Layout, Themes, Presets, Usage, Settings: `tab` and shift-`tab` go from one to the next) and, on the right, where you stand: `◆ framed` when the layout comes from a preset, `● unsaved` when there are changes to save, `◉ sample` or `◉ real` for the data of the preview, and `✓ installed` when Claude Code shows ccbar (`✗ not installed` otherwise). On a narrow terminal the least important of these go first.
-
-Under it is the status line itself, drawn with sample data (or with your last real Claude Code session, press `p`). The selected element is highlighted, and so is its zone on the ruler above; the width of the canvas is under its right edge. Elements that have nothing to show right now appear as `‹placeholders›` so you can still select them (`v` hides them).
-
-Under the canvas, the inspector shows the selected element: its name and where it sits (`Cost · line 3 · left zone · 2nd of 4`), what it shows, and its main options with their values (the colors in their color, the thresholds in yellow and red). On the right, when the terminal is wide enough (about 100 columns), the selected line zone by zone, the selected element underlined, then the layout in numbers: lines, elements, width, theme and how long it takes to render. An empty line says so, and that `a` adds an element.
-
-The bottom line lists the keys for what you are doing (editing, moving an element, a dialog), with a tip or the last message above it. `?` shows all the keys at once:
+The bottom line lists the keys for what you are doing (editing, moving an element, a view, a dialog), with a tip or the last message above it; when the terminal is narrow, the keys at its end go first, `⏎` and `esc` last. `?` shows all the keys at once, grouped, from the editor, its views and its options (in the add list, `?` is a letter of the search):
 
 ![All the keys (?)](screenshots/editor-keys.png)
+
+## Keys
 
 | Key | Action |
 | --- | --- |
@@ -64,6 +50,19 @@ Saving is enough once ccbar is installed: Claude Code picks up the new layout at
 
 The mouse works too: click a tab to open its view, click an element to select it, double-click it for its options, drag it to move it, and use the wheel to go from line to line. Dropped on another element, it takes its place; dropped on the empty part of a line, it goes to the zone under the pointer (left, center or right). A drag is one step to undo. In the options, a click picks one, a click on its value changes it, a double-click is ⏎, the wheel goes from one to the next, and a click on the canvas goes back to the line (selecting what you clicked). In the Presets view, a click on a preset previews it, a double-click loads it, and a click on an action under its details does it. In the dialogs (settings, themes, add), a click picks a row, a click on a value changes it, a double-click is ⏎, and a click outside closes. To select text with the mouse as usual, hold Shift (most terminals), or turn the mouse off with `CCBAR_MOUSE=0`.
 
+## Views
+
+The tabs of the header are views: `tab` and shift-`tab` go from one to the next, `t`, `o`, `$` and `g` open one directly, a click on a tab opens it, and `esc` (or `q`) goes back to the layout.
+
+- **Themes** (`t`): the themes with a row of their colors; the canvas shows the highlighted one on your layout, `⏎` applies it (one step to undo), `esc` keeps yours. More in [Colors and themes](themes.md).
+- **Presets** (`o`): yours, the built-in ones and the gallery, the highlighted one previewed on the canvas with your session; `⏎` loads it (your layout goes to autosave), `s` keeps it as one of yours, `d` deletes one of yours. More in [Presets](presets.md).
+- **Usage** (`$`): what your sessions spent, by day, project and model; `←` `→` switch between them (`tab`, which did it before 2.0, now goes to the next view). More in [Usage](usage.md#in-the-editor).
+- **Settings** (`g`): the separator, the color thresholds, the theme, the width, the refresh interval, budgets and alerts.
+
+In Presets and Themes, `/` searches the list: it filters as you type (letters are text then, `q` included), `↑` `↓` still move, `⏎` loads or applies, `esc` clears the search, then closes it.
+
+While a view previews a preset or a theme, the header keeps showing your own layout's state (`◆` its preset, `● unsaved`), not the previewed one's.
+
 ## Options
 
 Every element has a color, a background, a style (normal, dim, bold), a prefix, a frame, left and right margins, a link to the previous element (the global separator, a space, or nothing), and a hide order for narrow terminals. Many have their own options too: bar width and style, which parts to show (bar, percentage, reset time, time left), date format, rule pattern and title…
@@ -84,6 +83,18 @@ Every element has a color, a background, a style (normal, dim, bold), a prefix, 
 
 Tip: duplicate an element (`y`) and show different parts on each copy, e.g. a quota's bar on the left and its reset time on the right.
 
+## Adding elements
+
+![Adding an element](screenshots/editor-add.png)
+
+`a` opens the list of elements under the canvas, which stays in sight: a caret `▌` marks where the new element goes, right after the selected one (at the start of an empty line), and the title says it too.
+
+- The elements are in six categories: Model & session, Context & tokens, Cost & time, Project & git, Limits, Text & layout. `←→` changes the category, `↑↓` picks an element.
+- Type to search all the elements by name or description: the categories then count the matches, and the list shows them all; `←→` jumps to the next category that has some. Backspace edits the search.
+- The right side shows the element picked: what it is, how it looks with the current data, the line with it in place (highlighted), its options and, when it shows only in some sessions, what it needs (a git repository, an open pull request, a claude.ai subscription…).
+- `⏎` adds it (`u` undoes it), `esc` cancels. With the mouse, a click picks a category or an element, a double-click adds it.
+
+In a terminal narrower than 100 columns, the category is a line above the list (`◂ Cost & time 7 ▸`, a click on the arrows changes it) instead of a column. The [element reference](elements.md) has what each element shows and its options; `ccbar modules` lists them in the terminal.
 
 ## Show only from a value
 
@@ -132,17 +143,24 @@ The editor keeps every element on its canvas so you can select it. Press `w` to 
 
 ![Previewing at 40 columns](screenshots/editor-width.png)
 
-## Adding elements
+## First launch
 
-![Adding an element](screenshots/editor-add.png)
+The first time, before there is a config, `ccbar` opens on three steps, shown in a step bar at the top (`✓ Layout framed ── 2 Colors ── 3 Claude Code`: the steps done in green with what you picked, the current one highlighted). The status line is drawn under it as you go, showing the row you are on:
 
-`a` opens the list of elements under the canvas, which stays in sight: a caret `▌` marks where the new element goes, right after the selected one (at the start of an empty line), and the title says it too.
+1. **Layout**: a layout to start from, among the built-in presets or the online gallery (`↓ more in the gallery…` downloads its list).
+2. **Colors**: a theme, each with a row of its colors, or `none` for your terminal's own colors. Only the status line changes color: your terminal and Claude Code keep theirs.
+3. **Claude Code**: show it in Claude Code now (`ccbar install`, which sets the `statusLine` in `~/.claude/settings.json` and keeps the one you had for `ccbar uninstall`), or not now (`i` installs it later, from the editor).
 
-- The elements are in six categories: Model & session, Context & tokens, Cost & time, Project & git, Limits, Text & layout. `←→` changes the category, `↑↓` picks an element.
-- Type to search all the elements by name or description: the categories then count the matches, and the list shows them all; `←→` jumps to the next category that has some. Backspace edits the search.
-- The right side shows the element picked: what it is, how it looks with the current data, the line with it in place (highlighted), its options and, when it shows only in some sessions, what it needs (a git repository, an open pull request, a claude.ai subscription…).
-- `⏎` adds it (`u` undoes it), `esc` cancels. With the mouse, a click picks a category or an element, a double-click adds it.
+| Key | Action |
+| --- | --- |
+| `↑` `↓` | Look at a row: the status line above shows it |
+| `⏎` | Choose it and go to the next step |
+| `←` | Back a step, keeping what you chose (or click a step done in the step bar) |
+| `esc` | Skip this step: the layout or colors stay as they are, and step 3 means not now |
+| `q` | Skip the rest and open the editor |
 
-In a terminal narrower than 100 columns, the category is a line above the list (`◂ Cost & time 7 ▸`, a click on the arrows changes it) instead of a column. The [element reference](elements.md) has what each element shows and its options; `ccbar modules` lists them in the terminal.
+The mouse works too: a click picks a row, a double-click chooses it, the wheel moves. Whatever you do, your config is written at the end, so this shows only once, and everything can be changed in the editor afterwards.
+
+![The first launch: picking colors](screenshots/welcome.png)
 
 Colors and themes have [their own page](themes.md).
