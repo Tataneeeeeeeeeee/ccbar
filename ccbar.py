@@ -51,7 +51,7 @@ import sys
 import time
 import unicodedata
 
-__version__ = "1.16.0"
+__version__ = "2.0.0"
 REPO = "Tataneeeeeeeeeee/ccbar"
 
 HOME = os.path.expanduser("~")
@@ -381,6 +381,11 @@ def clip(s, width):
         out += c
         w += k
     return out
+
+
+def fit(s, width):
+    """The text in `width` columns, cut with "…" when it is longer."""
+    return s if text_width(s) <= width else clip(s, max(0, width - 1)) + "…" if width > 0 else ""
 
 
 def segs_width(segs):
@@ -1823,7 +1828,7 @@ GLOBAL_FIELDS = [
     ("separator_color", (_("Separator color", "Couleur du séparateur"), "choice", COLOR_NAMES)),
     ("separator_style", (_("Separator style", "Style du séparateur"), "choice", STYLES)),
     ("theme", (_("Color theme", "Thème de couleurs"), "choice", list(THEMES))),
-    ("warn", (_("Yellow threshold (%)", "Seuil orange (%)"), "int", None)),
+    ("warn", (_("Yellow threshold (%)", "Seuil jaune (%)"), "int", None)),
     ("crit", (_("Red threshold (%)", "Seuil rouge (%)"), "int", None)),
     ("width", (_("Total width (0 = auto)", "Largeur totale (0 = auto)"), "int", None)),
     ("refresh", (_("Auto refresh (s, 0 = off)", "Rafraîchissement auto (s, 0 = off)"), "int", None)),
@@ -4275,6 +4280,7 @@ class Editor:
         self.dialog = False  # a dialog covers the selection panel
         self.adding = False  # the add dialog is open: the canvas shows a caret, not the selection
         self.previewing = False  # the canvas shows a preset, not the layout being edited
+        self.own = None  # while a view previews another layout or theme (previewing): yours, for the header
         self.preview_width = None  # None: the editor's width; else render like Claude Code at that width
         self._preset_cache = (None, (None, False))
         self.mouse = None  # (x, y, kind) of the last mouse event
@@ -4313,11 +4319,15 @@ class Editor:
     def lines(self):
         return self.cfg["lines"]
 
-    def snapshot(self):
-        return json.dumps(pruned(self.cfg), sort_keys=True)
+    def snapshot(self, cfg=None):
+        return json.dumps(pruned(self.cfg if cfg is None else cfg), sort_keys=True)
 
-    def dirty(self):
-        return self.snapshot() != self.saved
+    def dirty(self, cfg=None):
+        return self.snapshot(cfg) != self.saved
+
+    def yours(self):
+        """Your layout: the one being edited, also while a view previews another one on the canvas."""
+        return self.own if self.previewing and self.own is not None else self.cfg
 
     def checkpoint(self):
         self.history.append((copy.deepcopy(self.cfg), list(self.sel)))
@@ -4347,10 +4357,11 @@ class Editor:
         self.fix_sel()
         self.msg = "↷ " + _("redone", "rétabli")
 
-    def preset_status(self):
-        key = (self.snapshot(), self.cfg.get("preset"))
+    def preset_status(self, cfg=None):
+        cfg = self.cfg if cfg is None else cfg
+        key = (self.snapshot(cfg), cfg.get("preset"))
         if self._preset_cache[0] != key:
-            self._preset_cache = (key, preset_status(self.cfg))
+            self._preset_cache = (key, preset_status(cfg))
         return self._preset_cache[1]
 
     def flat(self, li):
@@ -4520,17 +4531,18 @@ class Editor:
 
     def header_state(self, sample, short=False):
         """The right of the header, [(text, attr)] by importance: the preset (or layout file), unsaved changes,
-        the preview's data, whether Claude Code shows it. Short: without the preset's "(modified)"."""
+        the preview's data, whether Claude Code shows it. Short: without the preset's "(modified)". While a view
+        previews a preset or a theme, the preset and unsaved changes are your layout's, not the previewed one's."""
         parts = []
-        if not self.previewing:
-            name, modified = self.preset_status()
-            if self.path:
-                parts.append(("◆ " + clip(os.path.basename(self.path), 30), self.attr("claude")))
-            elif name:
-                parts.append((f"◆ {name}" + (_(" (modified)", " (modifié)") if modified and not short else ""),
-                              self.attr("claude")))
-            if self.dirty():
-                parts.append(("● " + _("unsaved", "non sauvé"), self.attr("yellow")))
+        cfg = self.yours()
+        name, modified = self.preset_status(cfg)
+        if self.path:
+            parts.append(("◆ " + clip(os.path.basename(self.path), 30), self.attr("claude")))
+        elif name:
+            parts.append((f"◆ {name}" + (_(" (modified)", " (modifié)") if modified and not short else ""),
+                          self.attr("claude")))
+        if self.dirty(cfg):
+            parts.append(("● " + _("unsaved", "non sauvé"), self.attr("yellow")))
         data = "◉ " + (_("sample", "exemple") if sample else _("real", "réel"))
         if self.clean:
             data += _(" · raw", " · brut")
@@ -4545,7 +4557,9 @@ class Editor:
 
     def draw_header(self, w, sample):
         """✻ ccbar, the tabs (the view's highlighted), then the state on the right, as much of it as fits."""
-        x = 4 + self.put(0, 1, "✻ ccbar", self.attr("claude", "bold"))
+        tabs_w = sum(text_width(label) + 3 for _n, label, _m, _k in self.VIEWS)
+        logo = "✻ ccbar" if 5 + text_width("✻ ccbar") + tabs_w <= w else "✻"  # all the tabs first (French is longer)
+        x = 1 + self.put(0, 1, logo, self.attr("claude", "bold")) + (3 if len(logo) > 1 else 2)
         self.tabs = []
         for name, label, _method, _key in self.VIEWS:
             a = self.attr("claude", "bold") | self.c.A_REVERSE if name == self.view else self.attr(None, "dim")
@@ -4571,7 +4585,7 @@ class Editor:
 
     def draw_keys(self, y, w, keys, right):
         """A line of keys: each key in the accent color, then what it does; `right` against the right edge. Keys
-        that do not fit are left out, from the end."""
+        that do not fit are left out, from the end, ⏎ and esc last: the main action and the way back."""
         def width(pairs):
             return sum(text_width(k) + 1 + text_width(label) for k, label in pairs) + 3 * max(0, len(pairs) - 1)
         right = list(right)
@@ -4580,7 +4594,7 @@ class Editor:
         end = w - 2 - width(right) - (3 if right else 0)  # the last column is not drawn on the last row
         keys = list(keys)
         while keys and 1 + width(keys) > end:
-            keys.pop()
+            keys.pop(max((i for i, (k, _l) in enumerate(keys) if k not in ("⏎", self.ESC)), default=len(keys) - 1))
         for x, pairs in ((1, keys), (w - 1 - width(right), right)):
             for k, label in pairs:
                 x += self.put(y, x, k, self.attr("claude", "bold"))
@@ -4591,11 +4605,11 @@ class Editor:
         if self.moving and self.context == "normal":
             item = self.sel_item()
             name = MODULES.get(item.get("type"), {}).get("name", item.get("type")) if item else ""
-            self.put(h - 3, 1, clip(_("MOVING ", "DÉPLACEMENT ") + name, w - 2), self.attr("claude", "bold"))
+            self.put(h - 3, 1, fit(_("MOVING ", "DÉPLACEMENT ") + name, w - 2), self.attr("claude", "bold"))
         elif self.msg:
-            self.put(h - 3, 1, clip(self.msg, w - 2), self.attr("claude", "bold"))
+            self.put(h - 3, 1, fit(self.msg, w - 2), self.attr("claude", "bold"))
         elif self.context == "normal":
-            self.put(h - 3, 1, clip(_("Tip: ", "Astuce : ") + self.TIPS[self.tip], w - 2), self.attr(None, "dim"))
+            self.put(h - 3, 1, fit(_("Tip: ", "Astuce : ") + self.TIPS[self.tip], w - 2), self.attr(None, "dim"))
         self.put(h - 2, 0, "─" * w, self.attr(None, "dim"))
         self.draw_keys(h - 1, w, *self.footer_keys())
 
@@ -4752,7 +4766,7 @@ class Editor:
         x = x0 + self.put(y, x0, "── ", rule)
         x += self.put(y, x, clip(title, max(0, x1 - x - 1)), self.attr(None, "bold"))
         if extra and x1 - x > 4:
-            x += 1 + self.put(y, x + 1, clip(extra, x1 - x - 3), rule)
+            x += 1 + self.put(y, x + 1, fit(extra, x1 - x - 3), rule)
         if x1 - x > 1:
             self.put(y, x + 1, "─" * (x1 - x - 1), rule)
 
@@ -5035,7 +5049,7 @@ class Editor:
                 else _("the canvas shows it with your last session", "le canevas le montre avec ta dernière session")
             note = problem or _(f"{short_label(key)}: ", f"{short_label(key)} : ") + (f"{shown} · {where}" if foot
                                                                                         else help_text)
-            self.put(h - 3, 1, clip(note, w - 2), self.attr("red") if problem else dim)
+            self.put(h - 3, 1, fit(note, w - 2), self.attr("red") if problem else dim)
 
     def draw_swatches(self, y, x, key, value):
         """The colors to pick from, the focused color option's current one marked."""
@@ -5334,14 +5348,14 @@ class Editor:
         self.draw_caret()
         self.put(h - 3, 0, " " * w)
         x = 1 + self.put(h - 3, 1, "▌", accent)
-        self.put(h - 3, x + 1, clip(_(f"on line {self.sel[0] + 1} marks where it goes · ⇧←→ moves it after adding",
-                                      f"sur la ligne {self.sel[0] + 1} marque où il va · ⇧←→ le déplace après l'ajout"),
-                                    max(0, w - x - 3)), dim)
+        self.put(h - 3, x + 1, fit(_(f"on line {self.sel[0] + 1} marks where it goes · ⇧←→ moves it after adding",
+                                     f"sur la ligne {self.sel[0] + 1} marque où il va · ⇧←→ le déplace après l'ajout"),
+                                   max(0, w - x - 3)), dim)
 
         # the title, then the search
         x = self.put(top, 0, "── ", dim)
         x += self.put(top, x, _("Add an element", "Ajouter un élément"), bold)
-        x += 1 + self.put(top, x + 1, clip("· " + self.insertion_text(), max(0, w - x - 4)), dim)
+        x += 1 + self.put(top, x + 1, fit("· " + self.insertion_text(), max(0, w - x - 4)), dim)
         self.put(top, x + 1, "─" * max(0, w - x - 1), dim)
         x = 4 + self.put(top + 1, 4, _("Search ", "Chercher "), dim)
         x += self.put(top + 1, x, clip(query, max(1, w - x - 30)), bold)
@@ -5553,7 +5567,7 @@ class Editor:
     def themes(self):
         """The themes view (t): the canvas shows the highlighted theme on your layout; ⏎ applies it (one step to
         undo), esc keeps yours."""
-        own = self.cfg
+        own = self.own = self.cfg
         names = all_themes()
         current = own.get("theme") or "none"
         self.dialog = True
@@ -5561,7 +5575,7 @@ class Editor:
             with self.in_context("themes"):
                 picked = self._themes(own, names, names.index(current) if current in names else 0)
         finally:
-            self.cfg, self.dialog, self.previewing = own, False, False
+            self.cfg, self.dialog, self.previewing, self.own = own, False, False, None
         if picked is None:
             return
         if picked == current:
@@ -5600,11 +5614,11 @@ class Editor:
                     self.put(y, bx + 2, "❯", self.attr("claude", "bold"))
                 self.put(y, bx + 4, clip(name, 16), self.attr(None, "bold") | (self.c.A_REVERSE if on else 0))
                 x = bx + 22 + self.theme_swatches(y, bx + 22, name) + 2
-                tag = _("your terminal's colors", "les couleurs du terminal") if name == "none" else \
+                tag = _("your terminal's colors", "couleurs du terminal") if name == "none" else \
                     "" if name in THEMES else _("yours", "le tien")
                 if name == current:
                     tag = (tag + " · " if tag else "") + _("current", "actuel")
-                self.put(y, x, clip(tag, max(0, bx + bw - 2 - x)), self.attr("claude" if name == current else None, "dim"))
+                self.put(y, x, fit(tag, max(0, bx + bw - 2 - x)), self.attr("claude" if name == current else None, "dim"))
             self.scr.refresh()
             k, clicked = self.mouse_in_list(self.key(), sel, (by, bx, bh, bw), by + 1, visible, off, len(shown))
             if clicked != sel and shown:
@@ -5676,14 +5690,18 @@ class Editor:
                     rows += [("key", k, label) for k, label in keys]
                     rows.append(("", "", ""))
                 lines.append(rows[:-1])
-            top, visible = 4, max(1, h - 3 - 5)
+            nx = 3 + text_width(self.NEW_IN[0])
+            new_in = wrap_words(self.NEW_IN[1], max(1, w - nx - 2))
+            if len(new_in) > 2:
+                new_in = [new_in[0], fit(" ".join(new_in[1:]), max(1, w - nx - 2))]
+            top, visible = 4, max(1, h - 3 - 5 - (len(new_in) - 1))
             total = max(len(rows) for rows in lines)
             off = max(0, min(off, total - visible))
             self.scr.erase()
             self.draw_header(w, self.data()[2])
             x = 2 + self.put(2, 2, _("All keys", "Toutes les touches"), self.attr(None, "bold"))
-            self.put(2, x + 1, clip(_("· the line at the bottom shows the ones for what you are doing",
-                                      "· la ligne du bas montre celles de ce que tu fais"), max(0, w - x - 2)),
+            self.put(2, x + 1, fit(_("· the line at the bottom shows the ones for what you are doing",
+                                     "· la ligne du bas montre celles de ce que tu fais"), max(0, w - x - 2)),
                      self.attr(None, "dim"))
             gap = max(4, min(10, (w - 4 - sum(widths)) // max(1, len(cols))))
             x = 2
@@ -5699,8 +5717,10 @@ class Editor:
                 x += cw + gap
             if total > visible:
                 self.put(top - 1, w - 12, f"{off + 1}-{min(total, off + visible)}/{total}", self.attr(None, "dim"))
-            x = 3 + self.put(h - 3, 2, self.NEW_IN[0], self.attr("yellow"))
-            self.put(h - 3, x, clip(self.NEW_IN[1], max(0, w - x - 1)), self.attr(None, "dim"))
+            ny = h - 2 - len(new_in)
+            self.put(ny, 2, self.NEW_IN[0], self.attr("yellow"))
+            for i, part in enumerate(new_in):
+                self.put(ny + i, nx, part, self.attr(None, "dim"))
             self.put(h - 2, 0, "─" * w, self.attr(None, "dim"))
             self.draw_keys(h - 1, w, *self.FOOTER["help-scroll" if total > visible else "help"])
             self.scr.refresh()
@@ -5747,13 +5767,13 @@ class Editor:
         """The presets view (o): the canvas previews the highlighted preset with your session, the list is grouped
         (yours, built-in, the gallery), a pane tells what it is. ⏎ loads it (your layout goes to autosave; u
         undoes), s keeps it as one of yours, d deletes one of yours, / searches."""
-        own = self.cfg
+        own = self.own = self.cfg
         self.dialog = True
         try:
             with self.in_context("presets"):
                 choice = self._presets(own)
         finally:
-            self.cfg, self.dialog, self.previewing, self.layer = own, False, False, None
+            self.cfg, self.dialog, self.previewing, self.layer, self.own = own, False, False, None, None
         if choice:
             name, layout = choice
             autosave(self.cfg)
@@ -6015,7 +6035,7 @@ class Editor:
         x = x0 + self.put(y, x0, "── ", dim)
         x += self.put(y, x, clip(title, max(0, x1 - x)), self.attr(None, "bold"))
         if extra and x + 2 < x1:
-            x += 1 + self.put(y, x + 1, clip(extra, x1 - x - 2), extra_attr or dim)
+            x += 1 + self.put(y, x + 1, fit(extra, x1 - x - 2), extra_attr or dim)
         if x + 1 < x1:
             self.put(y, x + 1, "─" * (x1 - x - 1), dim)
 
@@ -6028,7 +6048,7 @@ class Editor:
         self.put(2, 0, " " * w)
         x = self.GUTTER
         for text, a in self.preset_banner():
-            x += self.put(2, x, clip(text, max(0, w - 1 - x)), a)
+            x += self.put(2, x, fit(text, max(0, w - 1 - x)), a)
         for y in range(top, bottom):
             self.put(y, 0, " " * w)
         split = w >= 76
@@ -6133,11 +6153,11 @@ class Editor:
                 label, a = clip(e["name"], namew), self.attr(None, "bold" if mine else "")
                 tag = self.preset_tag(e, split)
             if on:
-                self.put(y, 4, " " + clip(label, lw - 6) + " ", a | self.c.A_REVERSE)
+                self.put(y, 4, " " + fit(label, lw - 7) + " ", a | self.c.A_REVERSE)
             else:
-                self.put(y, 5, clip(label, lw - 5), a)
+                self.put(y, 5, fit(label, lw - 6), a)
             if tag[0] and 7 + namew < lw:
-                self.put(y, 7 + namew, clip(tag[0], lw - 7 - namew), tag[1])
+                self.put(y, 7 + namew, fit(tag[0], lw - 8 - namew), tag[1])
         if off + visible < len(rows):  # more below
             self.put(bottom - 1, lw - 2, "↓", self.attr(None, "dim"))
 
@@ -6148,26 +6168,34 @@ class Editor:
         dim, width = self.attr(None, "dim"), x1 - x0 - 2
         current, modified = st["status"]
         rows = [(0, [])]  # (priority: the lowest go first when it does not fit, [(dx, text, attr, key)])
+        wrapped = []  # ([a text's rows], [its wrapped parts], room): the last row kept ends with … if some go
 
         def text(s, a, prio, lines=2):
-            for i, part in enumerate(wrap_words(s.split(" "), width)[:lines]):
-                rows.append((prio if i == 0 else min(prio, 2), [(0, part, a, None)]))
+            parts = wrap_words(s.split(" "), width)
+            if not parts:
+                return
+            shown = parts if len(parts) <= lines else parts[:lines - 1] + [fit(" ".join(parts[lines - 1:]), width)]
+            mine = [(prio if i == 0 else min(prio, 2), [(0, part, a, None)]) for i, part in enumerate(shown)]
+            rows.extend(mine)
+            wrapped.append((mine, parts, width))
 
         def field(label, value, a=0, lines=1, tokens=None, prio=3):
             parts = wrap_words(tokens or value.split(" "), width - 12) or [""]
-            if len(parts) > lines:
-                parts = parts[:lines]
-                parts[-1] = clip(parts[-1] + " …", width - 12)
-            for i, part in enumerate(parts):
-                rows.append((prio if i == 0 else 2, ([(0, label, dim, None)] if i == 0 else []) + [(12, part, a, None)]))
+            shown = parts if len(parts) <= lines else parts[:lines - 1] + [clip(parts[lines - 1] + " …", width - 12)]
+            mine = [(prio, [(0, label, dim, None), (12, shown[0], a, None)])] + \
+                [(2, [(12, part, a, None)]) for part in shown[1:]]
+            rows.extend(mine)
+            wrapped.append((mine, parts, width - 12))
 
         def actions(*pairs):
             rows.append((0, []))
             for key, label in pairs:
                 dx = text_width(key) + 1
                 parts = wrap_words(label.split(" "), width - dx)
-                rows.append((5, [(0, key, self.attr("claude", "bold"), key), (dx, parts[0], dim, key)]))
-                rows.extend((1, [(dx, part, dim, key)]) for part in parts[1:])
+                mine = [(5, [(0, key, self.attr("claude", "bold"), key), (dx, parts[0], dim, key)])] + \
+                    [(1, [(dx, part, dim, key)]) for part in parts[1:]]
+                rows.extend(mine)
+                wrapped.append((mine, parts, width - dx))
 
         if e is None:
             title, extra = _("No match", "Aucun résultat"), ""
@@ -6248,6 +6276,12 @@ class Editor:
         while len(rows) > avail:  # what does not fit goes, the least important first, from the bottom
             low = min(p for p, _parts in rows)
             del rows[max(i for i, (p, _parts) in enumerate(rows) if p == low)]
+        kept = {id(r) for r in rows}
+        for mine, parts, room in wrapped:  # a text that lost its last rows ends with … on the last one kept
+            last = max((i for i, r in enumerate(mine) if id(r) in kept), default=None)
+            if last is not None and last < len(mine) - 1:
+                dx, _s, a, key = mine[last][1][-1]
+                mine[last][1][-1] = (dx, fit(" ".join(parts[last:]), room), a, key)
         self.pane_title(top, x0, x1, clip(title, max(1, width // 2)), extra)
         for i, (_prio, parts) in enumerate(rows):
             y = top + 1 + i
@@ -6301,8 +6335,8 @@ class Editor:
         else:
             self.save()
             done = _("saved · i installs it in Claude Code", "sauvé · i l'installe dans Claude Code")
-        self.msg = "✓ " + done + _(" · now change anything: ⏎ options, a add, o presets",
-                                    " · change ce que tu veux : ⏎ options, a ajout, o presets")
+        self.msg = "✓ " + done + _(" · now change anything: ⏎ options, a add, ? all keys",
+                                    " · change ce que tu veux : ⏎ options, a ajout, ? touches")
 
     @staticmethod
     def welcome_done(own, cfg, picks):
@@ -6425,7 +6459,7 @@ class Editor:
                    _("The one you had is kept: ccbar uninstall puts it back.",
                      "L'ancien est gardé : ccbar uninstall le remet."))
         note = [(_("Next", "Ensuite"), "head"),
-                (_("The editor: ⏎ options, a add, o presets.", "L'éditeur : ⏎ options, a ajout, o presets."), "dim"),
+                (_("The editor: ⏎ options, a add, ? all keys.", "L'éditeur : ⏎ options, a ajout, ? touches."), "dim"),
                 (_("Everything can be changed there.", "Tout s'y change."), "dim")]
         action, sel = self.welcome_list(rows, lambda i: cfg, 0, section, note, explain)
         return action, sel == 0

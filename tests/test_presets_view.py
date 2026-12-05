@@ -137,6 +137,27 @@ class Layout(View):
         self.assertIn("── minimal · built-in", scr.text())
         self.assertIn("⏎ load it (your layout goes to", scr.text())
 
+    def test_cut_text_ends_with_an_ellipsis(self):
+        # when rows or columns run short, a cut text says so instead of stopping mid-sentence
+        ccbar.write_preset("work", ccbar.DEFAULT_CONFIG)
+        self.write_config(dict(ccbar.read_preset("work"), preset="work"))
+        _ed, scr = self.run_editor("o", DOWN, DOWN, DOWN, rows=24, cols=80)  # framed
+        lines = scr.text().splitlines()
+        self.assertIn("work        current · saved just…", scr.text())
+        load = next(line for line in lines if "⏎ load it" in line)
+        self.assertTrue(load.endswith("…"), load)  # its second row did not fit: the first one ends with …
+        self.assertFalse([line for line in lines if line.rstrip().endswith("goes to")])
+        for rows in range(18, 33):  # framed's 13 elements take 3 rows: the … is on the last one kept
+            with self.subTest(rows=rows):
+                _ed, scr = self.run_editor("o", DOWN, DOWN, rows=rows, cols=110)
+                details = self.details(scr).splitlines()
+                for i, line in enumerate(details[:-1]):
+                    if line.endswith("…"):
+                        self.assertFalse(details[i + 1].startswith(" " * 14) and details[i + 1].strip(), details)
+        _ed, scr = self.run_editor("o", DOWN, DOWN, DOWN, rows=32, cols=110)  # room: whole
+        self.assertIn("⏎ load it (your layout goes to autosave)", scr.text())
+        self.assertIn("work        current · saved just now", scr.text())
+
     def test_tiny_terminals(self):
         for rows, cols in ((24, 80), (16, 60), (10, 40)):
             with self.subTest(size=(rows, cols)):

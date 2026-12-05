@@ -66,6 +66,24 @@ class Header(Frame):
         _ed, scr = self.run_editor("y", cols=60, rows=16)
         self.assertNotIn("unsaved", self.header(scr))
         self.assertIn("Settings", self.header(scr))
+        self.assertTrue(self.header(scr).startswith(" ✻ ccbar    Layout"))  # the logo fits with the tabs
+
+    def test_state_while_a_view_previews(self):
+        # the preset and unsaved changes are your layout's, not the previewed preset's or theme's
+        load_minimal = ("o", K.KEY_DOWN, K.KEY_DOWN, K.KEY_DOWN, ENTER)
+        _ed, scr = self.run_editor(*load_minimal, "o", K.KEY_DOWN)
+        self.assertEqual(self.tab(scr), "Presets")
+        self.assertIn("Previewing sections", scr.text())
+        self.assertIn("◆ minimal  ● unsaved  ◉ sample", self.header(scr))
+        _ed, scr = self.run_editor(*load_minimal, "t", K.KEY_DOWN, K.KEY_DOWN)
+        self.assertEqual(self.tab(scr), "Themes")
+        self.assertIn("◆ minimal  ● unsaved  ◉ sample", self.header(scr))
+        _ed, scr = self.run_editor("o", K.KEY_DOWN, K.KEY_DOWN)  # nothing loaded, nothing changed
+        self.assertNotIn("◆", self.header(scr))
+        self.assertNotIn("unsaved", self.header(scr))
+        ed, scr = self.run_editor("y", "o", K.KEY_DOWN, ESC)  # back on the layout: the same
+        self.assertIsNone(ed.own)
+        self.assertIn("● unsaved", self.header(scr))
 
     def test_click_a_tab(self):
         _ed, first = self.run_editor()
@@ -204,6 +222,28 @@ class Footer(Frame):
                 # a 110-column terminal shows them all: a space, the keys, a gap, the right ones, the last column
                 self.assertLessEqual(1 + width(keys) + (3 + width(right) if right else 0) + 1, 110)
 
+    def test_esc_stays_when_keys_are_left_out(self):
+        # esc is the way back: the keys before it go first
+        for keys, cols, rows, expected in (([ENTER], 80, 24, "esc back to the line"), (["g"], 60, 16, "esc close"),
+                                           (["a"], 60, 16, "esc cancel"), (["o"], 80, 24, "esc back")):
+            with self.subTest(keys):
+                _ed, scr = self.run_editor(*keys, cols=cols, rows=rows)
+                self.assertIn(expected, self.footer(scr))
+                self.assertLessEqual(ccbar.text_width(self.footer(scr)), cols - 1)
+        _ed, scr = self.run_editor(ENTER, cols=80)
+        self.assertIn("↑↓ option", self.footer(scr))  # from the end, not from the start
+
+    def test_long_lines_end_with_an_ellipsis(self):
+        # cut text says so, instead of stopping mid-word
+        _ed, scr = self.run_editor("a", cols=60, rows=16)
+        lines = scr.text().splitlines()
+        self.assertTrue(lines[-3].rstrip().endswith("…"), lines[-3])  # the add dialog's message
+        title = next(line for line in lines if "Add an element" in line)
+        self.assertIn("…", title)
+        self.assertEqual(ccbar.fit("abcdef", 4), "abc…")
+        self.assertEqual(ccbar.fit("abc", 4), "abc")
+        self.assertEqual(ccbar.fit("abc", 0), "")
+
     def test_narrow(self):
         # 80 columns: keys that do not fit are left out from the end, the right ones stay
         _ed, scr = self.run_editor(cols=80)
@@ -238,9 +278,21 @@ class KeyList(Frame):
     def test_scrolls_when_it_does_not_fit(self):
         _ed, scr = self.run_editor("?", rows=24, cols=80)
         self.assertIn("↑↓ scroll", self.footer(scr))
-        self.assertIn("1-16/", scr.text())
+        self.assertIn("1-15/", scr.text())  # the "New in 2.0" line takes two rows at 80 columns
         _ed, scr = self.run_editor("?", K.KEY_DOWN, rows=24, cols=80)
-        self.assertIn("2-17/", scr.text())
+        self.assertIn("2-16/", scr.text())
+
+    def test_new_in_2_0(self):
+        keys = [k for col in ccbar.Editor.KEY_LIST for _group, pairs in col for k, _label in pairs]
+        for key in ("tab", "t", "/", "?"):
+            self.assertIn(key, keys)
+            self.assertIn(key + " ", ccbar.Editor.NEW_IN[1])
+        for cols, rows in ((110, 32), (80, 24), (60, 16)):  # whole, on one line or two
+            with self.subTest(cols=cols):
+                _ed, scr = self.run_editor("?", cols=cols, rows=rows)
+                bottom = " ".join(line.strip() for line in scr.text().splitlines()[-5:-2])
+                self.assertIn("New in 2.0: tab switches views, t opens themes, / searches a list, ? lists every key.",
+                              bottom)
 
 
 class Small(Frame):
@@ -273,3 +325,67 @@ class Small(Frame):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class French(unittest.TestCase):
+    """The editor in French, whose words are longer: run in a child, since the language is read at import."""
+    CHILD = r"""
+import json, os, sys
+sys.path.insert(0, sys.argv[1])
+import tests  # the tests' environment, then French
+os.environ["CCBAR_LANG"] = "fr"
+from tests.fake_curses import FakeCurses, FakeScreen, OutOfKeys
+from tests.helpers import ccbar
+sys.modules["curses"] = FakeCurses()
+out = {}
+for name, cols, rows, keys in json.loads(sys.argv[2]):
+    scr = FakeScreen(rows, cols, keys)
+    try:
+        ccbar.Editor(scr).run()
+    except OutOfKeys:
+        pass
+    out[name] = scr.text()
+print(json.dumps(out))
+"""
+
+    @classmethod
+    def setUpClass(cls):
+        import json
+        import os
+        import subprocess
+        import sys
+        scenes = [("options", 80, 24, ["\n"]), ("usage", 80, 24, ["$"]), ("settings", 110, 32, ["g"]),
+                  ("themes", 80, 24, ["t"]), ("keys", 110, 32, ["?"]), ("presets", 80, 24, ["o"]),
+                  ("small", 60, 16, [])]
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        r = subprocess.run([sys.executable, "-c", cls.CHILD, root, json.dumps(scenes)], capture_output=True,
+                           text=True, timeout=60)
+        if r.returncode:
+            raise AssertionError(r.stderr)
+        cls.screens = json.loads(r.stdout)
+
+    def footer(self, name):
+        return self.screens[name].splitlines()[-1]
+
+    def test_esc_stays_in_the_footer(self):
+        self.assertIn("échap retour à la ligne", self.footer("options"))
+        self.assertIn("échap fermer", self.footer("usage"))
+        self.assertIn("échap retour", self.footer("presets"))
+
+    def test_nothing_is_cut(self):
+        self.assertIn("couleurs du terminal · actuel", self.screens["themes"])
+        bottom = " ".join(line.strip() for line in self.screens["keys"].splitlines()[-5:-2])
+        self.assertIn("? liste toutes les touches.", bottom)
+        self.assertIn("+ sauver la disposition actuell…", self.screens["presets"])  # cut, and says so
+        self.assertIn("⏎ sauver ta disposition sous…   échap retour", self.footer("presets"))
+
+    def test_every_tab_on_a_small_terminal(self):
+        # the French tabs take more room: at 60 columns the logo gets shorter so that none is cut
+        header = self.screens["small"].splitlines()[0]
+        self.assertIn("Disposition   Thèmes   Presets   Usage   Réglages", header)
+        self.assertTrue(header.startswith(" ✻   Disposition"), header)
+        self.assertTrue(self.screens["options"].startswith(" ✻ ccbar    Disposition"))  # 80 columns: room for it
+
+    def test_the_yellow_threshold_is_yellow(self):
+        self.assertIn("Seuil jaune (%)", self.screens["settings"])
+        self.assertNotIn("orange", self.screens["settings"])

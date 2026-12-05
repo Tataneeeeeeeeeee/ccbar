@@ -121,6 +121,12 @@ class Welcome(unittest.TestCase):
         self.assertIn("Show it in Claude Code now", self.screen.highlighted()[1])
         self.assertIn("← back to colors", self.footer())
         self.assertFalse(os.path.exists(ccbar.CONF_PATH))
+        # the note on what comes next names the editor's 2.0 keys
+        self.assertIn("The editor: ⏎ options, a add, ? all keys.", text)
+
+    def test_the_editor_after_says_where_the_keys_are(self):
+        text = self.run_welcome(ENTER, ENTER, *DOWN, ENTER)
+        self.assertIn("now change anything: ⏎ options, a add, ? all keys", text)
 
     def test_back_keeps_the_choices(self):
         left = K.KEY_LEFT

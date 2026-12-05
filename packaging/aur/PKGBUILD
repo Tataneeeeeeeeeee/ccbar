@@ -2,16 +2,16 @@
 # Kept in https://github.com/Tataneeeeeeeeeee/ccbar (packaging/aur): packaging/update.sh VERSION fills in
 # pkgver and the checksum after a release, then copy PKGBUILD and .SRCINFO to the AUR repository.
 pkgname=ccbar
-pkgver=1.16.0
+pkgver=2.0.0
 pkgrel=1
-pkgdesc="Build your own Claude Code status line: a visual editor, 37 elements, presets and themes"
+pkgdesc="Build your own Claude Code status line: a visual editor, 38 elements, presets and themes"
 arch=('any')
 url="https://github.com/Tataneeeeeeeeeee/ccbar"
 license=('MIT')
 depends=('python')
 checkdepends=('git')
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('eb71fce10c02474941e0c6bda662b957e5a51e6ead237cb623810578526f2450')
+sha256sums=('SKIP')  # packaging/update.sh 2.0.0 after the release
 
 check() {
   cd "$pkgname-$pkgver"

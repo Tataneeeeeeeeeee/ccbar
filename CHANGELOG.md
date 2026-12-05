@@ -5,41 +5,56 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-05
+
+The editor is reworked: views as tabs, an inspector under your status line, options that change it in place, a
+new way to add elements, presets as a view, and a first launch in three steps. Your configs, presets and themes
+stay as they are, with nothing to migrate, and every key of 1.x still works with the same meaning. The new keys are
+`tab` (and shift-`tab`) to go from one view to the next, `t` for the themes, `?` for all the keys and `/` to search
+a list.
+
 ### Added
-- **Editor 2.0, the frame**: the header has the views as tabs (Layout, Themes, Presets, Usage, Settings; `tab`
-  and shift-`tab` go from one to the next, a click on a tab opens it) and the state on the right: the preset,
-  `● unsaved`, sample or real data, and whether Claude Code shows ccbar.
-- **A theme picker** in the editor (`t`): the canvas shows each theme on your layout, `⏎` applies it, `u` undoes it.
-- **`?` lists all the keys**, grouped, in the editor and in its dialogs.
-- **The inspector** under the editor's canvas: the selected element's name and place (`line 3 · left zone · 2nd
-  of 4`), its description and main options with their values; on a wide terminal, the line zone by zone and the
-  layout in numbers (lines, elements, width, theme, render time). An empty line says how to fill it.
-- **Adding an element by category, with a preview in place** (`a`): the elements are sorted in six categories
-  (with counts) and typing searches them all. For the one picked, the dialog shows how it looks, the line with it
-  in place, its options and what it needs (a git repository, a pull request, a subscription…). It opens under the
-  canvas, where a caret `▌` marks where the element goes; a click picks, a double-click adds.
-- **Presets is a view of its own** (`o`): the canvas previews the highlighted preset with your session under a
-  banner ("nothing changes until you load it"), the list is grouped (yours, built-in, the gallery) and tags the
-  current one and its unsaved changes, and a pane gives the preset's description, author, lines, elements,
-  commands and theme. `⏎` loads it (your layout goes to autosave), `s` keeps it as one of yours (a gallery preset,
-  or a copy of a built-in one), `d` deletes one of yours.
+- **Views as tabs**: the header lists Layout, Themes, Presets, Usage and Settings, the one on screen highlighted.
+  `tab` and shift-`tab` go from one to the next, `t` `o` `$` `g` open one directly, a click on a tab opens it. On
+  the right, where you stand: the preset (`◆ framed`), `● unsaved`, sample or real data, and whether Claude Code
+  shows ccbar. While a view previews a preset or a theme, they stay those of your own layout.
+- **The inspector** under the canvas: the selected element's name and place (`Cost · line 3 · left zone · 2nd of
+  4`), its description and main options with their values (colors in their color, thresholds in yellow and red);
+  on a wide terminal, the line zone by zone and the layout in numbers (lines, elements, width, theme, render time).
+  An empty line says how to fill it. The ruler above the canvas highlights the selection's zone, and the canvas'
+  width shows under its right edge.
+- **A theme picker** (`t`): each theme with a row of its colors, the canvas showing it on your layout; `⏎` applies
+  it, `u` undoes it.
+- **`?` lists all the keys**, grouped (Select & move, Lines, Edit, Preview, Views, Layout), in the editor, its views
+  and its options; it scrolls on a small terminal.
 - **`/` searches the list** in the Presets and Themes views, filtering as you type; esc clears the search, then
   closes it.
 
 ### Changed
-- The editor's bottom line now shows the keys for what you are doing (editing, moving an element, each dialog)
-  instead of two fixed help lines, with a tip or the last message above it. The ruler highlights the selection's
-  zone, and the canvas' width is shown under its right edge.
-- In the usage dialog, `tab` goes to the next view; ←→ still switch between days, projects and models.
+- **The bottom line shows the keys for what you are doing** (editing, moving an element, the options, each view
+  and dialog) instead of two fixed help lines, with a tip or the last message above it. On a narrow terminal the
+  keys at its end go first, `⏎` and `esc` last; text that does not fit ends with `…`.
 - **Element options open in place** of the inspector instead of a box over the editor: the canvas stays in view
   and shows each change as you make it. They are grouped (Appearance, Text, the element's own, Spacing,
   Visibility) in columns, with the colors to pick from and a sentence on the focused option; `tab` goes to the
   next group, `r` resets, `esc` goes back to the line. A click picks an option, a click on the canvas goes back.
+- **Adding an element** (`a`) opens under the canvas, where a caret `▌` marks where it goes. The 38 elements are
+  sorted in six categories (with counts) and typing searches them all; for the one picked, it shows how it looks,
+  the line with it in place, its options and what it needs (a git repository, a pull request, a subscription…).
+  A click picks, a double-click adds.
+- **Presets is a view** (`o`) instead of a dialog: the canvas previews the highlighted preset with your session
+  under a banner ("nothing changes until you load it"), the list is grouped (yours, built-in, the gallery) and tags
+  the current one and its unsaved changes, and a pane gives its description, author, lines, elements, commands and
+  theme. `⏎` loads it (your layout goes to autosave), `s` keeps it as one of yours (a gallery preset, or a copy of
+  a built-in one), `d` deletes one of yours.
 - **The first launch is one screen with a step bar** (`✓ Layout framed ── 2 Colors ── 3 Claude Code`): the
   status line previews the row you are on, the list sits under it with a note on the right, and each theme shows
   a row of its colors. Showing it in Claude Code is now the third step, with what `ccbar install` changes,
   instead of a y/n question. `←` goes back a step keeping your choices, `esc` skips a step, `q` skips the rest;
   the config is written either way, so it still shows once.
+- **In the Usage view, `tab` now switches views**: ←→ switch between days, projects and models, as they already
+  did.
+- The settings call the yellow threshold "Seuil jaune" in French, like the rest of the editor.
 
 ## [1.16.0] - 2026-12-04
 
@@ -301,7 +316,8 @@ First release.
 - English interface, French when the locale is French.
 - One-line curl installer.
 
-[Unreleased]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.16.0...HEAD
+[Unreleased]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.16.0...v2.0.0
 [1.16.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.15.0...v1.16.0
 [1.15.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.14.0...v1.15.0
 [1.14.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.13.0...v1.14.0
