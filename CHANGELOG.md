@@ -18,6 +18,13 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
   (with counts) and typing searches them all. For the one picked, the dialog shows how it looks, the line with it
   in place, its options and what it needs (a git repository, a pull request, a subscription…). It opens under the
   canvas, where a caret `▌` marks where the element goes; a click picks, a double-click adds.
+- **Presets is a view of its own** (`o`): the canvas previews the highlighted preset with your session under a
+  banner ("nothing changes until you load it"), the list is grouped (yours, built-in, the gallery) and tags the
+  current one and its unsaved changes, and a pane gives the preset's description, author, lines, elements,
+  commands and theme. `⏎` loads it (your layout goes to autosave), `s` keeps it as one of yours (a gallery preset,
+  or a copy of a built-in one), `d` deletes one of yours.
+- **`/` searches the list** in the Presets and Themes views, filtering as you type; esc clears the search, then
+  closes it.
 
 ### Changed
 - The editor's bottom line now shows the keys for what you are doing (editing, moving an element, each dialog)

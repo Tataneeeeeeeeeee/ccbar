@@ -117,7 +117,8 @@ if __name__ == "__main__":
 class Editor(unittest.TestCase):
     """The editor in ASCII mode: nothing it draws is outside ASCII, and nothing moves."""
     rows, cols = 40, 110
-    SCENES = {"first screen": [], "options": [ENTER], "add": ["a"], "presets": ["o"], "usage": ["$"],
+    SCENES = {"first screen": [], "options": [ENTER], "add": ["a"], "presets": ["o"], "presets search": ["o", "/", "m"],
+              "usage": ["$"],
               "settings": ["g"], "width": ["w"], "raw": ["v"], "color": ["c"], "help line": [K.KEY_DOWN, K.KEY_DOWN],
               "themes": ["t"], "all keys": ["?"], "moving": ["m"], "unsaved": ["y"]}
 
@@ -160,11 +161,16 @@ class Editor(unittest.TestCase):
                         self.assertEqual([c == " " for c in row_u], [c == " " for c in row_a], (line_u, line_a))
 
     def test_boxes_and_marks(self):
-        text = self.screen(["o"], True).text()
-        self.assertIn("+- Presets ", text)
+        text = self.screen(["t"], True).text()
+        self.assertIn("+- Themes ", text)
         self.assertIn("< left", text)
         self.assertIn("right >", text)
         self.assertIn("* ccbar", text)
+        text = self.screen(["o", K.KEY_DOWN], True).text()  # the presets view: its panes, the selected row
+        self.assertIn("-- Presets ---", text)
+        self.assertIn("-- default . built-in ---", text)
+        self.assertIn("  >  default\n", text)
+        self.assertIn("< load it (your layout goes to autosave)", text)
 
     def test_the_environment_turns_it_on(self):
         with mock.patch.dict(os.environ, {"CCBAR_ASCII": "1"}):

@@ -243,10 +243,10 @@ def recipes():
         "editor-ascii": editor("docs/screenshots/editor-ascii.png", 110, 22, ["o"], preset="framed", config={"ascii": True}),
         "editor-width": editor("docs/screenshots/editor-width.png", 110, 20, ["w"], config={}),
         "editor-usage": editor("docs/screenshots/editor-usage.png", 100, 40, ["$"], config=BUDGETS, history=True),
-        "editor-gallery": editor("docs/screenshots/editor-gallery.png", 110, 26, ["o"] + DOWN * 5 + ["ENTER"] + DOWN * 3,
-                                 config={}),
+        "editor-gallery": editor("docs/screenshots/editor-gallery.png", 110, 32, ["o"] + DOWN * 6 + ["ENTER"] + DOWN,
+                                 preset="framed", saved=["work"]),
         "welcome": editor("docs/screenshots/welcome.png", 110, 26, DOWN + ["ENTER"] + DOWN * 2),  # no config yet
-        "presets": editor("docs/screenshots/presets.png", 110, 24, ["o"] + DOWN * 5, preset="sections", saved=["my-layout"]),
+        "presets": editor("docs/screenshots/presets.png", 110, 30, ["o"] + DOWN * 3, preset="sections", saved=["my-layout"]),
         "themes": themes_grid("docs/screenshots/themes.png"),
         "trends": trends("docs/screenshots/trends.png"),
         **gallery(),

@@ -134,7 +134,8 @@ class Editor(unittest.TestCase):
         self.assertTrue([a for row in scr.attrs for a in row if a & curses.A_BOLD])  # styles stay
 
     def test_views_and_the_key_list(self):
-        for keys in (["t", K.KEY_DOWN], ["?"], ["y"], ["o"], ["\n"], ["\n", K.KEY_DOWN, K.KEY_RIGHT]):
+        for keys in (["t", K.KEY_DOWN], ["?"], ["y"], ["o"], ["o", K.KEY_DOWN, K.KEY_DOWN], ["o", "/", "m"],
+                     ["t", "/", "n"], ["\n"], ["\n", K.KEY_DOWN, K.KEY_RIGHT]):
             with self.subTest(keys):
                 scr = self.screen(ccbar.read_preset("framed"), keys)
                 self.assertEqual([a for row in scr.attrs for a in row if a & curses.A_COLOR], [])
