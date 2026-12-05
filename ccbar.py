@@ -51,7 +51,7 @@ import sys
 import time
 import unicodedata
 
-__version__ = "2.0.0"
+__version__ = "2.1.0"
 REPO = "Tataneeeeeeeeeee/ccbar"
 
 HOME = os.path.expanduser("~")

@@ -4,8 +4,8 @@
 class Ccbar < Formula
   desc "Build your own Claude Code status line: visual editor, presets and themes"
   homepage "https://github.com/Tataneeeeeeeeeee/ccbar"
-  url "https://github.com/Tataneeeeeeeeeee/ccbar/archive/refs/tags/v2.0.0.tar.gz"
-  sha256 "855c192d76bc239e0a31965401de3863b71c153731f77a056f5ccf864c87538a"
+  url "https://github.com/Tataneeeeeeeeeee/ccbar/archive/refs/tags/v2.1.0.tar.gz"
+  sha256 "0000000000000000000000000000000000000000000000000000000000000000"
   license "MIT"
 
   depends_on "python@3.13"
