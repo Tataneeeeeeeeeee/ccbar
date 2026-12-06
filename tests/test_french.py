@@ -172,9 +172,9 @@ class Recorder:
                 self.drawn.append((y, x, shown))
             return put(y, x, s, a)
 
-        def recording_keys(y, w, keys, right):
+        def recording_keys(y, w, keys, right, *order):
             self.footer = (y, keys)
-            return draw_keys(y, w, keys, right)
+            return draw_keys(y, w, keys, right, *order)
 
         def recording_erase():  # a new frame
             self.drawn, self.footer = [], None
@@ -240,10 +240,13 @@ class French(unittest.TestCase):
         self.assertEqual(self.problems(missing), {})
 
     def test_no_english(self):
+        days = re.compile(r"\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun)\b")  # dates too: the system's locale is C here
+
         def leaks(rec):
             text = "\n".join(rec.lines)
-            return [s for s in ENGLISH if re.search(r"(?<!\w)" + re.escape(s) + r"(?!\w)", text)]
+            return [s for s in ENGLISH if re.search(r"(?<!\w)" + re.escape(s) + r"(?!\w)", text)] + days.findall(text)
         self.assertEqual(self.problems(leaks), {})
+        self.assertIn("mer. 02/12", "\n".join(self.screens["usage 110×32"].lines))
 
     def test_the_checks_see_problems(self):
         # the English screens show English strings, and a French string cut short is found

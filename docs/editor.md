@@ -14,7 +14,7 @@ Under it is the **canvas**: the status line itself, drawn with sample data (or w
 
 Under the canvas, the **inspector** shows the selected element: its name and where it sits (`Cost · line 3 · left zone · 2nd of 4`), what it shows, and its main options with their values (the colors in their color, the thresholds in yellow and red). On the right, when the terminal is wide enough (about 100 columns), the selected line zone by zone, the selected element underlined, then the layout in numbers: lines, elements, width, theme and how long it takes to render. An empty line says so, and that `a` adds an element.
 
-The bottom line lists the keys for what you are doing (editing, moving an element, a view, a dialog), with a tip or the last message above it; when the terminal is narrow, the keys at its end go first, `⏎` and `esc` last. `?` shows all the keys at once, grouped, from the editor, its views and its options (in the add list, `?` is a letter of the search):
+The bottom line lists the keys for what you are doing (editing, moving an element, a view, a dialog), with a tip or the last message above it; when the terminal is narrow, the least useful keys go first and what you are there for stays, with `⏎` and `esc` (at 60 columns, Usage keeps `←→ days · projects · models`); `tab views` and `? all keys` are among the first to go, but the tabs stay in the header and `?` still works. `?` shows all the keys at once, grouped, from the editor, its views and its options (in the add list, `?` is a letter of the search):
 
 ![All the keys (?)](screenshots/editor-keys.png)
 

@@ -233,6 +233,31 @@ class Footer(Frame):
         _ed, scr = self.run_editor(ENTER, cols=80)
         self.assertIn("↑↓ option", self.footer(scr))  # from the end, not from the start
 
+    def test_the_main_hints_stay_at_60_columns(self):
+        # each context keeps what it is for, before tab and ? (whose hints go first: the header shows the views)
+        for keys, expected in (([], ["⏎ options", "a add", "←→↑↓ select", "q quit"]),
+                               (["$"], ["←→ days · projects · models", "esc close"]),
+                               (["g"], ["←→ change", "⏎ edit", "esc close"]),
+                               ([ENTER], ["←→ change", "⏎ type a value", "esc back to the line"]),
+                               (["o", K.KEY_DOWN], ["↑↓ preview", "⏎ load", "s keep", "esc back"]),
+                               (["t"], ["↑↓ preview", "⏎ apply", "/ search", "esc cancel"])):
+            with self.subTest(keys):
+                _ed, scr = self.run_editor(*keys, cols=60, rows=16)
+                footer = self.footer(scr)
+                for hint in expected:
+                    self.assertIn(hint, footer)
+                self.assertNotIn("tab views", footer)
+                self.assertLessEqual(ccbar.text_width(footer), 59)
+                _ed, scr = self.run_editor(*keys, "?", cols=60, rows=16)  # ? works without its hint
+                self.assertIn("All keys", scr.text())
+
+    def test_every_order_names_keys_of_its_context(self):
+        for context, order in ccbar.Editor.FOOTER_ORDER.items():
+            with self.subTest(context):
+                keys, right = ccbar.Editor.FOOTER[context]
+                self.assertLessEqual(set(order), {k for k, _label in keys + right})
+                self.assertEqual(len(set(order)), len(order))
+
     def test_long_lines_end_with_an_ellipsis(self):
         # cut text says so, instead of stopping mid-word
         _ed, scr = self.run_editor("a", cols=60, rows=16)

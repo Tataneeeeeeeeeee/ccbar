@@ -1,9 +1,11 @@
 """The editor's usage view ($): the last days, then per project and per model."""
+import datetime
 import os
 import unittest
+from unittest import mock
 
 from .fake_curses import ESC, K, click, wheel
-from .helpers import NOW, ccbar, plain
+from .helpers import NOW, ccbar, plain, render
 from .test_editor import EditorTest
 
 # Wed 2026-12-02 is today; Mon 30/11 starts the week
@@ -77,6 +79,30 @@ class View(unittest.TestCase):
         h = dict(HISTORY, projects={"/w/old": {"2026-10-01": 1.0}})
         _summary, rows = ccbar.usage_view(h, NOW, "projects", ccbar.normalize_config({}))
         self.assertEqual(text(rows[0]), "No spending this month.")
+
+
+class FrenchDates(unittest.TestCase):
+    """In French, day and month names are French whatever the system's locale (the tests run in C)."""
+
+    def test_names(self):
+        d = datetime.date(2026, 12, 2)
+        self.assertEqual(ccbar.fmt_date(d, "%a %d/%m"), "Wed 02/12")  # English: what the locale says
+        with mock.patch.object(ccbar, "LANG", "fr"):
+            self.assertEqual(ccbar.fmt_date(d, "%a %d/%m"), "mer. 02/12")
+            self.assertEqual(ccbar.fmt_date(d, "%A %d %B, 100%% %%a"), "mercredi 02 décembre, 100% %a")
+            self.assertEqual(ccbar.fmt_date(datetime.datetime(2026, 2, 1, 9), "%a %b %Hh"), "dim. févr. 09h")
+
+    def test_the_usage_view(self):
+        with mock.patch.object(ccbar, "LANG", "fr"):
+            _summary, rows = ccbar.usage_view(HISTORY, NOW, "days", ccbar.normalize_config({}))
+        self.assertEqual([text(r)[:10] for r in rows[:3]], ["mer. 02/12", "mar. 01/12", "lun. 30/11"])
+
+    def test_the_status_line(self):
+        cfg = {"lines": [ccbar.make_line([{"type": "quota_7d", "reset": True}, {"type": "clock", "format": "%a"}])]}
+        with mock.patch.object(ccbar, "LANG", "fr"):
+            out = plain(render(cfg, 100))
+        self.assertIn("↻ dim. 01h", out)
+        self.assertRegex(out.strip(), r"\| (lun|mar|mer|jeu|ven|sam|dim)\.$")  # the clock: today, not frozen
 
 
 class Editor(EditorTest):

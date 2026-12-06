@@ -12,6 +12,16 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
   runs into the next one, the footer loses `⏎` or esc (or an answer of a question), or an English string shows.
 
 ### Fixed
+- Add dialog: the "On line N" preview of the line with the new element was cut on the right without `…` when the
+  line went on past the pane (a stretching rule, a long line). It ends after the last whole element with `…`.
+- ASCII mode: `⏎` showed as `<`, easy to read as half of `<>` (`←→`). Where it names the key (the footer, the key
+  list, the panes, tips and messages) it is `Enter`; footers still fit their width.
+- In French, dates use French day and month names (`mer. 02/12`) whatever the system's locale: the Usage view,
+  `ccbar usage`, reset times and the clock (`%a %A %b %B` of a date format too), and desktop alerts.
+- Footers at 60 columns kept `⏎` and esc but lost the hints a view is for (Usage lost `←→ days · projects ·
+  models`). Each footer has an order of what stays first; `tab views` and `? all keys` go early (the header shows
+  the views, and `?` works without its hint).
+- Screenshots: `tools/screenshot.py` draws underlined text (the selected element in the outline, a chosen style).
 - The editor in French, as that test found it:
   - the welcome's step bar went past the edge at 60 columns: what you picked hides when there is no room for it;
   - the welcome's section titles and tags were cut mid-word: they end with `…`;
