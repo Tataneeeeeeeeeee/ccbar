@@ -5,6 +5,14 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 
 ## [Unreleased]
 
+### Added
+- **`ccbar completion powershell --install`** turns on Tab completion in PowerShell in one command (`pwsh` works
+  too). It asks each PowerShell where its profile is (on Windows, PowerShell 7 and Windows PowerShell 5.1 each have
+  their own, both get it, wherever OneDrive moved Documents), creates it if needed and adds a marked block
+  (`# >>> ccbar completion >>>`), keeping the rest of the file and its encoding. Running it again changes nothing;
+  it says when the execution policy would keep the profile from running. `--uninstall` takes the block out, and so
+  does `ccbar uninstall`. Tab offers both options after `ccbar completion powershell`.
+
 ### Changed
 - The code is now split into modules under `src/ccbar/`; the single `ccbar.py` is generated from them
   (`python3 tools/bundle.py`). Nothing changes for users: `ccbar.py` is still one complete file, installed and
