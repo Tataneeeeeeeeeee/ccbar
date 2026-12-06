@@ -393,7 +393,10 @@ class Shells(unittest.TestCase):
     def test_powershell_lookup(self):  # only reads: where this PowerShell keeps its profile
         for exe in self.POWERSHELLS:
             with self.subTest(exe):
-                path, _policy = ccbar.ask_powershell(exe)
+                with mock.patch.object(ccbar.subprocess, "run", wraps=subprocess.run) as run:
+                    answer = ccbar.ask_powershell(exe)
+                self.assertIsNotNone(answer, run.call_args and repr(subprocess.run(*run.call_args[0], **run.call_args[1])))
+                path, _policy = answer
                 self.assertEqual(os.path.basename(path).lower(), "profile.ps1")
                 self.assertEqual(os.path.basename(os.path.dirname(path)).lower(),
                                  {"pwsh": "powershell", "powershell": "windowspowershell"}[exe])
