@@ -397,9 +397,10 @@ class Shells(unittest.TestCase):
             with self.subTest(exe):
                 with mock.patch.object(ccbar.subprocess, "run", wraps=subprocess.run) as run:
                     answer = ccbar.ask_powershell(exe)
-                self.assertIsNotNone(answer, run.call_args and repr(subprocess.run(*run.call_args[0], **run.call_args[1])))
+                policies = ("Unrestricted", "RemoteSigned", "AllSigned", "Restricted", "Bypass", "Undefined")
+                if not answer or answer[1] not in policies:  # what it said, to see why
+                    self.fail(repr(subprocess.run(*run.call_args[0], **run.call_args[1])))
                 path, policy = answer
-                self.assertIn(policy, ("Unrestricted", "RemoteSigned", "AllSigned", "Restricted", "Bypass", "Undefined"))
                 self.assertEqual(os.path.basename(path).lower(), "profile.ps1")
                 self.assertEqual(os.path.basename(os.path.dirname(path)).lower(),
                                  {"pwsh": "powershell", "powershell": "windowspowershell"}[exe])

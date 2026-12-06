@@ -171,8 +171,12 @@ PROFILE_BLOCK = [
     PROFILE_END,
 ]
 # What PowerShell is asked: its profile (base64, so that any name survives the console's code page) and its policy.
+# Its own security module, by path: Windows PowerShell 5.1 started from PowerShell 7 finds 7's first, and fails.
 PROFILE_QUERY = ("[Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($PROFILE.CurrentUserAllHosts))\n"
-                 "try { [string](Get-ExecutionPolicy) } catch { '' }\n")
+                 "try {\n"
+                 "  Import-Module (Join-Path $PSHOME 'Modules\\Microsoft.PowerShell.Security') -ErrorAction Stop\n"
+                 "  [string](Get-ExecutionPolicy)\n"
+                 "} catch { '' }\n")
 POWERSHELL_NAMES = {"pwsh": "PowerShell", "powershell": "Windows PowerShell"}
 
 
@@ -186,7 +190,7 @@ def ask_powershell(exe):
     import base64  # not at the top: the status line, which imports this file, never needs it
     encoded = base64.b64encode(PROFILE_QUERY.encode("utf-16-le")).decode()
     env = dict(os.environ)
-    if exe == "powershell":  # Windows PowerShell 5.1 started from PowerShell 7 would load 7's modules, and fail
+    if exe == "powershell":  # nor 7's module folders for 5.1
         env.pop("PSModulePath", None)
     try:
         r = subprocess.run([exe, "-NoProfile", "-NonInteractive", "-EncodedCommand", encoded], capture_output=True,
