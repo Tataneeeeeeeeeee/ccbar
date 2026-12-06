@@ -1,4 +1,5 @@
 """Tab completion: what `ccbar complete` offers, and the scripts in the real shells when they are there."""
+import base64
 import io
 import os
 import re
@@ -45,7 +46,8 @@ class Completions(unittest.TestCase):
         self.assertEqual(self.c("theme", "use", "dusk"), ["--force"])
         self.assertEqual(self.c("project"), ["init"])
         self.assertIn("work", self.c("project", "init"))
-        self.assertEqual(self.c("completion"), ["bash", "zsh", "fish"])
+        self.assertEqual(self.c("completion"), ["bash", "zsh", "fish", "powershell"])
+        self.assertEqual(self.c("completion", "powershell"), [])
         self.assertEqual(self.c("restore"), ["--yes", "--allow-commands", ccbar.FILES])
 
     def test_options_and_ends(self):
@@ -60,11 +62,24 @@ class Completions(unittest.TestCase):
                 redirect_stdout(io.StringIO()) as out:
             ccbar.cmd_complete(["load"])
         self.assertEqual(out.getvalue(), "")
-        with self.assertRaises(ValueError):
-            ccbar.cmd_completion(["tcsh"])
+        for args in (["tcsh"], [], ["bash", "zsh"]):
+            with self.assertRaises(ValueError):
+                ccbar.cmd_completion(args)
+
+    def test_scripts(self):
+        for shell in ("bash", "zsh", "fish", "powershell", "pwsh"):
+            with redirect_stdout(io.StringIO()) as out:
+                ccbar.cmd_completion([shell])
+            self.assertIn("ccbar complete", out.getvalue())
+        with redirect_stdout(io.StringIO()) as out:
+            ccbar.cmd_completion(["pwsh"])
+        self.assertEqual(out.getvalue(), ccbar.COMPLETION_SCRIPTS["powershell"])
+        self.assertIn("Register-ArgumentCompleter -Native -CommandName ccbar", out.getvalue())
 
 
-@unittest.skipIf(os.name == "nt", "the shells' scripts")
+UNIX = os.name != "nt"
+
+
 class Shells(unittest.TestCase):
     """The scripts in the real shells, with a ccbar that runs this checkout."""
 
@@ -73,21 +88,26 @@ class Shells(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.tmp, True)
         bin_dir = os.path.join(self.tmp, "bin")
         os.makedirs(bin_dir)
-        with open(os.path.join(bin_dir, "ccbar"), "w") as f:
-            f.write(f'#!/bin/sh\nexec "{sys.executable}" "{SCRIPT}" "$@"\n')
-        os.chmod(os.path.join(bin_dir, "ccbar"), 0o755)
+        if UNIX:
+            with open(os.path.join(bin_dir, "ccbar"), "w") as f:
+                f.write(f'#!/bin/sh\nexec "{sys.executable}" "{SCRIPT}" "$@"\n')
+            os.chmod(os.path.join(bin_dir, "ccbar"), 0o755)
+        else:
+            with open(os.path.join(bin_dir, "ccbar.cmd"), "w") as f:
+                f.write(f'@"{sys.executable}" "{SCRIPT}" %*\n')
         self.work = os.path.join(self.tmp, "work")
-        os.makedirs(self.work)
-        open(os.path.join(self.work, "my-layout.json"), "w").close()
+        os.makedirs(os.path.join(self.work, "sub dir"))
+        for name in ("my-layout.json", "space it.json"):
+            open(os.path.join(self.work, name), "w").close()
         self.env = dict(os.environ, PATH=bin_dir + os.pathsep + os.environ["PATH"], CCBAR_HOME=os.path.join(self.tmp, "c"),
                         CLAUDE_CONFIG_DIR=os.path.join(self.tmp, "cl"))
 
     def shell(self, *argv):
-        r = subprocess.run(list(argv), capture_output=True, text=True, cwd=self.work, env=self.env, timeout=60)
+        r = subprocess.run(list(argv), capture_output=True, text=True, cwd=self.work, env=self.env, timeout=120)
         self.assertEqual(r.returncode, 0, r.stderr)
         return dict(line.split("=", 1) for line in r.stdout.splitlines() if "=" in line)
 
-    @unittest.skipUnless(shutil.which("bash"), "no bash")
+    @unittest.skipUnless(UNIX and shutil.which("bash"), "no bash")
     def test_bash(self):  # eval, not source <(...): macOS's bash 3.2 reads nothing from the latter
         out = self.shell("bash", "-c", 'eval "$(ccbar completion bash)"; t(){ COMP_WORDS=("$@"); COMP_CWORD=$(($#-1)); '
                          '_ccbar; echo "$*=${COMPREPLY[*]}"; }; t ccbar pr; t ccbar load fr; t ccbar load my; '
@@ -95,7 +115,7 @@ class Shells(unittest.TestCase):
         self.assertEqual(out, {"ccbar pr": "presets preview project", "ccbar load fr": "framed",
                                "ccbar load my": "my-layout.json", "ccbar preview --theme no": "none nord"})
 
-    @unittest.skipUnless(shutil.which("zsh"), "no zsh")
+    @unittest.skipUnless(UNIX and shutil.which("zsh"), "no zsh")
     def test_zsh(self):
         out = self.shell("zsh", "-fc", 'compdef(){ :; }; eval "$(ccbar completion zsh)"; '
                          'compadd(){ while [[ $1 != -- ]]; do shift; done; shift; print -rn -- "$* "; }; '
@@ -106,13 +126,43 @@ class Shells(unittest.TestCase):
         self.assertTrue(out["ccbar load "].startswith("<files> gallery/ "))
         self.assertIn("framed", out["ccbar load "].split())
 
-    @unittest.skipUnless(shutil.which("fish"), "no fish")
+    @unittest.skipUnless(UNIX and shutil.which("fish"), "no fish")
     def test_fish(self):
         out = self.shell("fish", "--no-config", "-c", 'source (ccbar completion fish | psub); '
                          'for l in "ccbar pr" "ccbar load my" "ccbar completion "; '
                          'echo "$l="(complete -C "$l" | string join " "); end')
         self.assertEqual(out, {"ccbar pr": "presets preview project", "ccbar load my": "my-layout.json",
-                               "ccbar completion ": "bash fish zsh"})
+                               "ccbar completion ": "bash fish powershell zsh"})
+
+    POWERSHELLS = [p for p in ("pwsh", "powershell" if not UNIX else "") if p and shutil.which(p)]
+
+    @unittest.skipUnless(POWERSHELLS, "no PowerShell")
+    def test_powershell(self):  # PowerShell 7 (pwsh), and Windows PowerShell 5.1 on Windows
+        lines = ["ccbar pr", "ccbar load fr", "ccbar load my", "ccbar preview --theme no", "ccbar load gal",
+                 "ccbar completion ", "ccbar theme ", "ccbar restore sp", "ccbar restore su", "ccbar load 'my"]
+        script = ("ccbar completion powershell | Out-String | Invoke-Expression\n"
+                  "foreach ($l in @(" + ", ".join("'" + l.replace("'", "''") + "'" for l in lines) + ")) {\n"
+                  "  $r = TabExpansion2 -inputScript $l -cursorColumn $l.Length\n"
+                  "  $m = @($r.CompletionMatches | ForEach-Object { $_.CompletionText + '|' + $_.ResultType })\n"
+                  "  Write-Output ($l + '=' + ($m -join ' '))\n"
+                  "}\n")
+        encoded = base64.b64encode(script.encode("utf-16-le")).decode()
+        sep = os.sep
+        for exe in self.POWERSHELLS:
+            with self.subTest(exe):
+                out = self.shell(exe, "-NoProfile", "-NonInteractive", "-EncodedCommand", encoded)
+                self.assertEqual(out["ccbar pr"], "presets|ParameterValue preview|ParameterValue project|ParameterValue")
+                self.assertEqual(out["ccbar load fr"], "framed|ParameterValue")
+                self.assertEqual(out["ccbar load my"], "my-layout.json|ProviderItem")
+                self.assertEqual(out["ccbar preview --theme no"], "none|ParameterValue nord|ParameterValue")
+                self.assertEqual(out["ccbar load gal"], "gallery/|ProviderContainer")  # no space after it
+                self.assertEqual(out["ccbar completion "],
+                                 " ".join(s + "|ParameterValue" for s in ("bash", "zsh", "fish", "powershell")))
+                self.assertEqual(out["ccbar theme "], "--force|ParameterName new|ParameterValue add|ParameterValue "
+                                                      "use|ParameterValue delete|ParameterValue")
+                self.assertEqual(out["ccbar restore sp"], "'space it.json'|ProviderItem")
+                self.assertEqual(out["ccbar restore su"], f"'sub dir{sep}'|ProviderContainer")
+                self.assertEqual(out["ccbar load 'my"], "my-layout.json|ProviderItem")
 
 
 if __name__ == "__main__":

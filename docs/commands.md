@@ -32,14 +32,14 @@ ccbar restore FILE    put a backup back, after showing what it changes
 ccbar doctor          find out why the status line does not show (or is slow)
 ccbar update          update ccbar (--check: only look · --ref TAG: install that version)
 ccbar modules         list the available elements
-ccbar completion SHELL  print the Tab completion for bash, zsh or fish (see docs/commands.md)
+ccbar completion SHELL  print the Tab completion for bash, zsh, fish or powershell (see docs/commands.md)
 ccbar path            print the config file path
 ```
 <!-- end generated -->
 
 ## Tab completion
 
-`ccbar completion bash|zsh|fish` prints a completion script: commands, options, and the names of your presets and themes where a command takes one (`ccbar load <Tab>`, `--theme <Tab>`), files too where a command takes a file. Turn it on once:
+`ccbar completion bash|zsh|fish|powershell` prints a completion script: commands, options, and the names of your presets and themes where a command takes one (`ccbar load <Tab>`, `--theme <Tab>`), files too where a command takes a file. Turn it on once:
 
 ```sh
 ccbar completion bash > ~/.local/share/bash-completion/completions/ccbar     # bash
@@ -48,7 +48,16 @@ echo 'eval "$(ccbar completion zsh)"' >> ~/.zshrc                              #
 ccbar completion fish > ~/.config/fish/completions/ccbar.fish                 # fish
 ```
 
-At each Tab the script asks `ccbar complete` what fits, so new presets and themes show at once; nothing goes on the network. The AUR and Homebrew packages install it for you.
+In PowerShell (Windows PowerShell 5.1 or PowerShell 7, on any system), the line goes in your profile, the file `$PROFILE` names; these two lines add it:
+
+```powershell
+New-Item -ItemType Directory -Force (Split-Path $PROFILE) | Out-Null
+Add-Content $PROFILE 'ccbar completion powershell | Out-String | Invoke-Expression'
+```
+
+If PowerShell then says that running scripts is disabled, it cannot run your profile at all: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` allows it. `ccbar completion pwsh` works too.
+
+At each Tab the script asks `ccbar complete` what fits, so new presets and themes show at once; nothing goes on the network. The AUR and Homebrew packages install it for bash, zsh and fish.
 
 ## Moving to another machine
 
