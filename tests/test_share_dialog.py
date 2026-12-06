@@ -96,7 +96,7 @@ class Dialog(EditorTest):
         self.browser.return_value = False
         text = self.share("o", HOME, "P", "x", ENTER, rows=16, cols=60)
         path = os.path.join(ccbar.CONF_DIR, "share-mine.json")
-        with open(path) as f:
+        with open(path, encoding="utf-8") as f:
             self.assertEqual(json.load(f), ccbar.share_layout(MINE))
         self.assertIn("It is too long for a link: paste the content of", text)
         url = shown_link(text)
