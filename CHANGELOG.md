@@ -12,12 +12,20 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
   takes a file, quoted when they contain a space. It works whether `ccbar` is the `ccbar.exe` that pip and pipx
   make on Windows or a script. One line in `$PROFILE` turns it on (docs/commands.md). A test runs it in the real
   shells through `TabExpansion2` when they are installed: `pwsh`, and `powershell` on Windows.
+- **`e` in the Themes view edits a theme's colors**, in place under the canvas, which shows the theme live: the 19
+  colors in three groups (Base, Colors, Accents), each with a swatch, its hex code and `from <base>` while it is the
+  base's. `↑` `↓` pick one, `tab` the next group, `←` `→` make it darker or lighter (keeping its hue), `⏎` types a
+  hex code (`#rgb` or `#rrggbb`; anything else is refused), `r` takes the base's back, `s` saves, and `esc` asks
+  before leaving unsaved colors (save, discard, keep editing). Saving keeps the file's format with only the colors
+  that differ from the base. On a built-in or gallery theme, `e` makes a copy of yours first. Works with the mouse,
+  `NO_COLOR`, ASCII mode and down to 60×16.
 - Home and End go to the first and last element in the add dialog, and to the top and bottom of the key list (`?`),
   as they already did in the views and the options.
 
 ### Changed
-- The key list (`?`) lists Home and End, and its last line says what is new in 2.1 (`n` and `d` in Themes, `g` in
-  Usage, Home / End) instead of 2.0.
+- The key list (`?`) lists Home and End and `e`, and its last line says what is new in 2.2 instead of 2.0. Its
+  Lines group moves to the middle column, so that no column gets taller.
+- After `n` in the Themes view, the message says that `e` edits the new theme's colors, instead of naming its file.
 - docs/editor.md catches up with 2.1: a table of the keys every view shares (Themes, Presets, Usage, Settings), Home
   and End in the lists, the options and Settings, `R`, `x` and the quit prompt in the Layout keys, and how the key
   list scrolls; the Themes and Presets pages list Page Up / Down, Home and End.

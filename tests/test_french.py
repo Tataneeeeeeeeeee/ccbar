@@ -47,6 +47,8 @@ SCENES = {
     "themes": (["t"], False),
     "themes, a theme's palette": (["t", DOWN, DOWN, DOWN], False),
     "themes, gallery": (["t", *(DOWN,) * 6, ENTER, DOWN], False),
+    "themes, a theme's colors": (["t", DOWN, DOWN, "e", ENTER, "\t", K.KEY_RIGHT], False),
+    "themes, colors unsaved": (["t", DOWN, DOWN, "e", ENTER, K.KEY_RIGHT, "\x1b"], False),
     "usage": (["$"], False),
     "usage, a day picked": (["$", DOWN], False),
     "usage, projects": (["$", K.KEY_RIGHT], False),
@@ -237,7 +239,7 @@ class French(unittest.TestCase):
 
     def test_the_footer_keeps_enter_and_esc(self):
         # and every answer of a question (quit without saving?): none of them may go
-        questions = [fr.Editor.FOOTER[name][0] for name in ("prompt", "confirm", "quit")]
+        questions = [fr.Editor.FOOTER[name][0] for name in ("prompt", "confirm", "quit", "theme-unsaved")]
 
         def missing(rec):
             if rec.footer is None:

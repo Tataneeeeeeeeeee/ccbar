@@ -15,9 +15,11 @@ SCREENS = {
     "layout": ([], "Layout"), "options": ([ENTER], "Layout"), "add": (["a"], "Layout"), "keys": (["?"], "Layout"),
     "themes": (["t"], "Themes"), "themes search": (["t", "/"], "Themes"), "presets": (["o"], "Presets"),
     "presets search": (["o", "/"], "Presets"), "usage": (["$"], "Usage"), "settings": (["g"], "Settings"),
+    "theme colors": (["t", *[DOWN] * len(ccbar.THEMES), "e"], "Themes"),  # dusk, a theme of yours (Keys.setUp)
 }
 TYPING = ("add", "themes search", "presets search")  # a letter goes into the search there
-WITH_HOME_END = ("options", "add", "keys", "themes", "themes search", "presets", "presets search", "usage", "settings")
+WITH_HOME_END = ("options", "add", "keys", "themes", "themes search", "presets", "presets search", "usage", "settings",
+                 "theme colors")
 SEQUENCES = {"\x1b[F": END, "\x1b[4~": END, "\x1b[8~": END, "\x1bOF": END, "\x1b[H": HOME, "\x1b[1~": HOME,
              "\x1b[7~": HOME, "\x1bOH": HOME}
 UNKNOWN = ("\x1b[15~", "\x1b[1;5P", "\x1bOP", "\x1b[200~")  # F5, ctrl-F1 and F1 as some terminals send them, a paste
@@ -27,6 +29,7 @@ class Keys(EditorTest):
     def setUp(self):
         super().setUp()
         self.write_config({"lines": [ccbar.make_line([{"type": "model"}, {"type": "cost"}])]})
+        ccbar.write_theme("dusk", "nord", {"claude": "#c98fd8"})
         get = mock.patch.object(ccbar, "http_get", side_effect=ValueError("offline"))
         get.start()
         self.addCleanup(get.stop)
@@ -124,7 +127,7 @@ class HomeEnd(Keys):
         self.assertEqual(self.state("?", DOWN, DOWN, HOME)[0], self.state("?")[0])
 
     def test_first_and_last_option(self):
-        for screen in ("options", "settings"):
+        for screen in ("options", "settings", "theme colors"):
             keys = SCREENS[screen][0]
             with self.subTest(screen=screen):
                 self.assertEqual(self.state(*keys, END), self.state(*keys, UP))  # ↑ on the first goes round

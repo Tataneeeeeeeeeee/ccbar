@@ -246,6 +246,10 @@ def recipes():
         # dracula highlighted, with ember (from the gallery) as a theme of yours
         "editor-themes": editor("docs/screenshots/editor-themes.png", 110, 30, ["t"] + DOWN * 3, preset="framed",
                                 themes=["ember"]),
+        # a copy of nord: its green typed, its claude two steps lighter (not saved yet)
+        "editor-theme-edit": editor("docs/screenshots/editor-theme-edit.png", 110, 32,
+                                    ["t"] + DOWN * 2 + ["e", "ENTER", "\t", "DOWN", "ENTER", "\x15", *"#a3d9a5", "ENTER",
+                                                       "\t", "RIGHT", "RIGHT"], preset="framed"),
         # the daily budget focused
         "editor-settings": editor("docs/screenshots/editor-settings.png", 110, 32, ["g", "\t", "\t", "\t"],
                                   preset="framed", config=BUDGETS),
