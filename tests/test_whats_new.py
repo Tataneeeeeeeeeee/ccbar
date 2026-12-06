@@ -19,7 +19,7 @@ DOWN, UP, HOME, END = K.KEY_DOWN, K.KEY_UP, K.KEY_HOME, K.KEY_END
 
 def seen():
     try:
-        with open(ccbar.STATE_PATH) as f:
+        with open(ccbar.STATE_PATH, encoding="utf-8") as f:
             return json.load(f).get("seen")
     except OSError:
         return None
@@ -82,14 +82,14 @@ class Start(unittest.TestCase):
         ccbar.write_json(ccbar.STATE_PATH, {"seen": "2.4.0", "other": 1})
         self.assertEqual(ccbar.news_at_start(first=False), [])
         ccbar.remember_seen()
-        with open(ccbar.STATE_PATH) as f:
+        with open(ccbar.STATE_PATH, encoding="utf-8") as f:
             self.assertEqual(json.load(f), {"seen": "2.4.0", "other": 1})  # kept, and the rest of the file too
 
     def test_a_broken_state_file(self):
         for text in ("{", "[]", '{"seen": 3}', '{"seen": "soon"}'):
             with self.subTest(text=text):
                 os.makedirs(ccbar.CONF_DIR, exist_ok=True)
-                with open(ccbar.STATE_PATH, "w") as f:
+                with open(ccbar.STATE_PATH, "w", encoding="utf-8") as f:
                     f.write(text)
                 self.assertEqual([v for v, _l in ccbar.news_at_start(first=False)], ["2.3.0"])
                 ccbar.remember_seen()
