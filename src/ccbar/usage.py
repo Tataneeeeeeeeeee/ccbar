@@ -1,0 +1,528 @@
+"""The usage history: what the sessions spent per day, project and model; budgets, forecasts, trends; ccbar usage."""
+
+import datetime
+import json
+import os
+import sys
+import time
+
+from .config import write_json
+from .helpers import bar, get, join_spaced, text_width
+from .i18n import _, fmt_date, set_time_locale
+from .paths import HISTORY, HOME, WINDOWS
+from .project import session_folder
+from .style import seg
+
+
+# ccbar render adds what each session spent since its previous render to the day it happened, so totals
+# cover every session, including the ones running side by side.
+
+HISTORY_STEP = 60  # seconds between two trend points of a session
+HISTORY_POINTS = 240  # points kept per session (4 hours)
+SESSION_KEEP = 14 * 86400  # a session not seen for that long is forgotten (its spending stays in the days)
+POINTS_KEEP = 2 * 86400  # ...and its trend points sooner
+DAYS_KEEP = 400
+
+
+def read_history():
+    try:
+        with open(HISTORY, encoding="utf-8") as f:
+            h = json.load(f)
+    except (OSError, ValueError):
+        h = {}
+    if not isinstance(h, dict):
+        h = {}
+    for key in ("days", "sessions", "projects", "models"):
+        if not isinstance(h.get(key), dict):
+            h[key] = {}
+    return h
+
+
+class locked:
+    """An exclusive lock on a file next to the history, where the platform has one (no-op otherwise)."""
+
+    def __init__(self, path):
+        self.path, self.f = path, None
+
+    def __enter__(self):
+        try:
+            os.makedirs(os.path.dirname(self.path), exist_ok=True)
+            self.f = open(self.path, "a+")
+            if WINDOWS:
+                import msvcrt
+                self.f.seek(0)
+                msvcrt.locking(self.f.fileno(), msvcrt.LK_LOCK, 1)  # retries for 10 s, then OSError
+            else:
+                import fcntl
+                fcntl.flock(self.f, fcntl.LOCK_EX)
+        except (ImportError, OSError):
+            if self.f:
+                self.f.close()
+            self.f = None
+        return self
+
+    def __exit__(self, *exc):
+        if self.f:
+            if WINDOWS:
+                import msvcrt
+                try:
+                    self.f.seek(0)
+                    msvcrt.locking(self.f.fileno(), msvcrt.LK_UNLCK, 1)
+                except OSError:
+                    pass
+            self.f.close()  # closing releases the lock
+
+
+def day_key(t):
+    return time.strftime("%Y-%m-%d", time.localtime(t))
+
+
+def _point(data, now):
+    def num(path):
+        v = get(data, path)
+        try:
+            return None if v is None else round(float(v), 4)
+        except (TypeError, ValueError):
+            return None
+    return [int(now), num("context_window.used_percentage"), num("cost.total_cost_usd"),
+            num("rate_limits.five_hour.used_percentage"), num("rate_limits.seven_day.used_percentage")]
+
+
+def project_key(data):
+    """The project a session belongs to: the folder Claude Code was started in."""
+    folder = get(data, "workspace.project_dir") or session_folder(data)
+    return folder.rstrip("/") or "/" if isinstance(folder, str) and folder else None
+
+
+def model_key(data):
+    """The model a session runs, as Claude Code names it (Opus 5.5…)."""
+    model = get(data, "model.display_name") or get(data, "model.id")
+    return str(model).strip() or None if model else None
+
+
+def _add_to(group, key, day, delta):
+    days = group.get(key)
+    days = days if isinstance(days, dict) else {}
+    days[day] = round(float(days.get(day) or 0) + delta, 6)
+    group[key] = days
+
+
+def record_usage(data, now=None):
+    """Note a render of a real session: its new spending and, once a minute, a trend point."""
+    sid = data.get("session_id") if isinstance(data, dict) else None
+    try:
+        cost = float(get(data, "cost.total_cost_usd"))
+    except (TypeError, ValueError):
+        return
+    if not isinstance(sid, str) or not sid or sid == "sample":
+        return
+    now = time.time() if now is None else now
+    with locked(HISTORY + ".lock"):
+        h = read_history()
+        s = h["sessions"].get(sid)
+        s = s if isinstance(s, dict) else {}
+        last = s.get("cost")
+        # a lower cost than last time: the session started again from zero (resumed), all of it is new
+        delta = cost - last if isinstance(last, (int, float)) and cost >= last else cost
+        points = s.get("points") if isinstance(s.get("points"), list) else []
+        new_point = not points or now - points[-1][0] >= HISTORY_STEP
+        if delta <= 0 and not new_point and s:
+            return  # nothing to write
+        if delta > 0:
+            today = day_key(now)
+            h["days"][today] = round(float(h["days"].get(today) or 0) + delta, 6)
+            for group, key in (("projects", project_key(data)), ("models", model_key(data))):
+                if key:
+                    _add_to(h[group], key, today, delta)
+        if new_point:
+            points = (points + [_point(data, now)])[-HISTORY_POINTS:]
+        h["sessions"][sid] = {"cost": cost, "seen": int(now), "points": points}
+        # forget what is old
+        oldest_day = day_key(now - DAYS_KEEP * 86400)
+        h["days"] = {d: v for d, v in h["days"].items() if d >= oldest_day}
+        for group in ("projects", "models"):
+            for key, days in list(h[group].items()):
+                days = {d: v for d, v in days.items() if d >= oldest_day} if isinstance(days, dict) else {}
+                if days:
+                    h[group][key] = days
+                else:
+                    del h[group][key]
+        for key, sess in list(h["sessions"].items()):
+            seen = sess.get("seen", 0) if isinstance(sess, dict) else 0
+            if now - seen > SESSION_KEEP:
+                del h["sessions"][key]
+            elif now - seen > POINTS_KEEP and sess.get("points"):
+                sess["points"] = []
+        try:
+            write_json(HISTORY, h)
+        except OSError:
+            pass
+
+
+PERIODS = ["today", "week", "7d", "month"]
+
+
+def spent(history, period, now, project=None, model=None):
+    """What all sessions (or those of a project, or a model) spent in the period: today, this week (from
+    Monday), the last 7 days, this month."""
+    today = datetime.date.fromtimestamp(now)
+    if period == "week":
+        first = today - datetime.timedelta(days=today.weekday())
+    elif period == "7d":
+        first = today - datetime.timedelta(days=6)
+    elif period == "month":
+        first = today.replace(day=1)
+    else:
+        first = today
+    lo, hi = first.isoformat(), today.isoformat()
+    if project is not None:
+        days = history["projects"].get(project)
+    elif model is not None:
+        days = history["models"].get(model)
+    else:
+        days = history["days"]
+    return sum(float(v or 0) for d, v in (days if isinstance(days, dict) else {}).items() if lo <= d <= hi)
+
+
+SAMPLE_SPENT = {"today": 12.40, "week": 58.10, "7d": 61.35, "month": 214.80}
+SAMPLE_PROJECT_SPENT = {"today": 3.20, "week": 17.45, "7d": 18.90, "month": 64.30}
+SAMPLE_MODEL_SPENT = {"today": 8.20, "week": 41.75, "7d": 44.10, "month": 158.60}
+SCOPES = ["all", "project", "model"]
+
+
+def spent_value(c, o):
+    o = o or {}
+    period = o.get("period", "today")
+    scope = o.get("scope")
+    if c.sample:
+        return {"project": SAMPLE_PROJECT_SPENT, "model": SAMPLE_MODEL_SPENT}.get(scope, SAMPLE_SPENT).get(period, 12.40)
+    if scope == "project":
+        key = project_key(c.d)
+        return None if key is None else spent(c.history(), period, c.now, project=key)
+    if scope == "model":
+        key = model_key(c.d)
+        return None if key is None else spent(c.history(), period, c.now, model=key)
+    return spent(c.history(), period, c.now)
+
+
+BUDGET_KEYS = {"today": "budget_day", "week": "budget_week", "7d": "budget_week", "month": "budget_month"}
+
+
+def budget_for(cfg, period):
+    """The budget of a period from the settings, or 0 (the last 7 days use the weekly one)."""
+    try:
+        return max(0.0, float(cfg.get(BUDGET_KEYS.get(period, "budget_day")) or 0))
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def period_bounds(period, now):
+    """(start, end) timestamps of the calendar period holding `now`; None for the rolling 7 days."""
+    today = datetime.date.fromtimestamp(now)
+    if period == "week":
+        first = today - datetime.timedelta(days=today.weekday())
+        last = first + datetime.timedelta(days=7)
+    elif period == "month":
+        first = today.replace(day=1)
+        last = (first + datetime.timedelta(days=32)).replace(day=1)
+    elif period == "today":
+        first, last = today, today + datetime.timedelta(days=1)
+    else:
+        return None
+    return time.mktime(first.timetuple()), time.mktime(last.timetuple())
+
+
+def spend_forecast(value, period, now, budget):
+    """Like the quotas: ("full", when) if the pace passes the budget before the period ends, else ("end", amount).
+
+    None in the first 10% of the period, with nothing spent, or with the budget already passed."""
+    bounds = period_bounds(period, now)
+    if not bounds or value <= 0 or (budget and value >= budget):
+        return None
+    start, end = bounds
+    elapsed = now - start
+    if elapsed < (end - start) * 0.1:
+        return None
+    rate = value / elapsed
+    if budget and now + (budget - value) / rate < end:
+        return "full", now + (budget - value) / rate
+    return "end", value + rate * (end - now)
+
+
+def fmt_money(v):
+    return f"${v:.0f}" if float(v).is_integer() else f"${v:.2f}"
+
+
+def m_spent(c, o):
+    v = spent_value(c, o)
+    if v is None:
+        return None
+    period = o.get("period") if o.get("period") in PERIODS else "today"
+    scope = o.get("scope") if o.get("scope") in SCOPES else "all"
+    budget = budget_for(c.cfg, period) if scope == "all" else 0.0  # the budgets are for all sessions
+    pct = v * 100 / budget if budget else None
+    color = c.color(o["color"], pct)
+    if o["color"] == "auto" and pct is None:
+        color = "yellow"
+    parts = []
+    if o.get("period_name", True):
+        word = {"today": _("today", "aujourd'hui"), "week": _("this week", "cette semaine"), "7d": _("7 days", "7 jours"),
+                "month": _("this month", "ce mois")}[period]
+        prefix = {"project": _("project", "projet"), "model": model_key(c.d) or ("Opus 5.5" if c.sample else "")}
+        parts.append([seg(f"{prefix[scope]} {word}" if scope in prefix else word, None, "dim")])
+    amount = [seg(f"${v:.2f}", color, o["style"])]
+    if budget:
+        amount.append(seg("/" + fmt_money(budget), None, "dim"))
+    parts.append(amount)
+    if budget and int(o.get("width") or 0) > 0:
+        parts.append([seg(bar(pct, o["width"], o["bar"]), color)])
+    if budget and o.get("pct"):
+        parts.append([seg(f"{pct:.0f}%", color, o["style"])])
+    f = spend_forecast(v, period, c.now, budget) if o.get("forecast") else None
+    if f and f[0] == "full":
+        when = fmt_date(datetime.datetime.fromtimestamp(f[1]), {"today": "%H:%M", "week": "%a %Hh"}.get(period, "%d/%m"))
+        parts.append([seg(f"⚠ {_('budget', 'budget')} {when}", "red")])
+    elif f:
+        parts.append([seg(f"→ {fmt_money(round(f[1]))}", None, "dim")])
+    return join_spaced(parts)
+
+
+TREND_METRICS = ["context", "burn", "quota_5h", "quota_7d"]
+SPARK = "▁▂▃▄▅▆▇█"
+SAMPLE_TRENDS = {
+    "context": [8, 10, 14, 15, 19, 23, 26, 30, 33, 35, 38, 42],
+    "burn": [2.1, 3.4, 5.0, 4.2, 3.8, 6.1, 5.5, 4.4, 4.0, 4.6, 4.3, 4.36],
+    "quota_5h": [20, 24, 29, 33, 38, 41, 46, 50, 54, 57, 60, 63],
+    "quota_7d": [21, 21, 22, 23, 23, 24, 25, 25, 26, 26, 27, 27],
+}
+
+
+def trend_values(points, metric):
+    """The values of a metric along a session's points; the cost rate is computed between two points."""
+    if metric == "burn":
+        return [max(0.0, (b[2] - a[2]) * 3600 / (b[0] - a[0])) for a, b in zip(points, points[1:])
+                if a[2] is not None and b[2] is not None and b[0] > a[0]]
+    i = {"context": 1, "quota_5h": 3, "quota_7d": 4}[metric]
+    return [float(p[i]) for p in points if len(p) > i and p[i] is not None]
+
+
+def downsample(values, n):
+    """At most n values: the mean of each of n equal slices."""
+    if n <= 0 or len(values) <= n:
+        return list(values)
+    out = []
+    for k in range(n):
+        chunk = values[k * len(values) // n:(k + 1) * len(values) // n] or [values[-1]]
+        out.append(sum(chunk) / len(chunk))
+    return out
+
+
+def sparkline(values, top=None):
+    """▁▂▃▅▇: 0 at the bottom, `top` (default: the highest value) at the top."""
+    top = top or max(values) or 1
+    return "".join(SPARK[max(0, min(len(SPARK) - 1, int(v / top * len(SPARK))))] for v in values)
+
+
+def session_points(c, live=None):
+    """The session's trend points from the history, with the live values as the last one."""
+    sess = c.history()["sessions"].get(c.d.get("session_id"))
+    points = list(sess.get("points") or []) if isinstance(sess, dict) else []
+    now = live or _point(c.d, c.now)
+    if not points or now[0] > points[-1][0]:
+        points.append(now)
+    return points
+
+
+def context_forecast(points, now):
+    """Minutes until the context window is full at the pace of the last 30 minutes since the last compaction.
+
+    None without enough history (3 points over 3 minutes), when it is not growing, or beyond 4 hours."""
+    pts = [(float(p[0]), float(p[1])) for p in points if len(p) > 1 and p[1] is not None]
+    start = 0
+    for i in range(1, len(pts)):
+        if pts[i][1] < pts[i - 1][1] - 5:  # compacted (or cleared): the pace starts again
+            start = i
+    pts = [p for p in pts[start:] if now - p[0] <= 1800]
+    if len(pts) < 3 or pts[-1][0] - pts[0][0] < 180:
+        return None
+    mt = sum(t for t, _v in pts) / len(pts)
+    mv = sum(v for _t, v in pts) / len(pts)
+    slope = sum((t - mt) * (v - mv) for t, v in pts) / sum((t - mt) ** 2 for t, _v in pts)  # % per second
+    left = 100 - pts[-1][1]
+    if slope <= 0 or left <= 0:
+        return None
+    minutes = left / slope / 60
+    return minutes if minutes <= 240 else None
+
+
+def fmt_minutes(m):
+    m = max(1, round(m))
+    return f"{m} min" if m < 60 else f"{m // 60}h{m % 60:02d}"
+
+
+def m_trend(c, o):
+    metric = o.get("metric") if o.get("metric") in TREND_METRICS else "context"
+    if c.sample:
+        values = list(SAMPLE_TRENDS[metric])
+    else:
+        values = trend_values(session_points(c), metric)
+    if len(values) < 2:
+        return None
+    pct = metric != "burn"
+    last = values[-1]
+    try:
+        n = max(2, int(o.get("points") or 12))
+    except (TypeError, ValueError):
+        n = 12
+    line = sparkline(downsample(values, n), 100 if pct else None)
+    color = o["color"]
+    if color == "auto":
+        color = c.color("auto", last) if pct else "yellow"
+    out = []
+    if o.get("show_name", True):
+        name = {"context": "ctx", "burn": "$/h", "quota_5h": "5h", "quota_7d": _("7d", "7j")}[metric]
+        out.append(seg(name + " ", None, "dim"))
+    out.append(seg(line, color, o["style"]))
+    if o.get("show_value"):
+        out.append(seg(" " + (f"{last:.0f}%" if pct else f"${last:.2f}/h"), color, o["style"]))
+    return out
+
+
+def usage_csv(h, out):
+    """Every day of the history as date,scope,name,cost rows: the day's total, then per project and model."""
+    import csv
+    w = csv.writer(out, lineterminator="\n")
+    w.writerow(["date", "scope", "name", "cost"])
+    rows = [(d, 0, "all", "", v) for d, v in h["days"].items()]
+    for order, (group, scope) in enumerate((("projects", "project"), ("models", "model")), 1):
+        for name, days in h[group].items():
+            rows += [(d, order, scope, name, v) for d, v in (days if isinstance(days, dict) else {}).items()]
+    for d, _order, scope, name, v in sorted(rows, key=lambda r: (r[0], r[1], r[3])):
+        try:
+            w.writerow([d, scope, name, f"{float(v):.4f}"])
+        except (TypeError, ValueError):
+            continue
+
+
+def cmd_usage(args):
+    """Daily totals of the last weeks, with a bar each."""
+    h = read_history()
+    if "--csv" in args:
+        return usage_csv(h, sys.stdout)
+    set_time_locale()
+    now = time.time()
+    if not h["days"]:
+        print(_("No usage yet: ccbar notes what your sessions spend each time Claude Code renders the status line.",
+                "Pas encore d'usage : ccbar note ce que tes sessions dépensent à chaque rendu de la status line."))
+        return
+    if any(a in ("--projects", "-p") for a in args):
+        return usage_by_project(h, now)
+    if any(a in ("--models", "-m") for a in args):
+        return usage_table(h, now, "models", _("model", "modèle"))
+    weeks = 4
+    for a in args:
+        if a.isdigit():
+            weeks = max(1, int(a))
+    today = datetime.date.fromtimestamp(now)
+    days = [today - datetime.timedelta(days=k) for k in range(weeks * 7 - 1, -1, -1)]
+    values = [float(h["days"].get(d.isoformat()) or 0) for d in days]
+    top = max(values) or 1
+    for d, v in zip(days, values):
+        bar = "█" * round(v / top * 30)
+        mark = "\033[1m" if d == today else ""
+        print(f"  {mark}{fmt_date(d, '%a %d/%m')}\033[0m  \033[33m{bar:<30}\033[0m {'$%.2f' % v if v else '·'}")
+    print()
+    for period, label in (("today", _("today", "aujourd'hui")), ("week", _("this week", "cette semaine")),
+                          ("month", _("this month", "ce mois"))):
+        print(f"  {label:<14} \033[33m${spent(h, period, now):.2f}\033[0m")
+
+
+USAGE_TABS = ["days", "projects", "models"]
+
+
+def short_home(path):
+    """~ for the home folder, whichever separator the path uses (Claude Code on Windows may send either)."""
+    return "~" + path[len(HOME):] if path == HOME or path.startswith((HOME + "/", HOME + os.sep)) else path
+
+
+def cost_of(v):
+    """A cost of the history as a number: 0 for what a hand edit broke."""
+    try:
+        return max(0.0, float(v or 0))
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def usage_days(h, now, days=28):
+    """[(date, cost)] of the last days, today first."""
+    today = datetime.date.fromtimestamp(now)
+    return [(d, cost_of(h["days"].get(d.isoformat()))) for d in (today - datetime.timedelta(days=k) for k in range(days))]
+
+
+def usage_totals(h, group, now, days=28):
+    """[(name, cost)] of the projects or models ("projects", "models") over the last days, the most first."""
+    today = datetime.date.fromtimestamp(now)
+    lo, hi = (today - datetime.timedelta(days=days - 1)).isoformat(), today.isoformat()
+    out = []
+    for name, per_day in (h.get(group) or {}).items():
+        if isinstance(per_day, dict):
+            v = sum(cost_of(c) for d, c in per_day.items() if lo <= d <= hi)
+            if v > 0:
+                out.append((name, v))
+    return sorted(out, key=lambda r: (-r[1], r[0]))
+
+
+def usage_split(h, group, day):
+    """[(name, cost)] of a day (YYYY-MM-DD) per project or model, the most first."""
+    out = [(name, cost_of(per_day.get(day))) for name, per_day in (h.get(group) or {}).items()
+           if isinstance(per_day, dict)]
+    return sorted((r for r in out if r[1] > 0), key=lambda r: (-r[1], r[0]))
+
+
+def usage_item_days(h, group, name, now, days=28):
+    """[(date, cost)] of the days a project or model spent something, among the last days, the latest first."""
+    per_day = (h.get(group) or {}).get(name)
+    per_day = per_day if isinstance(per_day, dict) else {}
+    return [(d, v) for d, v in ((d, cost_of(per_day.get(d.isoformat()))) for d, _v in usage_days(h, now, days)) if v > 0]
+
+
+def day_label(d):
+    """A day as the Usage view lists it: Wed 02/12 (mer. 02/12 in French)."""
+    return fmt_date(d, "%a %d/%m")
+
+
+def fit_start(s, width):
+    """s in `width` columns, its start cut with … when it is longer: a path keeps its last folders."""
+    s = str(s)
+    if text_width(s) <= width:
+        return s
+    if width <= 1:
+        return "…"[:max(0, width)]
+    while s and text_width(s) > width - 1:
+        s = s[1:]
+    return "…" + s
+
+
+def usage_by_project(h, now, top=20):
+    """Today / this week / this month per project, the most expensive this month first."""
+    usage_table(h, now, "projects", _("project", "projet"), top)
+
+
+def usage_table(h, now, group, heading, top=20):
+    """Today / this week / this month per project or model, the most expensive this month first."""
+    key = "project" if group == "projects" else "model"
+    rows = [(k, [spent(h, period, now, **{key: k}) for period in ("today", "week", "month")]) for k in h[group]]
+    rows = sorted((r for r in rows if r[1][2] > 0), key=lambda r: -r[1][2])
+    if not rows:
+        print(_("No spending this month.", "Aucune dépense ce mois-ci."))
+        return
+    names = [short_home(p) if group == "projects" else p for p, _v in rows[:top]]
+    w = min(50, max(text_width(n) for n in names + [heading]))
+    heads = [_("today", "aujourd'hui"), _("week", "semaine"), _("month", "mois")]
+    print(f"  {heading:<{w}}  " + "  ".join(f"{t:>11}" for t in heads))
+    for name, (_p, values) in zip(names, rows[:top]):
+        name = name if text_width(name) <= w else "…" + name[-(w - 1):]
+        print(f"  {name:<{w}}  " + "  ".join(f"\033[33m{'$%.2f' % v:>11}\033[0m" if v else f"{'·':>11}"
+                                             for v in values))
+    if len(rows) > top:
+        print(_(f"  … and {len(rows) - top} more", f"  … et {len(rows) - top} autres"))

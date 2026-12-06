@@ -35,7 +35,11 @@ jobs:
       - name: Lint
         run: |
           python -m pip install --quiet pyflakes
-          python -m pyflakes ccbar.py tests
+          python -m pyflakes ccbar.py src tests tools
+      - name: ccbar.py and the docs are generated from src/ccbar/
+        run: |
+          python tools/bundle.py --check
+          python tools/docs.py --check
       - name: Tests
         run: python -m unittest -v
 

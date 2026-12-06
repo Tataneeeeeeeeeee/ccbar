@@ -9,7 +9,7 @@ on:
     - cron: "23 6 * * 1"
   workflow_dispatch:
   pull_request:
-    paths: [ccbar.py, tools/claude_code_e2e.py, .github/workflows/claude-code.yml]
+    paths: [ccbar.py, "src/**", tools/claude_code_e2e.py, .github/workflows/claude-code.yml]
 
 permissions:
   contents: read

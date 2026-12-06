@@ -5,6 +5,11 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 
 ## [Unreleased]
 
+### Changed
+- The code is now split into modules under `src/ccbar/`; the single `ccbar.py` is generated from them
+  (`python3 tools/bundle.py`). Nothing changes for users: `ccbar.py` is still one complete file, installed and
+  updated as before.
+
 ## [2.2.0] - 2026-12-06
 
 Your themes can be edited in the editor: `e` in the Themes view opens a theme's colors under the canvas, which shows
