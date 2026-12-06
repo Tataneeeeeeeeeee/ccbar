@@ -5,30 +5,37 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-06
+
+Your themes can be edited in the editor: `e` in the Themes view opens a theme's colors under the canvas, which shows
+it as you change it. Tab completion comes to PowerShell, and the key list and the editor's docs catch up with what
+2.1 added. Nothing to migrate; the new key is `e` in Themes.
+
 ### Added
+- **`e` in the Themes view edits a theme's colors**, in place under the canvas, which shows the theme live: the 19
+  colors in three groups (Base, Colors, Accents), each with a swatch, its hex code and `from <base>` while it is the
+  base's. `↑` `↓` pick one, `tab` the next group, `←` `→` make it darker or lighter (keeping its hue), `⏎` types a
+  hex code (`#rgb` or `#rrggbb`; anything else is refused), `r` takes the base's back, `s` saves, and `esc` asks
+  before leaving unsaved colors (save, discard, keep editing). Saving keeps the file's format with only the colors
+  that differ from the base; when the theme is the one you use, your status line follows. On a built-in or gallery
+  theme, `e` makes a copy of yours first. Works with the mouse, `NO_COLOR`, ASCII mode and down to 60×16.
 - **Tab completion in PowerShell**: `ccbar completion powershell` (or `pwsh`) prints a script for Windows
   PowerShell 5.1 and PowerShell 7, on any system, that completes like the bash, zsh and fish ones: commands,
   options, preset and theme names, `gallery/` (with no space after it) and file and folder names where a command
   takes a file, quoted when they contain a space. It works whether `ccbar` is the `ccbar.exe` that pip and pipx
   make on Windows or a script. One line in `$PROFILE` turns it on (docs/commands.md). A test runs it in the real
   shells through `TabExpansion2` when they are installed: `pwsh`, and `powershell` on Windows.
-- **`e` in the Themes view edits a theme's colors**, in place under the canvas, which shows the theme live: the 19
-  colors in three groups (Base, Colors, Accents), each with a swatch, its hex code and `from <base>` while it is the
-  base's. `↑` `↓` pick one, `tab` the next group, `←` `→` make it darker or lighter (keeping its hue), `⏎` types a
-  hex code (`#rgb` or `#rrggbb`; anything else is refused), `r` takes the base's back, `s` saves, and `esc` asks
-  before leaving unsaved colors (save, discard, keep editing). Saving keeps the file's format with only the colors
-  that differ from the base. On a built-in or gallery theme, `e` makes a copy of yours first. Works with the mouse,
-  `NO_COLOR`, ASCII mode and down to 60×16.
 - Home and End go to the first and last element in the add dialog, and to the top and bottom of the key list (`?`),
   as they already did in the views and the options.
 
 ### Changed
-- The key list (`?`) lists Home and End and `e`, and its last line says what is new in 2.2 instead of 2.0. Its
+- **The key list (`?`)** lists Home / End and `e`, and its last line says what is new in 2.2 instead of 2.0. Its
   Lines group moves to the middle column, so that no column gets taller.
 - After `n` in the Themes view, the message says that `e` edits the new theme's colors, instead of naming its file.
-- docs/editor.md catches up with 2.1: a table of the keys every view shares (Themes, Presets, Usage, Settings), Home
-  and End in the lists, the options and Settings, `R`, `x` and the quit prompt in the Layout keys, and how the key
-  list scrolls; the Themes and Presets pages list Page Up / Down, Home and End.
+- **The editor's docs** catch up with 2.1 and 2.2: docs/editor.md has a table of the keys the views share (Themes,
+  Presets, Usage, Settings), Home and End in the lists, the options and Settings, `R`, `x` and the quit prompt in
+  the Layout keys, and how the key list scrolls; docs/themes.md explains the color editor, and the Themes and
+  Presets pages list Page Up / Down, Home and End.
 
 ## [2.1.0] - 2026-12-06
 
@@ -404,7 +411,8 @@ First release.
 - English interface, French when the locale is French.
 - One-line curl installer.
 
-[Unreleased]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.1.0...HEAD
+[Unreleased]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.2.0...HEAD
+[2.2.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.16.0...v2.0.0
 [1.16.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.15.0...v1.16.0

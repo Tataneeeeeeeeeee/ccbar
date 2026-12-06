@@ -328,6 +328,7 @@ class KeyList(Frame):
         keys = [k for col in ccbar.Editor.KEY_LIST for _group, pairs in col for k, _label in pairs]
         self.assertIn("e", keys)
         self.assertIn("e ", ccbar.Editor.NEW_IN[1])
+        self.assertTrue(ccbar.Editor.NEW_IN[0].startswith("New in " + ".".join(ccbar.__version__.split(".")[:2])))
         for cols, rows in ((110, 32), (80, 24), (60, 16)):  # whole, on one line or two
             with self.subTest(cols=cols):
                 _ed, scr = self.run_editor("?", cols=cols, rows=rows)
