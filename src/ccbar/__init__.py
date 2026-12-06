@@ -28,6 +28,7 @@ Usage:
   ccbar update          update ccbar (--check: only look · --ref TAG: install that version)
   ccbar modules         list the available elements
   ccbar completion SHELL  print the Tab completion for bash, zsh, fish or powershell (see docs/commands.md)
+                        (powershell --install: add it to your PowerShell profile, --uninstall: take it out)
   ccbar path            print the config file path
 
 Every line has three zones (left, center, right). Elements can be moved

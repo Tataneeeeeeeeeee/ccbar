@@ -15,6 +15,12 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
   A link too long (or too long to copy from the screen) leaves the layout in `share-NAME.json`, and the dialog
   says where. Built-in and gallery presets and themes are refused with a hint (keep a copy first). Works with the
   mouse, `NO_COLOR`, ASCII mode and down to 60×16.
+- **`ccbar completion powershell --install`** turns on Tab completion in PowerShell in one command (`pwsh` works
+  too). It asks each PowerShell where its profile is (on Windows, PowerShell 7 and Windows PowerShell 5.1 each have
+  their own, both get it, wherever OneDrive moved Documents), creates it if needed and adds a marked block
+  (`# >>> ccbar completion >>>`), keeping the rest of the file and its encoding. Running it again changes nothing;
+  it says when the execution policy would keep the profile from running. `--uninstall` takes the block out, and so
+  does `ccbar uninstall`. Tab offers both options after `ccbar completion powershell`.
 
 ### Changed
 - `ccbar share` and the editor's share dialog use the same checks and links; the command does not change.
