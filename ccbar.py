@@ -30,6 +30,7 @@ Usage:
   ccbar update          update ccbar (--check: only look · --ref TAG: install that version)
   ccbar modules         list the available elements
   ccbar completion SHELL  print the Tab completion for bash, zsh, fish or powershell (see docs/commands.md)
+                        (powershell --install: add it to your PowerShell profile, --uninstall: take it out)
   ccbar path            print the config file path
 
 Every line has three zones (left, center, right). Elements can be moved
@@ -3077,14 +3078,18 @@ def cmd_uninstall():
     settings = read_settings()
     if not is_ours(settings.get("statusLine")):
         print(_("ccbar is not installed.", "ccbar n'est pas installé."))
-        return
-    if cfg.get("previous_statusline"):
-        settings["statusLine"] = cfg["previous_statusline"]
-        print("✓ " + _("previous status line restored", "ancienne status line restaurée"))
     else:
-        settings.pop("statusLine", None)
-        print("✓ " + _("status line removed", "status line retirée"))
-    write_json(SETTINGS, settings)
+        if cfg.get("previous_statusline"):
+            settings["statusLine"] = cfg["previous_statusline"]
+            print("✓ " + _("previous status line restored", "ancienne status line restaurée"))
+        else:
+            settings.pop("statusLine", None)
+            print("✓ " + _("status line removed", "status line retirée"))
+        write_json(SETTINGS, settings)
+    try:  # the block `ccbar completion powershell --install` wrote, if any
+        uninstall_powershell_completion(quiet=True)
+    except ValueError as e:
+        print(f"ccbar: {e}", file=sys.stderr)
 
 
 def cmd_presets():
@@ -3996,7 +4001,10 @@ def completions(words):
     if kind == "project":
         return ["init"] if not args else ([n for n, _k in list_presets()] if args == ["init"] else [])
     if kind == "shells":
-        return [] if args else ["bash", "zsh", "fish", "powershell"]
+        if not args:
+            return ["bash", "zsh", "fish", "powershell"]
+        given = [w for w in rest if w.startswith("-")]
+        return list(PROFILE_OPTIONS) if args in (["powershell"], ["pwsh"]) and not given else []
     if args and kind not in ("layouts",) or len(args) > 1:
         return options
     names = {"layouts": lambda: [n for n, _k in list_presets()] + ["gallery/", FILES],
@@ -4053,8 +4061,8 @@ end
 complete -c ccbar -f -a '(__ccbar_complete | string match -v @files)'
 complete -c ccbar -F -n '__ccbar_complete | string match -q @files'
 """,
-    "powershell": r"""# ccbar completion for PowerShell (5.1 and 7+): add this line to your $PROFILE
-#   ccbar completion powershell | Out-String | Invoke-Expression
+    "powershell": r"""# ccbar completion for PowerShell (5.1 and 7+): ccbar completion powershell --install, or add this line to
+# your $PROFILE:  ccbar completion powershell | Out-String | Invoke-Expression
 Register-ArgumentCompleter -Native -CommandName ccbar, ccbar.exe -ScriptBlock {
     param($wordToComplete, $commandAst, $cursorPosition)
     $words = @()  # the words before the one being typed, unquoted
@@ -4095,12 +4103,215 @@ Register-ArgumentCompleter -Native -CommandName ccbar, ccbar.exe -ScriptBlock {
 }
 
 
+# `ccbar completion powershell --install` writes this block into the PowerShell profile(s): the markers let
+# --uninstall and `ccbar uninstall` find it again, and Get-Command keeps a session quiet once ccbar is gone.
+PROFILE_OPTIONS = ("--install", "--uninstall")
+PROFILE_BEGIN = "# >>> ccbar completion >>>"
+PROFILE_END = "# <<< ccbar completion <<<"
+PROFILE_BLOCK = [
+    PROFILE_BEGIN,
+    "# Tab completion for ccbar: ccbar completion powershell --uninstall removes this block",
+    "if (Get-Command ccbar -ErrorAction SilentlyContinue) { ccbar completion powershell | Out-String | Invoke-Expression }",
+    PROFILE_END,
+]
+# What PowerShell is asked: its profile (base64, so that any name survives the console's code page) and its policy.
+PROFILE_QUERY = ("[Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($PROFILE.CurrentUserAllHosts))\n"
+                 "[string](Get-ExecutionPolicy)\n")
+POWERSHELL_NAMES = {"pwsh": "PowerShell", "powershell": "Windows PowerShell"}
+
+
+class Profile:
+    def __init__(self, path, shell, policy=""):
+        self.path, self.shell, self.policy = path, shell, policy
+
+
+def ask_powershell(exe):
+    """(profile path, execution policy) as this PowerShell sees them, or None when it does not answer."""
+    import base64  # not at the top: the status line, which imports this file, never needs it
+    encoded = base64.b64encode(PROFILE_QUERY.encode("utf-16-le")).decode()
+    try:
+        r = subprocess.run([exe, "-NoProfile", "-NonInteractive", "-EncodedCommand", encoded], capture_output=True,
+                           text=True, timeout=60, stdin=subprocess.DEVNULL)
+        lines = r.stdout.split()
+        path = base64.b64decode(lines[0]).decode("utf-8") if r.returncode == 0 and lines else ""
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return None
+    return (path, lines[1] if len(lines) > 1 else "") if os.path.isabs(path) else None
+
+
+def powershell_profiles():
+    """The profiles (CurrentUserAllHosts) of the PowerShells here: PowerShell 7, and Windows PowerShell 5.1 on Windows,
+    which keep theirs in different folders. A PowerShell that is gone, but whose folder is there, gets its usual path."""
+    override = os.environ.get("CCBAR_TEST_POWERSHELL_PROFILES")  # for the tests only: never the real profile
+    if override:
+        return [Profile(p, "PowerShell") for p in override.split(os.pathsep) if p]
+    found, documents = [], None
+    for exe in ("pwsh", "powershell") if WINDOWS else ("pwsh",):
+        answer = ask_powershell(exe) if shutil.which(exe) else None
+        if answer:
+            found.append(Profile(answer[0], POWERSHELL_NAMES[exe], answer[1]))
+            documents = os.path.dirname(os.path.dirname(answer[0]))  # OneDrive may have moved Documents
+    names = [p.shell for p in found]
+    if WINDOWS:
+        documents = documents or os.path.join(HOME, "Documents")
+        usual = [("PowerShell", os.path.join(documents, "PowerShell")),
+                 ("Windows PowerShell", os.path.join(documents, "WindowsPowerShell"))]
+    else:
+        usual = [("PowerShell", os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.join(HOME, ".config"),
+                                             "powershell"))]
+    found += [Profile(os.path.join(folder, "profile.ps1"), shell) for shell, folder in usual
+              if shell not in names and os.path.isdir(folder)]
+    seen, out = set(), []
+    for p in found:
+        key = os.path.normcase(os.path.abspath(p.path))
+        if key not in seen:
+            seen.add(key)
+            out.append(p)
+    return out
+
+
+def _encoding(data):
+    """How a profile is written, to add to it in kind: (codec, BOM length). Without a BOM, UTF-8 or the ANSI code page
+    of Windows PowerShell 5.1: the block is ASCII, which both write the same way."""
+    if data.startswith(b"\xff\xfe"):
+        return "utf-16-le", 2
+    if data.startswith(b"\xfe\xff"):
+        return "utf-16-be", 2
+    return "utf-8", 3 if data.startswith(b"\xef\xbb\xbf") else 0
+
+
+def _block_span(data, codec):
+    """Where the block is in the file (its end includes the line break after it), or None."""
+    begin, end = PROFILE_BEGIN.encode(codec), PROFILE_END.encode(codec)
+    start = data.find(begin)
+    stop = data.find(end, start + 1) if start >= 0 else -1
+    if stop < 0:
+        return None
+    stop += len(end)
+    for newline in ("\r\n", "\n"):
+        if data.startswith(newline.encode(codec), stop):
+            return start, stop + len(newline.encode(codec))
+    return start, stop
+
+
+def _read(path):
+    try:
+        with open(path, "rb") as f:
+            return f.read()
+    except FileNotFoundError:
+        return b""
+
+
+def _write(path, data):
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+    with open(path, "wb") as f:
+        f.write(data)
+
+
+def _own_line(text):
+    """A line of the user's own that already loads the completion (the one the docs give), outside the block."""
+    for line in text.splitlines():
+        line = line.strip().lower()
+        if not line.startswith("#") and ("ccbar completion powershell" in line or "ccbar completion pwsh" in line):
+            return True
+    return False
+
+
+def add_to_profile(path):
+    """Write the block into a profile: 'added', 'updated', 'present' (nothing to do) or 'own' (a line of the user's
+    loads it already). The rest of the file and its encoding stay as they are."""
+    data = _read(path)
+    codec, bom = _encoding(data)
+    span = _block_span(data, codec)
+    newline = "\r\n" if "\r\n".encode(codec) in data or (not data and WINDOWS) else "\n"
+    block = newline.join(PROFILE_BLOCK).encode(codec) + newline.encode(codec)
+    if span:
+        if data[span[0]:span[1]].replace(b"\r", b"") == block.replace(b"\r", b""):
+            return "present"
+        _write(path, data[:span[0]] + block + data[span[1]:])
+        return "updated"
+    if _own_line(data[bom:].decode(codec, "replace")):
+        return "own"
+    if data[bom:] and not data.endswith(newline[-1].encode(codec)):
+        block = newline.encode(codec) + block
+    _write(path, data + block)
+    return "added"
+
+
+def remove_from_profile(path):
+    """Take the block out of a profile; True when it was there."""
+    data = _read(path)
+    span = _block_span(data, _encoding(data)[0])
+    if not span:
+        return False
+    _write(path, data[:span[0]] + data[span[1]:])
+    return True
+
+
+def no_powershell():
+    return ValueError(_("no PowerShell found (pwsh, or powershell on Windows). Or add this line to your PowerShell "
+                        "profile by hand: ccbar completion powershell | Out-String | Invoke-Expression",
+                        "aucun PowerShell trouvé (pwsh, ou powershell sous Windows). Ou ajoute cette ligne à ton "
+                        "profil PowerShell à la main : ccbar completion powershell | Out-String | Invoke-Expression"))
+
+
+def install_powershell_completion():
+    profiles = powershell_profiles()
+    if not profiles:
+        raise no_powershell()
+    changed = False
+    for p in profiles:
+        try:
+            state = add_to_profile(p.path)
+        except OSError as e:
+            raise ValueError(f"{p.path}: {e.strerror or e}")
+        changed = changed or state in ("added", "updated")
+        print({"added": "✓ " + _("PowerShell completion added to", "complétion PowerShell ajoutée à"),
+               "updated": "✓ " + _("PowerShell completion updated in", "complétion PowerShell mise à jour dans"),
+               "present": "✓ " + _("PowerShell completion already in", "complétion PowerShell déjà dans"),
+               "own": "✓ " + _("a line of yours loads the completion already in",
+                               "une ligne à toi charge déjà la complétion dans")}[state]
+              + f" {p.path} ({p.shell})")
+    if changed:
+        print("  " + _("Open a new PowerShell session to use it.",
+                       "Ouvre une nouvelle session PowerShell pour l'utiliser."))
+    if any(p.policy in ("Restricted", "AllSigned") for p in profiles):
+        print("  " + _("Your execution policy keeps PowerShell from running your profile; this allows it:",
+                       "ta stratégie d'exécution empêche PowerShell de lancer ton profil ; ceci l'autorise :")
+              + " Set-ExecutionPolicy -Scope CurrentUser RemoteSigned")
+
+
+def uninstall_powershell_completion(quiet=False):
+    """Take the block out of every profile that has it; with quiet, say nothing when there is none (ccbar uninstall)."""
+    profiles = powershell_profiles()
+    if not profiles and not quiet:
+        raise no_powershell()
+    try:
+        removed = [p for p in profiles if remove_from_profile(p.path)]
+    except OSError as e:
+        raise ValueError(f"{e.filename}: {e.strerror or e}")
+    for p in removed:
+        print("✓ " + _("PowerShell completion removed from", "complétion PowerShell retirée de") + f" {p.path}")
+    if not removed and not quiet:
+        print(_("The PowerShell completion is not in your profile.",
+                "La complétion PowerShell n'est pas dans ton profil."))
+    return removed
+
+
 def cmd_completion(args):
-    shell = {"pwsh": "powershell"}.get(args[0], args[0]) if len(args) == 1 else None
-    if shell not in COMPLETION_SCRIPTS:
-        raise ValueError(_("usage: ccbar completion bash|zsh|fish|powershell",
-                           "usage : ccbar completion bash|zsh|fish|powershell"))
-    sys.stdout.write(COMPLETION_SCRIPTS[shell])
+    options = [a for a in args if a.startswith("-")]
+    names = [a for a in args if not a.startswith("-")]
+    shell = {"pwsh": "powershell"}.get(names[0], names[0]) if len(names) == 1 else None
+    if shell not in COMPLETION_SCRIPTS or len(options) > 1 or options and (
+            options[0] not in PROFILE_OPTIONS or shell != "powershell"):
+        raise ValueError(_("usage: ccbar completion bash|zsh|fish|powershell (powershell --install|--uninstall)",
+                           "usage : ccbar completion bash|zsh|fish|powershell (powershell --install|--uninstall)"))
+    if options == ["--install"]:
+        install_powershell_completion()
+    elif options == ["--uninstall"]:
+        uninstall_powershell_completion()
+    else:
+        sys.stdout.write(COMPLETION_SCRIPTS[shell])
 
 
 # --------------------------------------------------------------------------- src/ccbar/editor/options.py

@@ -7,6 +7,7 @@ import sys
 import time
 
 from .alerts import check_alerts
+from .completion import uninstall_powershell_completion
 from .config import load_config, pruned, write_json
 from .elements import MODULES
 from .gallery import is_remote
@@ -187,14 +188,18 @@ def cmd_uninstall():
     settings = read_settings()
     if not is_ours(settings.get("statusLine")):
         print(_("ccbar is not installed.", "ccbar n'est pas installé."))
-        return
-    if cfg.get("previous_statusline"):
-        settings["statusLine"] = cfg["previous_statusline"]
-        print("✓ " + _("previous status line restored", "ancienne status line restaurée"))
     else:
-        settings.pop("statusLine", None)
-        print("✓ " + _("status line removed", "status line retirée"))
-    write_json(SETTINGS, settings)
+        if cfg.get("previous_statusline"):
+            settings["statusLine"] = cfg["previous_statusline"]
+            print("✓ " + _("previous status line restored", "ancienne status line restaurée"))
+        else:
+            settings.pop("statusLine", None)
+            print("✓ " + _("status line removed", "status line retirée"))
+        write_json(SETTINGS, settings)
+    try:  # the block `ccbar completion powershell --install` wrote, if any
+        uninstall_powershell_completion(quiet=True)
+    except ValueError as e:
+        print(f"ccbar: {e}", file=sys.stderr)
 
 
 def cmd_presets():

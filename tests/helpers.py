@@ -46,7 +46,8 @@ def isolated(module=None):
     try:
         # no launcher written next to the ccbar.py under test (tests/test_speed.py covers it), no update check
         with mock.patch.multiple(module, **paths), mock.patch.object(module, "launcher", return_value=None), \
-                mock.patch.object(module, "check_in_background"):
+                mock.patch.object(module, "check_in_background"), \
+                mock.patch.object(module, "powershell_profiles", return_value=[]):  # never the real profile
             yield tmp
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
