@@ -72,6 +72,12 @@ def sample_history(home):
     return {"days": days, "sessions": {}, "projects": projects, "models": models}
 
 
+def version():
+    """ccbar's version, as ccbar.py says."""
+    with open(os.path.join(ROOT, "ccbar.py"), encoding="utf-8") as f:
+        return re.search(r'^__version__ = "([^"]+)"', f.read(), re.M).group(1)
+
+
 class Env:
     """An empty ccbar folder, Claude Code folder and home, for one recipe."""
 
@@ -122,8 +128,8 @@ class Env:
             shutil.copy(os.path.join(ROOT, "presets", "themes", name + ".json"), os.path.join(self.conf, "themes"))
         if history:
             self.write("history.json", sample_history(self.home))
-        if seen:  # the last version whose news the editor showed
-            self.write("state.json", {"seen": seen})
+        # the last version whose news the editor showed: this one, unless a recipe shows them
+        self.write("state.json", {"seen": seen or version()})
 
     def preview(self, *args, columns=96):
         """A preview without its "(sample data)" line."""
