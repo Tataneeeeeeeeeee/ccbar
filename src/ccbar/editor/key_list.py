@@ -39,9 +39,9 @@ class KeysMixin:
             ("i", _("show it in Claude Code", "l'afficher dans Claude Code")),
             ("R", _("back to the default", "revenir au défaut")), ("q", _("quit", "quitter"))])),
     )
-    NEW_IN = (_("New in 2.2:", "Nouveau en 2.2 :"),
-              _("e in Themes edits a theme's colors, live on your layout.",
-                "e dans Thèmes modifie les couleurs d'un thème, en direct sur ta disposition."))
+    NEW_IN = (_("New in 2.3:", "Nouveau en 2.3 :"),
+              _("P shares a preset or theme to the gallery; w shows what's new.",
+                "P partage un preset ou un thème dans la galerie ; w montre les nouveautés."))
 
     # -- the list of keys
     def key_columns(self, w):

@@ -5,6 +5,14 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-06
+
+Share a preset, your layout or a theme to the gallery from the editor (`P` in Presets and Themes), and see what is
+new after an update: the editor opens on a short "What's new" screen once per version, which `w` in Settings and in
+the key list shows again. In PowerShell, `ccbar completion powershell --install` turns Tab completion on in one
+command. Under the hood, `ccbar.py` is now generated from modules in `src/ccbar/`; it is still one file to install.
+Nothing to migrate; the new keys are `P` in Presets and Themes, and `w` in Settings and the key list.
+
 ### Added
 - **`P` in the Presets and Themes views shares to the gallery**, as `ccbar share` does: one of your presets, your
   layout as it is now (the row under yours) or one of your themes. A dialog under the canvas, which keeps showing
@@ -34,6 +42,7 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
   (`python3 tools/bundle.py`). Nothing changes for users: `ccbar.py` is still one complete file, installed and
   updated as before.
 - `ccbar share` and the editor's share dialog use the same checks and links; the command does not change.
+- **The key list (`?`)** lists `P`, and `w` there shows what's new; its last line says what is new in 2.3.
 
 ### Fixed
 - Settings on a narrow terminal: the About row left out `ccbar doctor` after "not showing?".
@@ -444,7 +453,8 @@ First release.
 - English interface, French when the locale is French.
 - One-line curl installer.
 
-[Unreleased]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.2.0...HEAD
+[Unreleased]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.3.0...HEAD
+[2.3.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.16.0...v2.0.0
