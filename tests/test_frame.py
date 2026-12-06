@@ -292,7 +292,7 @@ class KeyList(Frame):
         _ed, scr = self.run_editor("?")
         text = scr.text()
         for expected in ("All keys", "Select & move", "Lines", "Edit", "Preview", "Views", "Layout",
-                         "double-click  its options", "tab  next view", "t  themes", "New in 2.1:"):
+                         "double-click  its options", "tab  next view", "t  themes", "New in 2.2:"):
             self.assertIn(expected, text)
         self.assertEqual(self.footer(scr).strip(), "esc close")
         for close in (ESC, "?", "q"):
@@ -311,39 +311,36 @@ class KeyList(Frame):
     def test_scrolls_when_it_does_not_fit(self):
         _ed, scr = self.run_editor("?", rows=24, cols=80)
         self.assertIn("↑↓ scroll", self.footer(scr))
-        self.assertIn("1-15/", scr.text())  # the "New in 2.1" line takes two rows at 80 columns
+        self.assertIn("1-16/", scr.text())  # the "New in 2.2" line takes one row at 80 columns
         _ed, scr = self.run_editor("?", K.KEY_DOWN, rows=24, cols=80)
-        self.assertIn("2-16/", scr.text())
+        self.assertIn("2-17/", scr.text())
 
     def test_the_keys_of_the_views(self):
         _ed, scr = self.run_editor("?")
         text = scr.text()
         for expected in ("In the views", "n  Themes: new from it", "g  Usage: budgets",
-                         "d  Themes: delete yours", "Home End  first, last row"):
+                         "d  Themes: delete yours", "e  Themes: edit colors", "Home End  first, last row"):
             self.assertIn(expected, text)
         for context, key in (("themes", "n"), ("usage", "g"), ("usage-projects", "g"), ("themes-yours", "d")):
             self.assertIn(key, [k for k, _label in ccbar.Editor.FOOTER[context][0]])
 
-    def test_new_in_2_1(self):
+    def test_new_in_2_2(self):
         keys = [k for col in ccbar.Editor.KEY_LIST for _group, pairs in col for k, _label in pairs]
-        for key in ("n", "d", "g", "Home End"):
-            self.assertIn(key, keys)
-        for key in ("n ", "d ", "g ", "Home/End"):
-            self.assertIn(key, ccbar.Editor.NEW_IN[1])
+        self.assertIn("e", keys)
+        self.assertIn("e ", ccbar.Editor.NEW_IN[1])
         self.assertTrue(ccbar.Editor.NEW_IN[0].startswith("New in " + ".".join(ccbar.__version__.split(".")[:2])))
         for cols, rows in ((110, 32), (80, 24), (60, 16)):  # whole, on one line or two
             with self.subTest(cols=cols):
                 _ed, scr = self.run_editor("?", cols=cols, rows=rows)
                 bottom = " ".join(line.strip() for line in scr.text().splitlines()[-5:-2])
-                self.assertIn("New in 2.1: n makes a theme, d deletes yours, g in Usage sets budgets, "
-                              "Home/End: first/last row.", bottom)
+                self.assertIn("New in 2.2: e in Themes edits a theme's colors, live on your layout.", bottom)
 
     def test_home_and_end_scroll(self):
         _ed, scr = self.run_editor("?", K.KEY_END, rows=24, cols=80)
         total = re.search(r"\d+-(\d+)/(\d+)", scr.text())
         self.assertEqual(total.group(1), total.group(2))  # the last row shows
         _ed, scr = self.run_editor("?", K.KEY_END, K.KEY_HOME, rows=24, cols=80)
-        self.assertIn("1-15/", scr.text())
+        self.assertIn("1-16/", scr.text())
 
     def test_three_columns_in_ascii_mode(self):
         # ⏎ reads Enter in ASCII mode, a wider key: the list still takes three columns at 110
@@ -440,7 +437,7 @@ print(json.dumps(out))
     def test_nothing_is_cut(self):
         self.assertIn("none         ██████████████  actuel", self.screens["themes"])
         bottom = " ".join(line.strip() for line in self.screens["keys"].splitlines()[-5:-2])
-        self.assertIn("Début/Fin : 1re/dernière ligne.", bottom)
+        self.assertIn("en direct sur ta disposition.", bottom)
         self.assertIn("+ sauver la disposition actuell…", self.screens["presets"])  # cut, and says so
         self.assertIn("⏎ sauver sous…   / chercher   échap retour", self.footer("presets"))
 

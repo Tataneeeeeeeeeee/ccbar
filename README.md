@@ -10,7 +10,7 @@ Build your own [Claude Code](https://code.claude.com) status line in a visual te
 - **Free layout**: as many lines as you want, each with a left, center and right zone; line breaks, spacers, rules that stretch to fill the width.
 - **Styling**: 20 colors (with automatic green / yellow / red thresholds), backgrounds, margins, bar styles, frames like `[ ]` or `⟨ ⟩`, separators, ornaments.
 - **Visual editor**: your status line drawn live as you edit it, with your real session data or a sample; move elements with the arrow keys or the mouse, change their options in place while the line follows, add them by category or by name, undo and redo. Themes, presets, usage and settings are views one `tab` away, and `?` lists every key.
-- **Your colors**: 19 named colors, any hex color (`#d97757`), and themes (catppuccin, nord, dracula, gruvbox, light) that recolor any layout.
+- **Your colors**: 19 named colors, any hex color (`#d97757`), and themes (catppuccin, nord, dracula, gruvbox, light) that recolor any layout, or your own, edited color by color in the editor.
 - **Per project**: a `.ccbar.json` in a repository gives it its own status line, or just its own theme.
 - **Shows what matters when it matters**: an element can wait until its value reaches a threshold, e.g. the weekly quota from 50%.
 - **Fits narrow panes**: bars get narrower, then the least important elements (your hide order) drop out when a row does not fit.
