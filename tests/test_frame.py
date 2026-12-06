@@ -377,7 +377,7 @@ print(json.dumps(out))
         bottom = " ".join(line.strip() for line in self.screens["keys"].splitlines()[-5:-2])
         self.assertIn("? liste toutes les touches.", bottom)
         self.assertIn("+ sauver la disposition actuell…", self.screens["presets"])  # cut, and says so
-        self.assertIn("⏎ sauver ta disposition sous…   échap retour", self.footer("presets"))
+        self.assertIn("⏎ sauver sous…   / chercher   échap retour", self.footer("presets"))
 
     def test_every_tab_on_a_small_terminal(self):
         # the French tabs take more room: at 60 columns the logo gets shorter so that none is cut

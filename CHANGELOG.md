@@ -5,6 +5,23 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 
 ## [Unreleased]
 
+### Added
+- A test runs every editor screen in French (`tests/test_french.py`), at 110×32, 80×24 and 60×16: main, options,
+  add (with and without a search), Presets with the gallery, Themes, Usage, Settings, the key list, the three
+  welcome steps and the quit prompt. It fails when a row goes past the edge, a French text is cut without `…` or
+  runs into the next one, the footer loses `⏎` or esc (or an answer of a question), or an English string shows.
+
+### Fixed
+- The editor in French, as that test found it:
+  - the welcome's step bar went past the edge at 60 columns: what you picked hides when there is no room for it;
+  - the welcome's section titles and tags were cut mid-word: they end with `…`;
+  - in Presets, the `↓` that says more rows follow covered the end of a description;
+  - the Presets footer lost `échap retour` at 60 columns (`⏎ sauver sous…` now), and the quit prompt lost its `q`
+    answer (`q ne pas sauver`);
+  - Settings: a long label ran into its value; labels end with `…` when they do not fit, and "Rafraîchissement
+    (s, 0 = jamais)" and the budgets ("Budget par semaine") are shorter;
+  - the add dialog's category ran into the element's name on a narrow terminal.
+
 ## [2.0.0] - 2026-12-05
 
 The editor is reworked: views as tabs, an inspector under your status line, options that change it in place, a
