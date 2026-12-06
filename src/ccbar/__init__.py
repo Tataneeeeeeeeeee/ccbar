@@ -1,0 +1,39 @@
+"""ccbar - build your own Claude Code status line.
+
+Usage:
+  ccbar                 open the visual editor
+  ccbar render          render the status line (the command Claude Code runs; JSON on stdin)
+  ccbar preview [-s]    print the status line in this terminal (-s: sample data, -w: follow changes)
+  ccbar install         hook ccbar into ~/.claude/settings.json
+  ccbar uninstall       restore the status line you had before ccbar
+  ccbar presets         list saved and built-in presets
+  ccbar save NAME       save the current layout as a preset
+  ccbar load NAME|FILE|URL  switch to a preset, a layout file, gallery/NAME or a URL
+                        (the current layout goes to 'autosave')
+  ccbar delete NAME     delete a saved preset
+  ccbar gallery         list the presets of the online gallery (ccbar load gallery/NAME)
+  ccbar export FILE     write the current layout to a file, to share it
+  ccbar share NAME [PRESET]  propose your layout (or a preset) for the gallery (--theme NAME: a theme)
+  ccbar themes          list the themes, yours too (ccbar theme new|add|use|delete)
+  ccbar theme new|add|use|delete NAME  make, install, use or delete a theme of yours
+  ccbar preview NAME    preview a preset without loading it (--theme NAME to try a theme)
+  ccbar project         which config applies in this folder (a .ccbar.json here or above)
+  ccbar project init [PRESET]  create ./.ccbar.json from your layout or a preset
+  ccbar trust [FILE]    let a project's .ccbar.json run its commands
+  ccbar edit [FILE]     open the editor on a layout file (default: this project's .ccbar.json)
+  ccbar usage           what your sessions cost, day by day (--projects, --models, --csv)
+  ccbar backup [FILE]   save your config, presets and themes in one file (--history: your usage too)
+  ccbar restore FILE    put a backup back, after showing what it changes
+  ccbar doctor          find out why the status line does not show (or is slow)
+  ccbar update          update ccbar (--check: only look · --ref TAG: install that version)
+  ccbar modules         list the available elements
+  ccbar completion SHELL  print the Tab completion for bash, zsh, fish or powershell (see docs/commands.md)
+  ccbar path            print the config file path
+
+Every line has three zones (left, center, right). Elements can be moved
+anywhere, duplicated and styled (colors, background, margins, frames...).
+Config: ~/.config/ccbar/config.json (override the folder with CCBAR_HOME);
+a .ccbar.json in a project folder overrides it there.
+"""
+
+__version__ = "2.2.0"

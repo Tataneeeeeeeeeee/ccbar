@@ -1,0 +1,22 @@
+"""Where ccbar keeps its files, and where Claude Code keeps its settings."""
+
+import os
+
+
+REPO = "Tataneeeeeeeeeee/ccbar"
+
+HOME = os.path.expanduser("~")
+WINDOWS = os.name == "nt"
+# A fixed path (not XDG_CONFIG_HOME): the editor and Claude Code must read the same file.
+CONF_DIR = os.environ.get("CCBAR_HOME") or os.path.join(HOME, ".config", "ccbar")
+CONF_PATH = os.path.join(CONF_DIR, "config.json")
+LAST_INPUT = os.path.join(CONF_DIR, "last-input.json")
+LAST_COLUMNS = os.path.join(CONF_DIR, "last-columns")  # Claude Code's terminal width at the last render
+PRESETS_DIR = os.path.join(CONF_DIR, "presets")
+TRUST_PATH = os.path.join(CONF_DIR, "trusted.json")  # project files allowed to run commands: path -> sha256
+HISTORY = os.path.join(CONF_DIR, "history.json")  # cost per day, last cost and trend points per session
+THEMES_DIR = os.path.join(CONF_DIR, "themes")  # your own themes, NAME.json
+UPDATE_CHECK = os.path.join(CONF_DIR, "update-check.json")  # the update element's last check: when, what it found
+PROJECT_FILE = ".ccbar.json"
+SETTINGS = os.path.join(os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join(HOME, ".claude"), "settings.json")
+SELF = os.path.realpath(__file__)

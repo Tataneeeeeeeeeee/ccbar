@@ -1,0 +1,436 @@
+"""Rendering: the elements of each zone, the layout of the lines at the terminal's width, colors."""
+
+import json
+import os
+import re
+import time
+
+from .elements import METRICS, MODULES, condition_met, fmt_num, level_color, own_levels, rule_min_width
+from .helpers import Ctx, segs_width, text_width
+from .i18n import _
+from .paths import HOME, LAST_INPUT
+from .presets import item_name, item_opts
+from .style import BLANK, WRAPS, ZONES, ascii_mode, ascii_text, resolve_color, seg
+
+
+def render_item(ctx, item, fill_width=None):
+    mod = MODULES.get(item.get("type"))
+    if not mod:
+        return None
+    o = item_opts(item)
+    o["style"] = "" if o.get("style") == "normal" else o.get("style", "")
+    o["_fill"] = fill_width
+    if not condition_met(ctx, item, o):
+        return None
+    levels = own_levels(item, o)
+    if levels and METRICS[item["type"]][1] == "%":
+        o["color"], ctx.levels = "auto", levels  # its own thresholds instead of the global ones
+    elif levels:
+        try:
+            value = METRICS[item["type"]][0](ctx, o)
+        except (TypeError, ValueError, ZeroDivisionError):
+            value = None
+        if value is not None:
+            o["color"] = level_color(value, *levels)
+    try:
+        r = mod["fn"](ctx, o)
+    except Exception:
+        return None
+    finally:
+        ctx.levels = None
+    if not r:
+        return None
+    if isinstance(r, str):
+        r = [seg(r, ctx.color(o["color"]), o["style"])]
+    if o.get("label"):
+        r = [seg(o["label"] + " ", None, "dim")] + r
+    frame = WRAPS.get(o.get("wrap"))
+    if frame:
+        fc = ctx.color(o["color"])
+        fc = fc if fc not in (None, "auto", "default") else None
+        r = [seg(frame[0], fc, "dim")] + r + [seg(frame[1], fc, "dim")]
+    pl, pr = int(o.get("pad_left") or 0), int(o.get("pad_right") or 0)
+    if pl:
+        r = [seg(" " * pl)] + r
+    if pr:
+        r = r + [seg(" " * pr)]
+    bg = o.get("bg")
+    if bg and bg not in ("default", "auto"):
+        r = [(t, c, s, link, bg) for (t, c, s, link, _bg) in r]
+    if ctx.ascii:
+        r = [(ascii_text(t), c, s, link, b) for (t, c, s, link, b) in r]
+    return r
+
+
+def joiner(cfg, join):
+    if join == "none":
+        return None
+    if join == "space":
+        return seg(" ")
+    style = cfg.get("separator_style", "dim")
+    text = cfg.get("separator", " | ")
+    return seg(ascii_text(text) if ascii_mode(cfg) else text, cfg.get("separator_color"), "" if style == "normal" else style)
+
+
+def is_break(item):
+    return item.get("type") == "newline"
+
+
+def is_fill(item):
+    return item.get("type") == "rule" and not int(item_opts(item).get("width") or 0)
+
+
+def auto_join(prev, item):
+    """Spacing around decoration elements, unless the user picked a link explicitly."""
+    if "join" in item:
+        return None
+    types = (prev.get("type"), item.get("type"))
+    if "sep" in types:
+        return "none"  # a separator carries its own spaces
+    if "deco" in types or "rule" in types:
+        return "space"
+    return None
+
+
+def hide_level(item):
+    try:
+        return max(0, int(item_opts(item).get("hide") or 0))
+    except (TypeError, ValueError):
+        return 0
+
+
+def placeholder_name(item):
+    name = item_name(item)
+    metric = METRICS.get(item.get("type"))
+    try:
+        threshold = float(item.get("show_from") or 0)
+    except (TypeError, ValueError):
+        threshold = 0
+    name = f"{name} ≥ {fmt_num(threshold)} {metric[1]}" if metric and threshold > 0 else name
+    when = str(item.get("when") or "").strip()
+    return f"{name} · {_('if', 'si')} {when}" if when else name
+
+
+def _zone_pieces(ctx, cfg, pairs, zone, placeholders, cache):
+    pieces, prev = [], None
+    for i, item in pairs:
+        if (zone, i) not in cache:  # each element is rendered once per row, even when the row is laid out again
+            cache[zone, i] = render_item(ctx, item, 0 if is_fill(item) else None)
+        r = cache[zone, i]
+        placeholder = False
+        if not r:
+            if not placeholders:
+                continue
+            r = [seg("↵", "claude")] if is_break(item) else [seg(f"‹{placeholder_name(item)}›", None, "dim")]
+            placeholder = True
+        if pieces:
+            j = joiner(cfg, auto_join(prev, item) or item_opts(item).get("join", "sep"))
+            if j:
+                pieces.append({"segs": [j], "ref": None, "ph": False})
+        piece = {"segs": r, "ref": (zone, i), "ph": placeholder}
+        if is_fill(item):
+            piece["fill"] = item
+        pieces.append(piece)
+        prev = item
+    return pieces
+
+
+def _row_width(zones):
+    """Width the row needs: its pieces (rules at their minimum) and 2 columns between zones."""
+    used = sum(segs_width(p["segs"]) for z in ZONES for p in zones[z])
+    return used + 2 * max(0, sum(1 for z in ZONES if zones[z]) - 1)
+
+
+BAR_MIN = 5  # bars never shrink below this many columns
+
+
+def shrinkable_bar(item):
+    mod = MODULES.get(item.get("type"), {})
+    try:
+        return "bar" in mod.get("opts", ()) and int(item_opts(item).get("width") or 0) > BAR_MIN
+    except (TypeError, ValueError):
+        return False
+
+
+def _shrink_widths(bars, over):
+    """Take `over` columns from the bars, one at a time from the widest, never below BAR_MIN."""
+    widths = dict(bars)
+    for _step in range(over):
+        key = max(widths, key=lambda k: widths[k])
+        if widths[key] <= BAR_MIN:
+            break
+        widths[key] -= 1
+    return widths
+
+
+def _fit_row(ctx, cfg, row, width, placeholders, shrink, caps=None, report=None):
+    """Lay out the zones of a row so that it fits, when shrink is on.
+
+    First the bars get narrower (down to BAR_MIN). When that is not enough, the elements of the lowest
+    'hide' level are hidden and the bars start again from their own width, so they keep what hiding frees.
+    caps: {full width: width} bars of that full width start at most that wide (see layout_all).
+    report: filled with {full width: [final widths]} of the bars shown.
+    """
+    cache, hidden = {}, set()
+    full = {(z, i): int(item_opts(it)["width"]) for z in ZONES for i, it in row[z] if shrinkable_bar(it)}
+    if caps:
+        row = {z: [(i, dict(it, width=caps[full[z, i]]) if caps.get(full.get((z, i))) else it)
+                   for i, it in row[z]] for z in ZONES}
+
+    def done(zones, widths):
+        if shrink and report is not None:
+            for k, w in widths.items():
+                report.setdefault(full[k], []).append(w)
+        return zones
+
+    def lay_out(rendered):
+        return {z: _zone_pieces(ctx, cfg, [(i, it) for i, it in row[z] if (z, i) not in hidden], z,
+                                placeholders, rendered) for z in ZONES}
+
+    while True:
+        zones = lay_out(cache)
+        over = _row_width(zones) - width
+        visible = {(z, i): it for z in ZONES for i, it in row[z] if (z, i) not in hidden and cache.get((z, i))}
+        bars = {k: int(item_opts(it)["width"]) for k, it in visible.items() if shrinkable_bar(it)}
+        if not shrink or over <= 0:
+            return done(zones, bars)
+        levels = {hide_level(it) for it in visible.values()} - {0}
+        if bars and (sum(w - BAR_MIN for w in bars.values()) >= over or not levels):
+            narrower, widths = dict(cache), _shrink_widths(bars, over)
+            for k, w in widths.items():
+                if w != bars[k]:
+                    narrower[k] = render_item(ctx, dict(visible[k], width=w), None) or cache[k]
+            return done(lay_out(narrower), widths)
+        if not levels:
+            return done(zones, bars)  # nothing left to shrink or hide: Claude Code cuts the end of the row
+        low = min(levels)
+        hidden |= {(z, i) for z in ZONES for i, it in row[z] if hide_level(it) == low}
+
+
+def _stretch_rules(ctx, zones, width):
+    """Rules without a fixed width share the free space of the row."""
+    fills = [p for z in ZONES for p in zones[z] if p.get("fill")]
+    if not fills:
+        return
+    used = sum(segs_width(p["segs"]) for z in ZONES for p in zones[z])
+    gaps = 2 * (sum(1 for z in ZONES if zones[z]) - 1)
+    share, extra = divmod(max(0, width - used - gaps), len(fills))
+    for k, p in enumerate(fills):
+        n = rule_min_width(item_opts(p["fill"])) + share + (1 if k < extra else 0)
+        p["segs"] = render_item(ctx, p["fill"], n) or p["segs"]
+
+
+def _place(zones, width):
+    w = {z: sum(segs_width(p["segs"]) for p in zones[z]) for z in ZONES}
+    xc = (width - w["center"]) // 2
+    xr = width - w["right"]
+    if w["center"]:
+        xc = max(xc, w["left"] + (2 if w["left"] else 0))
+        xr = max(xr, xc + w["center"] + 2)
+    else:
+        xr = max(xr, w["left"] + (2 if w["left"] else 0))
+    out = []
+    for zone, x in (("left", 0), ("center", xc), ("right", xr)):
+        for p in zones[zone]:
+            p["x"] = x
+            x += segs_width(p["segs"])
+            out.append(p)
+    return out
+
+
+def layout_rows(ctx, cfg, line, width, placeholders=False, shrink=None, caps=None, report=None):
+    """Split a line at its line breaks, then lay out each row.
+
+    Returns [(placed, cut)]: placed = [{x, segs, ref, ph}] where ref = (zone, index), or None for a
+    separator; cut = the row ends with a line break (so it is shown even when empty).
+    shrink: hide elements by 'hide' level when a row is too wide (default: not in the editor's
+    placeholder view, where every element must stay selectable).
+    """
+    if shrink is None:
+        shrink = not placeholders
+    rows, cuts = [{z: [] for z in ZONES}], [False]
+    for zone in ZONES:
+        for i, item in enumerate(line.get(zone, [])):
+            rows[-1][zone].append((i, item))
+            if is_break(item):
+                cuts[-1] = True
+                rows.append({z: [] for z in ZONES})
+                cuts.append(False)
+    out = []
+    for row, cut in zip(rows, cuts):
+        zones = _fit_row(ctx, cfg, row, width, placeholders, shrink, caps, report)
+        _stretch_rules(ctx, zones, width)
+        out.append((_place(zones, width), cut))
+    return out
+
+
+def ansi_code(name, base, theme=None):
+    c = resolve_color(name, theme)
+    if isinstance(c, tuple):
+        return f"\033[{base + 8};2;{c[0]};{c[1]};{c[2]}m"
+    if not isinstance(c, int):
+        return ""
+    if c < 8:
+        return f"\033[{base + c}m"
+    if c == 8:
+        return f"\033[{base + 60}m"
+    return f"\033[{base + 8};5;{c}m"
+
+
+def no_color():
+    """NO_COLOR (https://no-color.org), set and not empty: no colors anywhere."""
+    return bool(os.environ.get("NO_COLOR"))
+
+
+SGR = re.compile(r"\033\[([0-9;]*)m")
+
+
+def _uncolor_sgr(m):
+    params, out, i = m.group(1).split(";"), [], 0
+    while i < len(params):
+        p = params[i]
+        n = int(p) if p.isdigit() else 0
+        if n in (38, 48):  # 38;5;N or 38;2;R;G;B
+            i += 3 if params[i + 1:i + 2] == ["5"] else 5
+            if n == 48:
+                out.append("7")
+            continue
+        if 40 <= n <= 47 or 100 <= n <= 107:
+            out.append("7")  # a background shows as reverse video, so a colored block stays a block
+        elif not (30 <= n <= 39 or 90 <= n <= 97 or n == 49):
+            out.append(p)
+        i += 1
+    out = list(dict.fromkeys(out))
+    return f"\033[{';'.join(out)}m" if out or not m.group(1) else ""
+
+
+def uncolor(text):
+    """Text without its colors: bold, dim and links stay, a background becomes reverse video."""
+    return SGR.sub(_uncolor_sgr, text) if "\033[" in text else text
+
+
+class Uncolored:
+    """A stream that drops the colors of what is written to it (NO_COLOR)."""
+
+    def __init__(self, stream):
+        self.stream = stream
+
+    def write(self, text):
+        return self.stream.write(uncolor(text))
+
+    def __getattr__(self, name):
+        return getattr(self.stream, name)
+
+
+def placed_to_ansi(placed, theme=None):
+    s, x = "", 0
+    for p in sorted(placed, key=lambda p: p["x"]):
+        if p["x"] > x:
+            s += " " * (p["x"] - x)
+            x = p["x"]
+        for text, color, style, link, bg in p["segs"]:
+            x += text_width(text)
+            code = ansi_code(color, 30, theme) + ansi_code(bg, 40, theme) + {"dim": "\033[2m", "bold": "\033[1m"}.get(style, "")
+            if link:
+                text = f"\033]8;;{link}\a{text}\033]8;;\a"
+            s += f"{code}{text}\033[0m" if code else text
+    return s
+
+
+ESCAPES = re.compile(r"(?:\033\[[0-9;]*m|\033\]8;;[^\a]*\a)*")
+
+
+def protect_blanks(s):
+    """Claude Code drops blank lines and trims leading spaces: put a non-space blank in front."""
+    plain = s.replace("\033[0m", "")
+    if not plain.strip() and "\033[" not in plain:
+        return BLANK
+    k = ESCAPES.match(s).end()  # the first visible character may come after color codes
+    if s[k:k + 1] == " ":
+        return s[:k] + BLANK + s[k + 1:]
+    return s
+
+
+def output_width(cfg, columns=None):
+    if int(cfg.get("width") or 0) > 0:
+        return int(cfg["width"])
+    cols = columns
+    if cols is None:
+        try:
+            cols = int(os.environ.get("COLUMNS", ""))
+        except ValueError:
+            cols = 0
+    if cols <= 0:
+        return 100
+    # Claude Code truncates with "…" without this margin (see its status line docs)
+    return max(20, cols - 4 - 2 * int(cfg.get("padding") or 0))
+
+
+def layout_all(ctx, cfg, width):
+    """(rows of every line, caps) as Claude Code shows them.
+
+    Bars that have the same width at full size stay the same width when some of them shrink: they all
+    take the width of the narrowest, so stacked bars (5h above 7d) stay lined up. Nothing is laid out
+    twice unless bars of the same width came out different."""
+    caps = {}
+    for _attempt in range(6):
+        report = {}
+        rows = [layout_rows(ctx, cfg, line, width, caps=caps, report=report) for line in cfg.get("lines", [])]
+        narrowest = {w: min(ws) for w, ws in report.items() if min(ws) < max(ws)}
+        if not narrowest:
+            break
+        caps.update(narrowest)  # widths only go down, so this ends
+    return rows, caps
+
+
+def render_text(data, cfg, raw="", sample=False):
+    ctx = Ctx(data, cfg, raw, sample)
+    width = output_width(cfg)
+    out = []
+    for laid in layout_all(ctx, cfg, width)[0]:
+        for placed, cut in laid:
+            if placed:
+                out.append(protect_blanks(placed_to_ansi(placed, cfg.get("theme"))))
+            elif cut:
+                out.append(BLANK)
+    if ctx.ascii:  # what the layout added (…, the blank that keeps rows in place)
+        out = [ascii_text(line) for line in out]
+    if no_color():
+        out = [uncolor(line) for line in out]
+    return "\n".join(out) + ("\n" if out else "")
+
+
+def sample_data():
+    n = int(time.time())
+    proj = os.path.join(HOME, "code", "my-app")
+    return {
+        "session_id": "sample", "session_name": "auth refactor", "version": "2.1.300",
+        "cwd": proj, "model": {"id": "claude-opus-5-5", "display_name": "Opus 5.5"},
+        "workspace": {"current_dir": proj, "project_dir": proj,
+                      "repo": {"host": "github.com", "owner": "acme", "name": "my-app"}},
+        "output_style": {"name": "Explanatory"},
+        "cost": {"total_cost_usd": 1.84, "total_duration_ms": 1_520_000, "total_api_duration_ms": 610_000,
+                 "total_lines_added": 156, "total_lines_removed": 23},
+        "context_window": {"total_input_tokens": 152_300, "total_output_tokens": 9_870, "context_window_size": 200_000,
+                           "used_percentage": 42, "remaining_percentage": 58,
+                           "current_usage": {"input_tokens": 1200, "output_tokens": 800,
+                                             "cache_creation_input_tokens": 3000, "cache_read_input_tokens": 79_800}},
+        "exceeds_200k_tokens": False,
+        "prompt_cache": {"warm": True, "ttl": "1h", "expires_at": n + 2400, "hit_ratio": 0.91},
+        "fast_mode": True, "effort": {"level": "high"}, "thinking": {"enabled": True},
+        "rate_limits": {"five_hour": {"used_percentage": 63, "resets_at": n + 7140},
+                        "seven_day": {"used_percentage": 27, "resets_at": n + 300_000},
+                        "spend_limit": {"used_percentage": 12, "resets_at": n + 1_500_000}},
+        "vim": {"mode": "INSERT"}, "agent": {"name": "reviewer"},
+        "pr": {"number": 42, "url": "https://github.com/acme/my-app/pull/42", "review_state": "approved"},
+        "worktree": {"name": "feature-auth"},
+    }
+
+
+def load_last_input():
+    try:
+        with open(LAST_INPUT, encoding="utf-8") as f:
+            raw = f.read()
+        return json.loads(raw), raw
+    except Exception:
+        return None, ""
