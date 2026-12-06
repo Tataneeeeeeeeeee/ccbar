@@ -16,6 +16,7 @@ from .share import cmd_share
 from .themes import cmd_theme, cmd_themes
 from .update import cmd_check_update, cmd_update, move_to_launcher
 from .usage import cmd_usage
+from .whats_new import cmd_whats_new
 from .editor.editor import cmd_edit, cmd_editor
 
 
@@ -40,14 +41,14 @@ def main():
             move_to_launcher()
     elif cmd in ("preview", "presets", "save", "load", "delete", "export", "update", "gallery", "project", "trust",
                  "edit", "doctor", "usage", "share", "theme", "themes", "backup", "restore", "check-update",
-                 "complete", "completion"):
+                 "complete", "completion", "whats-new"):
         commands = {"preview": cmd_preview, "save": cmd_save, "load": cmd_load, "delete": cmd_delete,
                     "export": cmd_export, "update": cmd_update, "presets": lambda _args: cmd_presets(),
                     "gallery": lambda _args: cmd_gallery(), "project": cmd_project, "trust": cmd_trust,
                     "edit": cmd_edit, "doctor": cmd_doctor, "usage": cmd_usage,
                     "share": cmd_share, "theme": cmd_theme, "themes": cmd_themes, "backup": cmd_backup,
                     "restore": cmd_restore, "check-update": cmd_check_update, "complete": cmd_complete,
-                    "completion": cmd_completion}
+                    "completion": cmd_completion, "whats-new": cmd_whats_new}
         try:
             commands[cmd](args[1:])
         except ValueError as e:

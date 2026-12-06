@@ -137,6 +137,26 @@ class HomeEnd(Keys):
                 self.assertEqual(self.state(*keys, DOWN, DOWN, HOME), self.state(*keys))
 
 
+class WhatsNew(Keys):
+    """Any key closes it, but for the ones that scroll it; a sequence curses does not know is no key."""
+
+    def test_keys(self):
+        self.rows, self.cols = 16, 60  # it scrolls there
+        opened = self.state("?", "w")
+        self.assertIn("What's new in ccbar", opened[0])
+        for seq in UNKNOWN:
+            with self.subTest(seq=seq):
+                self.assertEqual(self.state("?", "w", seq), opened)
+        for key in (K.KEY_F5, "Z", ENTER, ESC):
+            with self.subTest(key=key):
+                self.assertIn("All keys", self.state("?", "w", key)[0])  # back to the key list
+        self.assertNotEqual(self.state("?", "w", END), opened)
+        self.assertEqual(self.state("?", "w", END, HOME), opened)
+        for seq, key in SEQUENCES.items():
+            with self.subTest(seq=seq):
+                self.assertEqual(self.state("?", "w", seq), self.state("?", "w", key))
+
+
 class Welcome(Keys):
     def setUp(self):
         super().setUp()

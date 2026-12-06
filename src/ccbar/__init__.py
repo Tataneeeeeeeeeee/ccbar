@@ -37,4 +37,4 @@ Config: ~/.config/ccbar/config.json (override the folder with CCBAR_HOME);
 a .ccbar.json in a project folder overrides it there.
 """
 
-__version__ = "2.2.0"
+__version__ = "2.3.0"

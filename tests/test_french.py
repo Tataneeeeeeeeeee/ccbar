@@ -58,6 +58,7 @@ SCENES = {
     "keys": (["?"], False),
     "share": (["o", K.KEY_UP, "P", "x"], False),
     "share, done": (["o", K.KEY_UP, "P", "x", ENTER], False),
+    "what's new": (["g", "w"], False),
     "welcome 1 layout": ([], True),
     "welcome 2 colors": ([ENTER], True),
     "welcome 3 claude code": ([ENTER, ENTER], True),
@@ -99,7 +100,7 @@ def constants():
     return {node.value.strip() for node in ast.walk(tree) if isinstance(node, ast.Constant) and isinstance(node.value, str)}
 
 
-PAIRS = ui_strings()
+PAIRS = ui_strings() + [([en], [french], True) for lines in fr.WHATS_NEW.values() for en, french in lines]
 FRENCH = sorted({p.strip() for _en, french, _c in PAIRS for p in french if p.strip()})
 FRENCH_SET = set(FRENCH)
 WHOLE = FRENCH_SET | constants()  # a text that is one of these is not cut

@@ -458,6 +458,8 @@ class InspectorMixin:
                 return
             if k == "?":
                 self.show_keys()
+            elif k == "w" and view:  # Settings: what's new (About)
+                self.whats_new()
             elif k == c.KEY_UP:
                 st["sel"] = (st["sel"] - 1) % len(keys)
             elif k == c.KEY_DOWN:

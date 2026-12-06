@@ -9,12 +9,14 @@ from ..i18n import _
 from ..paths import CONF_PATH, PROJECT_FILE
 from ..presets import layout_commands, layout_of
 from ..project import find_project, project_config, trust
+from ..whats_new import news_at_start
 from .add_dialog import AddMixin
 from .chrome import ChromeMixin
 from .core import CoreMixin
 from .input import InputMixin
 from .inspector import InspectorMixin
 from .key_list import KeysMixin
+from .news_view import NewsMixin
 from .presets_view import PresetsMixin
 from .settings_view import SettingsMixin
 from .share_dialog import ShareMixin
@@ -25,7 +27,7 @@ from .welcome import WelcomeMixin
 
 
 class Editor(CoreMixin, InputMixin, ChromeMixin, InspectorMixin, AddMixin, ThemesMixin, ThemeEditorMixin,
-             PresetsMixin, ShareMixin, UsageMixin, SettingsMixin, WelcomeMixin, KeysMixin):
+             PresetsMixin, ShareMixin, UsageMixin, SettingsMixin, WelcomeMixin, KeysMixin, NewsMixin):
     # The editor is split by concern into the mixins of this folder; a method keeps its name whichever holds it.
     # How the views work (VIEWS, open_view(), view_switch()) is explained at the top of ChromeMixin (chrome.py).
     pass
@@ -71,7 +73,8 @@ def cmd_editor(path=None):
     locale.setlocale(locale.LC_ALL, "")
     os.environ.setdefault("ESCDELAY", "25")
     first = not path and not os.path.exists(CONF_PATH)
-    curses.wrapper(lambda scr: Editor(scr, path, welcome=first).run())
+    news = news_at_start(not os.path.exists(CONF_PATH))  # the first launch counts this version as seen
+    curses.wrapper(lambda scr: Editor(scr, path, welcome=first, news=news).run())
 
 
 def cmd_edit(args):

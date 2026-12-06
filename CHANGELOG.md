@@ -5,6 +5,14 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-06
+
+Share a preset, your layout or a theme to the gallery from the editor (`P` in Presets and Themes), and see what is
+new after an update: the editor opens on a short "What's new" screen once per version, which `w` in Settings and in
+the key list shows again. In PowerShell, `ccbar completion powershell --install` turns Tab completion on in one
+command. Under the hood, `ccbar.py` is now generated from modules in `src/ccbar/`; it is still one file to install.
+Nothing to migrate; the new keys are `P` in Presets and Themes, and `w` in Settings and the key list.
+
 ### Added
 - **`P` in the Presets and Themes views shares to the gallery**, as `ccbar share` does: one of your presets, your
   layout as it is now (the row under yours) or one of your themes. A dialog under the canvas, which keeps showing
@@ -15,6 +23,13 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
   A link too long (or too long to copy from the screen) leaves the layout in `share-NAME.json`, and the dialog
   says where. Built-in and gallery presets and themes are refused with a hint (keep a copy first). Works with the
   mouse, `NO_COLOR`, ASCII mode and down to 60×16.
+- **What's new after an update**: when ccbar is newer than the last version you saw, the editor opens on a "What's
+  new in ccbar X" screen, a few lines on each version since then, the newest first (`↑` `↓` scroll it, any other
+  key closes it). Not on the first launch (the welcome shows), nor without a terminal; if you used ccbar before 2.3,
+  you see 2.3's lines only. `w` in Settings (About) and in the key list (`?`) shows it again. The lines are in the
+  code (`src/ccbar/whats_new.py`, English and French), since only `ccbar.py` is installed; the last version seen is
+  kept in `~/.config/ccbar/state.json`, apart from your config. `ccbar update` prints the new version's lines (it
+  asks the file it installed, with a command that is not listed) and says to run `ccbar` to see them.
 - **`ccbar completion powershell --install`** turns on Tab completion in PowerShell in one command (`pwsh` works
   too). It asks each PowerShell where its profile is (on Windows, PowerShell 7 and Windows PowerShell 5.1 each have
   their own, both get it, wherever OneDrive moved Documents), creates it if needed and adds a marked block
@@ -23,10 +38,14 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
   does `ccbar uninstall`. Tab offers both options after `ccbar completion powershell`.
 
 ### Changed
-- `ccbar share` and the editor's share dialog use the same checks and links; the command does not change.
 - The code is now split into modules under `src/ccbar/`; the single `ccbar.py` is generated from them
   (`python3 tools/bundle.py`). Nothing changes for users: `ccbar.py` is still one complete file, installed and
   updated as before.
+- `ccbar share` and the editor's share dialog use the same checks and links; the command does not change.
+- **The key list (`?`)** lists `P`, and `w` there shows what's new; its last line says what is new in 2.3.
+
+### Fixed
+- Settings on a narrow terminal: the About row left out `ccbar doctor` after "not showing?".
 
 ## [2.2.0] - 2026-12-06
 
@@ -434,7 +453,8 @@ First release.
 - English interface, French when the locale is French.
 - One-line curl installer.
 
-[Unreleased]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.2.0...HEAD
+[Unreleased]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.3.0...HEAD
+[2.3.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.16.0...v2.0.0
