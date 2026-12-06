@@ -400,7 +400,7 @@ class Shells(unittest.TestCase):
                 policies = ("Unrestricted", "RemoteSigned", "AllSigned", "Restricted", "Bypass", "Undefined")
                 if not answer or answer[1] not in policies:  # what it said, to see why
                     self.fail(repr(subprocess.run(*run.call_args[0], **run.call_args[1])))
-                path, policy = answer
+                path = answer[0]
                 self.assertEqual(os.path.basename(path).lower(), "profile.ps1")
                 self.assertEqual(os.path.basename(os.path.dirname(path)).lower(),
                                  {"pwsh": "powershell", "powershell": "windowspowershell"}[exe])

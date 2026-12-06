@@ -174,7 +174,7 @@ PROFILE_BLOCK = [
 # Its own security module, by path: Windows PowerShell 5.1 started from PowerShell 7 finds 7's first, and fails.
 PROFILE_QUERY = ("[Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($PROFILE.CurrentUserAllHosts))\n"
                  "try {\n"
-                 "  Import-Module (Join-Path $PSHOME 'Modules\\Microsoft.PowerShell.Security') -ErrorAction Stop\n"
+                 "  Import-Module (Join-Path (Join-Path $PSHOME Modules) Microsoft.PowerShell.Security) -ErrorAction Stop\n"
                  "  [string](Get-ExecutionPolicy)\n"
                  "} catch { '' }\n")
 POWERSHELL_NAMES = {"pwsh": "PowerShell", "powershell": "Windows PowerShell"}
