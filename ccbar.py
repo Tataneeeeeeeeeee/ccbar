@@ -4116,7 +4116,7 @@ PROFILE_BLOCK = [
 ]
 # What PowerShell is asked: its profile (base64, so that any name survives the console's code page) and its policy.
 PROFILE_QUERY = ("[Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($PROFILE.CurrentUserAllHosts))\n"
-                 "[string](Get-ExecutionPolicy)\n")
+                 "try { [string](Get-ExecutionPolicy) } catch { '' }\n")
 POWERSHELL_NAMES = {"pwsh": "PowerShell", "powershell": "Windows PowerShell"}
 
 
@@ -4129,11 +4129,14 @@ def ask_powershell(exe):
     """(profile path, execution policy) as this PowerShell sees them, or None when it does not answer."""
     import base64  # not at the top: the status line, which imports this file, never needs it
     encoded = base64.b64encode(PROFILE_QUERY.encode("utf-16-le")).decode()
+    env = dict(os.environ)
+    if exe == "powershell":  # Windows PowerShell 5.1 started from PowerShell 7 would load 7's modules, and fail
+        env.pop("PSModulePath", None)
     try:
         r = subprocess.run([exe, "-NoProfile", "-NonInteractive", "-EncodedCommand", encoded], capture_output=True,
-                           text=True, timeout=60, stdin=subprocess.DEVNULL)
+                           text=True, timeout=60, env=env)
         lines = r.stdout.split()
-        path = base64.b64decode(lines[0]).decode("utf-8") if r.returncode == 0 and lines else ""
+        path = base64.b64decode(lines[0], validate=True).decode("utf-8") if lines else ""
     except (OSError, subprocess.SubprocessError, ValueError):
         return None
     return (path, lines[1] if len(lines) > 1 else "") if os.path.isabs(path) else None

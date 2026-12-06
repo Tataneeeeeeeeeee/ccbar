@@ -239,7 +239,9 @@ class PowerShellLookup(unittest.TestCase):
         with mock.patch.object(ccbar.subprocess, "run", return_value=done) as run:
             self.assertEqual(ccbar.ask_powershell("pwsh"), (path, "Restricted"))
         self.assertEqual(run.call_args[0][0][:3], ["pwsh", "-NoProfile", "-NonInteractive"])
-        for result in (subprocess.CompletedProcess([], 1, out, ""), subprocess.CompletedProcess([], 0, "", ""),
+        with mock.patch.object(ccbar.subprocess, "run", return_value=subprocess.CompletedProcess([], 1, out[:-12], "")):
+            self.assertEqual(ccbar.ask_powershell("powershell"), (path, ""))  # no policy: the path is enough
+        for result in (subprocess.CompletedProcess([], 0, "", ""),
                        subprocess.CompletedProcess([], 0, "not base64!", ""), OSError("gone"),
                        subprocess.TimeoutExpired("pwsh", 60)):
             with self.subTest(result), mock.patch.object(ccbar.subprocess, "run", **(
@@ -396,7 +398,8 @@ class Shells(unittest.TestCase):
                 with mock.patch.object(ccbar.subprocess, "run", wraps=subprocess.run) as run:
                     answer = ccbar.ask_powershell(exe)
                 self.assertIsNotNone(answer, run.call_args and repr(subprocess.run(*run.call_args[0], **run.call_args[1])))
-                path, _policy = answer
+                path, policy = answer
+                self.assertIn(policy, ("Unrestricted", "RemoteSigned", "AllSigned", "Restricted", "Bypass", "Undefined"))
                 self.assertEqual(os.path.basename(path).lower(), "profile.ps1")
                 self.assertEqual(os.path.basename(os.path.dirname(path)).lower(),
                                  {"pwsh": "powershell", "powershell": "windowspowershell"}[exe])
