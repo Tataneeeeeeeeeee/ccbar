@@ -17,6 +17,7 @@ from .inspector import InspectorMixin
 from .key_list import KeysMixin
 from .presets_view import PresetsMixin
 from .settings_view import SettingsMixin
+from .share_dialog import ShareMixin
 from .theme_editor import ThemeEditorMixin
 from .themes_view import ThemesMixin
 from .usage_view import UsageMixin
@@ -24,7 +25,7 @@ from .welcome import WelcomeMixin
 
 
 class Editor(CoreMixin, InputMixin, ChromeMixin, InspectorMixin, AddMixin, ThemesMixin, ThemeEditorMixin,
-             PresetsMixin, UsageMixin, SettingsMixin, WelcomeMixin, KeysMixin):
+             PresetsMixin, ShareMixin, UsageMixin, SettingsMixin, WelcomeMixin, KeysMixin):
     # The editor is split by concern into the mixins of this folder; a method keeps its name whichever holds it.
     # How the views work (VIEWS, open_view(), view_switch()) is explained at the top of ChromeMixin (chrome.py).
     pass

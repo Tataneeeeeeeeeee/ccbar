@@ -20,7 +20,7 @@ ccbar theme add gallery/ember     # install one from the gallery (a file or a UR
 ccbar theme delete sunset
 ```
 
-The [theme gallery](../presets/themes/) collects themes made with ccbar: `ccbar gallery` lists them after the presets, and `ccbar theme add gallery/NAME` installs one. Propose yours with `ccbar share --theme NAME`, which works like sharing a layout, or post its file (a gist's "Raw" link works with `theme add`). Your themes work everywhere a theme does: the settings, `--theme`, a project's `.ccbar.json`. `ccbar doctor` tells when the theme in use is missing or has a color it cannot read.
+The [theme gallery](../presets/themes/) collects themes made with ccbar: `ccbar gallery` lists them after the presets, and `ccbar theme add gallery/NAME` installs one. Propose yours with `ccbar share --theme NAME`, which works like sharing a layout (or `P` on it in the editor's Themes view), or post its file (a gist's "Raw" link works with `theme add`). Your themes work everywhere a theme does: the settings, `--theme`, a project's `.ccbar.json`. `ccbar doctor` tells when the theme in use is missing or has a color it cannot read.
 
 ## The Themes view
 
@@ -36,6 +36,7 @@ In the editor, `t` lists the built-in themes, yours and the gallery's, each with
 | `e` | Edit its colors (below). On a built-in or gallery theme, it asks for a name and makes a copy of yours first, as `n` does |
 | `/` | Search the themes by name: esc clears the search, then closes it |
 | `d` | Delete one of yours (it asks first) |
+| `P` | Share one of yours to the gallery, as `ccbar share --theme NAME` does ([Sharing to the gallery](editor.md#sharing-to-the-gallery)) |
 | `esc` | Back to the layout, keeping your theme |
 
 The gallery is downloaded only when you press `⏎` on its row (`↓ gallery: themes made by others`). With the mouse, a click on a theme previews it, a double-click applies it, and a click on an action under the palette does it.

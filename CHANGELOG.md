@@ -6,6 +6,15 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 ## [Unreleased]
 
 ### Added
+- **`P` in the Presets and Themes views shares to the gallery**, as `ccbar share` does: one of your presets, your
+  layout as it is now (the row under yours) or one of your themes. A dialog under the canvas, which keeps showing
+  what you share, asks for the name (yours, editable) and a one-line description, lists with ✗ what stops it (a
+  `cmd` element, an unknown option…), and checks the gallery's names in the background, so the editor does not
+  wait; offline, it says it could not check them and goes on. `⏎` opens the prefilled GitHub issue in your
+  browser and shows its link, to copy when no browser opens (over SSH); nothing is public until you submit it.
+  A link too long (or too long to copy from the screen) leaves the layout in `share-NAME.json`, and the dialog
+  says where. Built-in and gallery presets and themes are refused with a hint (keep a copy first). Works with the
+  mouse, `NO_COLOR`, ASCII mode and down to 60×16.
 - **`ccbar completion powershell --install`** turns on Tab completion in PowerShell in one command (`pwsh` works
   too). It asks each PowerShell where its profile is (on Windows, PowerShell 7 and Windows PowerShell 5.1 each have
   their own, both get it, wherever OneDrive moved Documents), creates it if needed and adds a marked block
@@ -14,6 +23,7 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
   does `ccbar uninstall`. Tab offers both options after `ccbar completion powershell`.
 
 ### Changed
+- `ccbar share` and the editor's share dialog use the same checks and links; the command does not change.
 - The code is now split into modules under `src/ccbar/`; the single `ccbar.py` is generated from them
   (`python3 tools/bundle.py`). Nothing changes for users: `ccbar.py` is still one complete file, installed and
   updated as before.

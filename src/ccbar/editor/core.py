@@ -54,6 +54,7 @@ class CoreMixin:
         self.previewing = False  # the canvas shows a preset, not the layout being edited
         self.own = None  # while a view previews another layout or theme (previewing): yours, for the header
         self.te = None  # while the Themes view edits a theme's colors (e): their state
+        self.sh = None  # while the share dialog is open (P in Presets and Themes): its state
         self.preview_width = None  # None: the editor's width; else render like Claude Code at that width
         self._preset_cache = (None, (None, False))
         self.mouse = None  # (x, y, kind) of the last mouse event

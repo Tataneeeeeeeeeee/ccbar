@@ -45,6 +45,12 @@ class FakeCurses:
     def curs_set(self, visible):
         pass
 
+    def def_prog_mode(self):  # the screen put aside (endwin) while a program has the terminal
+        pass
+
+    def endwin(self):
+        pass
+
     def mousemask(self, mask):
         self.mask = mask
         return mask, 0
@@ -103,6 +109,12 @@ class FakeScreen:
 
     def move(self, y, x):
         pass
+
+    def clear(self):
+        self.erase()
+
+    def timeout(self, ms):  # get_wch waits at most ms (a key comes after; the list never runs dry while waiting)
+        self.waits = getattr(self, "waits", []) + [ms]
 
     def refresh(self):
         pass

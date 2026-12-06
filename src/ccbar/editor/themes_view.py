@@ -253,6 +253,8 @@ class ThemesMixin:
                     return None
             elif k == "d":
                 self.delete_theme(entry, current)
+            elif k == "P":
+                self.share_from_themes(entry)
 
     def draw_themes(self):
         """The Themes view over draw()'s screen: a banner over the canvas, then the list and, when the terminal is
@@ -466,6 +468,7 @@ class ThemesMixin:
                     actions(("⏎", _("try again", "réessayer")))
             elif e["kind"] == "yours":
                 actions(apply, ("e", _("edit its colors", "modifier ses couleurs")), new,
+                        ("P", _("share it to the gallery", "le proposer à la galerie")),
                         [search, ("d", _("delete it", "le supprimer"))])
             else:
                 actions(apply, new, ("e", _("edit its colors in a copy of yours", "modifier ses couleurs dans une copie à toi")),

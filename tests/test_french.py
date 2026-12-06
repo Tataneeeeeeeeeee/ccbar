@@ -56,6 +56,8 @@ SCENES = {
     "settings": (["g"], False),
     "settings, budgets": (["g", "\t", "\t", "\t"], False),
     "keys": (["?"], False),
+    "share": (["o", K.KEY_UP, "P", "x"], False),
+    "share, done": (["o", K.KEY_UP, "P", "x", ENTER], False),
     "welcome 1 layout": ([], True),
     "welcome 2 colors": ([ENTER], True),
     "welcome 3 claude code": ([ENTER, ENTER], True),
@@ -156,6 +158,7 @@ class Recorder:
             stack.enter_context(mock.patch.dict(sys.modules, {"curses": FakeCurses()}))
             stack.enter_context(mock.patch.object(module, "http_get", side_effect=lambda url, *a, **k: PAGES[url]))
             stack.enter_context(mock.patch.object(module.subprocess, "run", side_effect=AssertionError("ran a command")))
+            stack.enter_context(mock.patch("webbrowser.open", return_value=False))
             if not welcome:  # a config: the editor, not the first launch
                 module.write_json(module.CONF_PATH, module.load_config())
             module.write_json(module.HISTORY, HISTORY)

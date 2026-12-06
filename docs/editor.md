@@ -4,7 +4,7 @@
 
 ![The ccbar editor](screenshots/editor.png)
 
-Run `ccbar` to open the editor. From top to bottom: a header with the views as tabs and where you stand, your status line drawn live on a canvas, the inspector for the selected element, and a line with the keys for what you are doing. Every key of the 1.x editor still works; 2.0 adds `tab` (the views), `t` (themes), `/` (search a list) and `?` (all the keys); in 2.1 Themes, Usage and Settings are full views like Presets, with `n` and `d` in Themes (make and delete a theme of yours), `g` in Usage (the budgets), and Home and End to go to the first or last row of a list; 2.2 adds `e` in Themes, which edits a theme's colors. Your config, presets and themes are the same files as before.
+Run `ccbar` to open the editor. From top to bottom: a header with the views as tabs and where you stand, your status line drawn live on a canvas, the inspector for the selected element, and a line with the keys for what you are doing. Every key of the 1.x editor still works; 2.0 adds `tab` (the views), `t` (themes), `/` (search a list) and `?` (all the keys); in 2.1 Themes, Usage and Settings are full views like Presets, with `n` and `d` in Themes (make and delete a theme of yours), `g` in Usage (the budgets), and Home and End to go to the first or last row of a list; 2.2 adds `e` in Themes, which edits a theme's colors; 2.3 adds `P` in Presets and Themes, which shares one of yours to the gallery. Your config, presets and themes are the same files as before.
 
 ## The screen
 
@@ -36,8 +36,8 @@ The bottom line lists the keys for what you are doing (editing, moving an elemen
 | `w` | Preview width: editor, Claude Code's last width, 40, 60, 80, 100, 120 columns |
 | `p` | Toggle sample data / your real session data |
 | `tab` / shift-`tab` | Next / previous view: Layout, Themes, Presets, Usage, Settings |
-| `t` | [Themes](themes.md#the-themes-view): the canvas shows each one on your layout; `⏎` applies it (`u` undoes it), `n` makes a theme of yours from it, `e` edits its colors, `d` deletes one of yours |
-| `o` | [Presets](presets.md): yours, the built-in ones and the gallery, previewed on the canvas; `⏎` loads one, `s` keeps it as yours, `d` deletes one of yours |
+| `t` | [Themes](themes.md#the-themes-view): the canvas shows each one on your layout; `⏎` applies it (`u` undoes it), `n` makes a theme of yours from it, `e` edits its colors, `d` deletes one of yours, `P` shares one of yours to the gallery |
+| `o` | [Presets](presets.md): yours, the built-in ones and the gallery, previewed on the canvas; `⏎` loads one, `s` keeps it as yours, `d` deletes one of yours, `P` shares one of yours (or your layout) to the gallery |
 | `/` | Search the list, in Presets and Themes: it filters as you type; esc clears the search, then closes it |
 | `$` | [Usage](usage.md#in-the-editor): what your sessions spent, by day, project and model; `g` there sets the budgets |
 | `?` | All the keys, grouped |
@@ -55,8 +55,8 @@ The mouse works too: click a tab to open its view, click an element to select it
 
 The tabs of the header are views: `tab` and shift-`tab` go from one to the next, `t`, `o`, `$` and `g` open one directly, a click on a tab opens it, and `esc` (or `q`) goes back to the layout.
 
-- **Themes** (`t`): the built-in themes, yours and the gallery's, each with a row of its colors; the canvas shows the highlighted one on your layout and a pane its palette. `⏎` applies it (one step to undo; a gallery theme is installed first), `n` makes a new theme of yours from it, `e` edits its colors ([below](#a-themes-colors)), `d` deletes one of yours, `esc` keeps yours. More in [Colors and themes](themes.md#the-themes-view).
-- **Presets** (`o`): yours, the built-in ones and the gallery, the highlighted one previewed on the canvas with your session; `⏎` loads it (your layout goes to autosave), `s` keeps it as one of yours, `d` deletes one of yours. More in [Presets](presets.md).
+- **Themes** (`t`): the built-in themes, yours and the gallery's, each with a row of its colors; the canvas shows the highlighted one on your layout and a pane its palette. `⏎` applies it (one step to undo; a gallery theme is installed first), `n` makes a new theme of yours from it, `e` edits its colors ([below](#a-themes-colors)), `d` deletes one of yours, `P` shares one of yours to the gallery ([below](#sharing-to-the-gallery)), `esc` keeps yours. More in [Colors and themes](themes.md#the-themes-view).
+- **Presets** (`o`): yours, the built-in ones and the gallery, the highlighted one previewed on the canvas with your session; `⏎` loads it (your layout goes to autosave), `s` keeps it as one of yours, `d` deletes one of yours, `P` shares one of yours, or your layout, to the gallery ([below](#sharing-to-the-gallery)). More in [Presets](presets.md).
 - **Usage** (`$`): a screen of its own. Today, this week and this month against your budgets; the last 28 days with a bar each and your daily budget as a dotted line, or the projects, or the models (`←` `→`); `↑` `↓` pick one, and a pane gives its details. `g` sets the budgets. More in [Usage](usage.md#in-the-editor).
 - **Settings** (`g`): the settings of the whole status line, changed in place like an element's options, the canvas showing each change. More [below](#settings).
 
@@ -71,7 +71,7 @@ The views share their keys, so that one learned in a view works in the others:
 | Home / End | The first / last theme | The first / last preset | The first / last row | The first / last setting |
 | `←` `→` | | | Days, Projects, Models | Change the setting |
 | `⏎` | Apply it | Load it | | Type a value |
-| Its own keys | `n` a theme of yours from it, `e` edit its colors, `d` delete one of yours | `s` keep it, `S` save your layout as a preset, `d` delete one of yours | `g` the budgets | `r` reset, `tab` / shift-`tab` the next / previous group |
+| Its own keys | `n` a theme of yours from it, `e` edit its colors, `d` delete one of yours, `P` share one of yours | `s` keep it, `S` save your layout as a preset, `d` delete one of yours, `P` share one of yours | `g` the budgets | `r` reset, `tab` / shift-`tab` the next / previous group |
 | `/` | Search | Search | | |
 | `tab` / shift-`tab` | The next / previous view | The next / previous view | The next / previous view | (the next / previous group) |
 | `esc` or `q` | Back to the layout | Back to the layout | Back to the layout | Back to the layout |
@@ -90,6 +90,18 @@ The keys are the options' (below): `↑` `↓` pick a setting, Home and End the 
 ## A theme's colors
 
 `e` in Themes opens the highlighted theme's colors under the canvas, which shows the theme as you change it (a built-in or gallery theme: a copy of yours first, which it asks a name for). They work like the settings: the colors in three groups (Base, Colors, Accents), each with a swatch, its hex code and `from` its base while it is the base's; `↑` `↓` pick one (Home and End: the first and the last), `tab` goes to the next group, `←` `→` make it darker or lighter, `⏎` types a hex code, `r` takes the base's back, `s` saves, and `esc` goes back to the list, asking first when there are unsaved colors (`s` save, `d` discard, `esc` keep editing). Saving keeps the base and the colors that differ from it; `⏎` in the list applies the theme. More in [Colors and themes](themes.md#editing-a-themes-colors).
+
+## Sharing to the gallery
+
+![Sharing a preset to the gallery](screenshots/editor-share.png)
+
+`P` proposes what is highlighted to the [gallery](presets.md#gallery-and-sharing), as `ccbar share` does: in Presets, one of your presets, or your layout as it is now (the `+ save the current layout as…` row); in Themes, one of your themes. A built-in preset or theme comes with ccbar already: keep a copy of yours first (`s` in Presets, `n` in Themes), then share that. A dialog opens under the canvas, which keeps showing what you share:
+
+- **Name**: the name it gets in the gallery, filled in with yours; letters, digits, `.`, `-` and `_`. The gallery's names are checked in the background, so you can type meanwhile: one it has already is refused. Offline, it says it could not check them, and you can share anyway (the gallery's bot checks it again).
+- **Description**: one line, at most 100 characters, without `<` `>` `` ` `` `[` `]`.
+- What stops it, if anything (a `cmd` element, an option ccbar does not know, a color it cannot read…): a list with ✗, and nothing to type until you change it.
+
+`↑` `↓` (or `tab`) go from one field to the other, `⏎` goes to the description, then shares, `ctrl-u` clears a field, and `esc` cancels. Sharing opens a prefilled GitHub issue in your browser, and shows its link, to copy into a browser when none opens (over SSH). Nothing is public until you press Submit on GitHub. When the link would be too long (or too long to copy from the screen), the layout goes to `~/.config/ccbar/share-NAME.json`, to paste into the issue: the dialog says where. Only the layout and its look are shared, not your theme, budgets or alerts; for a theme, only its colors.
 
 ## Options
 

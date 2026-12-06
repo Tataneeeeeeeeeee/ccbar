@@ -164,7 +164,8 @@ class PresetsMixin:
             kind = entry["kind"] if entry else None
             name = entry["name"] if entry else None
             self.context = "presets-search" if st["searching"] else \
-                {"gallery": "presets-gallery", "save": "presets-save", "fetch": "presets-fetch"}.get(kind, "presets")
+                {"gallery": "presets-gallery", "save": "presets-save", "fetch": "presets-fetch",
+                 "saved": "presets-yours"}.get(kind, "presets")
             st.update(entries=entries, sel=sel, entry=entry, layout=layout, original=original, error=error,
                       status=preset_status(own))
             self.draw()
@@ -233,6 +234,8 @@ class PresetsMixin:
                     want = ("saved", own.get("preset")) if own.get("preset") in saved_presets() else want
                 else:
                     want = self.keep_preset(entry, layout, original) or want
+            elif k == "P":
+                self.share_from_presets(entry, own)
             elif k == "d":
                 if kind != "saved":
                     self.msg = _("d deletes your own presets only", "d ne supprime que tes propres presets")
@@ -514,7 +517,8 @@ class PresetsMixin:
                     theme += _(f" · made with {made}", f" · fait avec {made}")
                 field(_("Theme", "Thème"), theme, prio=1)
             if e["kind"] == "save":
-                actions(("⏎", _("save it as one of your presets", "la garder parmi tes presets")))
+                actions(("⏎", _("save it as one of your presets", "la garder parmi tes presets")),
+                        ("P", _("share it to the gallery", "la proposer à la galerie")))
             elif st["layout"] is None:
                 if e["kind"] == "gallery":
                     actions(("⏎", _("try again", "réessayer")))
@@ -523,7 +527,8 @@ class PresetsMixin:
             else:
                 load = ("⏎", _("load it (your layout goes to autosave)", "le charger (ta disposition va dans autosave)"))
                 if e["kind"] == "saved":
-                    actions(load, ("d", _("delete it", "le supprimer")))
+                    actions(load, ("P", _("share it to the gallery", "le proposer à la galerie")),
+                            ("d", _("delete it", "le supprimer")))
                 elif e["kind"] == "built-in":
                     actions(load, ("s", _("keep a copy as one of your presets", "en garder une copie dans tes presets")))
                 else:

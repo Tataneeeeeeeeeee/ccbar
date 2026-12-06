@@ -16,8 +16,9 @@ SCREENS = {
     "themes": (["t"], "Themes"), "themes search": (["t", "/"], "Themes"), "presets": (["o"], "Presets"),
     "presets search": (["o", "/"], "Presets"), "usage": (["$"], "Usage"), "settings": (["g"], "Settings"),
     "theme colors": (["t", *[DOWN] * len(ccbar.THEMES), "e"], "Themes"),  # dusk, a theme of yours (Keys.setUp)
+    "share": (["o", UP, "P"], "Presets"), "share, done": (["o", UP, "P", "x", ENTER], "Presets"),  # your layout
 }
-TYPING = ("add", "themes search", "presets search")  # a letter goes into the search there
+TYPING = ("add", "themes search", "presets search", "share")  # a letter goes into the search (a field) there
 WITH_HOME_END = ("options", "add", "keys", "themes", "themes search", "presets", "presets search", "usage", "settings",
                  "theme colors")
 SEQUENCES = {"\x1b[F": END, "\x1b[4~": END, "\x1b[8~": END, "\x1bOF": END, "\x1b[H": HOME, "\x1b[1~": HOME,
@@ -30,9 +31,10 @@ class Keys(EditorTest):
         super().setUp()
         self.write_config({"lines": [ccbar.make_line([{"type": "model"}, {"type": "cost"}])]})
         ccbar.write_theme("dusk", "nord", {"claude": "#c98fd8"})
-        get = mock.patch.object(ccbar, "http_get", side_effect=ValueError("offline"))
-        get.start()
-        self.addCleanup(get.stop)
+        for patch in (mock.patch.object(ccbar, "http_get", side_effect=ValueError("offline")),
+                      mock.patch("webbrowser.open", return_value=False)):
+            patch.start()
+            self.addCleanup(patch.stop)
 
     def state(self, *keys):
         """What a screen shows after the keys, and whether the editor still runs."""
