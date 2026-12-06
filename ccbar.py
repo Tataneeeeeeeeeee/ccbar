@@ -28,7 +28,7 @@ Usage:
   ccbar doctor          find out why the status line does not show (or is slow)
   ccbar update          update ccbar (--check: only look · --ref TAG: install that version)
   ccbar modules         list the available elements
-  ccbar completion SHELL  print the Tab completion for bash, zsh or fish (see docs/commands.md)
+  ccbar completion SHELL  print the Tab completion for bash, zsh, fish or powershell (see docs/commands.md)
   ccbar path            print the config file path
 
 Every line has three zones (left, center, right). Elements can be moved
@@ -3031,8 +3031,9 @@ def cmd_install():
     if cfg.get("previous_statusline"):
         print("  " + _("previous status line saved (ccbar uninstall restores it)",
                        "ancienne status line sauvegardée (ccbar uninstall pour la restaurer)"))
-    print("\033[2m  " + _("Tab completion in your shell: ccbar completion bash|zsh|fish (see docs/commands.md)",
-                           "complétion avec Tab dans ton shell : ccbar completion bash|zsh|fish (voir docs/commands.md)")
+    print("\033[2m  " + _("Tab completion in your shell: ccbar completion bash|zsh|fish|powershell (see docs/commands.md)",
+                           "complétion avec Tab dans ton shell : ccbar completion bash|zsh|fish|powershell "
+                           "(voir docs/commands.md)")
           + "\033[0m")
 
 
@@ -3912,7 +3913,7 @@ def completions(words):
     if kind == "project":
         return ["init"] if not args else ([n for n, _k in list_presets()] if args == ["init"] else [])
     if kind == "shells":
-        return [] if args else ["bash", "zsh", "fish"]
+        return [] if args else ["bash", "zsh", "fish", "powershell"]
     if args and kind not in ("layouts",) or len(args) > 1:
         return options
     names = {"layouts": lambda: [n for n, _k in list_presets()] + ["gallery/", FILES],
@@ -3969,13 +3970,54 @@ end
 complete -c ccbar -f -a '(__ccbar_complete | string match -v @files)'
 complete -c ccbar -F -n '__ccbar_complete | string match -q @files'
 """,
+    "powershell": r"""# ccbar completion for PowerShell (5.1 and 7+): add this line to your $PROFILE
+#   ccbar completion powershell | Out-String | Invoke-Expression
+Register-ArgumentCompleter -Native -CommandName ccbar, ccbar.exe -ScriptBlock {
+    param($wordToComplete, $commandAst, $cursorPosition)
+    $words = @()  # the words before the one being typed, unquoted
+    $elements = $commandAst.CommandElements
+    for ($i = 1; $i -lt $elements.Count -and $elements[$i].Extent.EndOffset -lt $cursorPosition; $i++) {
+        if ($elements[$i] -is [System.Management.Automation.Language.StringConstantExpressionAst]) {
+            $words += $elements[$i].Value
+        } else {
+            $words += $elements[$i].Extent.Text
+        }
+    }
+    $word = "$wordToComplete" -replace '^[''"]|[''"]$', ''
+    $quote = { param($s) if ($s -match '[\s''"`$&|;,(){}<>@#]') { "'" + ($s -replace "'", "''") + "'" } else { $s } }
+    $items = @(& ccbar complete @words 2>$null)
+    foreach ($item in $items) {
+        if ($item -and $item -ne '@files' -and $item.StartsWith($word, [StringComparison]::OrdinalIgnoreCase)) {
+            # a container (gallery/) gets no space after it, so that the name can follow
+            $type = if ($item.StartsWith('-')) { 'ParameterName' } elseif ($item.EndsWith('/')) { 'ProviderContainer' } else { 'ParameterValue' }
+            [System.Management.Automation.CompletionResult]::new((& $quote $item), $item, $type, $item)
+        }
+    }
+    if ($items -contains '@files') {
+        $cut = $word.LastIndexOfAny([char[]]'/\') + 1
+        $dir = $word.Substring(0, $cut)
+        $leaf = $word.Substring($cut)
+        $base = if ($dir) { $dir } else { '.' }
+        Get-ChildItem -LiteralPath $base -Force:($leaf.StartsWith('.')) -ErrorAction SilentlyContinue |
+            Where-Object { $_.Name.StartsWith($leaf, [StringComparison]::OrdinalIgnoreCase) } |
+            ForEach-Object {
+                $path = $dir + $_.Name
+                $type = 'ProviderItem'
+                if ($_.PSIsContainer) { $path += [IO.Path]::DirectorySeparatorChar; $type = 'ProviderContainer' }
+                [System.Management.Automation.CompletionResult]::new((& $quote $path), $_.Name, $type, $path)
+            }
+    }
+}
+""",
 }
 
 
 def cmd_completion(args):
-    if len(args) != 1 or args[0] not in COMPLETION_SCRIPTS:
-        raise ValueError(_("usage: ccbar completion bash|zsh|fish", "usage : ccbar completion bash|zsh|fish"))
-    sys.stdout.write(COMPLETION_SCRIPTS[args[0]])
+    shell = {"pwsh": "powershell"}.get(args[0], args[0]) if len(args) == 1 else None
+    if shell not in COMPLETION_SCRIPTS:
+        raise ValueError(_("usage: ccbar completion bash|zsh|fish|powershell",
+                           "usage : ccbar completion bash|zsh|fish|powershell"))
+    sys.stdout.write(COMPLETION_SCRIPTS[shell])
 
 
 def cmd_modules():

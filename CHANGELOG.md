@@ -6,6 +6,12 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 ## [Unreleased]
 
 ### Added
+- **Tab completion in PowerShell**: `ccbar completion powershell` (or `pwsh`) prints a script for Windows
+  PowerShell 5.1 and PowerShell 7, on any system, that completes like the bash, zsh and fish ones: commands,
+  options, preset and theme names, `gallery/` (with no space after it) and file and folder names where a command
+  takes a file, quoted when they contain a space. It works whether `ccbar` is the `ccbar.exe` that pip and pipx
+  make on Windows or a script. One line in `$PROFILE` turns it on (docs/commands.md). A test runs it in the real
+  shells through `TabExpansion2` when they are installed: `pwsh`, and `powershell` on Windows.
 - Home and End go to the first and last element in the add dialog, and to the top and bottom of the key list (`?`),
   as they already did in the views and the options.
 
