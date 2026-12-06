@@ -30,7 +30,7 @@ In the editor, `t` lists the built-in themes, yours and the gallery's, each with
 
 | Key | In the Themes view |
 | --- | --- |
-| `↑` `↓` | Preview the previous / next theme |
+| `↑` `↓` | Preview the previous / next theme (Page Up / Down, Home and End too: the first / last theme) |
 | `⏎` | Apply it: one step to undo with `u`. A theme of the gallery is installed first, as `ccbar theme add gallery/NAME` does |
 | `n` | A new theme of yours, starting from the highlighted one: it asks for a name, then writes every color like `ccbar theme new NAME BASE`, for you to edit |
 | `/` | Search the themes by name: esc clears the search, then closes it |

@@ -4350,8 +4350,9 @@ class Editor:
          (_("Lines", "Lignes"), [("n", _("new line below", "nouvelle ligne dessous")),
                                  ("D", _("delete the line", "supprimer la ligne"))]),
          (_("In the views", "Dans les vues"), [("n", _("Themes: new from it", "Thèmes : nouveau depuis")),
+                                               ("d", _("Themes: delete yours", "Thèmes : suppr. les tiens")),
                                                ("g", _("Usage: budgets", "Usage : budgets")),
-                                               ("d", _("Themes: delete yours", "Thèmes : suppr. les tiens"))])),
+                                               (_("Home End", "Début Fin"), _("first, last row", "1re, dernière ligne"))])),
         ((_("Edit", "Modifier"), [
             ("a", _("add an element", "ajouter un élément")), ("y", _("duplicate", "dupliquer")),
             ("d", _("delete", "supprimer")), ("⏎", _("options", "options")), ("c", _("color", "couleur")),
@@ -4369,9 +4370,9 @@ class Editor:
             ("i", _("show it in Claude Code", "l'afficher dans Claude Code")),
             ("R", _("back to the default", "revenir au défaut")), ("q", _("quit", "quitter"))])),
     )
-    NEW_IN = (_("New in 2.0:", "Nouveau en 2.0 :"),
-              _("tab switches views, t opens themes, / searches a list, ? lists every key.",
-                "tab change de vue, t ouvre les thèmes, / cherche dans une liste, ? liste toutes les touches."))
+    NEW_IN = (_("New in 2.1:", "Nouveau en 2.1 :"),
+              _("n makes a theme, d deletes yours, g in Usage sets budgets, Home/End: first/last row.",
+                "n crée un thème, d supprime les tiens, g dans Usage règle les budgets, Début/Fin : 1re/dernière ligne."))
     GUTTER = 5
 
     def __init__(self, scr, path=None, welcome=False):
@@ -5505,6 +5506,8 @@ class Editor:
                 sel = max(0, sel - 1)
             elif k == self.c.KEY_DOWN:
                 sel += 1
+            elif k in (self.c.KEY_HOME, self.c.KEY_END):  # the first element, the last
+                sel = 0 if k == self.c.KEY_HOME else max(0, len(shown) - 1)
             elif k in (self.c.KEY_LEFT, self.c.KEY_RIGHT):
                 step = -1 if k == self.c.KEY_LEFT else 1
                 if query:  # the first match of the previous or next category that has some
@@ -6514,6 +6517,8 @@ class Editor:
                 off -= visible
             elif k == self.c.KEY_NPAGE:
                 off += visible
+            elif k in (self.c.KEY_HOME, self.c.KEY_END):  # the top, the bottom
+                off = 0 if k == self.c.KEY_HOME else total
 
     def save_as(self):
         name, _modified = self.preset_status()

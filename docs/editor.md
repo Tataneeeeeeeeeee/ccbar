@@ -4,7 +4,7 @@
 
 ![The ccbar editor](screenshots/editor.png)
 
-Run `ccbar` to open the editor. From top to bottom: a header with the views as tabs and where you stand, your status line drawn live on a canvas, the inspector for the selected element, and a line with the keys for what you are doing. Every key of the 1.x editor still works; 2.0 adds `tab` (the views), `t` (themes), `/` (search a list) and `?` (all the keys), and in 2.1 Themes, Usage and Settings are full views like Presets. Your config, presets and themes are the same files as before.
+Run `ccbar` to open the editor. From top to bottom: a header with the views as tabs and where you stand, your status line drawn live on a canvas, the inspector for the selected element, and a line with the keys for what you are doing. Every key of the 1.x editor still works; 2.0 adds `tab` (the views), `t` (themes), `/` (search a list) and `?` (all the keys); in 2.1 Themes, Usage and Settings are full views like Presets, with `n` and `d` in Themes (make and delete a theme of yours), `g` in Usage (the budgets), and Home and End to go to the first or last row of a list. Your config, presets and themes are the same files as before.
 
 ## The screen
 
@@ -14,7 +14,7 @@ Under it is the **canvas**: the status line itself, drawn with sample data (or w
 
 Under the canvas, the **inspector** shows the selected element: its name and where it sits (`Cost · line 3 · left zone · 2nd of 4`), what it shows, and its main options with their values (the colors in their color, the thresholds in yellow and red). On the right, when the terminal is wide enough (about 100 columns), the selected line zone by zone, the selected element underlined, then the layout in numbers: lines, elements, width, theme and how long it takes to render. An empty line says so, and that `a` adds an element.
 
-The bottom line lists the keys for what you are doing (editing, moving an element, a view, a dialog), with a tip or the last message above it; when the terminal is narrow, the least useful keys go first and what you are there for stays, with `⏎` and `esc` (at 60 columns, Usage keeps `←→ days · projects · models`); `tab views` and `? all keys` are among the first to go, but the tabs stay in the header and `?` still works. `?` shows all the keys at once, grouped, from the editor, its views and its options (in the add list, `?` is a letter of the search):
+The bottom line lists the keys for what you are doing (editing, moving an element, a view, a dialog), with a tip or the last message above it; when the terminal is narrow, the least useful keys go first and what you are there for stays, with `⏎` and `esc` (at 60 columns, Usage keeps `←→ days · projects · models`); `tab views` and `? all keys` are among the first to go, but the tabs stay in the header and `?` still works. `?` shows all the keys at once, grouped, from the editor, its views and its options (in the add list, `?` is a letter of the search); when they do not fit, `↑` `↓`, Page Up / Down, Home and End or the wheel scroll them, and `esc`, `?` or `q` close it:
 
 ![All the keys (?)](screenshots/editor-keys.png)
 
@@ -28,7 +28,7 @@ The bottom line lists the keys for what you are doing (editing, moving an elemen
 | `⏎` | The element's options, in place of the inspector |
 | `c` / `b` | Cycle the text color / background color |
 | `y` | Duplicate the element |
-| `d` | Delete the element |
+| `d` (or `x`, Delete) | Delete the element |
 | `n` / `D` | New line / delete the line |
 | `u` / `U` | Undo / redo (redo works until the next change) |
 | `g` | [Settings](#settings): theme, separator, color thresholds, width, padding, refresh interval, budgets, alerts, ASCII only |
@@ -44,7 +44,8 @@ The bottom line lists the keys for what you are doing (editing, moving an elemen
 | `s` | Save |
 | `S` | Save the layout as a named preset |
 | `i` | Save and install into Claude Code |
-| `q` | Quit |
+| `R` | Back to the default layout (it asks first; `u` undoes it) |
+| `q` | Quit (it asks first when there are unsaved changes: `s` saves, `q` does not) |
 
 Saving is enough once ccbar is installed: Claude Code picks up the new layout at its next refresh.
 
@@ -61,6 +62,21 @@ The tabs of the header are views: `tab` and shift-`tab` go from one to the next,
 
 In Presets and Themes, `/` searches the list: it filters as you type (letters are text then, `q` included), `↑` `↓` still move, `⏎` loads or applies, `esc` clears the search, then closes it.
 
+The views share their keys, so that one learned in a view works in the others:
+
+| Key | Themes | Presets | Usage | Settings |
+| --- | --- | --- | --- | --- |
+| `↑` `↓` (or `k` `j`) | Preview the previous / next theme | Preview the previous / next preset | Pick a day, project or model | The previous / next setting |
+| Page Up / Down | A page up / down | A page up / down | A page up / down | |
+| Home / End | The first / last theme | The first / last preset | The first / last row | The first / last setting |
+| `←` `→` | | | Days, Projects, Models | Change the setting |
+| `⏎` | Apply it | Load it | | Type a value |
+| Its own keys | `n` a theme of yours from it, `d` delete one of yours | `s` keep it, `S` save your layout as a preset, `d` delete one of yours | `g` the budgets | `r` reset, `tab` / shift-`tab` the next / previous group |
+| `/` | Search | Search | | |
+| `tab` / shift-`tab` | The next / previous view | The next / previous view | The next / previous view | (the next / previous group) |
+| `esc` or `q` | Back to the layout | Back to the layout | Back to the layout | Back to the layout |
+| `?` | All the keys | All the keys | All the keys | All the keys |
+
 While a view previews a preset or a theme, the header keeps showing your own layout's state (`◆` its preset, `● unsaved`), not the previewed one's.
 
 ## Settings
@@ -69,7 +85,7 @@ While a view previews a preset or a theme, the header keeps showing your own lay
 
 `g` opens the settings of the whole status line under the canvas, which shows each change as you make it. They are in groups: **Look** (theme, separator, its color and style, ASCII only), **Thresholds** (the yellow and red levels of percentages), **Size** (total width, Claude Code's padding, how often Claude Code refreshes it), **Budgets** (day, week, month) and **Alerts** (desktop alerts, the quota level that sends one). Under them, a sentence on the focused setting; on a wide terminal, an About block: the ccbar version, whether Claude Code shows it, your config file, and `ccbar doctor` when it does not show.
 
-The keys are the options' (below): `↑` `↓` pick a setting, `←` `→` change it, `⏎` types a value, `r` resets it, `tab` / shift-`tab` go to the next / previous group, and `esc` goes back. Everything changed in the settings is one step to undo. The other views' keys (`t`, `o`, `$`) open them; in Settings, `tab` is the next group rather than the next view. Budgets and alerts are [in Usage](usage.md#budgets).
+The keys are the options' (below): `↑` `↓` pick a setting, Home and End the first and the last, `←` `→` change it, `⏎` types a value, `r` resets it, `tab` / shift-`tab` go to the next / previous group, and `esc` (or `q`) goes back. Everything changed in the settings is one step to undo. The other views' keys (`t`, `o`, `$`) open them; in Settings, `tab` is the next group rather than the next view. Budgets and alerts are [in Usage](usage.md#budgets).
 
 ## Options
 
@@ -79,7 +95,8 @@ Every element has a color, a background, a style (normal, dim, bold), a prefix, 
 
 | Key | In the options |
 | --- | --- |
-| `↑` `↓` | The previous / next option |
+| `↑` `↓` | The previous / next option (from the last, `↓` goes round to the first) |
+| Home / End | The first / last option |
 | `←` `→` | Change its value |
 | `⏎` | Type a value (a color as a name or `#rrggbb`, a number, a text, a condition) |
 | `r` | Back to its default |
@@ -97,7 +114,7 @@ Tip: duplicate an element (`y`) and show different parts on each copy, e.g. a qu
 
 `a` opens the list of elements under the canvas, which stays in sight: a caret `▌` marks where the new element goes, right after the selected one (at the start of an empty line), and the title says it too.
 
-- The elements are in six categories: Model & session, Context & tokens, Cost & time, Project & git, Limits, Text & layout. `←→` changes the category, `↑↓` picks an element.
+- The elements are in six categories: Model & session, Context & tokens, Cost & time, Project & git, Limits, Text & layout. `←→` changes the category, `↑↓` picks an element, Home and End the first and the last.
 - Type to search all the elements by name or description: the categories then count the matches, and the list shows them all; `←→` jumps to the next category that has some. Backspace edits the search.
 - The right side shows the element picked: what it is, how it looks with the current data, the line with it in place (highlighted), its options and, when it shows only in some sessions, what it needs (a git repository, an open pull request, a claude.ai subscription…).
 - `⏎` adds it (`u` undoes it), `esc` cancels. With the mouse, a click picks a category or an element, a double-click adds it.

@@ -12,6 +12,15 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
   takes a file, quoted when they contain a space. It works whether `ccbar` is the `ccbar.exe` that pip and pipx
   make on Windows or a script. One line in `$PROFILE` turns it on (docs/commands.md). A test runs it in the real
   shells through `TabExpansion2` when they are installed: `pwsh`, and `powershell` on Windows.
+- Home and End go to the first and last element in the add dialog, and to the top and bottom of the key list (`?`),
+  as they already did in the views and the options.
+
+### Changed
+- The key list (`?`) lists Home and End, and its last line says what is new in 2.1 (`n` and `d` in Themes, `g` in
+  Usage, Home / End) instead of 2.0.
+- docs/editor.md catches up with 2.1: a table of the keys every view shares (Themes, Presets, Usage, Settings), Home
+  and End in the lists, the options and Settings, `R`, `x` and the quit prompt in the Layout keys, and how the key
+  list scrolls; the Themes and Presets pages list Page Up / Down, Home and End.
 
 ## [2.1.0] - 2026-12-06
 
