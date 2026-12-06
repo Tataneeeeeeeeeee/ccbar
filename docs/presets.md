@@ -4,6 +4,7 @@
 
 A preset is a saved layout. Press `o` in the editor (or `tab` to its Presets tab): the canvas previews the highlighted preset with your session, and nothing changes until you load it. The list is grouped: yours (with when you saved them), the built-in ones, then the gallery; the current one is marked, with "unsaved changes" when your layout differs from it. Next to it, the highlighted preset's details: what it is, who made it (gallery), its lines and elements, whether it runs commands, and the theme (loading a preset always keeps yours).
 
+- `↑` `↓` preview the previous / next preset (Page Up / Down, Home and End too: the first / last one).
 - `⏎` loads it; your layout goes to the `autosave` preset first (unless it is already a preset), and `u` undoes it.
 - `s` keeps it as one of your presets: a gallery preset is downloaded, a built-in one is copied under the name you give.
 - `d` deletes one of yours, after asking.

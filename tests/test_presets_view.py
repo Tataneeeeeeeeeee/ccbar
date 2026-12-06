@@ -421,7 +421,7 @@ class Views(View):
     def test_the_key_list(self):
         ed, scr = self.run_editor("o", "?")
         self.assertIn("/  search a list", scr.text())
-        self.assertIn("New in 2.0: tab switches views, t opens themes, / searches a list", scr.text())
+        self.assertIn("tab  next view", scr.text())
         ed, scr = self.run_editor("o", "?", ESC)
         self.assertEqual(self.view(scr), "Presets")
 

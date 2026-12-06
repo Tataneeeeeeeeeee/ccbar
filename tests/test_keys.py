@@ -17,7 +17,7 @@ SCREENS = {
     "presets search": (["o", "/"], "Presets"), "usage": (["$"], "Usage"), "settings": (["g"], "Settings"),
 }
 TYPING = ("add", "themes search", "presets search")  # a letter goes into the search there
-WITH_HOME_END = ("options", "themes", "themes search", "presets", "presets search", "usage", "settings")
+WITH_HOME_END = ("options", "add", "keys", "themes", "themes search", "presets", "presets search", "usage", "settings")
 SEQUENCES = {"\x1b[F": END, "\x1b[4~": END, "\x1b[8~": END, "\x1bOF": END, "\x1b[H": HOME, "\x1b[1~": HOME,
              "\x1b[7~": HOME, "\x1bOH": HOME}
 UNKNOWN = ("\x1b[15~", "\x1b[1;5P", "\x1bOP", "\x1b[200~")  # F5, ctrl-F1 and F1 as some terminals send them, a paste
@@ -110,6 +110,18 @@ class HomeEnd(Keys):
                 self.assertEqual(self.highlighted(*keys, END), self.highlighted(*keys, *[DOWN] * 60))
                 self.assertNotEqual(self.highlighted(*keys, END), self.highlighted(*keys))
                 self.assertEqual(self.highlighted(*keys, DOWN, DOWN, HOME), self.highlighted(*keys))
+
+    def test_first_and_last_element_to_add(self):
+        keys = SCREENS["add"][0]
+        self.assertEqual(self.highlighted(*keys, END), self.highlighted(*keys, *[DOWN] * 30))
+        self.assertNotEqual(self.highlighted(*keys, END), self.highlighted(*keys))
+        self.assertEqual(self.highlighted(*keys, DOWN, DOWN, HOME), self.highlighted(*keys))
+
+    def test_top_and_bottom_of_the_key_list(self):
+        self.rows, self.cols = 24, 80  # it scrolls there
+        self.assertEqual(self.state("?", END)[0], self.state("?", *[DOWN] * 30)[0])
+        self.assertNotEqual(self.state("?", END)[0], self.state("?")[0])
+        self.assertEqual(self.state("?", DOWN, DOWN, HOME)[0], self.state("?")[0])
 
     def test_first_and_last_option(self):
         for screen in ("options", "settings"):
