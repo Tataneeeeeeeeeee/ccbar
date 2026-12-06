@@ -1,7 +1,9 @@
 """A fake curses screen for driving ccbar's editor in tests, without a terminal.
 
 FakeScreen records what is drawn in a character grid (with the attributes of each cell) and hands the
-editor keys from a list; when the list runs out it raises OutOfKeys, which ends the editor's loop.
+editor keys from a list; when the list runs out it raises OutOfKeys, which ends the editor's loop. A key of
+several characters that starts with esc ("\x1b[F") is an escape sequence curses does not decode: get_wch hands
+esc, then its characters, as curses does.
 """
 import curses as _curses
 
@@ -78,6 +80,7 @@ class FakeScreen:
     def __init__(self, rows, cols, keys):
         self.rows, self.cols = rows, cols
         self.keys = list(keys)
+        self.sent, self.no_wait = [], False  # the rest of an escape sequence (see get_wch); nodelay()
         self.erase()
 
     def erase(self):
@@ -107,13 +110,23 @@ class FakeScreen:
     def keypad(self, flag):
         pass
 
+    def nodelay(self, flag):
+        self.no_wait = flag
+
     def get_wch(self):
+        if self.sent:
+            return self.sent.pop(0)
+        if self.no_wait:  # nothing is waiting: a key comes later
+            raise _curses.error("no input")
         if not self.keys:
             raise OutOfKeys
         k = self.keys.pop(0)
         if isinstance(k, tuple) and k[0] == "mouse":
             MOUSE.event = k[1]
             return _curses.KEY_MOUSE
+        if isinstance(k, str) and len(k) > 1 and k[0] == "\x1b":  # a sequence curses does not decode: esc, then
+            self.sent = list(k[1:])                                 # its characters, already waiting
+            return k[0]
         return k
 
     # -- reading the screen

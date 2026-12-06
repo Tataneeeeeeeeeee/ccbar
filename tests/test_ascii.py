@@ -120,7 +120,9 @@ class Editor(unittest.TestCase):
     SCENES = {"first screen": [], "options": [ENTER], "add": ["a"], "presets": ["o"], "presets search": ["o", "/", "m"],
               "usage": ["$"],
               "settings": ["g"], "width": ["w"], "raw": ["v"], "color": ["c"], "help line": [K.KEY_DOWN, K.KEY_DOWN],
-              "themes": ["t"], "all keys": ["?"], "moving": ["m"], "unsaved": ["y"]}
+              "themes": ["t"], "all keys": ["?"], "moving": ["m"], "unsaved": ["y"],
+              "theme details": ["t", K.KEY_DOWN, K.KEY_DOWN, K.KEY_DOWN], "usage projects": ["$", K.KEY_RIGHT],
+              "usage a day": ["$", K.KEY_DOWN], "settings budgets": ["g", "\t", "\t", "\t"]}
 
     def setUp(self):
         stack = contextlib.ExitStack()
@@ -168,7 +170,9 @@ class Editor(unittest.TestCase):
 
     def test_boxes_and_marks(self):
         text = self.screen(["t"], True).text()
-        self.assertIn("+- Themes ", text)
+        self.assertIn("-- Themes ---", text)
+        self.assertIn("-- none . built-in ---", text)
+        text = self.screen([], True).text()
         self.assertIn("< left", text)
         self.assertIn("right >", text)
         self.assertIn("* ccbar", text)

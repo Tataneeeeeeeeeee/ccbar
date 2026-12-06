@@ -78,7 +78,7 @@ class Env:
     def __init__(self):
         self.tmp = tempfile.mkdtemp(prefix="ccbar-shot-")
         self.home = os.path.join(self.tmp, "home")
-        self.conf = os.path.join(self.tmp, "ccbar")
+        self.conf = os.path.join(self.home, ".config", "ccbar")  # as ~/.config/ccbar, where ccbar keeps it
         os.makedirs(self.home)
         self.vars = dict(os.environ, HOME=self.home, CCBAR_HOME=self.conf, CLAUDE_CONFIG_DIR=os.path.join(self.tmp, "claude"),
                          CCBAR_LANG="en", TZ="UTC", LANG="C.UTF-8", LC_ALL="C.UTF-8", TERM="xterm-256color")
@@ -242,7 +242,13 @@ def recipes():
         "editor-keys": editor("docs/screenshots/editor-keys.png", 110, 28, ["?"], preset="framed"),
         "editor-ascii": editor("docs/screenshots/editor-ascii.png", 110, 22, ["o"], preset="framed", config={"ascii": True}),
         "editor-width": editor("docs/screenshots/editor-width.png", 110, 20, ["w"], config={}),
-        "editor-usage": editor("docs/screenshots/editor-usage.png", 100, 40, ["$"], config=BUDGETS, history=True),
+        "editor-usage": editor("docs/screenshots/editor-usage.png", 110, 32, ["$"] + DOWN * 2, config=BUDGETS, history=True),
+        # dracula highlighted, with ember (from the gallery) as a theme of yours
+        "editor-themes": editor("docs/screenshots/editor-themes.png", 110, 30, ["t"] + DOWN * 3, preset="framed",
+                                themes=["ember"]),
+        # the daily budget focused
+        "editor-settings": editor("docs/screenshots/editor-settings.png", 110, 32, ["g", "\t", "\t", "\t"],
+                                  preset="framed", config=BUDGETS),
         "editor-gallery": editor("docs/screenshots/editor-gallery.png", 110, 32, ["o"] + DOWN * 6 + ["ENTER"] + DOWN,
                                  preset="framed", saved=["work"]),
         "welcome": editor("docs/screenshots/welcome.png", 110, 26, DOWN + ["ENTER"] + DOWN * 2),  # no config yet

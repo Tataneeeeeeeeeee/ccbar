@@ -45,8 +45,14 @@ SCENES = {
     "presets": (["o"], False),
     "presets, gallery": (["o", *GALLERY], False),
     "themes": (["t"], False),
+    "themes, a theme's palette": (["t", DOWN, DOWN, DOWN], False),
+    "themes, gallery": (["t", *(DOWN,) * 6, ENTER, DOWN], False),
     "usage": (["$"], False),
+    "usage, a day picked": (["$", DOWN], False),
+    "usage, projects": (["$", K.KEY_RIGHT], False),
+    "usage, models": (["$", K.KEY_RIGHT, K.KEY_RIGHT, DOWN], False),
     "settings": (["g"], False),
+    "settings, budgets": (["g", "\t", "\t", "\t"], False),
     "keys": (["?"], False),
     "welcome 1 layout": ([], True),
     "welcome 2 colors": ([ENTER], True),
@@ -59,6 +65,8 @@ PAGES = {
         {"name": "risky", "description": "Lance une commande"}]),
     f"{fr.GALLERY}/zen.json": json.dumps({"lines": [{"left": [{"type": "model"}, {"type": "clock"}]}]}),
     f"{fr.GALLERY}/risky.json": json.dumps({"lines": [{"left": [{"type": "model"}, {"type": "cmd", "command": "x"}]}]}),
+    f"{fr.GALLERY_THEMES}/index.json": json.dumps([{"name": "braise", "description": "Des tons chauds sur fond sombre"}]),
+    f"{fr.GALLERY_THEMES}/braise.json": json.dumps({"base": "none", "colors": {"claude": "#e07040", "red": "#e8594a"}}),
 }
 
 
@@ -251,7 +259,7 @@ class French(unittest.TestCase):
     def test_the_checks_see_problems(self):
         # the English screens show English strings, and a French string cut short is found
         rec = Recorder(ccbar, ["g"], False, 110, 32)
-        self.assertIn("Color theme", [s for s in ENGLISH if s in "\n".join(rec.lines)])
+        self.assertIn("Yellow from", [s for s in ENGLISH if s in "\n".join(rec.lines)])
         self.assertEqual(cut_in("Thème de coul"), ("Thème de coul", "Thème de couleurs"))
         self.assertEqual(cut_in("Thème de", ["   ailleurs"]), ("Thème de", "Thème de couleurs"))
         self.assertIsNone(cut_in("Thème de", ["   couleurs"]))  # wrapped: the rest is on the next row

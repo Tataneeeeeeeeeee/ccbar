@@ -5,32 +5,68 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-06
+
+Themes, Usage and Settings become full views, like Presets: each one gets the whole screen (Themes and Settings
+keep the canvas above, to show what they change). The editor is checked screen by screen in French, at three
+sizes, which fixed what was cut or ran past the edge, and in ASCII mode `⏎` reads `Enter`. Nothing to migrate;
+the new keys are `n` (a theme of yours from the highlighted one) and `d` (delete one of yours) in Themes, and `g`
+(the budgets) in Usage.
+
 ### Added
+- **`n` in the Themes view makes a theme of yours** from the highlighted one: it asks for a name, then writes every
+  color as `ccbar theme new NAME BASE` does, for you to edit; `d` deletes one of yours (it asks first).
+- **The theme gallery in the editor**: the Themes view downloads it on demand, previews its themes on your layout
+  without installing them, and `⏎` installs one, then applies it.
+- **`g` in the Usage view opens the settings on the budgets.** The key list (`?`) has the keys of the views.
 - A test runs every editor screen in French (`tests/test_french.py`), at 110×32, 80×24 and 60×16: main, options,
-  add (with and without a search), Presets with the gallery, Themes, Usage, Settings, the key list, the three
-  welcome steps and the quit prompt. It fails when a row goes past the edge, a French text is cut without `…` or
-  runs into the next one, the footer loses `⏎` or esc (or an answer of a question), or an English string shows.
+  add (with and without a search), Presets with the gallery, Themes with a palette and the gallery, Usage on each
+  tab, Settings, the key list, the three welcome steps and the quit prompt. It fails when a row goes past the
+  edge, a French text is cut without `…` or runs into the next one, the footer loses `⏎` or esc (or an answer of a
+  question), or an English string shows. The same screens are checked in ASCII mode.
+
+### Changed
+- **Themes is a full view**, like Presets: the built-in themes, yours and the gallery's, each with its colors and
+  `current` on yours, the canvas showing the highlighted one ("Previewing dracula on your layout — nothing changes
+  until you apply it") and a pane with its palette (eight colors with their hex codes) and the actions. `/`
+  searches, `⏎` applies (one step to undo), and the mouse previews (click) and applies (double-click).
+- **Usage is a screen of its own**: Today, This week and This month in cards, with a gauge against each budget;
+  the last 28 days with a bar each and a dotted line at the daily budget (or the projects, or the models, `←` `→`),
+  their total and the average of a working day; `↑` `↓` pick a row, and a pane gives the picked day's split by
+  project and by model, or the picked project's or model's periods and days. On a narrow terminal the details go
+  to the message line.
+- **Settings is a full view that works like the options in place**, instead of a box over the editor: the canvas
+  shows each change as you make it, the settings are in groups (Look, Thresholds, Size, Budgets, Alerts) with short
+  labels and a sentence on the focused one, and an About block gives the version, whether Claude Code shows ccbar,
+  the config file and `ccbar doctor`. In Settings `tab` goes to the next group, as in the options; `esc` goes back.
+- **Footers keep what a screen is for**: each has an order of what stays when the keys do not all fit (60 columns,
+  or French). `tab views` and `? all keys` go first (the header shows the views, and `?` works without its hint);
+  `⏎` and esc stay last.
 
 ### Fixed
-- Add dialog: the "On line N" preview of the line with the new element was cut on the right without `…` when the
-  line went on past the pane (a stretching rule, a long line). It ends after the last whole element with `…`.
 - ASCII mode: `⏎` showed as `<`, easy to read as half of `<>` (`←→`). Where it names the key (the footer, the key
   list, the panes, tips and messages) it is `Enter`; footers still fit their width.
 - In French, dates use French day and month names (`mer. 02/12`) whatever the system's locale: the Usage view,
   `ccbar usage`, reset times and the clock (`%a %A %b %B` of a date format too), and desktop alerts.
 - Footers at 60 columns kept `⏎` and esc but lost the hints a view is for (Usage lost `←→ days · projects ·
-  models`). Each footer has an order of what stays first; `tab views` and `? all keys` go early (the header shows
-  the views, and `?` works without its hint).
-- Screenshots: `tools/screenshot.py` draws underlined text (the selected element in the outline, a chosen style).
-- The editor in French, as that test found it:
+  models`).
+- Add dialog: the "On line N" preview of the line with the new element was cut on the right without `…` when the
+  line went on past the pane (a stretching rule, a long line). It ends after the last whole element with `…`.
+- The editor in French, as the French test found it:
   - the welcome's step bar went past the edge at 60 columns: what you picked hides when there is no room for it;
   - the welcome's section titles and tags were cut mid-word: they end with `…`;
   - in Presets, the `↓` that says more rows follow covered the end of a description;
   - the Presets footer lost `échap retour` at 60 columns (`⏎ sauver sous…` now), and the quit prompt lost its `q`
     answer (`q ne pas sauver`);
-  - Settings: a long label ran into its value; labels end with `…` when they do not fit, and "Rafraîchissement
-    (s, 0 = jamais)" and the budgets ("Budget par semaine") are shorter;
+  - a long setting label ran into its value; when you type a setting, "Rafraîchissement (s, 0 = jamais)" and the
+    budgets ("Budget par semaine") are shorter;
   - the add dialog's category ran into the element's name on a narrow terminal.
+- Screenshots: `tools/screenshot.py` draws underlined text (the selected element in the outline, a chosen style).
+- A key that the terminal sends as an escape sequence curses does not know (End as `ESC [ F` or `ESC [ 4 ~` when
+  the terminfo entry of `$TERM` lists another one, as in tmux and some terminals) was read as esc: it closed the
+  view or dialog you were in, and quit the editor from the Layout screen. Home, End, the arrows, PgUp, PgDn and
+  Delete sent that way now do what they do otherwise, and any other such key does nothing. Home and End also go
+  to the first and last row in Themes and Presets, and to the first and last option in the options and Settings.
 
 ## [2.0.0] - 2026-12-05
 
@@ -343,7 +379,8 @@ First release.
 - English interface, French when the locale is French.
 - One-line curl installer.
 
-[Unreleased]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.0.0...HEAD
+[Unreleased]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.1.0...HEAD
+[2.1.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.16.0...v2.0.0
 [1.16.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.15.0...v1.16.0
 [1.15.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.14.0...v1.15.0
