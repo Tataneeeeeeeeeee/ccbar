@@ -253,6 +253,9 @@ def recipes():
         # the daily budget focused
         "editor-settings": editor("docs/screenshots/editor-settings.png", 110, 32, ["g", "\t", "\t", "\t"],
                                   preset="framed", config=BUDGETS),
+        # P on a preset of yours, a description typed
+        "editor-share": editor("docs/screenshots/editor-share.png", 110, 24, ["o", "P", *"Framed, with the quotas as bars"],
+                               preset="framed", saved=["my-layout"]),
         "editor-gallery": editor("docs/screenshots/editor-gallery.png", 110, 32, ["o"] + DOWN * 6 + ["ENTER"] + DOWN,
                                  preset="framed", saved=["work"]),
         "welcome": editor("docs/screenshots/welcome.png", 110, 26, DOWN + ["ENTER"] + DOWN * 2),  # no config yet

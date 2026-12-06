@@ -49,6 +49,7 @@ import shlex
 import shutil
 import subprocess
 import sys
+import threading
 import time
 import unicodedata
 
@@ -3569,8 +3570,9 @@ def theme_preview(theme, width=90):
     return render_text(sample_data(), cfg, "", True)
 
 
-def share_url(name, description, layout, kind="preset"):
-    """The prefilled gallery issue; the layout (or theme) is left out when it would make the link too long."""
+def share_url(name, description, layout, kind="preset", limit=SHARE_URL_MAX):
+    """The prefilled gallery issue; the layout (or theme) is left out when it would make the link longer than
+    `limit`."""
     import urllib.parse
     base = f"https://github.com/{REPO}/issues/new?"
     q = {"template": f"{kind}.yml", "title": f"{kind.title()}: {name}", "name": name, "description": description}
@@ -3578,9 +3580,79 @@ def share_url(name, description, layout, kind="preset"):
         text = json.dumps(layout, ensure_ascii=False, indent=indent, separators=None if indent else (",", ":"))
         url = base + urllib.parse.urlencode(dict(q, **{"layout" if kind == "preset" else "theme": text}),
                                             quote_via=urllib.parse.quote)
-        if len(url) <= SHARE_URL_MAX:
+        if len(url) <= limit:
             return url, True
     return base + urllib.parse.urlencode(q, quote_via=urllib.parse.quote), False
+
+
+# The steps of sharing, for ccbar share and the editor's share dialog (P in Presets and Themes)
+def share_theme(name):
+    """What the gallery takes of one of your themes: its base and its colors."""
+    if name in THEMES or name not in custom_themes():
+        raise ValueError(_(f"you have no theme named '{name}' (ccbar themes)", f"tu n'as pas de thème nommé « {name} » (ccbar themes)"))
+    with open(theme_path(name), encoding="utf-8") as f:
+        data = json.load(f)
+    return {"base": data.get("base", "none"), "colors": data.get("colors", {})}
+
+
+def share_problems(layout, kind="preset"):
+    """Why a layout (or a theme) cannot go into the gallery ([] when it can), before its name is checked."""
+    return check_theme(layout)[1] if kind == "theme" else gallery_problems(layout)
+
+
+def gallery_names(kind="preset", timeout=10):
+    """The names the gallery has for its presets (or themes): network, ValueError when it cannot tell."""
+    try:
+        return [n for n, _d in fetch_gallery(timeout=timeout, url=GALLERY_THEMES if kind == "theme" else None)]
+    except ValueError as e:
+        if kind == "theme" and "404" in str(e):  # no theme index yet: no name is taken
+            return []
+        raise
+
+
+def name_taken(name, kind="preset"):
+    return _(f"the gallery already has a {kind} named '{name}': pick another name",
+             f"la galerie a déjà un {'thème' if kind == 'theme' else 'preset'} nommé « {name} » : choisis un autre nom")
+
+
+def names_unchecked(error):
+    return _(f"could not check the gallery's names: {error}", f"impossible de vérifier les noms de la galerie : {error}")
+
+
+DESCRIPTION_RULE = _("the description takes one line of at most 100 characters, without < > ` [ ]",
+                     "la description tient sur une ligne de 100 caractères au plus, sans < > ` [ ]")
+SHARE_OPENED = _("Opened in your browser: check it and press Submit. The link, in case:",
+                 "Ouvert dans ton navigateur : relis et clique sur Submit. Le lien, au cas où :")
+SHARE_PUBLIC = _("Everything you shared is public once you submit the issue. A maintainer then adds it to the gallery.",
+                 "Tout ce que tu partages devient public une fois l'issue envoyée. Un mainteneur l'ajoute ensuite à la galerie.")
+
+
+def check_description(description):
+    """The description on one line, its spaces squeezed; ValueError when the gallery would not take it."""
+    description = " ".join(str(description).split())
+    if not description or len(description) > 100 or re.search(r"[<>`\[\]]", description):
+        raise ValueError(DESCRIPTION_RULE)
+    return description
+
+
+def share_link(name, description, layout, kind="preset", limit=SHARE_URL_MAX):
+    """(the link of the prefilled issue, None) or, when the layout makes it longer than `limit`, (the link without
+    it, the file written with the layout, to paste into the issue)."""
+    url, complete = share_url(name, description, layout, kind, limit)
+    if complete:
+        return url, None
+    path = os.path.join(CONF_DIR, f"share-{name}.json")
+    write_json(path, layout)
+    return url, path
+
+
+def paste_file(path, kind="preset"):
+    """What to do with the file share_link() wrote; the field keeps its name, the issue's form's."""
+    if kind == "theme":
+        return _(f"It is too long for a link: paste the content of {path} into the issue's Theme field.",
+                 f"C'est trop long pour un lien : colle le contenu de {path} dans le champ Theme de l'issue.")
+    return _(f"It is too long for a link: paste the content of {path} into the issue's Layout field.",
+             f"C'est trop long pour un lien : colle le contenu de {path} dans le champ Layout de l'issue.")
 
 
 def cmd_share(args):
@@ -3604,25 +3676,17 @@ def cmd_share(args):
     check_preset_name(name)
     width = min(shutil.get_terminal_size((90, 24)).columns, 100)
     if kind == "theme":
-        if name in THEMES or name not in custom_themes():
-            raise ValueError(_(f"you have no theme named '{name}' (ccbar themes)", f"tu n'as pas de thème nommé « {name} » (ccbar themes)"))
-        with open(theme_path(name), encoding="utf-8") as f:
-            data = json.load(f)
-        layout = {"base": data.get("base", "none"), "colors": data.get("colors", {})}
-        problems = check_theme(layout)[1]
+        layout = share_theme(name)
         preview = theme_preview(layout, width)
     else:
         layout = share_layout(read_preset(args[1]) if len(args) > 1 else load_config())
-        problems = gallery_problems(layout)
         preview = None
+    problems = share_problems(layout, kind)
     try:
-        taken = [n for n, _d in fetch_gallery(timeout=10, url=GALLERY_THEMES if kind == "theme" else None)]
-        if name in taken:
-            problems.append(_(f"the gallery already has a {kind} named '{name}': pick another name",
-                              f"la galerie a déjà un {'thème' if kind == 'theme' else 'preset'} nommé « {name} » : choisis un autre nom"))
+        if name in gallery_names(kind):
+            problems.append(name_taken(name, kind))
     except ValueError as e:
-        if kind == "preset" or "404" not in str(e):  # no theme index yet: no name is taken
-            print(_(f"(could not check the gallery's names: {e})", f"(impossible de vérifier les noms de la galerie : {e})"))
+        print("(" + names_unchecked(e) + ")")
     if problems:
         what = _("this theme", "ce thème") if kind == "theme" else _("this layout", "cette disposition")
         raise ValueError(_(f"{what} cannot go into the gallery:", f"{what} ne peut pas aller dans la galerie :")
@@ -3634,24 +3698,15 @@ def cmd_share(args):
         if not sys.stdin.isatty():
             raise ValueError(_("add a description: -d \"…\"", "ajoute une description : -d \"…\""))
         description = input(_("One-line description: ", "Description en une ligne : "))
-    description = " ".join(description.split())
-    if not description or len(description) > 100 or re.search(r"[<>`\[\]]", description):
-        raise ValueError(_("the description takes one line of at most 100 characters, without < > ` [ ]",
-                           "la description tient sur une ligne de 100 caractères au plus, sans < > ` [ ]"))
-    url, complete = share_url(name, description, layout, kind)
-    if not complete:
-        path = os.path.join(CONF_DIR, f"share-{name}.json")
-        write_json(path, layout)
-        field = "Theme" if kind == "theme" else "Layout"
-        print(_(f"It is too long for a link: paste the content of {path} into the issue's {field} field.",
-                f"C'est trop long pour un lien : colle le contenu de {path} dans le champ {field} de l'issue."))
-    print(_("Everything you shared is public once you submit the issue. A maintainer then adds it to the gallery.",
-            "Tout ce que tu partages devient public une fois l'issue envoyée. Un mainteneur l'ajoute ensuite à la galerie."))
+    description = check_description(description)
+    url, path = share_link(name, description, layout, kind)
+    if path:
+        print(paste_file(path, kind))
+    print(SHARE_PUBLIC)
     if open_it and sys.stdout.isatty():
         import webbrowser
         if webbrowser.open(url):
-            print(_("Opened in your browser: check it and press Submit. The link, in case:",
-                    "Ouvert dans ton navigateur : relis et clique sur Submit. Le lien, au cas où :"))
+            print(SHARE_OPENED)
     print(url)
 
 
@@ -4332,6 +4387,7 @@ class CoreMixin:
         self.previewing = False  # the canvas shows a preset, not the layout being edited
         self.own = None  # while a view previews another layout or theme (previewing): yours, for the header
         self.te = None  # while the Themes view edits a theme's colors (e): their state
+        self.sh = None  # while the share dialog is open (P in Presets and Themes): its state
         self.preview_width = None  # None: the editor's width; else render like Claude Code at that width
         self._preset_cache = (None, (None, False))
         self.mouse = None  # (x, y, kind) of the last mouse event
@@ -5184,10 +5240,13 @@ class ChromeMixin:
         "presets": ([("↑↓", _("preview", "aperçu")), ("⏎", _("load", "charger")), ("s", _("keep", "garder")),
                      ("/", _("search", "chercher")), ("d", _("delete yours", "suppr. les tiens")),
                      (ESC, _("back", "retour"))], [TAB, ALL_KEYS]),
+        "presets-yours": ([("↑↓", _("preview", "aperçu")), ("⏎", _("load", "charger")), ("P", _("share", "partager")),
+                           ("/", _("search", "chercher")), ("d", _("delete", "supprimer")), (ESC, _("back", "retour"))],
+                          [TAB, ALL_KEYS]),
         "presets-gallery": ([("↑↓", _("preview", "aperçu")), ("⏎", _("load", "charger")), ("s", _("keep", "garder")),
                              ("/", _("search", "chercher")), (ESC, _("back", "retour"))], [TAB, ALL_KEYS]),
         "presets-save": ([("↑↓", _("preview", "aperçu")), ("⏎", _("save your layout as…", "sauver sous…")),
-                          ("/", _("search", "chercher")), (ESC, _("back", "retour"))], [TAB, ALL_KEYS]),
+                          ("P", _("share", "partager")), ("/", _("search", "chercher")), (ESC, _("back", "retour"))], [TAB, ALL_KEYS]),
         "presets-fetch": ([("↑↓", _("preview", "aperçu")), ("⏎", _("download the gallery", "télécharger la galerie")),
                            ("/", _("search", "chercher")), (ESC, _("back", "retour"))], [TAB, ALL_KEYS]),
         "presets-search": ([(TYPE, _("to filter", "pour filtrer")), ("↑↓", _("preview", "aperçu")),
@@ -5205,8 +5264,8 @@ class ChromeMixin:
                     (ESC, _("back", "retour"))], [TAB, ALL_KEYS]),
         "themes-yours": ([("↑↓", _("preview", "aperçu")), ("⏎", _("apply", "appliquer")),
                           ("e", _("edit", "modifier")), ("n", _("new from this", "nouveau depuis")),
-                          ("/", _("search", "chercher")), ("d", _("delete", "supprimer")), (ESC, _("back", "retour"))],
-                         [TAB, ALL_KEYS]),
+                          ("P", _("share", "partager")), ("/", _("search", "chercher")), ("d", _("delete", "supprimer")),
+                          (ESC, _("back", "retour"))], [ALL_KEYS]),  # tab: the header's tabs say it
         "themes-gallery": ([("↑↓", _("preview", "aperçu")), ("⏎", _("install and apply", "installer et appliquer")),
                             ("n", _("new from this", "nouveau depuis")), ("e", _("edit", "modifier")),
                             ("/", _("search", "chercher")), (ESC, _("back", "retour"))], [TAB, ALL_KEYS]),
@@ -5229,6 +5288,12 @@ class ChromeMixin:
         "welcome-install": ([("↑↓", _("pick", "choisir")), ("⏎", _("choose", "valider")),
                              ("←", _("back to colors", "retour aux couleurs")),
                              (ESC, _("not now", "pas maintenant"))], [("q", _("skip all", "tout passer"))]),
+        "share-name": ([("⏎", _("next", "suivant")), ("↑↓", _("field", "champ")), (ESC, _("cancel", "annuler")),
+                        ("ctrl-u", _("clear", "effacer"))], []),
+        "share-description": ([("⏎", _("share", "partager")), ("↑↓", _("field", "champ")), (ESC, _("cancel", "annuler")),
+                               ("ctrl-u", _("clear", "effacer"))], []),
+        "share-problems": ([ESC_CLOSE], []),
+        "share-done": ([("⏎", _("close", "fermer"))], []),
         "prompt": ([("⏎", _("confirm", "valider")), (ESC, _("cancel", "annuler")), ("ctrl-u", _("clear", "effacer"))],
                    []),
         "confirm": ([(_("y", "o"), _("yes", "oui")), ("n", _("no", "non"))], []),
@@ -5244,19 +5309,22 @@ class ChromeMixin:
         "options": ("⏎", ESC, "←→", "↑↓", "?", "r", "tab"),
         "settings": ("⏎", ESC, "←→", "↑↓", "?", "r", "tab"),
         "presets": ("⏎", ESC, "↑↓", "s", "/", "?", "d", "tab"),
+        "presets-yours": ("⏎", ESC, "↑↓", "P", "/", "?", "d", "tab"),
         "presets-gallery": ("⏎", ESC, "↑↓", "s", "/", "?", "tab"),
-        "presets-save": ("⏎", ESC, "↑↓", "/", "?", "tab"),
+        "presets-save": ("⏎", ESC, "↑↓", "P", "/", "?", "tab"),
         "presets-fetch": ("⏎", ESC, "↑↓", "/", "?", "tab"),
         "presets-search": (TYPE, "⏎", ESC, "↑↓", "tab"),
         "usage": ("←→", ESC, "↑↓", "g", "?", "tab"),
         "usage-projects": ("←→", ESC, "↑↓", "g", "?", "tab"),
         "usage-models": ("←→", ESC, "↑↓", "g", "?", "tab"),
         "themes": ("⏎", ESC, "↑↓", "n", "e", "/", "?", "tab"),
-        "themes-yours": ("⏎", ESC, "↑↓", "e", "n", "d", "/", "?", "tab"),
+        "themes-yours": ("⏎", ESC, "↑↓", "e", "n", "P", "d", "/", "?"),
         "themes-gallery": ("⏎", ESC, "↑↓", "n", "e", "/", "?", "tab"),
         "theme-edit": ("⏎", ESC, "←→", "s", "↑↓", "r", "?", "tab"),
         "themes-fetch": ("⏎", ESC, "↑↓", "/", "?", "tab"),
         "themes-search": (TYPE, "⏎", ESC, "↑↓", "tab"),
+        "share-name": ("⏎", ESC, "↑↓", "ctrl-u"),
+        "share-description": ("⏎", ESC, "↑↓", "ctrl-u"),
         "welcome-layout": ("⏎", ESC, "↑↓", "q"),
         "welcome-colors": ("⏎", ESC, "↑↓", "q", "←"),
         "welcome-install": ("⏎", ESC, "↑↓", "q", "←"),
@@ -6724,6 +6792,8 @@ class ThemesMixin:
                     return None
             elif k == "d":
                 self.delete_theme(entry, current)
+            elif k == "P":
+                self.share_from_themes(entry)
 
     def draw_themes(self):
         """The Themes view over draw()'s screen: a banner over the canvas, then the list and, when the terminal is
@@ -6937,6 +7007,7 @@ class ThemesMixin:
                     actions(("⏎", _("try again", "réessayer")))
             elif e["kind"] == "yours":
                 actions(apply, ("e", _("edit its colors", "modifier ses couleurs")), new,
+                        ("P", _("share it to the gallery", "le proposer à la galerie")),
                         [search, ("d", _("delete it", "le supprimer"))])
             else:
                 actions(apply, new, ("e", _("edit its colors in a copy of yours", "modifier ses couleurs dans une copie à toi")),
@@ -7244,6 +7315,7 @@ class KeysMixin:
          (_("In the views", "Dans les vues"), [("n", _("Themes: new from it", "Thèmes : nouveau depuis")),
                                                ("e", _("Themes: edit colors", "Thèmes : modif. couleurs")),
                                                ("d", _("Themes: delete yours", "Thèmes : suppr. les tiens")),
+                                               ("P", _("share to the gallery", "partager à la galerie")),
                                                ("g", _("Usage: budgets", "Usage : budgets")),
                                                (_("Home End", "Début Fin"), _("first, last row", "1re, dernière ligne"))])),
         ((_("Edit", "Modifier"), [
@@ -7512,7 +7584,8 @@ class PresetsMixin:
             kind = entry["kind"] if entry else None
             name = entry["name"] if entry else None
             self.context = "presets-search" if st["searching"] else \
-                {"gallery": "presets-gallery", "save": "presets-save", "fetch": "presets-fetch"}.get(kind, "presets")
+                {"gallery": "presets-gallery", "save": "presets-save", "fetch": "presets-fetch",
+                 "saved": "presets-yours"}.get(kind, "presets")
             st.update(entries=entries, sel=sel, entry=entry, layout=layout, original=original, error=error,
                       status=preset_status(own))
             self.draw()
@@ -7581,6 +7654,8 @@ class PresetsMixin:
                     want = ("saved", own.get("preset")) if own.get("preset") in saved_presets() else want
                 else:
                     want = self.keep_preset(entry, layout, original) or want
+            elif k == "P":
+                self.share_from_presets(entry, own)
             elif k == "d":
                 if kind != "saved":
                     self.msg = _("d deletes your own presets only", "d ne supprime que tes propres presets")
@@ -7862,7 +7937,8 @@ class PresetsMixin:
                     theme += _(f" · made with {made}", f" · fait avec {made}")
                 field(_("Theme", "Thème"), theme, prio=1)
             if e["kind"] == "save":
-                actions(("⏎", _("save it as one of your presets", "la garder parmi tes presets")))
+                actions(("⏎", _("save it as one of your presets", "la garder parmi tes presets")),
+                        ("P", _("share it to the gallery", "la proposer à la galerie")))
             elif st["layout"] is None:
                 if e["kind"] == "gallery":
                     actions(("⏎", _("try again", "réessayer")))
@@ -7871,7 +7947,8 @@ class PresetsMixin:
             else:
                 load = ("⏎", _("load it (your layout goes to autosave)", "le charger (ta disposition va dans autosave)"))
                 if e["kind"] == "saved":
-                    actions(load, ("d", _("delete it", "le supprimer")))
+                    actions(load, ("P", _("share it to the gallery", "le proposer à la galerie")),
+                            ("d", _("delete it", "le supprimer")))
                 elif e["kind"] == "built-in":
                     actions(load, ("s", _("keep a copy as one of your presets", "en garder une copie dans tes presets")))
                 else:
@@ -7893,6 +7970,352 @@ class PresetsMixin:
                 n = self.put(y, x0 + 2 + dx, clip(s, max(0, width - dx)), a)
                 if key:
                     self.pv["hits"].append((y, x0 + 2, x0 + 2 + dx + n, key))
+
+
+# --------------------------------------------------------------------------- src/ccbar/editor/share_dialog.py
+# The share dialog (P in Presets and Themes): propose one of your presets, your layout or one of your themes to
+# the gallery, as ccbar share does.
+
+
+class ShareMixin:
+    # How long the dialog waits for the gallery's names before it shows (the check goes on in the background), and
+    # at most when you confirm before they came
+    SHARE_WAIT = (0.5, 10)
+
+    def share_from_presets(self, entry, own):
+        """P in the Presets view: one of your presets, or your layout as it is now (the row that saves it)."""
+        kind = entry["kind"] if entry else None
+        if kind == "saved":
+            try:
+                layout = share_layout(read_preset(entry["name"]))
+            except ValueError as e:
+                self.msg = "✗ " + str(e)
+                return
+            self.share_dialog("preset", entry["name"], layout, _(f"your preset {entry['name']}", f"ton preset {entry['name']}"))
+        elif kind == "save":
+            current = own.get("preset")
+            name = current if current in saved_presets() else f"my-{current}" if current else "my-layout"
+            self.share_dialog("preset", name, share_layout(own), _("your layout as it is now", "ta disposition telle qu'elle est"))
+        elif kind == "built-in":
+            self.msg = _(f"'{entry['name']}' comes with ccbar: s keeps a copy of yours, which P then shares",
+                         f"« {entry['name']} » est fourni avec ccbar : s en garde une copie à toi, que P partage ensuite")
+        elif kind == "gallery":
+            self.msg = _(f"'{entry['name']}' is in the gallery already", f"« {entry['name']} » est déjà dans la galerie")
+        else:
+            self.msg = _("P shares one of your presets, or your layout (its row is under yours)",
+                         "P partage un de tes presets, ou ta disposition (sa ligne est sous les tiens)")
+
+    def share_from_themes(self, entry):
+        """P in the Themes view: one of your themes."""
+        kind = entry["kind"] if entry else None
+        if kind == "yours":
+            try:
+                theme = share_theme(entry["name"])
+            except (OSError, ValueError) as e:
+                self.msg = "✗ " + str(e)
+                return
+            self.share_dialog("theme", entry["name"], theme, _(f"your theme {entry['name']}", f"ton thème {entry['name']}"))
+        elif kind == "built-in":
+            self.msg = _(f"'{entry['name']}' comes with ccbar: n makes a theme of yours from it, which P then shares",
+                         f"« {entry['name']} » est fourni avec ccbar : n en fait un thème à toi, que P partage ensuite")
+        elif kind == "gallery":
+            self.msg = _(f"'{entry['name']}' is in the gallery already", f"« {entry['name']} » est déjà dans la galerie")
+        else:
+            self.msg = _("P shares one of your themes: highlight one", "P partage un de tes thèmes : mets-en un en surbrillance")
+
+    def gallery_check(self, kind):
+        """The gallery's names, read in the background: {"names": [...] or None, "error": text or None}. The lists
+        the views downloaded already serve."""
+        known = self.theme_gallery if kind == "theme" else self.gallery
+        state = {"names": None, "error": None, "thread": None}
+        if isinstance(known, list):
+            state["names"] = [e[0] for e in known]
+            return state
+
+        def run():
+            try:
+                state["names"] = gallery_names(kind)
+            except Exception as e:  # ValueError for the network; anything else must not kill the editor either
+                state["error"] = str(e) or type(e).__name__
+        state["thread"] = threading.Thread(target=run, daemon=True)
+        state["thread"].start()
+        state["thread"].join(self.SHARE_WAIT[0])
+        return state
+
+    @staticmethod
+    def checked(state):
+        return state["names"] is not None or state["error"] is not None
+
+    def share_dialog(self, kind, name, layout, what):
+        """Under the canvas: the name and a description to type, what stops it (the layout's problems, a name the
+        gallery has), then ⏎ opens the prefilled issue in the browser and shows its link."""
+        st = self.sh = {"kind": kind, "what": what, "layout": layout, "fields": [list(name), []], "field": 0,
+                        "problems": share_problems(layout, kind), "error": "", "done": None, "hits": []}
+        st["check"] = self.gallery_check(kind) if not st["problems"] else None
+        if name and not st["problems"]:
+            st["field"] = 1  # a name already: the description is what is left to type
+        try:
+            self._share_dialog(st)
+        finally:
+            self.sh = None
+            self.scr.timeout(-1)
+
+    def share_name(self):
+        return "".join(self.sh["fields"][0]).strip()
+
+    def share_description(self):
+        return "".join(self.sh["fields"][1])
+
+    def name_problem(self):
+        """Why the name cannot be used ("" when it can, or while the gallery's names are not known yet)."""
+        st, name = self.sh, self.share_name()
+        if not name and not st.get("tried"):  # nothing typed yet: nothing wrong yet
+            return ""
+        try:
+            check_preset_name(name)
+        except ValueError as e:
+            return str(e)
+        names = st["check"]["names"] if st["check"] else None
+        return name_taken(name, st["kind"]) if names and name in names else ""
+
+    def description_problem(self, typed_only=True):
+        text = self.share_description()
+        if typed_only and not text.strip():
+            return ""
+        try:
+            check_description(text)
+        except ValueError as e:
+            return str(e)
+        return ""
+
+    def _share_dialog(self, st):
+        while True:
+            check = st["check"]
+            waiting = check is not None and not self.checked(check)
+            self.scr.timeout(250 if waiting else -1)  # draw again when the names come
+            context = "share-done" if st["done"] else "share-problems" if st["problems"] else \
+                ("share-name", "share-description")[st["field"]]
+            with self.in_context(context):
+                self.draw()
+                self.draw_share()
+                self.scr.refresh()
+                k = self.key()
+            if k is None:
+                continue
+            if k == self.c.KEY_MOUSE:
+                k = self.share_mouse()
+                if k is None:
+                    continue
+            if st["done"] or st["problems"]:
+                if k == "\x1b" or self.is_enter(k) or k == "q" and st["problems"]:
+                    return
+                continue
+            if k == "\x1b":
+                self.msg = _("not shared", "pas partagé")
+                return
+            field = st["fields"][st["field"]]
+            if self.is_enter(k):
+                if st["field"] == 0:
+                    st["field"], st["error"] = 1, ""
+                else:
+                    self.share_confirm(st)
+            elif k in (self.c.KEY_UP, self.c.KEY_DOWN, "\t") or k == self.btab():
+                st["field"], st["error"] = 1 - st["field"], ""
+            elif self.is_backspace(k):
+                if field:
+                    field.pop()
+                st["error"] = ""
+            elif k == "\x15":  # ctrl-u
+                field.clear()
+                st["error"] = ""
+            elif isinstance(k, str) and k.isprintable():
+                field.append(k)
+                st["error"] = ""
+
+    def share_confirm(self, st):
+        """⏎ on the description: the last checks, then the browser and the link."""
+        st["tried"] = True
+        if self.name_problem():
+            st["field"] = 0
+            return
+        problem = self.description_problem(typed_only=False)
+        if problem:
+            st["error"] = problem
+            return
+        check = st["check"]
+        if check and not self.checked(check):  # the names did not come yet: wait for them, a while
+            self.msg = _("checking the gallery's names…", "vérification des noms de la galerie…")
+            self.draw()
+            self.draw_share()
+            self.scr.refresh()
+            check["thread"].join(self.SHARE_WAIT[1])
+            self.msg = ""
+            if not self.checked(check):
+                check["error"] = _("no answer", "pas de réponse")
+            if self.name_problem():
+                st["field"] = 0
+                return
+        name, kind = self.share_name(), st["kind"]
+        description = check_description(self.share_description())
+        url, path = share_link(name, description, st["layout"], kind)
+        opened = self.open_browser(url)
+        room = self.share_link_room()
+        if not opened and not path and len(url) > room:  # to copy, the link must fit: the layout goes to a file
+            url, path = share_link(name, description, st["layout"], kind, limit=room)
+        st["done"] = {"url": url, "path": path, "opened": opened}
+        self.msg = "✓ " + (_("opened in your browser: check it and press Submit", "ouvert dans ton navigateur : relis et clique sur Submit")
+                           if opened else _("copy the link into a browser, then press Submit",
+                                            "copie le lien dans un navigateur, puis clique sur Submit"))
+
+    def open_browser(self, url):
+        """The link in the browser, the editor's screen put aside meanwhile (a browser in the terminal, or what a
+        browser prints, has it); True when one opened."""
+        import webbrowser
+        try:
+            self.c.def_prog_mode()
+            self.c.endwin()
+        except self.c.error:
+            pass
+        try:
+            return bool(webbrowser.open(url))
+        except Exception:  # no browser of any kind
+            return False
+        finally:
+            self.scr.clear()  # all of the screen drawn again
+            self.scr.refresh()
+
+    def share_link_room(self):
+        """How many characters of link the dialog shows once done (see draw_share)."""
+        h, w = self.scr.getmaxyx()
+        top, bottom = self.inspector
+        return max(1, bottom - top - 1 - 3) * max(1, w - 6)  # 3 rows for what to do with it
+
+    def share_mouse(self):
+        """A mouse event in the dialog, as a key: a click on a field focuses it, on an action does it."""
+        if not self.mouse:
+            return None
+        x, y, kind = self.mouse
+        if kind not in ("click", "double", "press"):
+            return None
+        for hy, x0, x1, what in self.sh["hits"]:
+            if hy == y and x0 <= x < x1:
+                if isinstance(what, int):
+                    self.sh["field"] = what
+                    return None
+                if kind != "press":  # an action on the click, once
+                    return {"⏎": "\n", self.ESC: "\x1b"}.get(what, what)
+        return None
+
+    def draw_share(self):
+        """The dialog over the inspector's rows: what the canvas above shows, then the dialog's rows; the least
+        important go first when they do not fit."""
+        h, w = self.scr.getmaxyx()
+        top, bottom = self.inspector
+        if h < 16 or w < 60 or bottom - top < 3:
+            return
+        st = self.sh
+        st["hits"] = []
+        dim, bold, accent = self.attr(None, "dim"), self.attr(None, "bold"), self.attr("claude", "bold")
+        red, yellow, green = self.attr("red"), self.attr("yellow"), self.attr("green")
+        width = w - 6
+        self.put(2, 0, " " * w)
+        x = self.GUTTER + self.put(2, self.GUTTER, _("Sharing ", "Partage de "), dim)
+        x += self.put(2, x, fit(st["what"], max(0, w - 1 - x)), bold)
+        shows = _(" — the gallery shows it on its default layout, with sample data",
+                  " — la galerie l'affiche sur sa disposition par défaut, avec des données d'exemple") \
+            if st["kind"] == "theme" else _(" — the gallery shows it with sample data",
+                                            " — la galerie l'affiche avec des données d'exemple")
+        self.put(2, x, fit(shows, max(0, w - 1 - x)), dim)
+        for y in range(top, bottom):
+            self.put(y, 0, " " * w)
+        rows = []  # (priority: the lowest go first, [(dx, text, attr, what a click does)])
+        wrapped = []  # ([a text's rows], [its wrapped parts], room): the last row kept ends with … if some go
+
+        def text(s, a, prio, lines=2, dx=0, first=None, then=2, what=None):
+            """A text wrapped on up to `lines` rows from dx (`first` before it on the first), its rows after the
+            first at priority `then` at most."""
+            parts = wrap_words(s, width - dx)
+            if len(parts) > lines:
+                parts = parts[:lines - 1] + [fit(" ".join(parts[lines - 1:]), width - dx)]
+            mine = [(prio if i == 0 else min(prio, then), ([first] if first and i == 0 else []) + [(dx, part, a, what)])
+                    for i, part in enumerate(parts)]
+            rows.extend(mine)
+            wrapped.append((mine, parts, width - dx))
+
+        if st["done"]:
+            done = st["done"]
+            title = _("Shared", "Partagé")
+            text(SHARE_OPENED if done["opened"] else
+                 _("No browser opened: open this link in one, check it and press Submit:",
+                   "Aucun navigateur ouvert : ouvre ce lien dans un navigateur, relis et clique sur Submit :"),
+                 green if done["opened"] else yellow, 4, 2, then=3)
+            if done["path"]:
+                text(paste_file(short_home(done["path"]), st["kind"]), 0, 5, 3, then=5)
+            room = max(1, bottom - top - 1)
+            chunks = [done["url"][i:i + width] for i in range(0, len(done["url"]), width)]
+            if len(chunks) > room:
+                chunks = chunks[:room - 1] + [fit(chunks[room - 1] + "…", width)]
+            rows += [(6, [(0, chunk, self.attr("claude"), None)]) for chunk in chunks]
+        elif st["problems"]:
+            title = _("Cannot share", "Partage impossible")
+            what = _("This theme", "Ce thème") if st["kind"] == "theme" else _("This layout", "Cette disposition")
+            rows.append((6, [(0, _(f"{what} cannot go into the gallery:", f"{what} ne peut pas aller dans la galerie :"), bold, None)]))
+            for problem in st["problems"]:
+                text(problem, red, 4, 2, 2, (0, "✗", red, None))
+            text(_("Change it, then P again. esc closes.", "Modifie-le, puis P à nouveau. échap ferme."), dim, 3, 1)
+        else:
+            title = _("Share to the gallery", "Partager dans la galerie")
+            labelw = max(text_width(_("Name", "Nom")), text_width(_("Description", "Description"))) + 2
+            for i, label in enumerate((_("Name", "Nom"), _("Description", "Description"))):
+                value, on = "".join(st["fields"][i]), st["field"] == i
+                length = len(" ".join(value.split()))
+                count = f"{length}/100" if i == 1 else ""
+                room = max(3, width - labelw - text_width(count) - 3)
+                shown = value if text_width(value) < room else "…" + value[-(room - 2):]
+                row = [(0, label, accent if on else dim, i), (labelw, shown + ("▏" if on else ""), bold if on else 0, i)]
+                if count:
+                    row.append((width - text_width(count), count, red if length > 100 else dim, i))
+                rows.append((6, row))
+                if i == 0:
+                    check, problem = st["check"], self.name_problem()
+                    if problem:
+                        text("✗ " + problem, red, 5, 1, labelw)
+                    elif check and check["error"]:
+                        text("⚠ " + _("you can share anyway · ", "tu peux partager quand même · ") + names_unchecked(check["error"]),
+                             yellow, 3, 2, labelw)
+                    elif check and check["names"] is None:
+                        text(_("checking the gallery's names…", "vérification des noms de la galerie…"), dim, 3, 1, labelw)
+                    else:
+                        text("✓ " + _("no such name in the gallery yet", "ce nom n'est pas encore dans la galerie"), green, 3, 1, labelw)
+            problem = st["error"] or self.description_problem()
+            if problem:
+                text("✗ " + problem, red, 5, 1, labelw)
+            rows.append((1, []))
+            shared = _("Only its colors are shared.", "Seules ses couleurs sont partagées.") if st["kind"] == "theme" else \
+                _("Only the layout and its look are shared: not your theme, budgets or alerts.",
+                  "Seuls la disposition et son apparence sont partagées : ni ton thème, ni tes budgets, ni tes alertes.")
+            text(shared, dim, 2, 1)
+            key = self.keys_text("⏎")
+            text(_("opens a prefilled GitHub issue in your browser; it becomes public once you submit it",
+                   "ouvre une issue GitHub préremplie dans ton navigateur ; elle devient publique une fois envoyée"),
+                 dim, 5, 3, text_width(key) + 1, (0, key, accent, "⏎"), 5, "⏎")
+        avail = max(0, bottom - top - 1)
+        while len(rows) > avail:  # the least important first, from the bottom
+            low = min(p for p, _parts in rows)
+            del rows[max(i for i, (p, _parts) in enumerate(rows) if p == low)]
+        kept = {id(r) for r in rows}
+        for mine, parts, room in wrapped:
+            last = max((i for i, r in enumerate(mine) if id(r) in kept), default=None)
+            if last is not None and last < len(mine) - 1:
+                dx, _s, a, what = mine[last][1][-1]
+                mine[last][1][-1] = (dx, fit(" ".join(parts[last:]), room), a, what)
+        self.pane_title(top, 0, w - 1, title, "· " + st["what"])
+        for i, (_prio, parts) in enumerate(rows):
+            y = top + 1 + i
+            for dx, s, a, what in parts:
+                n = self.put(y, 4 + dx, clip(s, max(0, width - dx)), a)
+                if what is not None:
+                    st["hits"].append((y, 2 if isinstance(what, int) else 4 + dx, w - 1 if isinstance(what, int) else 4 + dx + n, what))
 
 
 # --------------------------------------------------------------------------- src/ccbar/editor/welcome.py
@@ -8473,7 +8896,7 @@ class UsageMixin:
 
 
 class Editor(CoreMixin, InputMixin, ChromeMixin, InspectorMixin, AddMixin, ThemesMixin, ThemeEditorMixin,
-             PresetsMixin, UsageMixin, SettingsMixin, WelcomeMixin, KeysMixin):
+             PresetsMixin, ShareMixin, UsageMixin, SettingsMixin, WelcomeMixin, KeysMixin):
     # The editor is split by concern into the mixins of this folder; a method keeps its name whichever holds it.
     # How the views work (VIEWS, open_view(), view_switch()) is explained at the top of ChromeMixin (chrome.py).
     pass

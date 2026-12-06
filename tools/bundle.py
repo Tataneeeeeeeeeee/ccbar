@@ -33,7 +33,7 @@ ORDER = [
     "settings", "project", "commands", "update", "gallery", "themes", "share", "backup", "completion",
     "editor", "editor.options", "editor.core", "editor.input", "editor.chrome", "editor.inspector",
     "editor.add_dialog", "editor.settings_view", "editor.themes_view", "editor.theme_editor", "editor.key_list",
-    "editor.presets_view", "editor.welcome", "editor.usage_view", "editor.editor",
+    "editor.presets_view", "editor.share_dialog", "editor.welcome", "editor.usage_view", "editor.editor",
     "doctor", "cli",
 ]
 

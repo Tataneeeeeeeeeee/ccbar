@@ -8,6 +8,7 @@ A preset is a saved layout. Press `o` in the editor (or `tab` to its Presets tab
 - `⏎` loads it; your layout goes to the `autosave` preset first (unless it is already a preset), and `u` undoes it.
 - `s` keeps it as one of your presets: a gallery preset is downloaded, a built-in one is copied under the name you give.
 - `d` deletes one of yours, after asking.
+- `P` shares one of yours, or your layout (on the row under yours), to the gallery ([below](#gallery-and-sharing)).
 - `/` searches the names, descriptions and authors as you type; esc clears the search, then closes it.
 - The row under yours saves the current layout under a new name (`S` does the same from anywhere).
 
@@ -42,7 +43,7 @@ ccbar share my-bar                       # your current layout
 ccbar share my-bar minimal -d "One calm line"   # or a preset, with its description
 ```
 
-`ccbar share` checks the layout (no `cmd` elements, a name the gallery does not have yet), shows it with sample data, and opens a prefilled GitHub issue in your browser: you only press Submit. A bot comments with a check and a preview. Once a maintainer labels it `accepted`, the preset, its screenshot and its test are added on a branch, ready for a pull request. Only the layout and its look are shared: not your theme, budgets or alerts.
+`ccbar share` checks the layout (no `cmd` elements, a name the gallery does not have yet), shows it with sample data, and opens a prefilled GitHub issue in your browser: you only press Submit. In the editor, `P` in the Presets view does the same for one of your presets, or your layout as it is now ([Sharing to the gallery](editor.md#sharing-to-the-gallery)). A bot comments with a check and a preview. Once a maintainer labels it `accepted`, the preset, its screenshot and its test are added on a branch, ready for a pull request. Only the layout and its look are shared: not your theme, budgets or alerts.
 
 A `cmd` element runs a shell command at every render, so a downloaded layout that contains one is not loaded until you have seen the commands and agreed (`--allow-commands` when not in a terminal), and a preview never runs them: the editor shows them as `‹cmd›` and sends you to `ccbar load gallery/NAME`. Gallery presets contain none.
 

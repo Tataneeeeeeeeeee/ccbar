@@ -17,6 +17,7 @@ class KeysMixin:
          (_("In the views", "Dans les vues"), [("n", _("Themes: new from it", "Thèmes : nouveau depuis")),
                                                ("e", _("Themes: edit colors", "Thèmes : modif. couleurs")),
                                                ("d", _("Themes: delete yours", "Thèmes : suppr. les tiens")),
+                                               ("P", _("share to the gallery", "partager à la galerie")),
                                                ("g", _("Usage: budgets", "Usage : budgets")),
                                                (_("Home End", "Début Fin"), _("first, last row", "1re, dernière ligne"))])),
         ((_("Edit", "Modifier"), [
