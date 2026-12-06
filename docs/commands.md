@@ -33,6 +33,7 @@ ccbar doctor          find out why the status line does not show (or is slow)
 ccbar update          update ccbar (--check: only look · --ref TAG: install that version)
 ccbar modules         list the available elements
 ccbar completion SHELL  print the Tab completion for bash, zsh, fish or powershell (see docs/commands.md)
+                      (powershell --install: add it to your PowerShell profile, --uninstall: take it out)
 ccbar path            print the config file path
 ```
 <!-- end generated -->
@@ -48,14 +49,22 @@ echo 'eval "$(ccbar completion zsh)"' >> ~/.zshrc                              #
 ccbar completion fish > ~/.config/fish/completions/ccbar.fish                 # fish
 ```
 
-In PowerShell (Windows PowerShell 5.1 or PowerShell 7, on any system), the line goes in your profile, the file `$PROFILE` names; these two lines add it:
+In PowerShell (Windows PowerShell 5.1 or PowerShell 7, on any system), one command adds it to your profile:
+
+```powershell
+ccbar completion powershell --install
+```
+
+It asks each PowerShell where its profile is (`$PROFILE.CurrentUserAllHosts`: on Windows, PowerShell 7 and Windows PowerShell 5.1 each have their own, both get it, wherever Documents is), creates the file if needed and adds a block between `# >>> ccbar completion >>>` and `# <<< ccbar completion <<<`, keeping the rest of the file and its encoding. Running it again changes nothing. It takes effect in a new PowerShell session. `ccbar completion powershell --uninstall` takes the block out, and so does `ccbar uninstall`.
+
+Or add the line to your profile, the file `$PROFILE` names, yourself:
 
 ```powershell
 New-Item -ItemType Directory -Force (Split-Path $PROFILE) | Out-Null
 Add-Content $PROFILE 'ccbar completion powershell | Out-String | Invoke-Expression'
 ```
 
-If PowerShell then says that running scripts is disabled, it cannot run your profile at all: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` allows it. `ccbar completion pwsh` works too.
+If PowerShell then says that running scripts is disabled, it cannot run your profile at all: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` allows it (`--install` tells you when your policy blocks it). `ccbar completion pwsh` works too.
 
 At each Tab the script asks `ccbar complete` what fits, so new presets and themes show at once; nothing goes on the network. The AUR and Homebrew packages install it for bash, zsh and fish.
 
