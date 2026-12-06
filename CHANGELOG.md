@@ -15,9 +15,19 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
   A link too long (or too long to copy from the screen) leaves the layout in `share-NAME.json`, and the dialog
   says where. Built-in and gallery presets and themes are refused with a hint (keep a copy first). Works with the
   mouse, `NO_COLOR`, ASCII mode and down to 60×16.
+- **What's new after an update**: when ccbar is newer than the last version you saw, the editor opens on a "What's
+  new in ccbar X" screen, a few lines on each version since then, the newest first (`↑` `↓` scroll it, any other
+  key closes it). Not on the first launch (the welcome shows), nor without a terminal; if you used ccbar before 2.3,
+  you see 2.3's lines only. `w` in Settings (About) and in the key list (`?`) shows it again. The lines are in the
+  code (`src/ccbar/whats_new.py`, English and French), since only `ccbar.py` is installed; the last version seen is
+  kept in `~/.config/ccbar/state.json`, apart from your config. `ccbar update` prints the new version's lines (it
+  asks the file it installed, with a command that is not listed) and says to run `ccbar` to see them.
 
 ### Changed
 - `ccbar share` and the editor's share dialog use the same checks and links; the command does not change.
+
+### Fixed
+- Settings on a narrow terminal: the About row left out `ccbar doctor` after "not showing?".
 - The code is now split into modules under `src/ccbar/`; the single `ccbar.py` is generated from them
   (`python3 tools/bundle.py`). Nothing changes for users: `ccbar.py` is still one complete file, installed and
   updated as before.

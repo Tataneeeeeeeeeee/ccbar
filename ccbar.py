@@ -74,6 +74,7 @@ TRUST_PATH = os.path.join(CONF_DIR, "trusted.json")  # project files allowed to 
 HISTORY = os.path.join(CONF_DIR, "history.json")  # cost per day, last cost and trend points per session
 THEMES_DIR = os.path.join(CONF_DIR, "themes")  # your own themes, NAME.json
 UPDATE_CHECK = os.path.join(CONF_DIR, "update-check.json")  # the update element's last check: when, what it found
+STATE_PATH = os.path.join(CONF_DIR, "state.json")  # what the editor remembers: the last version whose news you saw
 PROJECT_FILE = ".ccbar.json"
 SETTINGS = os.path.join(os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join(HOME, ".claude"), "settings.json")
 SELF = os.path.realpath(__file__)
@@ -3262,8 +3263,24 @@ def cmd_update(args):
     except OSError as e:
         raise ValueError(_(f"cannot write {SELF}: {e}", f"impossible d'écrire {SELF} : {e}"))
     print("✓ " + _(f"ccbar {old} → {new}", f"ccbar {old} → {new}"))
-    print("  " + _("what's new:", "nouveautés :") + f" https://github.com/{REPO}/releases")
+    for version, lines in news_of_new_copy(old):
+        print("  " + _(f"What's new in {version}:", f"Nouveautés de la {version} :"))
+        for line in lines:
+            print("    • " + line)
+    print("  " + _("Run ccbar to see what's new", "Lance ccbar pour voir les nouveautés") + f" · https://github.com/{REPO}/releases")
     refresh_command()
+
+
+def news_of_new_copy(old):
+    """[(version, [lines])] that the copy just installed tells about the versions after `old`, in your language: it
+    knows them, this one does not. Nothing when it cannot (an older copy, one without the command)."""
+    try:
+        out = subprocess.run([sys.executable, SELF, "whats-new", old, "--json"], capture_output=True, timeout=30,
+                             stdin=subprocess.DEVNULL)
+        news = json.loads(out.stdout.decode("utf-8")) if out.returncode == 0 else []
+        return [(str(v), [_(str(en), str(fr)) for en, fr in lines]) for v, lines in news[:10]]
+    except Exception:  # not JSON, not that shape, did not run: no news then
+        return []
 
 
 def move_to_launcher():
@@ -3290,6 +3307,125 @@ def refresh_command():
             subprocess.run([sys.executable, "-c", code, os.path.dirname(SELF)], capture_output=True, timeout=30)
     except Exception:
         pass
+
+
+# --------------------------------------------------------------------------- src/ccbar/whats_new.py
+# What's new in each version, for the editor's "What's new" screen and ccbar update (only ccbar.py is installed:
+# the changelog is not), and the last version whose news you saw.
+
+
+# A few lines per version, written for the people who use ccbar, in English and French: the newest first. A test
+# checks that the version being released has its lines.
+WHATS_NEW = {
+    "2.3.0": [
+        ("P in Presets and Themes proposes one of your presets, your layout or one of your themes to the gallery: "
+         "a dialog checks it, then opens the GitHub issue for you.",
+         "P dans Presets et Thèmes propose un de tes presets, ta disposition ou un de tes thèmes à la galerie : une "
+         "fenêtre le vérifie, puis ouvre l'issue GitHub pour toi."),
+        ("This screen: after an update, the editor shows what changed. w in Settings or in the key list (?) shows "
+         "it again.",
+         "Cet écran : après une mise à jour, l'éditeur montre ce qui a changé. w dans Réglages ou dans la liste des "
+         "touches (?) le remontre."),
+        ("ccbar completion powershell --install turns on Tab completion in PowerShell in one command; --uninstall "
+         "takes it out.",
+         "ccbar completion powershell --install active la complétion Tab dans PowerShell en une commande ; "
+         "--uninstall la retire."),
+        ("ccbar update tells what the version it installed brings.",
+         "ccbar update dit ce qu'apporte la version qu'il installe."),
+    ],
+    "2.2.0": [
+        ("e in Themes edits a theme's colors, live on your layout: darker, lighter, or a hex code you type.",
+         "e dans Thèmes modifie les couleurs d'un thème, que ta disposition montre en direct : plus sombre, plus "
+         "clair, ou un code hex tapé."),
+        ("Tab completion in PowerShell: ccbar completion powershell, like bash, zsh and fish.",
+         "La complétion Tab dans PowerShell : ccbar completion powershell, comme bash, zsh et fish."),
+        ("Home and End go to the first and last row in the add dialog and the key list too.",
+         "Début et Fin vont à la première et à la dernière ligne dans l'ajout et la liste des touches aussi."),
+    ],
+    "2.1.0": [
+        ("Themes, Usage and Settings are full views, like Presets: tab goes from one to the next.",
+         "Thèmes, Usage et Réglages sont des vues entières, comme Presets : tab passe de l'une à l'autre."),
+        ("n in Themes makes a theme of yours from any theme, d deletes one of yours, and the gallery's themes "
+         "preview on your layout.",
+         "n dans Thèmes fait un thème à toi depuis n'importe quel thème, d en supprime un des tiens, et les thèmes "
+         "de la galerie s'essaient sur ta disposition."),
+        ("g in Usage sets your budgets.", "g dans Usage règle tes budgets."),
+        ("In ASCII mode ⏎ reads Enter, and in French the dates have French day names.",
+         "En mode ASCII ⏎ s'écrit Enter, et en français les dates ont des noms de jours français."),
+    ],
+}
+
+
+def version_seen():
+    """The last version whose news you saw (state.json), or None."""
+    try:
+        with open(STATE_PATH, encoding="utf-8") as f:
+            seen = json.load(f).get("seen")
+    except (OSError, ValueError, AttributeError):
+        return None
+    return seen if isinstance(seen, str) and parse_version(seen) else None
+
+
+def remember_seen(version=None):
+    """Remember that you saw the news up to `version` (this one by default; never an older one than before: a
+    downgrade keeps it)."""
+    version = version or __version__
+    try:
+        with open(STATE_PATH, encoding="utf-8") as f:
+            state = json.load(f)
+        if not isinstance(state, dict):
+            state = {}
+    except (OSError, ValueError):
+        state = {}
+    seen = version_seen()
+    if seen and parse_version(seen) >= parse_version(version):
+        return
+    try:
+        write_json(STATE_PATH, dict(state, seen=version))
+    except OSError:
+        pass
+
+
+def news_since(since=None, upto=None):
+    """[(version, [(en, fr)])] of the versions after `since` (None: all of them) up to `upto` (this one), the
+    newest first."""
+    low, high = (parse_version(since) + (0, 0, 0))[:3] if since else (), parse_version(upto or __version__)
+    versions = sorted((v for v in WHATS_NEW if low < parse_version(v) <= high), key=parse_version, reverse=True)
+    return [(v, WHATS_NEW[v]) for v in versions]
+
+
+def news_at_start(first):
+    """What the editor shows as it opens: the versions you have not seen, newest first. None on the first launch
+    (the welcome shows; this version counts as seen), nor when nothing is new. Without a state file, a config
+    means ccbar was there before it kept one: an update from the version before this one."""
+    if first:
+        remember_seen()
+        return []
+    seen = version_seen()
+    if seen is None:
+        older = [v for v in WHATS_NEW if parse_version(v) < parse_version(__version__)]
+        seen = max(older, key=parse_version) if older else None
+    news = news_since(seen)
+    if not news:
+        remember_seen()
+    return news
+
+
+def cmd_whats_new(args):
+    """ccbar whats-new [SINCE] [--json] (not listed): the news of the versions after SINCE (by default this one's).
+    ccbar update runs it with the file it installed, so that the new version tells its own news."""
+    args = list(args)
+    as_json = "--json" in args
+    args = [a for a in args if a != "--json"]
+    news = news_since(args[0]) if args and parse_version(args[0]) else news_since()[:1]
+    if as_json:
+        json.dump([[v, [list(pair) for pair in lines]] for v, lines in news], sys.stdout)  # ASCII: any console
+        print()
+        return
+    for version, lines in news:
+        print(_(f"What's new in {version}:", f"Nouveautés de la {version} :"))
+        for line in lines:
+            print("  • " + _(*line))
 
 
 # --------------------------------------------------------------------------- src/ccbar/gallery.py
@@ -4355,10 +4491,11 @@ def option_help(item, key):
 class CoreMixin:
     GUTTER = 5
 
-    def __init__(self, scr, path=None, welcome=False):
+    def __init__(self, scr, path=None, welcome=False, news=None):
         import curses
         self.welcoming = welcome  # the first launch: pick a layout and a theme before the editor
         self.welcome_view = None  # during the first launch: what its screen shows (draw_welcome)
+        self.news = news or []  # the versions you have not seen the news of, shown as the editor opens (whats_new)
         self.c = curses
         self.scr = scr
         self.path = path  # a layout file (e.g. a project's .ccbar.json) instead of your config
@@ -4972,6 +5109,8 @@ class CoreMixin:
     def run(self):
         if self.welcoming:
             self.welcome()
+        elif self.news:
+            self.whats_new(self.news, launch=True)
         while True:
             self.draw()
             k = self.key()
@@ -5236,7 +5375,8 @@ class ChromeMixin:
                     [ALL_KEYS]),
         "settings": ([("↑↓", _("setting", "réglage")), ("←→", _("change", "changer")),
                       ("⏎", _("type a value", "taper une valeur")), ("r", _("reset", "défaut")),
-                      ("tab", _("next group", "groupe suivant")), (ESC, _("back", "retour"))], [ALL_KEYS]),
+                      ("tab", _("next group", "groupe suivant")), ("w", _("what's new", "nouveautés")),
+                      (ESC, _("back", "retour"))], [ALL_KEYS]),
         "presets": ([("↑↓", _("preview", "aperçu")), ("⏎", _("load", "charger")), ("s", _("keep", "garder")),
                      ("/", _("search", "chercher")), ("d", _("delete yours", "suppr. les tiens")),
                      (ESC, _("back", "retour"))], [TAB, ALL_KEYS]),
@@ -5278,8 +5418,10 @@ class ChromeMixin:
                           ("/", _("search", "chercher")), (ESC, _("back", "retour"))], [TAB, ALL_KEYS]),
         "themes-search": ([(TYPE, _("to filter", "pour filtrer")), ("↑↓", _("preview", "aperçu")),
                            ("⏎", _("apply", "appliquer")), (ESC, _("clear · close", "effacer · fermer"))], [TAB]),
-        "help": ([ESC_CLOSE], []),
-        "help-scroll": ([("↑↓", _("scroll", "défiler")), ESC_CLOSE], []),
+        "help": ([("w", _("what's new", "nouveautés")), ESC_CLOSE], []),
+        "help-scroll": ([("↑↓", _("scroll", "défiler")), ("w", _("what's new", "nouveautés")), ESC_CLOSE], []),
+        "whats-new": ([("⏎/" + ESC, _("continue", "continuer"))], []),
+        "whats-new-scroll": ([("⏎/" + ESC, _("continue", "continuer")), ("↑↓", _("scroll", "défiler"))], []),
         "welcome-layout": ([("↑↓", _("look", "regarder")), ("⏎", _("choose", "choisir")),
                             (ESC, _("skip this step", "passer cette étape"))], [("q", _("skip all", "tout passer"))]),
         "welcome-colors": ([("↑↓", _("look", "regarder")), ("⏎", _("choose", "choisir")),
@@ -5307,7 +5449,7 @@ class ChromeMixin:
         "normal": ("⏎", "a", "←→↑↓", "q", "?", "⇧←→", "d", "u", "s", "tab"),
         "add": ("⏎", ESC, TYPE, "↑↓", "←→"),
         "options": ("⏎", ESC, "←→", "↑↓", "?", "r", "tab"),
-        "settings": ("⏎", ESC, "←→", "↑↓", "?", "r", "tab"),
+        "settings": ("⏎", ESC, "←→", "↑↓", "?", "r", "w", "tab"),
         "presets": ("⏎", ESC, "↑↓", "s", "/", "?", "d", "tab"),
         "presets-yours": ("⏎", ESC, "↑↓", "P", "/", "?", "d", "tab"),
         "presets-gallery": ("⏎", ESC, "↑↓", "s", "/", "?", "tab"),
@@ -5323,6 +5465,8 @@ class ChromeMixin:
         "theme-edit": ("⏎", ESC, "←→", "s", "↑↓", "r", "?", "tab"),
         "themes-fetch": ("⏎", ESC, "↑↓", "/", "?", "tab"),
         "themes-search": (TYPE, "⏎", ESC, "↑↓", "tab"),
+        "whats-new": ("⏎/" + ESC,),
+        "whats-new-scroll": ("⏎/" + ESC, "↑↓"),
         "share-name": ("⏎", ESC, "↑↓", "ctrl-u"),
         "share-description": ("⏎", ESC, "↑↓", "ctrl-u"),
         "welcome-layout": ("⏎", ESC, "↑↓", "q"),
@@ -5980,6 +6124,8 @@ class InspectorMixin:
                 return
             if k == "?":
                 self.show_keys()
+            elif k == "w" and view:  # Settings: what's new (About)
+                self.whats_new()
             elif k == c.KEY_UP:
                 st["sel"] = (st["sel"] - 1) % len(keys)
             elif k == c.KEY_DOWN:
@@ -6453,8 +6599,8 @@ class SettingsMixin:
         dim = self.attr(None, "dim")
         installed = [("✓ " + _("installed in Claude Code", "installé dans Claude Code"), self.attr("green"))] \
             if self.installed() else [("✗ " + _("not installed in Claude Code", "pas installé dans Claude Code"), dim)]
-        return [[(f"ccbar {__version__}", 0)], installed, [(self.about_path(), dim)],
-                [(_("not showing? ", "pas affiché ? "), dim), ("ccbar doctor", 0)]]
+        return [[(f"ccbar {__version__}", 0), ("  w", self.attr("claude", "bold")), (" " + _("what's new", "nouveautés"), dim)],
+                installed, [(self.about_path(), dim)], [(_("not showing? ", "pas affiché ? "), dim), ("ccbar doctor", 0)]]
 
     def about_path(self):
         """The config file as About shows it: cut at its start (…) when it is long, to keep its name."""
@@ -6538,7 +6684,7 @@ class SettingsMixin:
             for r, text in enumerate(lines):
                 self.put(y + 1 + r, 4, clip(text, w - 5), dim)
             if n < 3 and bottom - 1 > y + 1 + min(3, len(lines)):  # room under the help: the About block, in a row
-                segs = [seg for row in about for seg in row[:1] + [(" · ", dim)] + row[1:]][:-1]
+                segs = [seg for row in about for seg in row + [(" · ", dim)]][:-1]
                 x = 4
                 for text, a in segs:
                     room = max(0, w - 2 - x)
@@ -7420,7 +7566,9 @@ class KeysMixin:
                 k = {"up": self.c.KEY_UP, "down": self.c.KEY_DOWN}.get(self.mouse[2])
             if k in ("\x1b", "?", "q"):
                 return
-            if k in (self.c.KEY_UP, "k"):
+            if k == "w":
+                self.whats_new()
+            elif k in (self.c.KEY_UP, "k"):
                 off -= 1
             elif k in (self.c.KEY_DOWN, "j"):
                 off += 1
@@ -8318,6 +8466,99 @@ class ShareMixin:
                     st["hits"].append((y, 2 if isinstance(what, int) else 4 + dx, w - 1 if isinstance(what, int) else 4 + dx + n, what))
 
 
+# --------------------------------------------------------------------------- src/ccbar/editor/news_view.py
+# The What's new screen: after an update, as the editor opens; w in Settings and in the key list (?) again.
+
+
+class NewsMixin:
+    def whats_new(self, news=None, launch=False):
+        """news: [(version, [(en, fr)])], the newest first (None: every version up to this one). ↑↓, Page Up /
+        Down, Home, End and the wheel scroll; any other key (or a click) closes it, and this version counts as
+        seen. launch: as the editor opens, after an update."""
+        news = news_since() if news is None else news
+        off = 0
+        while True:
+            h, w = self.scr.getmaxyx()
+            if h < 16 or w < 60:  # "too small", until a key
+                self.draw()
+                k = self.key()
+                if k is None or k == getattr(self.c, "KEY_RESIZE", None):
+                    continue
+                break
+            rows = self.news_rows(news, min(w - 4, 96))
+            top = 4
+            visible = max(1, h - 2 - top)
+            total = len(rows)
+            off = max(0, min(off, total - visible))
+            self.draw_news(h, w, rows, top, visible, off, launch)
+            k = self.key()
+            if k == self.c.KEY_MOUSE and self.mouse:
+                kind = self.mouse[2]
+                k = {"up": self.c.KEY_UP, "down": self.c.KEY_DOWN}.get(kind, "\n" if kind in ("click", "double") else None)
+            if k is None or k == getattr(self.c, "KEY_RESIZE", None):
+                continue
+            if k in (self.c.KEY_UP, "k"):
+                off -= 1
+            elif k in (self.c.KEY_DOWN, "j"):
+                off += 1
+            elif k == self.c.KEY_PPAGE:
+                off -= visible
+            elif k == self.c.KEY_NPAGE:
+                off += visible
+            elif k in (self.c.KEY_HOME, self.c.KEY_END):
+                off = 0 if k == self.c.KEY_HOME else total
+            else:
+                break
+        remember_seen()  # closed: seen (not when the editor stops on an error)
+
+    def news_rows(self, news, width):
+        """The screen's rows, [(kind, text)]: a version's title, then its lines as bullets wrapped to `width`."""
+        rows = []
+        for version, lines in news:
+            if rows:
+                rows.append(("", ""))
+            rows.append(("version", version))
+            for line in lines:
+                for i, part in enumerate(wrap_words(self.keys_text(_(*line)), width - 4)):
+                    rows.append(("bullet" if i == 0 else "more", part))
+        if not rows:
+            rows.append(("more", _("Nothing new to tell for this version.", "Rien de neuf à dire pour cette version.")))
+        return rows
+
+    def draw_news(self, h, w, rows, top, visible, off, launch):
+        dim, accent = self.attr(None, "dim"), self.attr("claude", "bold")
+        self.scr.erase()
+        self.draw_header(w, self.data()[2])
+        x = 2 + self.put(2, 2, _(f"What's new in ccbar {__version__}", f"Les nouveautés de ccbar {__version__}"),
+                         self.attr(None, "bold"))
+        total = len(rows)
+        mark = f"{off + 1}-{min(total, off + visible)}/{total}" if total > visible else ""
+        extra = _("· since your last update", "· depuis ta dernière mise à jour") if launch else \
+            _("· the last versions", "· les dernières versions")
+        self.put(2, x + 1, fit(extra,
+                               max(0, w - x - 4 - text_width(mark))), dim)
+        if mark:
+            self.put(2, w - 2 - text_width(mark), mark, dim)
+        width = min(w - 4, 96)
+        for i, (kind, text) in enumerate(rows[off:off + visible]):
+            y = top + i
+            if kind == "version":
+                n = self.put(y, 2, "── ", dim)
+                n += self.put(y, 2 + n, text, accent)
+                self.put(y, 3 + n, "─" * max(0, width - n - 1), dim)
+            elif kind == "bullet":
+                self.put(y, 4, "•", self.attr("claude"))
+                self.put(y, 6, text)
+            elif kind == "more":
+                self.put(y, 6, text)
+        if off + visible < total:
+            self.put(h - 3, 0, "↓", dim)
+        self.put(h - 2, 0, "─" * w, dim)
+        context = "whats-new-scroll" if total > visible else "whats-new"
+        self.draw_keys(h - 1, w, *self.FOOTER[context], self.FOOTER_ORDER[context])
+        self.scr.refresh()
+
+
 # --------------------------------------------------------------------------- src/ccbar/editor/welcome.py
 # The welcome screen of the first run: a layout, colors, install.
 
@@ -8896,7 +9137,7 @@ class UsageMixin:
 
 
 class Editor(CoreMixin, InputMixin, ChromeMixin, InspectorMixin, AddMixin, ThemesMixin, ThemeEditorMixin,
-             PresetsMixin, ShareMixin, UsageMixin, SettingsMixin, WelcomeMixin, KeysMixin):
+             PresetsMixin, ShareMixin, UsageMixin, SettingsMixin, WelcomeMixin, KeysMixin, NewsMixin):
     # The editor is split by concern into the mixins of this folder; a method keeps its name whichever holds it.
     # How the views work (VIEWS, open_view(), view_switch()) is explained at the top of ChromeMixin (chrome.py).
     pass
@@ -8942,7 +9183,8 @@ def cmd_editor(path=None):
     locale.setlocale(locale.LC_ALL, "")
     os.environ.setdefault("ESCDELAY", "25")
     first = not path and not os.path.exists(CONF_PATH)
-    curses.wrapper(lambda scr: Editor(scr, path, welcome=first).run())
+    news = news_at_start(not os.path.exists(CONF_PATH))  # the first launch counts this version as seen
+    curses.wrapper(lambda scr: Editor(scr, path, welcome=first, news=news).run())
 
 
 def cmd_edit(args):
@@ -9283,14 +9525,14 @@ def main():
             move_to_launcher()
     elif cmd in ("preview", "presets", "save", "load", "delete", "export", "update", "gallery", "project", "trust",
                  "edit", "doctor", "usage", "share", "theme", "themes", "backup", "restore", "check-update",
-                 "complete", "completion"):
+                 "complete", "completion", "whats-new"):
         commands = {"preview": cmd_preview, "save": cmd_save, "load": cmd_load, "delete": cmd_delete,
                     "export": cmd_export, "update": cmd_update, "presets": lambda _args: cmd_presets(),
                     "gallery": lambda _args: cmd_gallery(), "project": cmd_project, "trust": cmd_trust,
                     "edit": cmd_edit, "doctor": cmd_doctor, "usage": cmd_usage,
                     "share": cmd_share, "theme": cmd_theme, "themes": cmd_themes, "backup": cmd_backup,
                     "restore": cmd_restore, "check-update": cmd_check_update, "complete": cmd_complete,
-                    "completion": cmd_completion}
+                    "completion": cmd_completion, "whats-new": cmd_whats_new}
         try:
             commands[cmd](args[1:])
         except ValueError as e:

@@ -22,10 +22,11 @@ from .editor import editable_config, write_layout_file
 class CoreMixin:
     GUTTER = 5
 
-    def __init__(self, scr, path=None, welcome=False):
+    def __init__(self, scr, path=None, welcome=False, news=None):
         import curses
         self.welcoming = welcome  # the first launch: pick a layout and a theme before the editor
         self.welcome_view = None  # during the first launch: what its screen shows (draw_welcome)
+        self.news = news or []  # the versions you have not seen the news of, shown as the editor opens (whats_new)
         self.c = curses
         self.scr = scr
         self.path = path  # a layout file (e.g. a project's .ccbar.json) instead of your config
@@ -639,6 +640,8 @@ class CoreMixin:
     def run(self):
         if self.welcoming:
             self.welcome()
+        elif self.news:
+            self.whats_new(self.news, launch=True)
         while True:
             self.draw()
             k = self.key()

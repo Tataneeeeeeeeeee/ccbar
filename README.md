@@ -69,7 +69,7 @@ ccbar update --check         # only tell whether there is one
 ccbar update --ref v1.0.0    # install a given version (downgrades included)
 ```
 
-`ccbar update` downloads `ccbar.py`, checks it and replaces the installed file; your config and presets are not touched. In a git checkout of this repository, use `git pull` instead.
+`ccbar update` downloads `ccbar.py`, checks it and replaces the installed file; your config and presets are not touched. It prints what the new version brings, and the editor shows it too the next time it opens ([What's new](docs/editor.md#whats-new)). In a git checkout of this repository, use `git pull` instead.
 
 ## Getting started
 

@@ -48,7 +48,7 @@ class Screen(View):
         self.assertEqual(scr.highlighted(), ["none"])  # the focused value
         self.assertEqual(self.tab(scr), "Settings")
         self.assertTrue(self.footer(scr).startswith(" ↑↓ setting   ←→ change   ⏎ type a value   r reset   "
-                                                    "tab next group   esc back"))
+                                                    "tab next group   w what's new   esc back"))
         self.assertTrue(self.footer(scr).endswith("? all keys"))
         self.assertNotIn("tab views", self.footer(scr))  # tab is the next group here
 

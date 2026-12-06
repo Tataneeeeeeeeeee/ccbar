@@ -134,8 +134,8 @@ class SettingsMixin:
         dim = self.attr(None, "dim")
         installed = [("✓ " + _("installed in Claude Code", "installé dans Claude Code"), self.attr("green"))] \
             if self.installed() else [("✗ " + _("not installed in Claude Code", "pas installé dans Claude Code"), dim)]
-        return [[(f"ccbar {__version__}", 0)], installed, [(self.about_path(), dim)],
-                [(_("not showing? ", "pas affiché ? "), dim), ("ccbar doctor", 0)]]
+        return [[(f"ccbar {__version__}", 0), ("  w", self.attr("claude", "bold")), (" " + _("what's new", "nouveautés"), dim)],
+                installed, [(self.about_path(), dim)], [(_("not showing? ", "pas affiché ? "), dim), ("ccbar doctor", 0)]]
 
     def about_path(self):
         """The config file as About shows it: cut at its start (…) when it is long, to keep its name."""
@@ -219,7 +219,7 @@ class SettingsMixin:
             for r, text in enumerate(lines):
                 self.put(y + 1 + r, 4, clip(text, w - 5), dim)
             if n < 3 and bottom - 1 > y + 1 + min(3, len(lines)):  # room under the help: the About block, in a row
-                segs = [seg for row in about for seg in row[:1] + [(" · ", dim)] + row[1:]][:-1]
+                segs = [seg for row in about for seg in row + [(" · ", dim)]][:-1]
                 x = 4
                 for text, a in segs:
                     room = max(0, w - 2 - x)

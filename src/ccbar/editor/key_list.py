@@ -122,7 +122,9 @@ class KeysMixin:
                 k = {"up": self.c.KEY_UP, "down": self.c.KEY_DOWN}.get(self.mouse[2])
             if k in ("\x1b", "?", "q"):
                 return
-            if k in (self.c.KEY_UP, "k"):
+            if k == "w":
+                self.whats_new()
+            elif k in (self.c.KEY_UP, "k"):
                 off -= 1
             elif k in (self.c.KEY_DOWN, "j"):
                 off += 1

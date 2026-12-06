@@ -4,7 +4,7 @@
 
 ![The ccbar editor](screenshots/editor.png)
 
-Run `ccbar` to open the editor. From top to bottom: a header with the views as tabs and where you stand, your status line drawn live on a canvas, the inspector for the selected element, and a line with the keys for what you are doing. Every key of the 1.x editor still works; 2.0 adds `tab` (the views), `t` (themes), `/` (search a list) and `?` (all the keys); in 2.1 Themes, Usage and Settings are full views like Presets, with `n` and `d` in Themes (make and delete a theme of yours), `g` in Usage (the budgets), and Home and End to go to the first or last row of a list; 2.2 adds `e` in Themes, which edits a theme's colors; 2.3 adds `P` in Presets and Themes, which shares one of yours to the gallery. Your config, presets and themes are the same files as before.
+Run `ccbar` to open the editor. From top to bottom: a header with the views as tabs and where you stand, your status line drawn live on a canvas, the inspector for the selected element, and a line with the keys for what you are doing. Every key of the 1.x editor still works; 2.0 adds `tab` (the views), `t` (themes), `/` (search a list) and `?` (all the keys); in 2.1 Themes, Usage and Settings are full views like Presets, with `n` and `d` in Themes (make and delete a theme of yours), `g` in Usage (the budgets), and Home and End to go to the first or last row of a list; 2.2 adds `e` in Themes, which edits a theme's colors; 2.3 adds `P` in Presets and Themes, which shares one of yours to the gallery, and a [What's new](#whats-new) screen after an update (`w` in Settings and in `?` shows it again). Your config, presets and themes are the same files as before.
 
 ## The screen
 
@@ -14,7 +14,7 @@ Under it is the **canvas**: the status line itself, drawn with sample data (or w
 
 Under the canvas, the **inspector** shows the selected element: its name and where it sits (`Cost · line 3 · left zone · 2nd of 4`), what it shows, and its main options with their values (the colors in their color, the thresholds in yellow and red). On the right, when the terminal is wide enough (about 100 columns), the selected line zone by zone, the selected element underlined, then the layout in numbers: lines, elements, width, theme and how long it takes to render. An empty line says so, and that `a` adds an element.
 
-The bottom line lists the keys for what you are doing (editing, moving an element, a view, a dialog), with a tip or the last message above it; when the terminal is narrow, the least useful keys go first and what you are there for stays, with `⏎` and `esc` (at 60 columns, Usage keeps `←→ days · projects · models`); `tab views` and `? all keys` are among the first to go, but the tabs stay in the header and `?` still works. `?` shows all the keys at once, grouped, from the editor, its views and its options (in the add list, `?` is a letter of the search); when they do not fit, `↑` `↓`, Page Up / Down, Home and End or the wheel scroll them, and `esc`, `?` or `q` close it:
+The bottom line lists the keys for what you are doing (editing, moving an element, a view, a dialog), with a tip or the last message above it; when the terminal is narrow, the least useful keys go first and what you are there for stays, with `⏎` and `esc` (at 60 columns, Usage keeps `←→ days · projects · models`); `tab views` and `? all keys` are among the first to go, but the tabs stay in the header and `?` still works. `?` shows all the keys at once, grouped, from the editor, its views and its options (in the add list, `?` is a letter of the search); when they do not fit, `↑` `↓`, Page Up / Down, Home and End or the wheel scroll them, and `esc`, `?` or `q` close it; `w` there shows [what's new](#whats-new):
 
 ![All the keys (?)](screenshots/editor-keys.png)
 
@@ -83,9 +83,9 @@ While a view previews a preset or a theme, the header keeps showing your own lay
 
 ![The Settings view](screenshots/editor-settings.png)
 
-`g` opens the settings of the whole status line under the canvas, which shows each change as you make it. They are in groups: **Look** (theme, separator, its color and style, ASCII only), **Thresholds** (the yellow and red levels of percentages), **Size** (total width, Claude Code's padding, how often Claude Code refreshes it), **Budgets** (day, week, month) and **Alerts** (desktop alerts, the quota level that sends one). Under them, a sentence on the focused setting; on a wide terminal, an About block: the ccbar version, whether Claude Code shows it, your config file, and `ccbar doctor` when it does not show.
+`g` opens the settings of the whole status line under the canvas, which shows each change as you make it. They are in groups: **Look** (theme, separator, its color and style, ASCII only), **Thresholds** (the yellow and red levels of percentages), **Size** (total width, Claude Code's padding, how often Claude Code refreshes it), **Budgets** (day, week, month) and **Alerts** (desktop alerts, the quota level that sends one). Under them, a sentence on the focused setting; on a wide terminal, an About block: the ccbar version (with `w`, [what's new](#whats-new)), whether Claude Code shows it, your config file, and `ccbar doctor` when it does not show.
 
-The keys are the options' (below): `↑` `↓` pick a setting, Home and End the first and the last, `←` `→` change it, `⏎` types a value, `r` resets it, `tab` / shift-`tab` go to the next / previous group, and `esc` (or `q`) goes back. Everything changed in the settings is one step to undo. The other views' keys (`t`, `o`, `$`) open them; in Settings, `tab` is the next group rather than the next view. Budgets and alerts are [in Usage](usage.md#budgets).
+The keys are the options' (below): `↑` `↓` pick a setting, Home and End the first and the last, `←` `→` change it, `⏎` types a value, `r` resets it, `tab` / shift-`tab` go to the next / previous group, `w` shows [what's new](#whats-new), and `esc` (or `q`) goes back. Everything changed in the settings is one step to undo. The other views' keys (`t`, `o`, `$`) open them; in Settings, `tab` is the next group rather than the next view. Budgets and alerts are [in Usage](usage.md#budgets).
 
 ## A theme's colors
 
@@ -203,5 +203,13 @@ The first time, before there is a config, `ccbar` opens on three steps, shown in
 The mouse works too: a click picks a row, a double-click chooses it, the wheel moves. Whatever you do, your config is written at the end, so this shows only once, and everything can be changed in the editor afterwards.
 
 ![The first launch: picking colors](screenshots/welcome.png)
+
+## What's new
+
+![What's new after an update](screenshots/editor-whats-new.png)
+
+After an update (`ccbar update`, a package upgrade or a new `ccbar.py`), the editor opens on a **What's new in ccbar X** screen: a few lines on each version since the last one you saw, the newest first. `↑` `↓`, Page Up / Down, Home, End and the wheel scroll it when it does not fit; any other key, or a click, closes it, and it does not show again for that version. `w` in Settings (the About block) and in the key list (`?`) shows it again, with the last versions.
+
+It does not show on the very first launch (the welcome does), nor when ccbar runs without a terminal. ccbar remembers the last version you saw in `~/.config/ccbar/state.json`, apart from your config; if you used ccbar before it kept that file (2.2 and earlier), you see the news of 2.3 only. `ccbar update` prints the new version's lines too, then reminds you to run `ccbar`.
 
 Colors and themes have [their own page](themes.md).

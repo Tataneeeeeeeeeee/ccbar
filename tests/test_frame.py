@@ -294,7 +294,7 @@ class KeyList(Frame):
         for expected in ("All keys", "Select & move", "Lines", "Edit", "Preview", "Views", "Layout",
                          "double-click  its options", "tab  next view", "t  themes", "New in 2.2:"):
             self.assertIn(expected, text)
-        self.assertEqual(self.footer(scr).strip(), "esc close")
+        self.assertEqual(self.footer(scr).strip(), "w what's new   esc close")
         for close in (ESC, "?", "q"):
             ed, scr = self.run_editor("?", close)
             self.assertNotIn("All keys", scr.text())

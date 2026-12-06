@@ -116,8 +116,24 @@ def cmd_update(args):
     except OSError as e:
         raise ValueError(_(f"cannot write {SELF}: {e}", f"impossible d'écrire {SELF} : {e}"))
     print("✓ " + _(f"ccbar {old} → {new}", f"ccbar {old} → {new}"))
-    print("  " + _("what's new:", "nouveautés :") + f" https://github.com/{REPO}/releases")
+    for version, lines in news_of_new_copy(old):
+        print("  " + _(f"What's new in {version}:", f"Nouveautés de la {version} :"))
+        for line in lines:
+            print("    • " + line)
+    print("  " + _("Run ccbar to see what's new", "Lance ccbar pour voir les nouveautés") + f" · https://github.com/{REPO}/releases")
     refresh_command()
+
+
+def news_of_new_copy(old):
+    """[(version, [lines])] that the copy just installed tells about the versions after `old`, in your language: it
+    knows them, this one does not. Nothing when it cannot (an older copy, one without the command)."""
+    try:
+        out = subprocess.run([sys.executable, SELF, "whats-new", old, "--json"], capture_output=True, timeout=30,
+                             stdin=subprocess.DEVNULL)
+        news = json.loads(out.stdout.decode("utf-8")) if out.returncode == 0 else []
+        return [(str(v), [_(str(en), str(fr)) for en, fr in lines]) for v, lines in news[:10]]
+    except Exception:  # not JSON, not that shape, did not run: no news then
+        return []
 
 
 def move_to_launcher():

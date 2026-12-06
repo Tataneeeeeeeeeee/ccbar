@@ -108,7 +108,7 @@ class Env:
             json.dump(data, f, indent=2)
         return path
 
-    def setup(self, preset=None, config=None, saved=(), history=False, themes=()):
+    def setup(self, preset=None, config=None, saved=(), history=False, themes=(), seen=None):
         if preset:
             self.ccbar("load", preset)
         if config is not None:
@@ -122,6 +122,8 @@ class Env:
             shutil.copy(os.path.join(ROOT, "presets", "themes", name + ".json"), os.path.join(self.conf, "themes"))
         if history:
             self.write("history.json", sample_history(self.home))
+        if seen:  # the last version whose news the editor showed
+            self.write("state.json", {"seen": seen})
 
     def preview(self, *args, columns=96):
         """A preview without its "(sample data)" line."""
@@ -256,6 +258,8 @@ def recipes():
         # P on a preset of yours, a description typed
         "editor-share": editor("docs/screenshots/editor-share.png", 110, 24, ["o", "P", *"Framed, with the quotas as bars"],
                                preset="framed", saved=["my-layout"]),
+        # the editor as it opens after an update from 2.1.0
+        "editor-whats-new": editor("docs/screenshots/editor-whats-new.png", 110, 24, [], preset="framed", seen="2.1.0"),
         "editor-gallery": editor("docs/screenshots/editor-gallery.png", 110, 32, ["o"] + DOWN * 6 + ["ENTER"] + DOWN,
                                  preset="framed", saved=["work"]),
         "welcome": editor("docs/screenshots/welcome.png", 110, 26, DOWN + ["ENTER"] + DOWN * 2),  # no config yet
