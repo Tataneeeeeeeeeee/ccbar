@@ -9,6 +9,10 @@ class English:
     # from Monday, "A": 7 days, "b": 12 short months, "B": 12 months}. None: the system's locale writes them.
     dates = None
 
+    # Whether its nouns keep their capital inside a sentence (German): a label then stays as it is in a list of
+    # options ("Farbe, Präfix"), where English writes it in lowercase ("color, prefix").
+    capital_nouns = False
+
     @staticmethod
     def singular(n):
         """Whether a count of n takes the singular (_n): in English, 1 only (0 lines, 1 line, 2 lines)."""

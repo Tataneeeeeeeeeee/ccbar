@@ -39,8 +39,8 @@ class KeysMixin:
             ("i", _("show it in Claude Code")),
             ("R", _("back to the default")), ("q", _("quit"))])),
     )
-    NEW_IN = (_("New in 2.3:"),
-              _("P shares a preset or theme to the gallery; w shows what's new."))
+    NEW_IN = (_("New in 2.4:"),
+              _("ccbar speaks Spanish and German; g, then Language, picks one."))
 
     # -- the list of keys
     def key_columns(self, w):

@@ -540,9 +540,9 @@ class Spanish(English):
             "save as a preset": "guardar como preset",
             "show it in Claude Code": "mostrarlo en Claude Code",
             "back to the default": "volver al diseño por defecto",
-            "New in 2.3:": "Novedades de 2.3:",
-            "P shares a preset or theme to the gallery; w shows what's new.":
-                "P comparte un preset o un tema en la galería; w muestra las novedades.",
+            "New in 2.4:": "Novedades de 2.4:",
+            "ccbar speaks Spanish and German; g, then Language, picks one.":
+                "ccbar habla español y alemán; g, luego Idioma, elige uno.",
             "All keys": "Todas las teclas",
             "· the line at the bottom shows the ones for what you are doing":
                 "· la línea de abajo muestra las de lo que estás haciendo",
@@ -1230,6 +1230,16 @@ class Spanish(English):
             "  … and {below} more": "  … y {below} más",
 
             # src/ccbar/whats_new.py
+            "ccbar speaks Spanish and German too, next to English and French.":
+                "ccbar también habla español y alemán, además de inglés y francés.",
+            "The Language setting (g, under Look) picks one whatever your locale; auto follows it, as before.":
+                "El ajuste Idioma (g, en Aspecto) elige uno sea cual sea tu locale; auto lo sigue, como antes.",
+            "A click on w what's new in the About block of Settings opens this screen, as the key does.":
+                "Un clic en w novedades del bloque Acerca de de Ajustes abre esta pantalla, como la tecla.",
+            "The share dialog never cuts its link: when it does not fit, the link goes to a file and the dialog says "
+            "where.":
+                "El diálogo de compartir nunca corta su enlace: si no cabe, el enlace va a un archivo y el diálogo "
+                "dice dónde.",
             "P in Presets and Themes proposes one of your presets, your layout or one of your themes to the gallery: "
             "a dialog checks it, then opens the GitHub issue for you.":
                 "P en Presets y Temas propone a la galería uno de tus presets, tu diseño o uno de tus temas: un "

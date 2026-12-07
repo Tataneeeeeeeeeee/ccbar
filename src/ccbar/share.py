@@ -275,5 +275,5 @@ def confirm_commands(commands, allowed):
     if not sys.stdin.isatty():
         raise ValueError(warning + "\n" + _("load it with --allow-commands if you trust them"))
     print("⚠ " + warning)
-    if input(_("Load it anyway? [y/N] ")).strip().lower() not in ("y", "yes", "o", "oui", "s", "si", "sí"):
+    if input(_("Load it anyway? [y/N] ")).strip().lower() not in ("y", "yes", "o", "oui", "j", "ja", "s", "si", "sí"):
         raise ValueError(_("cancelled"))

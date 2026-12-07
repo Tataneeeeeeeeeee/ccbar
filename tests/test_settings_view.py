@@ -60,15 +60,15 @@ class Screen(View):
         self.assertEqual(self.focused(scr), "Language")
         self.assertIn("applies the next time ccbar starts", " ".join(scr.text().split()))
         names = [(code, lang.name) for code, lang in ccbar.LANGUAGES.items()]
-        self.assertEqual(names[:3], [("en", "English"), ("es", "Español"), ("fr", "Français")])
+        self.assertEqual(names[:4], [("en", "English"), ("de", "Deutsch"), ("es", "Español"), ("fr", "Français")])
         for n, (value, shown) in enumerate(names + [("auto", "auto")]):
             ed, scr = self.run_editor("g", *[DOWN] * 5, *[RIGHT] * (n + 1))
             self.assertEqual(ed.cfg.get("language", "auto"), value)
             self.assertEqual(scr.highlighted(), [shown])
         ed, _scr = self.run_editor("g", *[DOWN] * 5, RIGHT, RIGHT, ESC, "s")
         with open(ccbar.CONF_PATH, encoding="utf-8") as f:
-            self.assertIn('"language": "es"', f.read())
-        self.assertEqual(ccbar.configured_language(), "es")
+            self.assertIn('"language": "de"', f.read())
+        self.assertEqual(ccbar.configured_language(), "de")
         self.assertEqual(ccbar.LANG, "en")  # this run's language does not change
 
     def test_colors(self):

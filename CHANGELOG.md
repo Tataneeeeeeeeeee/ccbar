@@ -5,22 +5,34 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 
 ## [Unreleased]
 
+## [2.4.0] - 2026-12-07
+
+ccbar speaks Spanish and German, next to English and French, and the language is now a setting. Under the hood,
+each language is one table in `src/ccbar/locales/`, so another one can be added as a file, and `src/ccbar/` is a
+working package that the tests run on directly. Nothing to migrate: `auto`, the default, follows your locale as
+before.
+
 ### Added
+- **Spanish and German.** Every text of ccbar, the editor, the commands and the status line, in Spanish (Español,
+  `src/ccbar/locales/es.py`) and in German (Deutsch, `src/ccbar/locales/de.py`, with the informal "du"), each with
+  its own day and month names (mié., diciembre; Mi., Dezember) and ordinals (1.º; 1.). A Spanish or German
+  locale picks it (`es_ES.UTF-8`, `es_MX`, `de_DE.UTF-8`…), as do `CCBAR_LANG=es` or `de` and the Language
+  setting. The questions take the yes key they name: `s` (sí) in Spanish, `j` (ja) in German, in the editor and in
+  the `[y/N]` prompts of `ccbar restore` and `ccbar load`. In German, lists of options keep the capital of nouns
+  (Farbe, Präfix).
 - **A Language setting** (`g`, under Look; `"language"` in the config): `auto`, the default, follows your locale as
-  before, or pick a language whatever the locale. `CCBAR_LANG` still comes first. It applies the next time
-  ccbar starts: the status line at its next refresh, the editor when you open it again. A language ccbar does not
-  have (`CCBAR_LANG=ja`) gives English.
-- **Spanish** (Español): the editor, the commands and the status line in Spanish, with Spanish day and month names.
-  It follows a Spanish locale (`es_ES.UTF-8`, `es_MX`…), or pick it in the Language setting or with `CCBAR_LANG=es`.
-  Questions take `s` (sí) for yes.
+  before, or pick English, Deutsch, Español or Français whatever the locale. `CCBAR_LANG` still comes first. It
+  applies the next time ccbar starts: the status line at its next refresh, the editor when you open it again. A
+  language ccbar does not have (`CCBAR_LANG=ja`) gives English.
 
 ### Changed
 - **The strings live in one table per language,** so that a language can be added as a file. The code holds the
-  English text only, `_("you have no theme named '{name}'", name=name)`, and `src/ccbar/locales/fr.py` its French;
-  only the table of the language in use is built, so `ccbar render` is as fast as before. Tests check every table
-  against the code (nothing missing, nothing stale, the same placeholders) and run every editor screen in each
-  language; `tools/i18n.py` lists what a language is missing and writes a stub to translate. Nothing changes on
-  screen, in English or in French.
+  English text only, `_("you have no theme named '{name}'", name=name)`, and `src/ccbar/locales/` one table per
+  other language (`de.py`, `es.py`, `fr.py`); only the table of the language in use is built, so `ccbar render` is
+  as fast as before. Tests check every table against the code (nothing missing, nothing stale, the same
+  placeholders) and run every editor screen in each language at 110×32, 80×24 and 60×16 (nothing cut, glued, past
+  the edge or left in English); `tools/i18n.py` lists what a language is missing and writes a stub to translate.
+  Nothing changes on screen in English or in French, but for the Style option's name, now translated too.
 - **`src/ccbar/` is now a working package, tested directly; nothing changes for users.** It imports and runs on
   its own (`python3 -m ccbar` with `src/` on the path, or `python3 src/ccbar`), its modules no longer import each
   other in cycles, and the whole test suite runs on it as well as on `ccbar.py` (`CCBAR_TEST_TARGET=src`), in CI
@@ -36,6 +48,7 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
   after the editor was back, and the text stayed on its screen. The browser now gets the null device as its
   output (file descriptors 1 and 2, put back right after; a browser in the terminal, such as lynx or w3m, keeps
   the terminal), and the editor draws its whole screen again after it.
+- The line panel of the editor leaves room for the longest zone name of the language ("izquierda" in Spanish).
 
 ## [2.3.0] - 2026-12-06
 
@@ -485,7 +498,8 @@ First release.
 - English interface, French when the locale is French.
 - One-line curl installer.
 
-[Unreleased]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.3.0...HEAD
+[Unreleased]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.4.0...HEAD
+[2.4.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.3.0...v2.4.0
 [2.3.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.0.0...v2.1.0

@@ -13,6 +13,13 @@ from .update import parse_version
 # A few lines per version, written for the people who use ccbar, in English (each language's table translates them,
 # _(line) shows them): the newest first. A test checks that the version being released has its lines.
 WHATS_NEW = {
+    "2.4.0": [
+        "ccbar speaks Spanish and German too, next to English and French.",
+        "The Language setting (g, under Look) picks one whatever your locale; auto follows it, as before.",
+        "A click on w what's new in the About block of Settings opens this screen, as the key does.",
+        "The share dialog never cuts its link: when it does not fit, the link goes to a file and the dialog says "
+        "where.",
+    ],
     "2.3.0": [
         "P in Presets and Themes proposes one of your presets, your layout or one of your themes to the gallery: "
         "a dialog checks it, then opens the GitHub issue for you.",

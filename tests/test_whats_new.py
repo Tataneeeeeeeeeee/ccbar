@@ -231,6 +231,7 @@ class Command(unittest.TestCase):
         out = subprocess.run(RUN + ["whats-new", "2.1.0", "--json"], capture_output=True, check=True,
                              env=dict(os.environ, CCBAR_LANG="fr"))
         got = json.loads(out.stdout.decode("utf-8"))
+        line = ccbar.WHATS_NEW[ccbar.__version__][0]  # this copy's version, the newest
         self.assertEqual(got[0][1][0], [line, ccbar.French.strings()[line]])  # what a copy older than the tables shows too
         self.assertNotIn("whats-new", ccbar.__doc__)  # not listed
 

@@ -9,7 +9,7 @@ from ..commands import load_last_columns
 from ..config import COMMON_DEFAULTS, DEFAULT_CONFIG, OPTS, load_config, make_line, pruned, write_json
 from ..elements import MODULES
 from ..helpers import Ctx, clip, segs_width, text_width
-from ..i18n import _
+from ..i18n import _, lowercase
 from ..paths import CONF_PATH, LAST_INPUT
 from ..presets import item_name, preset_status
 from ..render import layout_all, layout_rows, load_last_input, no_color, output_width, sample_data
@@ -520,7 +520,7 @@ class CoreMixin:
             item.pop(key, None)
         else:
             item[key] = nxt
-        self.msg = f"{OPTS[key][0].lower()}: {nxt}"
+        self.msg = f"{lowercase(OPTS[key][0])}: {nxt}"
 
     def save(self):
         from .editor import write_layout_file  # here, not at the top: editor.py builds Editor from this mixin
