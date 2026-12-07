@@ -194,7 +194,8 @@ class InspectorMixin:
             if y >= bottom:
                 return
             self.put(y, x0 + 2, VALUE_LABELS[z], self.attr("claude", "bold") if z == zone else dim)
-            x, maxx = x0 + 10, w - 1
+            # the elements start after the longest zone name ("izquierda" in Spanish)
+            x, maxx = x0 + max(10, 3 + max(text_width(VALUE_LABELS[k]) for k in ZONES)), w - 1
             if not line[z]:
                 self.put(y, x, "—", dim)
             names = [item_name(it) for it in line[z]]

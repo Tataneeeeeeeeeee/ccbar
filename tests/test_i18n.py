@@ -165,12 +165,16 @@ class Translate(unittest.TestCase):
                          ["1st", "2nd", "3rd", "4th", "11th", "12th", "21st", "112th"])
         self.table({})
         self.assertEqual([ccbar.ordinal(n) for n in (1, 2, 11)], ["1er", "2e", "11e"])
+        self.table({}, "es")
+        self.assertEqual([ccbar.ordinal(n) for n in (1, 2, 11)], ["1.º", "2.º", "11.º"])
 
     def test_dates(self):
         d = datetime.date(2026, 12, 2)
         self.assertEqual(ccbar.fmt_date(d, "%a %d/%m"), "Wed 02/12")  # English: what the locale says (C here)
         self.table({})
         self.assertEqual(ccbar.fmt_date(d, "%A %d %B, 100%% %%a"), "mercredi 02 décembre, 100% %a")
+        self.table({}, "es")
+        self.assertEqual(ccbar.fmt_date(d, "%a %d %b · %A %d de %B"), "mié. 02 dic. · miércoles 02 de diciembre")
 
 
 class Selection(unittest.TestCase):
@@ -194,13 +198,14 @@ class Selection(unittest.TestCase):
 
     def test_codes_and_locales(self):
         for name, code in (("fr", "fr"), ("FR", "fr"), ("fr_FR.UTF-8", "fr"), ("fr_CA", "fr"), ("french", "fr"),
-                           ("en_US.UTF-8", "en"), ("C.UTF-8", "en"), ("POSIX", "en"), ("es", "en"), ("es_ES", "en"),
-                           ("", "en")):
+                           ("en_US.UTF-8", "en"), ("C.UTF-8", "en"), ("POSIX", "en"), ("es", "es"), ("es_ES.UTF-8", "es"),
+                           ("es_MX", "es"), ("ja", "en"), ("ja_JP", "en"), ("", "en")):
             self.assertEqual(ccbar.language_code(name), code, name)
 
     def test_the_order(self):
         self.assertEqual(self.detect(), "en")
         self.assertEqual(self.detect(LANG="fr_FR.UTF-8"), "fr")
+        self.assertEqual(self.detect(LANG="es_ES.UTF-8"), "es")
         self.assertEqual(self.detect(LC_ALL="C.UTF-8", LANG="fr_FR.UTF-8"), "en")  # the first one set decides
         self.assertEqual(self.detect(LC_MESSAGES="fr_FR.UTF-8", LANG="en_US.UTF-8"), "fr")
         self.assertEqual(self.detect("fr", LANG="en_US.UTF-8"), "fr")  # the setting, before the locale
@@ -210,8 +215,8 @@ class Selection(unittest.TestCase):
         self.assertEqual(self.detect("en", CCBAR_LANG="fr"), "fr")
 
     def test_no_table(self):
-        self.assertEqual(self.detect(CCBAR_LANG="es", LANG="fr_FR.UTF-8"), "en")  # es decides: English
-        self.assertEqual(self.detect("es", LANG="fr_FR.UTF-8"), "en")
+        self.assertEqual(self.detect(CCBAR_LANG="ja", LANG="fr_FR.UTF-8"), "en")  # ja decides: English
+        self.assertEqual(self.detect("ja", LANG="fr_FR.UTF-8"), "en")
         for broken in (1, None, ["fr"], ""):
             self.assertEqual(self.detect(broken, LANG="fr_FR.UTF-8"), "fr", broken)  # auto
         with open(self.conf, "w") as f:
@@ -220,10 +225,10 @@ class Selection(unittest.TestCase):
                 mock.patch.object(ccbar, "CONF_PATH", self.conf):
             self.assertEqual(ccbar.configured_language(), "auto")
 
-    def test_a_copy_in_spanish_is_english(self):
-        es = load("ccbar_es", {"CCBAR_LANG": "es"})
-        self.assertEqual((es.LANG, es.STRINGS), ("en", {}))
-        self.assertEqual(es.OPTS["color"][0], "Color")
+    def test_a_copy_in_japanese_is_english(self):
+        ja = load("ccbar_ja", {"CCBAR_LANG": "ja"})
+        self.assertEqual((ja.LANG, ja.STRINGS), ("en", {}))
+        self.assertEqual(ja.OPTS["color"][0], "Color")
 
     def test_the_setting_as_ccbar_starts(self):
         home = os.path.join(self.dir, "home")
@@ -233,9 +238,16 @@ class Selection(unittest.TestCase):
         env = dict(os.environ, CCBAR_HOME=home, CCBAR_LANG="", LC_ALL="C.UTF-8", PYTHONIOENCODING="utf-8")
         out = subprocess.run(RUN + ["theme", "use", "nope"], capture_output=True, text=True, encoding="utf-8", env=env)
         self.assertIn("aucun thème nommé « nope »", out.stderr)
-        env["CCBAR_LANG"] = "es"
+        env["CCBAR_LANG"] = "ja"
         out = subprocess.run(RUN + ["theme", "use", "nope"], capture_output=True, text=True, encoding="utf-8", env=env)
         self.assertIn("no theme named 'nope'", out.stderr)
+        del env["CCBAR_LANG"]
+        env["LC_ALL"] = "es_ES.UTF-8"  # the setting comes before the locale
+        out = subprocess.run(RUN + ["theme", "use", "nope"], capture_output=True, text=True, encoding="utf-8", env=env)
+        self.assertIn("aucun thème nommé « nope »", out.stderr)
+        os.remove(os.path.join(home, "config.json"))
+        out = subprocess.run(RUN + ["theme", "use", "nope"], capture_output=True, text=True, encoding="utf-8", env=env)
+        self.assertIn("no hay ningún tema llamado «nope»", out.stderr)
 
 
 if __name__ == "__main__":

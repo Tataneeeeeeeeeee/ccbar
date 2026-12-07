@@ -269,7 +269,7 @@ class Scenes:
         days = re.compile(r"\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun)\b")  # the system's locale is C here
 
         def leaks(rec):
-            text = "\n".join(rec.lines)
+            text = re.sub(r"\bccbar [a-z]+", "", "\n".join(rec.lines))  # a command is not translated: ccbar usage
             found = [s for s in self.texts.english if re.search(r"(?<!\w)" + re.escape(s) + r"(?!\w)", text)]
             return found + (days.findall(text) if dates else [])
         self.assertEqual(self.problems(leaks), {})
@@ -297,6 +297,16 @@ class Checks(unittest.TestCase):
 
     def test_french_dates(self):
         self.assertIn("mer. 02/12", "\n".join(Recorder(fr, ["$"], False, 110, 32).lines))
+
+    def test_the_yes_key_of_each_language(self):
+        # a question says (y/n), (o/n), (s/n)…: the key it names answers yes
+        for code, module in [("en", ccbar), *COPIES.items()]:
+            yes = module._("y")
+            self.assertIn(f"({yes}/n)", module._(" (y/n)"), code)
+            for key, answer in ((yes, True), (yes.upper(), True), ("n", False)):
+                editor = mock.MagicMock()
+                editor.key.return_value = key
+                self.assertIs(module.Editor.confirm(editor, "?"), answer, (code, key))
 
 
 if __name__ == "__main__":

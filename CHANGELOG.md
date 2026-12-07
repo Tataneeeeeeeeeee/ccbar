@@ -7,9 +7,12 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 
 ### Added
 - **A Language setting** (`g`, under Look; `"language"` in the config): `auto`, the default, follows your locale as
-  before, or pick English or Français whatever the locale. `CCBAR_LANG` still comes first. It applies the next time
+  before, or pick a language whatever the locale. `CCBAR_LANG` still comes first. It applies the next time
   ccbar starts: the status line at its next refresh, the editor when you open it again. A language ccbar does not
-  have (`CCBAR_LANG=es`) gives English.
+  have (`CCBAR_LANG=ja`) gives English.
+- **Spanish** (Español): the editor, the commands and the status line in Spanish, with Spanish day and month names.
+  It follows a Spanish locale (`es_ES.UTF-8`, `es_MX`…), or pick it in the Language setting or with `CCBAR_LANG=es`.
+  Questions take `s` (sí) for yes.
 
 ### Changed
 - **The strings live in one table per language,** so that a language can be added as a file. The code holds the

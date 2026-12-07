@@ -3,10 +3,12 @@ name, dates, singular and ordinals. English is the source language: the code is 
 (en.py) holds what the others inherit. To add a language, see docs/development.md, "Translations"."""
 
 from .en import English
+from .es import Spanish
 from .fr import French
 
 # By code, as CCBAR_LANG, the locale (fr_FR.UTF-8) and the language setting name them
 LANGUAGES = {
     "en": English,
+    "es": Spanish,
     "fr": French,
 }
