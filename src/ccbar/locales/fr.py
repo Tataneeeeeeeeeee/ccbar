@@ -214,6 +214,7 @@ class French(English):
             "Desktop alerts (quotas, budgets)": "Alertes bureau (quotas, budgets)",
             "Alert when a quota reaches (%)": "Alerte quand un quota atteint (%)",
             "ASCII only (terminals without Unicode)": "ASCII seulement (terminaux sans Unicode)",
+            "Language (auto: the system's)": "Langue (auto : celle du système)",
 
             # src/ccbar/doctor.py
             "{seconds} s ago": "il y a {seconds} s",
@@ -731,6 +732,7 @@ class French(English):
             ("Separator color", "short"): "Couleur sép.",
             ("Separator style", "short"): "Style sép.",
             "ASCII only": "ASCII seul",
+            "Language": "Langue",
             "Total width": "Largeur totale",
             "Padding": "Marge",
             "Auto refresh": "Rafraîchir",
@@ -752,6 +754,12 @@ class French(English):
                 "Normal, atténué ou gras : atténué laisse les séparateurs en retrait.",
             "Draws everything with ASCII stand-ins of the same width, for terminals and fonts without Unicode.":
                 "Dessine tout avec des équivalents ASCII de même largeur, pour les terminaux et polices sans Unicode.",
+            "The language of ccbar's texts; auto follows your system's (LANG), and CCBAR_LANG comes before both. It "
+            "applies the next time ccbar starts: the status line at its next refresh, the editor when you open it "
+            "again.":
+                "La langue des textes de ccbar ; auto suit celle du système (LANG), et CCBAR_LANG passe avant les "
+                "deux. Elle s'applique au prochain lancement de ccbar : la status line à son prochain "
+                "rafraîchissement, l'éditeur quand tu le rouvres.",
             "Percentages (context, quotas, budgets) turn yellow from here. An element can have its own threshold.":
                 "Les pourcentages (contexte, quotas, budgets) passent en jaune dès ce seuil. Un élément peut avoir le "
                 "sien.",

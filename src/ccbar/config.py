@@ -5,6 +5,7 @@ import json
 import os
 
 from .i18n import _
+from .locales import LANGUAGES
 from .paths import CONF_PATH
 from .style import (BARS, BG_NAMES, COLOR_NAMES, DECO_CHARS, JOINS, RULE_CHARS, SEPARATORS, STYLES, THEMES, WRAPS,
     ZONES, all_themes)
@@ -92,6 +93,7 @@ GLOBAL_FIELDS = [
     ("alerts", (_("Desktop alerts (quotas, budgets)"), "bool", None)),
     ("alert_at", (_("Alert when a quota reaches (%)"), "int", None)),
     ("ascii", (_("ASCII only (terminals without Unicode)"), "bool", None)),
+    ("language", (_("Language (auto: the system's)"), "choice", ["auto", *LANGUAGES])),
 ]
 
 
@@ -108,6 +110,7 @@ DEFAULT_CONFIG = {
     "separator": " | ", "separator_color": "default", "separator_style": "dim",
     "warn": 50, "crit": 80, "width": 0, "refresh": 60, "padding": 0, "theme": "none",
     "budget_day": 0, "budget_week": 0, "budget_month": 0, "alerts": False, "alert_at": 90, "ascii": False,
+    "language": "auto",
     "lines": [
         make_line([{"type": "model"}, {"type": "effort", "hide": 3}, {"type": "dir"}, {"type": "branch"},
                    {"type": "git_status", "hide": 2}, {"type": "pr", "hide": 2}]),

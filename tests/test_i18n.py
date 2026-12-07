@@ -57,6 +57,13 @@ class Tables(unittest.TestCase):
                 missing = [f"{where(k)}: {k!r}" for k in ENTRIES if k not in table]
                 self.assertEqual(missing, [], f"python3 tools/i18n.py check {code}")
 
+    def test_nothing_left_to_translate(self):
+        # tools/i18n.py new and update give an entry its English text, marked: the tables have none left
+        for path in FILES:
+            with open(path, encoding="utf-8") as f:
+                marked = [line.strip() for line in f if line.rstrip().endswith(tool.TODO)]
+            self.assertEqual(marked, [], path)
+
     def test_no_stale_entries(self):
         for code, table in TABLES.items():
             with self.subTest(code):

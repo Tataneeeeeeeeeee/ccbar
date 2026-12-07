@@ -48,6 +48,14 @@ def language():
     return LANGUAGES.get(LANG, LANGUAGES["en"])
 
 
+def language_name(code):
+    """A value of the language setting as the settings show it: auto, or the language under its own name
+    (English, Français); a code without a table as it is."""
+    if code == "auto":
+        return _("auto")
+    return LANGUAGES[code].name if code in LANGUAGES else str(code)
+
+
 def _(template, *, context=None, **values):
     """The UI text for an English template, in the UI's language, with its {placeholders} filled from `values`:
     _("you have no theme named '{name}'", name=name). Braces that are text are doubled ({{ }}). `context` tells

@@ -1,7 +1,8 @@
 """The translation tables of src/ccbar/locales/: what each one is missing, and a stub to translate.
 
-  python3 tools/i18n.py               each language: its entries, what is missing, what is stale
-  python3 tools/i18n.py check CODE    list the entries CODE is missing (to translate) and those it no longer needs
+  python3 tools/i18n.py               each language: its entries, what is missing, stale, or still to translate
+  python3 tools/i18n.py check CODE    list the entries CODE is missing and those it no longer needs (exit 1 when
+                                      there is one, or an entry still marked "# to translate")
   python3 tools/i18n.py new CODE LANGUAGE NAME
                                       write src/ccbar/locales/CODE.py: class LANGUAGE (its name in English) with a
                                       table that has the English text of every entry, to translate; NAME is how the
@@ -11,8 +12,8 @@
                                       stale ones
 
 The English templates come from the code (its AST): the first argument of each _() call (with its context, if it
-has one: the key is then ("template", "context")), the two of each _n() call, and the lines of WHATS_NEW. The tests use
-the same extraction (tests/test_i18n.py). See docs/development.md, "Translations".
+has one: the key is then ("template", "context")), the two of each _n() call, and the lines of WHATS_NEW. The
+tests use the same extraction (tests/test_i18n.py). See docs/development.md, "Translations".
 """
 import ast
 import glob
@@ -26,6 +27,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "src", "ccbar")
 LOCALES = os.path.join(SRC, "locales")
 DATA = ("WHATS_NEW",)  # module-level data whose strings are English templates, translated where they are shown
+TODO = "# to translate"
 WIDTH = 120  # the longest line the writer makes, but for a word longer than that
 PLACEHOLDER = re.compile(r"{([^{}]*)}")
 NAME = re.compile(r"[a-z_][a-z0-9_]*$")
@@ -109,6 +111,21 @@ def languages():
                   if not os.path.basename(p).startswith(("_", "en.")))
 
 
+def to_translate(code):
+    """The keys of CODE's table that still have the mark "# to translate" (their English text, from new or
+    update): a test fails while there is one."""
+    path = os.path.join(LOCALES, code + ".py")
+    with open(path, encoding="utf-8") as f:
+        text = f.read()
+    lines = text.split("\n")
+    for node in ast.walk(ast.parse(text, path)):
+        if isinstance(node, ast.FunctionDef) and node.name == "strings":
+            table = node.body[-1].value
+            return [ast.literal_eval(k) for k, v in zip(table.keys, table.values)
+                    if lines[v.end_lineno - 1].rstrip().endswith(TODO)]
+    return []
+
+
 # ------------------------------------------------------------------ writing a table
 
 
@@ -166,7 +183,7 @@ def table_lines(entries, translations, indent=" " * 12):
             out.append(f"{indent}# {file}")
             group = file
         value = translations.get(key)
-        todo = "  # to translate" if value is None else ""
+        todo = "  " + TODO if value is None else ""
         value = english if value is None else value
         one = f"{indent}{key_literal(key)}: {literal(value)},{todo}"
         if len(one) <= WIDTH:
@@ -211,19 +228,8 @@ from .en import English
 class {cls}(English):
     name = {name_literal}  # the language's own name, in the settings
 
-    # Day and month names as a {english} locale writes them, abbreviated and in full (%a %A %b %B in fmt_date).
-    # None: the system's locale writes them, as in English.
-    dates = None
-
-    @staticmethod
-    def singular(n):
-        """Whether a count of n takes the singular (_n): in English, only 1."""
-        return n == 1
-
-    @staticmethod
-    def ordinal(n):
-        """1st, 2nd... for the inspector's "2nd of 4"."""
-        return English.ordinal(n)
+    # What English (en.py) does, unless this class says otherwise: set `dates` to this language's day and month
+    # names (see fr.py), and write singular(n) and ordinal(n) when it counts or orders differently.
 
     @staticmethod
     def strings():
@@ -240,7 +246,8 @@ def main(args):
             table = load_table(code).strings()
             missing = [k for k in entries if k not in table]
             stale = [k for k in table if k not in entries]
-            print(f"{code}: {len(table)} entries, {len(missing)} missing, {len(stale)} stale")
+            print(f"{code}: {len(table)} entries, {len(missing)} missing, {len(stale)} stale, "
+                  f"{len(to_translate(code))} to translate")
         return 0
     command, code = args[0], args[1] if len(args) > 1 else None
     if command == "new" and code and len(args) == 4:
@@ -262,16 +269,19 @@ def main(args):
         table = load_table(code).strings()
         missing = [k for k in entries if k not in table]
         stale = [k for k in table if k not in entries]
-        if command == "update":
-            write_table(code, entries, {k: v for k, v in table.items() if k in entries})
+        todo = to_translate(code)
+        if command == "update":  # what is still to translate keeps its mark
+            write_table(code, entries, {k: v for k, v in table.items() if k in entries and k not in todo})
             print(f"{code}: {len(missing)} entries added to translate, {len(stale)} stale ones dropped")
             return 0
         for key in missing:
             print(f"missing: {key!r}  ({entries[key][1][0]})")
         for key in stale:
             print(f"stale: {key!r}")
-        print(f"{code}: {len(table)} entries, {len(missing)} missing, {len(stale)} stale")
-        return 1 if missing or stale else 0
+        for key in todo:
+            print(f"to translate: {key!r}  ({entries[key][1][0] if key in entries else 'stale'})")
+        print(f"{code}: {len(table)} entries, {len(missing)} missing, {len(stale)} stale, {len(todo)} to translate")
+        return 1 if missing or stale or todo else 0
     print(__doc__.strip(), file=sys.stderr)
     return 2
 

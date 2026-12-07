@@ -105,7 +105,7 @@ def frozen_time():
 @contextlib.contextmanager
 def isolated(module=None):
     """Point ccbar's config and Claude Code settings at a fresh temporary folder (in `module`: a copy of ccbar,
-    such as the French one of tests/test_french.py)."""
+    such as one in another language, in tests/test_languages.py)."""
     module = module or ccbar
     tmp = tempfile.mkdtemp(prefix="ccbar-test-")
     conf = os.path.join(tmp, "ccbar")

@@ -31,7 +31,7 @@ The bottom line lists the keys for what you are doing (editing, moving an elemen
 | `d` (or `x`, Delete) | Delete the element |
 | `n` / `D` | New line / delete the line |
 | `u` / `U` | Undo / redo (redo works until the next change) |
-| `g` | [Settings](#settings): theme, separator, color thresholds, width, padding, refresh interval, budgets, alerts, ASCII only |
+| `g` | [Settings](#settings): theme, separator, color thresholds, width, padding, refresh interval, budgets, alerts, ASCII only, language |
 | `v` | Raw preview (exactly what Claude Code will show) |
 | `w` | Preview width: editor, Claude Code's last width, 40, 60, 80, 100, 120 columns |
 | `p` | Toggle sample data / your real session data |
@@ -83,7 +83,7 @@ While a view previews a preset or a theme, the header keeps showing your own lay
 
 ![The Settings view](screenshots/editor-settings.png)
 
-`g` opens the settings of the whole status line under the canvas, which shows each change as you make it. They are in groups: **Look** (theme, separator, its color and style, ASCII only), **Thresholds** (the yellow and red levels of percentages), **Size** (total width, Claude Code's padding, how often Claude Code refreshes it), **Budgets** (day, week, month) and **Alerts** (desktop alerts, the quota level that sends one). Under them, a sentence on the focused setting; on a wide terminal, an About block: the ccbar version (with `w`, [what's new](#whats-new)), whether Claude Code shows it, your config file, and `ccbar doctor` when it does not show.
+`g` opens the settings of the whole status line under the canvas, which shows each change as you make it. They are in groups: **Look** (theme, separator, its color and style, ASCII only, the language: auto follows your locale, and a new one applies the next time ccbar starts), **Thresholds** (the yellow and red levels of percentages), **Size** (total width, Claude Code's padding, how often Claude Code refreshes it), **Budgets** (day, week, month) and **Alerts** (desktop alerts, the quota level that sends one). Under them, a sentence on the focused setting; on a wide terminal, an About block: the ccbar version (with `w`, [what's new](#whats-new)), whether Claude Code shows it, your config file, and `ccbar doctor` when it does not show.
 
 The keys are the options' (below): `↑` `↓` pick a setting, Home and End the first and the last, `←` `→` change it, `⏎` types a value, `r` resets it, `tab` / shift-`tab` go to the next / previous group, `w` shows [what's new](#whats-new), and `esc` (or `q`) goes back. Everything changed in the settings is one step to undo. The other views' keys (`t`, `o`, `$`) open them; in Settings, `tab` is the next group rather than the next view. Budgets and alerts are [in Usage](usage.md#budgets).
 

@@ -69,7 +69,8 @@ PRESET_DESCRIPTIONS = {
     "minimal": _("One calm line: model and folder, then context and the 5h quota"),
     "sections": _("Titled rules split the session from the usage"),
 }
-PERSONAL = ("budget_day", "budget_week", "budget_month", "alerts", "alert_at", "ascii")  # yours, whatever the layout
+# yours, whatever the layout
+PERSONAL = ("budget_day", "budget_week", "budget_month", "alerts", "alert_at", "ascii", "language")
 LAYOUT_ONLY = ("previous_statusline", "preset", "theme") + PERSONAL  # config keys that are not part of a layout
 KEPT_ON_LOAD = ("previous_statusline", "theme") + PERSONAL  # ...and those of them that a new layout keeps
 PRESET_NAME = re.compile(r"^[\w][\w.-]{0,63}$")

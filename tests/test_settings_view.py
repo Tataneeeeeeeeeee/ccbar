@@ -37,7 +37,8 @@ class Screen(View):
                          "config.json"):
             self.assertIn(expected, text)
         for label, value in (("Theme", "none"), ("Separator", "' | '"), ("Separator color", "default"),
-                             ("Separator style", "dim"), ("ASCII only", "off"), ("Yellow from", "50 %"),
+                             ("Separator style", "dim"), ("ASCII only", "off"), ("Language", "auto"),
+                             ("Yellow from", "50 %"),
                              ("Red from", "80 %"), ("Total width", "auto"), ("Padding", "0"), ("Auto refresh", "60 s"),
                              ("Day", "none"), ("Week", "none"), ("Month", "none"), ("Desktop alerts", "off"),
                              ("Alert at", "90 %")):
@@ -51,6 +52,22 @@ class Screen(View):
                                                     "tab next group   w what's new   esc back"))
         self.assertTrue(self.footer(scr).endswith("? all keys"))
         self.assertNotIn("tab views", self.footer(scr))  # tab is the next group here
+
+    def test_language(self):
+        """auto, then each language under its own name; it is saved, and applies at the next start (the help
+        says so)."""
+        ed, scr = self.run_editor("g", *[DOWN] * 5)
+        self.assertEqual(self.focused(scr), "Language")
+        self.assertIn("applies the next time ccbar starts", " ".join(scr.text().split()))
+        for n, (value, shown) in enumerate((("en", "English"), ("fr", "Français"), ("auto", "auto"))):
+            ed, scr = self.run_editor("g", *[DOWN] * 5, *[RIGHT] * (n + 1))
+            self.assertEqual(ed.cfg.get("language", "auto"), value)
+            self.assertEqual(scr.highlighted(), [shown])
+        ed, _scr = self.run_editor("g", *[DOWN] * 5, RIGHT, RIGHT, ESC, "s")
+        with open(ccbar.CONF_PATH, encoding="utf-8") as f:
+            self.assertIn('"language": "fr"', f.read())
+        self.assertEqual(ccbar.configured_language(), "fr")
+        self.assertEqual(ccbar.LANG, "en")  # this run's language does not change
 
     def test_colors(self):
         self.write_config({"warn": 40, "crit": 70, "lines": [ccbar.make_line([{"type": "model"}])]})
@@ -124,7 +141,8 @@ class Keys(View):
     def test_tab_goes_from_group_to_group(self):
         for keys, label in (([], "Theme"), ([TAB], "Yellow from"), ([TAB, TAB], "Total width"),
                             ([TAB] * 3, "Day"), ([TAB] * 4, "Desktop alerts"), ([TAB] * 5, "Theme"),
-                            ([BTAB], "Desktop alerts"), ([UP], "Alert at"), ([DOWN] * 5, "Yellow from")):
+                            ([BTAB], "Desktop alerts"), ([UP], "Alert at"), ([DOWN] * 5, "Language"),
+                            ([DOWN] * 6, "Yellow from")):
             with self.subTest(keys):
                 _ed, scr = self.run_editor("g", *keys)
                 self.assertEqual(self.focused(scr), label)
@@ -166,7 +184,7 @@ class Mouse(View):
         """A click on "w what's new" in About is w; the rest of About is text (ccbar doctor is a command to run
         in a terminal). In three columns, or in one row under the help when the terminal is narrower."""
         version = f"ccbar {ccbar.__version__}"
-        for cols, rows in ((110, 32), (80, 30), (60, 40)):
+        for cols, rows in ((110, 32), (80, 30), (60, 41)):
             with self.subTest(size=f"{cols}×{rows}"):
                 _ed, first = self.run_editor("g", rows=rows, cols=cols)
                 x, y = find(first, version + "  w what's new")

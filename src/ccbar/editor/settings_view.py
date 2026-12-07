@@ -4,7 +4,7 @@ from .. import __version__
 from ..config import GLOBAL_DEFAULTS, settings_fields
 from ..elements import fmt_num
 from ..helpers import clip, fit, text_width
-from ..i18n import _
+from ..i18n import _, language_name
 from ..paths import CONF_PATH
 from ..style import STYLES
 from ..usage import fit_start, short_home
@@ -14,7 +14,7 @@ from .options import wrap_words
 class SettingsMixin:
     # -- the settings view (g): like an element's options, in place, under the canvas
     SETTING_GROUPS = (
-        (_("Look"), ["theme", "separator", "separator_color", "separator_style", "ascii"]),
+        (_("Look"), ["theme", "separator", "separator_color", "separator_style", "ascii", "language"]),
         (_("Thresholds"), ["warn", "crit"]),
         (_("Size"), ["width", "padding", "refresh"]),
         (_("Budgets"), ["budget_day", "budget_week", "budget_month"]),
@@ -25,7 +25,8 @@ class SettingsMixin:
         "theme": _("Theme"), "separator": _("Separator"),
         "separator_color": _("Separator color", context="short"),
         "separator_style": _("Separator style", context="short"),
-        "ascii": _("ASCII only"), "warn": _("Yellow from", context="short"), "crit": _("Red from", context="short"),
+        "ascii": _("ASCII only"), "language": _("Language"),
+        "warn": _("Yellow from", context="short"), "crit": _("Red from", context="short"),
         "width": _("Total width"), "padding": _("Padding"),
         "refresh": _("Auto refresh"), "budget_day": _("Day"), "budget_week": _("Week"),
         "budget_month": _("Month"), "alerts": _("Desktop alerts"),
@@ -38,6 +39,9 @@ class SettingsMixin:
         "separator_color": _("The separator's color; default is the terminal's text color."),
         "separator_style": _("Normal, dim or bold: dim keeps the separators in the background."),
         "ascii": _("Draws everything with ASCII stand-ins of the same width, for terminals and fonts without Unicode."),
+        "language": _("The language of ccbar's texts; auto follows your system's (LANG), and CCBAR_LANG comes before "
+                      "both. It applies the next time ccbar starts: the status line at its next refresh, the editor "
+                      "when you open it again."),
         "warn": _("Percentages (context, quotas, budgets) turn yellow from here. An element can have its own threshold."),
         "crit": _("Percentages turn red from here. An element can have its own threshold."),
         "width": _("The width the status line fills, in columns; auto follows Claude Code's width."),
@@ -90,6 +94,8 @@ class SettingsMixin:
             return str(value)
         if key == "separator":
             return f"'{value}'"
+        if key == "language":
+            return language_name(value)
         if key == "separator_color" and value in (None, "default"):
             return _("default")
         return str(value if value is not None else "none")
@@ -106,7 +112,8 @@ class SettingsMixin:
             return [(text, self.attr(None, value if value in STYLES else ""))]
         if key in ("warn", "crit"):
             return [(text, self.attr("yellow" if key == "warn" else "red"))]
-        off = (key in ("ascii", "alerts", "refresh") or key.startswith("budget_")) and not value
+        off = (key in ("ascii", "alerts", "refresh") or key.startswith("budget_")) and not value \
+            or key == "language" and value == "auto"
         return [(text, self.attr(None, "dim") if off else 0)]
 
     def about_rows(self):

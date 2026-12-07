@@ -327,6 +327,7 @@ class French(English):
             "Desktop alerts (quotas, budgets)": "Alertes bureau (quotas, budgets)",
             "Alert when a quota reaches (%)": "Alerte quand un quota atteint (%)",
             "ASCII only (terminals without Unicode)": "ASCII seulement (terminaux sans Unicode)",
+            "Language (auto: the system's)": "Langue (auto : celle du système)",
 
             # src/ccbar/doctor.py
             "{seconds} s ago": "il y a {seconds} s",
@@ -844,6 +845,7 @@ class French(English):
             ("Separator color", "short"): "Couleur sép.",
             ("Separator style", "short"): "Style sép.",
             "ASCII only": "ASCII seul",
+            "Language": "Langue",
             "Total width": "Largeur totale",
             "Padding": "Marge",
             "Auto refresh": "Rafraîchir",
@@ -865,6 +867,12 @@ class French(English):
                 "Normal, atténué ou gras : atténué laisse les séparateurs en retrait.",
             "Draws everything with ASCII stand-ins of the same width, for terminals and fonts without Unicode.":
                 "Dessine tout avec des équivalents ASCII de même largeur, pour les terminaux et polices sans Unicode.",
+            "The language of ccbar's texts; auto follows your system's (LANG), and CCBAR_LANG comes before both. It "
+            "applies the next time ccbar starts: the status line at its next refresh, the editor when you open it "
+            "again.":
+                "La langue des textes de ccbar ; auto suit celle du système (LANG), et CCBAR_LANG passe avant les "
+                "deux. Elle s'applique au prochain lancement de ccbar : la status line à son prochain "
+                "rafraîchissement, l'éditeur quand tu le rouvres.",
             "Percentages (context, quotas, budgets) turn yellow from here. An element can have its own threshold.":
                 "Les pourcentages (contexte, quotas, budgets) passent en jaune dès ce seuil. Un élément peut avoir le "
                 "sien.",
@@ -1433,6 +1441,14 @@ STRINGS = LANGUAGES[LANG].strings()  # only this language's table is built
 def language():
     """The class of the UI's language (locales/): its name, dates, singular and ordinals."""
     return LANGUAGES.get(LANG, LANGUAGES["en"])
+
+
+def language_name(code):
+    """A value of the language setting as the settings show it: auto, or the language under its own name
+    (English, Français); a code without a table as it is."""
+    if code == "auto":
+        return _("auto")
+    return LANGUAGES[code].name if code in LANGUAGES else str(code)
 
 
 def _(template, *, context=None, **values):
@@ -3247,6 +3263,7 @@ GLOBAL_FIELDS = [
     ("alerts", (_("Desktop alerts (quotas, budgets)"), "bool", None)),
     ("alert_at", (_("Alert when a quota reaches (%)"), "int", None)),
     ("ascii", (_("ASCII only (terminals without Unicode)"), "bool", None)),
+    ("language", (_("Language (auto: the system's)"), "choice", ["auto", *LANGUAGES])),
 ]
 
 
@@ -3263,6 +3280,7 @@ DEFAULT_CONFIG = {
     "separator": " | ", "separator_color": "default", "separator_style": "dim",
     "warn": 50, "crit": 80, "width": 0, "refresh": 60, "padding": 0, "theme": "none",
     "budget_day": 0, "budget_week": 0, "budget_month": 0, "alerts": False, "alert_at": 90, "ascii": False,
+    "language": "auto",
     "lines": [
         make_line([{"type": "model"}, {"type": "effort", "hide": 3}, {"type": "dir"}, {"type": "branch"},
                    {"type": "git_status", "hide": 2}, {"type": "pr", "hide": 2}]),
@@ -3401,7 +3419,8 @@ PRESET_DESCRIPTIONS = {
     "minimal": _("One calm line: model and folder, then context and the 5h quota"),
     "sections": _("Titled rules split the session from the usage"),
 }
-PERSONAL = ("budget_day", "budget_week", "budget_month", "alerts", "alert_at", "ascii")  # yours, whatever the layout
+# yours, whatever the layout
+PERSONAL = ("budget_day", "budget_week", "budget_month", "alerts", "alert_at", "ascii", "language")
 LAYOUT_ONLY = ("previous_statusline", "preset", "theme") + PERSONAL  # config keys that are not part of a layout
 KEPT_ON_LOAD = ("previous_statusline", "theme") + PERSONAL  # ...and those of them that a new layout keeps
 PRESET_NAME = re.compile(r"^[\w][\w.-]{0,63}$")
@@ -7955,7 +7974,7 @@ class AddMixin:
 class SettingsMixin:
     # -- the settings view (g): like an element's options, in place, under the canvas
     SETTING_GROUPS = (
-        (_("Look"), ["theme", "separator", "separator_color", "separator_style", "ascii"]),
+        (_("Look"), ["theme", "separator", "separator_color", "separator_style", "ascii", "language"]),
         (_("Thresholds"), ["warn", "crit"]),
         (_("Size"), ["width", "padding", "refresh"]),
         (_("Budgets"), ["budget_day", "budget_week", "budget_month"]),
@@ -7966,7 +7985,8 @@ class SettingsMixin:
         "theme": _("Theme"), "separator": _("Separator"),
         "separator_color": _("Separator color", context="short"),
         "separator_style": _("Separator style", context="short"),
-        "ascii": _("ASCII only"), "warn": _("Yellow from", context="short"), "crit": _("Red from", context="short"),
+        "ascii": _("ASCII only"), "language": _("Language"),
+        "warn": _("Yellow from", context="short"), "crit": _("Red from", context="short"),
         "width": _("Total width"), "padding": _("Padding"),
         "refresh": _("Auto refresh"), "budget_day": _("Day"), "budget_week": _("Week"),
         "budget_month": _("Month"), "alerts": _("Desktop alerts"),
@@ -7979,6 +7999,9 @@ class SettingsMixin:
         "separator_color": _("The separator's color; default is the terminal's text color."),
         "separator_style": _("Normal, dim or bold: dim keeps the separators in the background."),
         "ascii": _("Draws everything with ASCII stand-ins of the same width, for terminals and fonts without Unicode."),
+        "language": _("The language of ccbar's texts; auto follows your system's (LANG), and CCBAR_LANG comes before "
+                      "both. It applies the next time ccbar starts: the status line at its next refresh, the editor "
+                      "when you open it again."),
         "warn": _("Percentages (context, quotas, budgets) turn yellow from here. An element can have its own threshold."),
         "crit": _("Percentages turn red from here. An element can have its own threshold."),
         "width": _("The width the status line fills, in columns; auto follows Claude Code's width."),
@@ -8031,6 +8054,8 @@ class SettingsMixin:
             return str(value)
         if key == "separator":
             return f"'{value}'"
+        if key == "language":
+            return language_name(value)
         if key == "separator_color" and value in (None, "default"):
             return _("default")
         return str(value if value is not None else "none")
@@ -8047,7 +8072,8 @@ class SettingsMixin:
             return [(text, self.attr(None, value if value in STYLES else ""))]
         if key in ("warn", "crit"):
             return [(text, self.attr("yellow" if key == "warn" else "red"))]
-        off = (key in ("ascii", "alerts", "refresh") or key.startswith("budget_")) and not value
+        off = (key in ("ascii", "alerts", "refresh") or key.startswith("budget_")) and not value \
+            or key == "language" and value == "auto"
         return [(text, self.attr(None, "dim") if off else 0)]
 
     def about_rows(self):

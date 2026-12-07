@@ -5,7 +5,19 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 
 ## [Unreleased]
 
+### Added
+- **A Language setting** (`g`, under Look; `"language"` in the config): `auto`, the default, follows your locale as
+  before, or pick English or Français whatever the locale. `CCBAR_LANG` still comes first. It applies the next time
+  ccbar starts: the status line at its next refresh, the editor when you open it again. A language ccbar does not
+  have (`CCBAR_LANG=es`) gives English.
+
 ### Changed
+- **The strings live in one table per language,** so that a language can be added as a file. The code holds the
+  English text only, `_("you have no theme named '{name}'", name=name)`, and `src/ccbar/locales/fr.py` its French;
+  only the table of the language in use is built, so `ccbar render` is as fast as before. Tests check every table
+  against the code (nothing missing, nothing stale, the same placeholders) and run every editor screen in each
+  language; `tools/i18n.py` lists what a language is missing and writes a stub to translate. Nothing changes on
+  screen, in English or in French.
 - **`src/ccbar/` is now a working package, tested directly; nothing changes for users.** It imports and runs on
   its own (`python3 -m ccbar` with `src/` on the path, or `python3 src/ccbar`), its modules no longer import each
   other in cycles, and the whole test suite runs on it as well as on `ccbar.py` (`CCBAR_TEST_TARGET=src`), in CI
