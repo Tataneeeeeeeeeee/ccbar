@@ -1,10 +1,10 @@
-"""Every editor screen in French, at three sizes: nothing crashes, nothing goes past the screen's edge, no French
-text is cut without "…" (nor glued to what follows it), the footer keeps ⏎ and esc, and no English string shows
-where a French one exists.
+"""Every editor screen in every language that has a table (src/ccbar/locales/), at three sizes: nothing crashes,
+nothing goes past the screen's edge, no translated text is cut without "…" (nor glued to what follows it), the
+footer keeps ⏎ and esc, and no English string shows where a translation exists.
 
 The language is read when ccbar is imported (module-level strings like the footer's keys are translated then), so
-the tests load a second copy of ccbar (ccbar.py, or src/ccbar/) with CCBAR_LANG=fr. To check a new screen, add a
-line to SCENES.
+the tests load a copy of ccbar (ccbar.py, or src/ccbar/) per language, with CCBAR_LANG set to it. A new language
+gets these tests as soon as LANGUAGES has it. To check a new screen, add a line to SCENES.
 """
 import ast
 import bisect
@@ -13,6 +13,7 @@ import glob
 import json
 import os
 import re
+import string
 import sys
 import traceback
 import unittest
@@ -22,11 +23,17 @@ from .fake_curses import ENTER, K, FakeCurses, FakeScreen, OutOfKeys
 from .helpers import FROM_SRC, PACKAGE, SCRIPT, ccbar, frozen_time, isolated, load
 from .test_usage_view import HISTORY
 
+CODES = [code for code in ccbar.LANGUAGES if code != "en"]  # English is the source: it has no table
 
-def load_french():
-    module = load("ccbar_fr", {"CCBAR_LANG": "fr"})
-    assert module.LANG == "fr"
+
+def load_language(code):
+    module = load(f"ccbar_{code}", {"CCBAR_LANG": code})
+    assert module.LANG == code
     return module
+
+
+COPIES = {code: load_language(code) for code in CODES}
+fr = COPIES["fr"]
 
 
 def source_trees():
@@ -36,8 +43,6 @@ def source_trees():
         with open(path, encoding="utf-8") as f:
             yield ast.parse(f.read())
 
-
-fr = load_french()
 
 SIZES = ((110, 32), (80, 24), (60, 16))
 DOWN = K.KEY_DOWN
@@ -72,30 +77,19 @@ SCENES = {
     "quit unsaved": (["y", "q"], False),
 }
 PAGES = {
-    f"{fr.GALLERY}/index.json": json.dumps([
+    f"{ccbar.GALLERY}/index.json": json.dumps([
         {"name": "zen", "description": "Rien que le modèle et l'heure", "author": "quelqu'un"},
         {"name": "risky", "description": "Lance une commande"}]),
-    f"{fr.GALLERY}/zen.json": json.dumps({"lines": [{"left": [{"type": "model"}, {"type": "clock"}]}]}),
-    f"{fr.GALLERY}/risky.json": json.dumps({"lines": [{"left": [{"type": "model"}, {"type": "cmd", "command": "x"}]}]}),
-    f"{fr.GALLERY_THEMES}/index.json": json.dumps([{"name": "braise", "description": "Des tons chauds sur fond sombre"}]),
-    f"{fr.GALLERY_THEMES}/braise.json": json.dumps({"base": "none", "colors": {"claude": "#e07040", "red": "#e8594a"}}),
+    f"{ccbar.GALLERY}/zen.json": json.dumps({"lines": [{"left": [{"type": "model"}, {"type": "clock"}]}]}),
+    f"{ccbar.GALLERY}/risky.json": json.dumps({"lines": [{"left": [{"type": "model"}, {"type": "cmd", "command": "x"}]}]}),
+    f"{ccbar.GALLERY_THEMES}/index.json": json.dumps([{"name": "braise", "description": "Des tons chauds sur fond sombre"}]),
+    f"{ccbar.GALLERY_THEMES}/braise.json": json.dumps({"base": "none", "colors": {"claude": "#e07040", "red": "#e8594a"}}),
 }
 
 
-def ui_strings():
-    """The (English, French) strings of ccbar's _() calls; for an f-string, its literal parts."""
-    def parts(node):
-        if isinstance(node, ast.Constant) and isinstance(node.value, str):
-            return [node.value]
-        if isinstance(node, ast.JoinedStr):
-            return [v.value for v in node.values if isinstance(v, ast.Constant)]
-        return []
-    pairs = []
-    for node in (n for tree in source_trees() for n in ast.walk(tree)):
-        if isinstance(node, ast.Call) and getattr(node.func, "id", None) == "_" and len(node.args) == 2:
-            en, french = map(parts, node.args)
-            pairs.append((en, french, all(isinstance(a, ast.Constant) for a in node.args)))
-    return pairs
+def literal_parts(template):
+    """The text of a template around its {placeholders}."""
+    return [literal for literal, _f, _s, _c in string.Formatter().parse(template) if literal]
 
 
 def constants():
@@ -104,58 +98,66 @@ def constants():
             if isinstance(node, ast.Constant) and isinstance(node.value, str)}
 
 
-PAIRS = ui_strings() + [([en], [french], True) for lines in fr.WHATS_NEW.values() for en, french in lines]
-FRENCH = sorted({p.strip() for _en, french, _c in PAIRS for p in french if p.strip()})
-FRENCH_SET = set(FRENCH)
-WHOLE = FRENCH_SET | constants()  # a text that is one of these is not cut
-WORDS = {w for s in WHOLE for w in re.findall(r"\w\w+", s)}  # nor one that ends on one of these words
+CONSTANTS = constants()
 
 
-def cut_in(text, below=()):
-    """(the end of `text`, the French string it is the start of) when that string is cut: in the middle of a
-    word, or (when it is all of `text`) between words, with its next word not on the rows `below`, where a
-    wrapped text goes on."""
-    for i in range(len(text)):
-        if i and not text[i - 1].isspace():
-            continue
-        tail = text[i:]
-        if len(tail) < 3 or tail in WHOLE or not tail[-1].isalnum():
-            continue
-        mid_word = re.search(r"\w+$", tail).group() not in WORDS  # "élément" is a word, not "éléments" cut
-        k = bisect.bisect_left(FRENCH, tail)
-        while k < len(FRENCH) and FRENCH[k].startswith(tail):
-            whole, k = FRENCH[k], k + 1
-            rest = whole[len(tail):]
-            if mid_word and rest[0].isalnum():
-                return tail, whole
-            if not i and not rest[0].isalnum() and rest.strip():  # cut between words, or before a ")"
-                word = rest.split()[0]
-                if not any(re.search(r"(^|\s)" + re.escape(word), row) for row in below):
+class Texts:
+    """What a language's table holds, for the checks: its texts (without placeholders), and the English ones that
+    must not show in it."""
+
+    def __init__(self, code):
+        self.table = ccbar.LANGUAGES[code].strings()
+        self.translated = sorted({p.strip() for value in self.table.values() for p in literal_parts(value) if p.strip()})
+        self.translated_set = set(self.translated)
+        english = {p.strip() for key in self.table for p in literal_parts(key[0] if isinstance(key, tuple) else key)}
+        self.whole = self.translated_set | english | CONSTANTS  # a text that is one of these is not cut
+        self.words = {w for s in self.whole for w in re.findall(r"\w\w+", s)}  # nor one that ends on one of these
+        self.english = self.english_leaks()
+
+    def cut_in(self, text, below=()):
+        """(the end of `text`, the translated string it is the start of) when that string is cut: in the middle
+        of a word, or (when it is all of `text`) between words, with its next word not on the rows `below`, where
+        a wrapped text goes on."""
+        for i in range(len(text)):
+            if i and not text[i - 1].isspace():
+                continue
+            tail = text[i:]
+            if len(tail) < 3 or tail in self.whole or not tail[-1].isalnum():
+                continue
+            mid_word = re.search(r"\w+$", tail).group() not in self.words  # "élément" is a word, "éléments" cut
+            k = bisect.bisect_left(self.translated, tail)
+            while k < len(self.translated) and self.translated[k].startswith(tail):
+                whole, k = self.translated[k], k + 1
+                rest = whole[len(tail):]
+                if mid_word and rest[0].isalnum():
                     return tail, whole
-    return None
+                if not i and not rest[0].isalnum() and rest.strip():  # cut between words, or before a ")"
+                    word = rest.split()[0]
+                    if not any(re.search(r"(^|\s)" + re.escape(word), row) for row in below):
+                        return tail, whole
+        return None
 
-
-def english_leaks():
-    """English strings that must not show in French: constants of 5 characters or more, never a French word."""
-    french_text = "\n".join(FRENCH)
-    out = set()
-    for en, french, constant in PAIRS:
-        if not constant or en == french:
-            continue
-        s = en[0].strip()
-        if len(s) >= 5 and re.search(r"\w", s) and not re.search(r"(?<!\w)" + re.escape(s) + r"(?!\w)", french_text):
-            out.add(s)
-    return sorted(out)
-
-
-ENGLISH = english_leaks()
+    def english_leaks(self):
+        """English strings that must not show: templates without placeholders of 5 characters or more, translated
+        to something else, and never a word of the translations."""
+        text = "\n".join(self.translated)
+        out = set()
+        for key, value in self.table.items():
+            en = key[0] if isinstance(key, tuple) else key
+            if "{" in en or en == value:
+                continue
+            s = en.strip()
+            if len(s) >= 5 and re.search(r"\w", s) and not re.search(r"(?<!\w)" + re.escape(s) + r"(?!\w)", text):
+                out.add(s)
+        return sorted(out)
 
 
 class Recorder:
-    """Runs the editor of `module` (ccbar, or its French copy) on a fake screen and records its drawing: what
-    put() was asked to draw past the edge, what it drew, and the footer's keys."""
+    """Runs the editor of `module` (ccbar, or a copy in another language) on a fake screen and records its
+    drawing: what put() was asked to draw past the edge, what it drew, and the footer's keys."""
 
     def __init__(self, module, keys, welcome, cols, rows):
+        self.module = module
         self.overflows, self.drawn, self.footer, self.crash = [], [], None, None
         with contextlib.ExitStack() as stack:
             stack.enter_context(isolated(module))
@@ -185,7 +187,7 @@ class Recorder:
         def recording_put(y, x, s, a=0):
             h, w = editor.scr.getmaxyx()
             if 0 <= y < h and 0 <= x < w:
-                shown = fr.clip(s, w - x - (1 if y == h - 1 else 0))  # put() cuts the rest
+                shown = self.module.clip(s, w - x - (1 if y == h - 1 else 0))  # put() cuts the rest
                 if s[len(shown):].strip():
                     self.overflows.append((y, x, s))
                 self.drawn.append((y, x, shown))
@@ -209,16 +211,19 @@ class Recorder:
             for ch in text:
                 if row[x] != ch:
                     break
-                shown, x = shown + ch, x + fr.char_width(ch)
+                shown, x = shown + ch, x + self.module.char_width(ch)
             yield y, shown, x
 
 
-class French(unittest.TestCase):
+class Scenes:
+    """The checks of one language's screens: a subclass per language (code) is made below."""
     maxDiff = None
+    code = None
 
     @classmethod
     def setUpClass(cls):
-        cls.screens = {f"{name} {cols}×{rows}": Recorder(fr, keys, welcome, cols, rows)
+        cls.module, cls.texts = COPIES[cls.code], Texts(cls.code)
+        cls.screens = {f"{name} {cols}×{rows}": Recorder(cls.module, keys, welcome, cols, rows)
                        for name, (keys, welcome) in SCENES.items() for cols, rows in SIZES}
 
     def problems(self, find):
@@ -234,48 +239,64 @@ class French(unittest.TestCase):
 
     def test_nothing_is_cut(self):
         def cuts(rec):
-            return [(y, text, cut) for y, text, _x in rec.visible() for cut in [cut_in(text, rec.lines[y + 1:y + 4])]
-                    if cut]
+            return [(y, text, cut) for y, text, _x in rec.visible()
+                    for cut in [self.texts.cut_in(text, rec.lines[y + 1:y + 4])] if cut]
         self.assertEqual(self.problems(cuts), {})
 
     def test_nothing_is_glued_to_what_follows(self):
-        # a French label drawn whole, then a value right against it: "Rafraîchissement (s)60"
+        # a label drawn whole, then a value right against it: "Rafraîchissement (s)60"
         def glued(rec):
             return [(y, text, rec.lines[y][x:x + 3]) for y, text, x in rec.visible()
-                    if text.strip() in FRENCH_SET and len(text.strip()) > 3 and text[-1] not in " …"
+                    if text.strip() in self.texts.translated_set and len(text.strip()) > 3 and text[-1] not in " …"
                     and rec.screen.chars[y][x:x + 1] not in ([" "], [""], [])]
         self.assertEqual(self.problems(glued), {})
 
     def test_the_footer_keeps_enter_and_esc(self):
         # and every answer of a question (quit without saving?): none of them may go
-        questions = [fr.Editor.FOOTER[name][0] for name in ("prompt", "confirm", "quit", "theme-unsaved")]
+        editor = self.module.Editor
+        questions = [editor.FOOTER[name][0] for name in ("prompt", "confirm", "quit", "theme-unsaved")]
 
         def missing(rec):
             if rec.footer is None:
                 return ["no footer"]
             y, keys = rec.footer
             return [f"{key} {label}" for key, label in keys if f"{key} {label}" not in rec.lines[y]
-                    and (key in ("⏎", fr.Editor.ESC) or keys in questions)]
+                    and (key in ("⏎", editor.ESC) or keys in questions)]
         self.assertEqual(self.problems(missing), {})
 
     def test_no_english(self):
-        days = re.compile(r"\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun)\b")  # dates too: the system's locale is C here
+        dates = self.module.LANGUAGES[self.code].dates
+        days = re.compile(r"\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun)\b")  # the system's locale is C here
 
         def leaks(rec):
             text = "\n".join(rec.lines)
-            return [s for s in ENGLISH if re.search(r"(?<!\w)" + re.escape(s) + r"(?!\w)", text)] + days.findall(text)
+            found = [s for s in self.texts.english if re.search(r"(?<!\w)" + re.escape(s) + r"(?!\w)", text)]
+            return found + (days.findall(text) if dates else [])
         self.assertEqual(self.problems(leaks), {})
-        self.assertIn("mer. 02/12", "\n".join(self.screens["usage 110×32"].lines))
+        if dates:  # the usage view's days in this language: Wednesday 2 December
+            self.assertIn(f"{dates['a'][2]} 02/12", "\n".join(self.screens["usage 110×32"].lines))
 
+
+for _code in CODES:
+    _name = "Scenes" + ccbar.LANGUAGES[_code].__name__  # ScenesFrench
+    globals()[_name] = type(_name, (Scenes, unittest.TestCase), {"code": _code, "__qualname__": _name})
+del _code, _name
+
+
+class Checks(unittest.TestCase):
     def test_the_checks_see_problems(self):
         # the English screens show English strings, and a French string cut short is found
+        texts = Texts("fr")
         rec = Recorder(ccbar, ["g"], False, 110, 32)
-        self.assertIn("Yellow from", [s for s in ENGLISH if s in "\n".join(rec.lines)])
-        self.assertEqual(cut_in("Thème de coul"), ("Thème de coul", "Thème de couleurs"))
-        self.assertEqual(cut_in("Thème de", ["   ailleurs"]), ("Thème de", "Thème de couleurs"))
-        self.assertIsNone(cut_in("Thème de", ["   couleurs"]))  # wrapped: the rest is on the next row
-        self.assertIsNone(cut_in("Thème de couleurs"))
-        self.assertIsNone(cut_in("Thème de cou…"))
+        self.assertIn("Yellow from", [s for s in texts.english if s in "\n".join(rec.lines)])
+        self.assertEqual(texts.cut_in("Thème de coul"), ("Thème de coul", "Thème de couleurs"))
+        self.assertEqual(texts.cut_in("Thème de", ["   ailleurs"]), ("Thème de", "Thème de couleurs"))
+        self.assertIsNone(texts.cut_in("Thème de", ["   couleurs"]))  # wrapped: the rest is on the next row
+        self.assertIsNone(texts.cut_in("Thème de couleurs"))
+        self.assertIsNone(texts.cut_in("Thème de cou…"))
+
+    def test_french_dates(self):
+        self.assertIn("mer. 02/12", "\n".join(Recorder(fr, ["$"], False, 110, 32).lines))
 
 
 if __name__ == "__main__":

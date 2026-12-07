@@ -26,19 +26,17 @@ class ShareMixin:
             except ValueError as e:
                 self.msg = "✗ " + str(e)
                 return
-            self.share_dialog("preset", entry["name"], layout, _(f"your preset {entry['name']}", f"ton preset {entry['name']}"))
+            self.share_dialog("preset", entry["name"], layout, _("your preset {name}", name=entry["name"]))
         elif kind == "save":
             current = own.get("preset")
             name = current if current in saved_presets() else f"my-{current}" if current else "my-layout"
-            self.share_dialog("preset", name, share_layout(own), _("your layout as it is now", "ta disposition telle qu'elle est"))
+            self.share_dialog("preset", name, share_layout(own), _("your layout as it is now"))
         elif kind == "built-in":
-            self.msg = _(f"'{entry['name']}' comes with ccbar: s keeps a copy of yours, which P then shares",
-                         f"« {entry['name']} » est fourni avec ccbar : s en garde une copie à toi, que P partage ensuite")
+            self.msg = _("'{name}' comes with ccbar: s keeps a copy of yours, which P then shares", name=entry["name"])
         elif kind == "gallery":
-            self.msg = _(f"'{entry['name']}' is in the gallery already", f"« {entry['name']} » est déjà dans la galerie")
+            self.msg = _("'{name}' is in the gallery already", name=entry["name"])
         else:
-            self.msg = _("P shares one of your presets, or your layout (its row is under yours)",
-                         "P partage un de tes presets, ou ta disposition (sa ligne est sous les tiens)")
+            self.msg = _("P shares one of your presets, or your layout (its row is under yours)")
 
     def share_from_themes(self, entry):
         """P in the Themes view: one of your themes."""
@@ -49,14 +47,14 @@ class ShareMixin:
             except (OSError, ValueError) as e:
                 self.msg = "✗ " + str(e)
                 return
-            self.share_dialog("theme", entry["name"], theme, _(f"your theme {entry['name']}", f"ton thème {entry['name']}"))
+            self.share_dialog("theme", entry["name"], theme, _("your theme {name}", name=entry["name"]))
         elif kind == "built-in":
-            self.msg = _(f"'{entry['name']}' comes with ccbar: n makes a theme of yours from it, which P then shares",
-                         f"« {entry['name']} » est fourni avec ccbar : n en fait un thème à toi, que P partage ensuite")
+            self.msg = _("'{name}' comes with ccbar: n makes a theme of yours from it, which P then shares",
+                         name=entry["name"])
         elif kind == "gallery":
-            self.msg = _(f"'{entry['name']}' is in the gallery already", f"« {entry['name']} » est déjà dans la galerie")
+            self.msg = _("'{name}' is in the gallery already", name=entry["name"])
         else:
-            self.msg = _("P shares one of your themes: highlight one", "P partage un de tes thèmes : mets-en un en surbrillance")
+            self.msg = _("P shares one of your themes: highlight one")
 
     def gallery_check(self, kind):
         """The gallery's names, read in the background: {"names": [...] or None, "error": text or None}. The lists
@@ -146,7 +144,7 @@ class ShareMixin:
                     return
                 continue
             if k == "\x1b":
-                self.msg = _("not shared", "pas partagé")
+                self.msg = _("not shared")
                 return
             field = st["fields"][st["field"]]
             if self.is_enter(k):
@@ -179,14 +177,14 @@ class ShareMixin:
             return
         check = st["check"]
         if check and not self.checked(check):  # the names did not come yet: wait for them, a while
-            self.msg = _("checking the gallery's names…", "vérification des noms de la galerie…")
+            self.msg = _("checking the gallery's names…")
             self.draw()
             self.draw_share()
             self.scr.refresh()
             check["thread"].join(self.SHARE_WAIT[1])
             self.msg = ""
             if not self.checked(check):
-                check["error"] = _("no answer", "pas de réponse")
+                check["error"] = _("no answer")
             if self.name_problem():
                 st["field"] = 0
                 return
@@ -201,9 +199,8 @@ class ShareMixin:
             if len(share_url(name, description, st["layout"], kind, room)[0]) <= room:
                 url, path = share_link(name, description, st["layout"], kind, limit=room)
         st["done"] = {"url": url, "path": path, "opened": opened}
-        self.msg = "✓ " + (_("opened in your browser: check it and press Submit", "ouvert dans ton navigateur : relis et clique sur Submit")
-                           if opened else _("copy the link into a browser, then press Submit",
-                                            "copie le lien dans un navigateur, puis clique sur Submit"))
+        self.msg = "✓ " + (_("opened in your browser: check it and press Submit")
+                           if opened else _("copy the link into a browser, then press Submit"))
 
     def open_browser(self, url):
         """The link in the browser, the editor's screen put aside meanwhile (a browser in the terminal has it);
@@ -322,12 +319,10 @@ class ShareMixin:
         red, yellow, green = self.attr("red"), self.attr("yellow"), self.attr("green")
         width = w - 6
         self.put(2, 0, " " * w)
-        x = self.GUTTER + self.put(2, self.GUTTER, _("Sharing ", "Partage de "), dim)
+        x = self.GUTTER + self.put(2, self.GUTTER, _("Sharing "), dim)
         x += self.put(2, x, fit(st["what"], max(0, w - 1 - x)), bold)
-        shows = _(" — the gallery shows it on its default layout, with sample data",
-                  " — la galerie l'affiche sur sa disposition par défaut, avec des données d'exemple") \
-            if st["kind"] == "theme" else _(" — the gallery shows it with sample data",
-                                            " — la galerie l'affiche avec des données d'exemple")
+        shows = _(" — the gallery shows it on its default layout, with sample data") \
+            if st["kind"] == "theme" else _(" — the gallery shows it with sample data")
         self.put(2, x, fit(shows, max(0, w - 1 - x)), dim)
         for y in range(top, bottom):
             self.put(y, 0, " " * w)
@@ -347,24 +342,21 @@ class ShareMixin:
 
         if st["done"]:
             done = st["done"]
-            title = _("Shared", "Partagé")
+            title = _("Shared")
             shown = self.share_link_shown(done)
             if shown:
                 text(SHARE_OPENED if done["opened"] else
-                     _("No browser opened: open this link in one, check it and press Submit:",
-                       "Aucun navigateur ouvert : ouvre ce lien dans un navigateur, relis et clique sur Submit :"),
+                     _("No browser opened: open this link in one, check it and press Submit:"),
                      green if done["opened"] else yellow, 4, 2, then=3)
             else:
-                text(_("Opened in your browser: check it and press Submit.",
-                       "Ouvert dans ton navigateur : relis et clique sur Submit.") if done["opened"] else
-                     _("No browser opened: open the link in one, check it and press Submit.",
-                       "Aucun navigateur ouvert : ouvre le lien dans un navigateur, relis et clique sur Submit."),
+                text(_("Opened in your browser: check it and press Submit.") if done["opened"] else
+                     _("No browser opened: open the link in one, check it and press Submit."),
                      green if done["opened"] else yellow, 4, 2, then=3)
             if done["path"]:
                 text(paste_file(short_home(done["path"]), st["kind"]), 0, 5, 3, then=5)
             # the link, or the file that has it, on as many rows as it takes: cut, neither could be copied
             if not shown:
-                text(_("The link, too long to show here, is in:", "Le lien, trop long pour s'afficher ici, est dans :"),
+                text(_("The link, too long to show here, is in:"),
                      dim, 5, 1)
             link = done["url"] if shown else short_home(done["link_file"])
             chunks = [link[i:i + width] for i in range(0, len(link), width)]
@@ -373,16 +365,16 @@ class ShareMixin:
                 chunks = chunks[:room - 1] + [fit(chunks[room - 1] + "…", width)]
             rows += [(6, [(0, chunk, self.attr("claude"), None)]) for chunk in chunks]
         elif st["problems"]:
-            title = _("Cannot share", "Partage impossible")
-            what = _("This theme", "Ce thème") if st["kind"] == "theme" else _("This layout", "Cette disposition")
-            rows.append((6, [(0, _(f"{what} cannot go into the gallery:", f"{what} ne peut pas aller dans la galerie :"), bold, None)]))
+            title = _("Cannot share")
+            what = _("This theme") if st["kind"] == "theme" else _("This layout")
+            rows.append((6, [(0, _("{what} cannot go into the gallery:", what=what), bold, None)]))
             for problem in st["problems"]:
                 text(problem, red, 4, 2, 2, (0, "✗", red, None))
-            text(_("Change it, then P again. esc closes.", "Modifie-le, puis P à nouveau. échap ferme."), dim, 3, 1)
+            text(_("Change it, then P again. esc closes."), dim, 3, 1)
         else:
-            title = _("Share to the gallery", "Partager dans la galerie")
-            labelw = max(text_width(_("Name", "Nom")), text_width(_("Description", "Description"))) + 2
-            for i, label in enumerate((_("Name", "Nom"), _("Description", "Description"))):
+            title = _("Share to the gallery")
+            labelw = max(text_width(_("Name")), text_width(_("Description"))) + 2
+            for i, label in enumerate((_("Name"), _("Description"))):
                 value, on = "".join(st["fields"][i]), st["field"] == i
                 length = len(" ".join(value.split()))
                 count = f"{length}/100" if i == 1 else ""
@@ -397,23 +389,21 @@ class ShareMixin:
                     if problem:
                         text("✗ " + problem, red, 5, 1, labelw)
                     elif check and check["error"]:
-                        text("⚠ " + _("you can share anyway · ", "tu peux partager quand même · ") + names_unchecked(check["error"]),
+                        text("⚠ " + _("you can share anyway · ") + names_unchecked(check["error"]),
                              yellow, 3, 2, labelw)
                     elif check and check["names"] is None:
-                        text(_("checking the gallery's names…", "vérification des noms de la galerie…"), dim, 3, 1, labelw)
+                        text(_("checking the gallery's names…"), dim, 3, 1, labelw)
                     else:
-                        text("✓ " + _("no such name in the gallery yet", "ce nom n'est pas encore dans la galerie"), green, 3, 1, labelw)
+                        text("✓ " + _("no such name in the gallery yet"), green, 3, 1, labelw)
             problem = st["error"] or self.description_problem()
             if problem:
                 text("✗ " + problem, red, 5, 1, labelw)
             rows.append((1, []))
-            shared = _("Only its colors are shared.", "Seules ses couleurs sont partagées.") if st["kind"] == "theme" else \
-                _("Only the layout and its look are shared: not your theme, budgets or alerts.",
-                  "Seuls la disposition et son apparence sont partagées : ni ton thème, ni tes budgets, ni tes alertes.")
+            shared = _("Only its colors are shared.") if st["kind"] == "theme" else \
+                _("Only the layout and its look are shared: not your theme, budgets or alerts.")
             text(shared, dim, 2, 1)
             key = self.keys_text("⏎")
-            text(_("opens a prefilled GitHub issue in your browser; it becomes public once you submit it",
-                   "ouvre une issue GitHub préremplie dans ton navigateur ; elle devient publique une fois envoyée"),
+            text(_("opens a prefilled GitHub issue in your browser; it becomes public once you submit it"),
                  dim, 5, 3, text_width(key) + 1, (0, key, accent, "⏎"), 5, "⏎")
         avail = max(0, bottom - top - 1)
         while len(rows) > avail:  # the least important first, from the bottom

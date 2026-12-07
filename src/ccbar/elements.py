@@ -70,7 +70,7 @@ def m_context(c, o):
         minutes = 38 if c.sample else context_forecast(session_points(c, live), c.now)
         if minutes is not None:
             warn = "red" if minutes < 10 else ("yellow" if minutes < 30 else None)
-            parts.append([seg(f"→ {_('full', 'plein')} ~{fmt_minutes(minutes)}", warn, "" if warn else "dim")])
+            parts.append([seg(f"→ {_('full')} ~{fmt_minutes(minutes)}", warn, "" if warn else "dim")])
     return join_spaced(parts)
 
 
@@ -87,7 +87,7 @@ def m_cache(c, o):
     if not isinstance(pc, dict):
         return None
     warm = bool(pc.get("warm"))
-    txt = "cache " + (_("warm", "chaud") if warm else _("cold", "froid"))
+    txt = "cache " + (_("warm") if warm else _("cold"))
     if pc.get("hit_ratio") is not None:
         txt += f" {float(pc['hit_ratio']) * 100:.0f}%"
     if warm and pc.get("expires_at"):
@@ -233,12 +233,12 @@ def quota(path, datefmt, window=None):
             when = fmt_date(datetime.datetime.fromtimestamp(float(resets)), o.get("format") or datefmt)
             parts.append([seg("↻ " + when, None, "dim")])
         if resets and o.get("remaining"):
-            txt = f"{_('in', 'dans')} {fmt_remaining(resets, c.now)}"
+            txt = f"{_('in')} {fmt_remaining(resets, c.now)}"
             parts.append([seg(f"({txt})" if o.get("reset") else txt, None, "dim")])
         f = forecast(p, resets, c.now, window) if (resets and window and o.get("forecast")) else None
         if f and f[0] == "full":
             when = fmt_date(datetime.datetime.fromtimestamp(f[1]), o.get("format") or datefmt)
-            parts.append([seg(f"⚠ {_('full', 'plein')} {when}", "red")])
+            parts.append([seg(f"⚠ {_('full')} {when}", "red")])
         elif f:
             end_color = c.color("auto", f[1]) if o["color"] == "auto" else None
             parts.append([seg(f"→ {f[1]:.0f}%", end_color, "" if end_color else "dim")])
@@ -328,134 +328,130 @@ WINDOW_OPTS = QUOTA_OPTS[:5] + ["forecast"] + QUOTA_OPTS[5:]
 
 MODULES = {
     # session
-    "model": module(_("Model", "Modèle"), _("Model name (Opus 5.5…)", "Nom du modèle (Opus 5.5…)"),
+    "model": module(_("Model"), _("Model name (Opus 5.5…)"),
                     field("model.display_name"), color="cyan"),
-    "effort": module(_("Effort", "Effort"), _("Reasoning effort (low → max)", "Niveau d'effort (low → max)"),
+    "effort": module(_("Effort"), _("Reasoning effort (low → max)"),
                      field("effort.level"), style="dim", join="space"),
-    "thinking": module("Thinking", _("Shown when extended thinking is on", "Affiché si la réflexion étendue est active"),
+    "thinking": module("Thinking", _("Shown when extended thinking is on"),
                        flag("thinking.enabled", "thinking"), color="purple"),
-    "fast": module("Fast mode", _("Shown when fast mode is on", "Affiché si le mode rapide est actif"),
+    "fast": module("Fast mode", _("Shown when fast mode is on"),
                    flag("fast_mode", "fast"), color="gold"),
-    "output_style": module(_("Output style", "Style de sortie"),
-                           _("Active output style (hidden when default)", "Output style actif (masqué si default)"),
+    "output_style": module(_("Output style"),
+                           _("Active output style (hidden when default)"),
                            m_output_style, style="dim"),
-    "session": module(_("Session name", "Nom de session"),
-                      _("Name from /rename, else the generated title", "Nom donné par /rename, sinon titre auto"),
+    "session": module(_("Session name"),
+                      _("Name from /rename, else the generated title"),
                       field("session_name"), color="white"),
-    "agent": module("Agent", _("Active agent (--agent)", "Agent actif (--agent)"), field("agent.name", "@{}"),
+    "agent": module("Agent", _("Active agent (--agent)"), field("agent.name", "@{}"),
                     color="pink"),
-    "vim": module(_("Vim mode", "Mode vim"), "NORMAL / INSERT / VISUAL", m_vim, color="auto"),
-    "update": module(_("Update", "Mise à jour"), _("A newer ccbar exists (checked once a day)",
-                                                     "Un ccbar plus récent existe (vérifié une fois par jour)"),
+    "vim": module(_("Vim mode"), "NORMAL / INSERT / VISUAL", m_vim, color="auto"),
+    "update": module(_("Update"), _("A newer ccbar exists (checked once a day)"),
                      m_update, ["how"], color="claude", how=False),
-    "version": module("Version", _("Claude Code version", "Version de Claude Code"), field("version", "v{}"),
+    "version": module("Version", _("Claude Code version"), field("version", "v{}"),
                       style="dim"),
     # context & cost
-    "context": module(_("Context", "Contexte"), _("Context window usage", "Remplissage de la fenêtre de contexte"),
+    "context": module(_("Context"), _("Context window usage"),
                       m_context, ["width", "bar", "pct", "show_tokens", "forecast"],
                       color="auto", width=5, bar="pills", pct=True, show_tokens=True, forecast=False),
-    "over200k": module(_("200k warning", "Alerte 200k"),
-                       _("Shown when the context exceeds 200k tokens", "Affiché si le contexte dépasse 200k tokens"),
+    "over200k": module(_("200k warning"),
+                       _("Shown when the context exceeds 200k tokens"),
                        flag("exceeds_200k_tokens", ">200k"), color="red", style="bold"),
-    "tokens": module(_("Tokens in/out", "Tokens in/out"), _("Session token totals", "Tokens consommés sur la session"),
+    "tokens": module(_("Tokens in/out"), _("Session token totals"),
                      m_tokens, color="blue"),
-    "cache": module("Prompt cache", _("Warm/cold, hit ratio, expiry", "Chaud/froid, hit ratio, expiration"),
+    "cache": module("Prompt cache", _("Warm/cold, hit ratio, expiry"),
                     m_cache, color="auto"),
-    "cost": module(_("Cost", "Coût"), _("Estimated session cost", "Coût estimé de la session"), m_cost,
+    "cost": module(_("Cost"), _("Estimated session cost"), m_cost,
                    color="yellow"),
-    "burn": module(_("Cost rate", "Coût horaire"), _("Session cost per hour ($/h)", "Coût de la session par heure ($/h)"),
+    "burn": module(_("Cost rate"), _("Session cost per hour ($/h)"),
                    m_burn, color="yellow", style="dim"),
-    "spent": module(_("Spent", "Dépensé"),
-                    _("All sessions, this project or this model: today, this week, 7 days or this month",
-                      "Toutes les sessions, ce projet ou ce modèle : aujourd'hui, la semaine, 7 jours ou le mois"),
+    "spent": module(_("Spent"),
+                    _("All sessions, this project or this model: today, this week, 7 days or this month"),
                     m_spent, ["period", "scope", "period_name", "width", "bar", "pct", "forecast"], color="auto",
                     period="today", scope="all", period_name=True, width=10, bar="blocks", pct=True, forecast=False),
-    "trend": module(_("Trend", "Tendance"), _("Sparkline ▁▂▅▇ of context, cost rate or a quota over the session",
-                                               "Mini-graphe ▁▂▅▇ du contexte, du coût horaire ou d'un quota sur la session"),
+    "trend": module(_("Trend"), _("Sparkline ▁▂▅▇ of context, cost rate or a quota over the session"),
                     m_trend, ["metric", "points", "show_name", "show_value"], color="auto", metric="context",
                     points=12, show_name=True, show_value=False),
-    "duration": module(_("Duration", "Durée"), _("Session duration", "Durée de la session"), m_duration,
+    "duration": module(_("Duration"), _("Session duration"), m_duration,
                        style="dim"),
-    "api_duration": module(_("API time", "Durée API"), _("Time spent waiting for the API", "Temps passé à attendre l'API"),
+    "api_duration": module(_("API time"), _("Time spent waiting for the API"),
                            m_api_duration, style="dim"),
-    "lines": module(_("Lines +/-", "Lignes +/-"), _("Lines added / removed", "Lignes ajoutées / supprimées"), m_lines),
+    "lines": module(_("Lines +/-"), _("Lines added / removed"), m_lines),
     # workspace
-    "dir": module(_("Folder", "Dossier"), _("Current folder", "Dossier courant"), m_dir, ["full"], color="magenta"),
-    "branch": module(_("Git branch", "Branche git"), _("Current git branch", "Branche git courante"), m_branch,
+    "dir": module(_("Folder"), _("Current folder"), m_dir, ["full"], color="magenta"),
+    "branch": module(_("Git branch"), _("Current git branch"), m_branch,
                      color="green", join="space"),
-    "git_status": module(_("Git status", "Statut git"),
-                         _("Changed files ●, ahead ↑ / behind ↓, stash ⚑", "Fichiers modifiés ●, avance ↑ / retard ↓, stash ⚑"),
+    "git_status": module(_("Git status"),
+                         _("Changed files ●, ahead ↑ / behind ↓, stash ⚑"),
                          m_git_status, ["changes", "sync", "stash"], join="space", changes=True, sync=True, stash=True),
-    "repo": module(_("Repository", "Dépôt"), _("owner/name of the origin remote", "owner/nom du dépôt (remote origin)"),
+    "repo": module(_("Repository"), _("owner/name of the origin remote"),
                    m_repo, style="dim"),
-    "worktree": module("Worktree", _("Session worktree", "Worktree de la session"), field("worktree.name", "⎇ {}"),
+    "worktree": module("Worktree", _("Session worktree"), field("worktree.name", "⎇ {}"),
                        color="teal"),
-    "pr": module("PR", _("Open PR + review state (clickable)", "PR ouverte + état de review (cliquable)"), m_pr,
+    "pr": module("PR", _("Open PR + review state (clickable)"), m_pr,
                  color="blue"),
     # limits
-    "quota_5h": module(_("5h quota", "Quota 5h"), _("5-hour window usage + reset", "Usage de la fenêtre de 5h + reset"),
+    "quota_5h": module(_("5h quota"), _("5-hour window usage + reset"),
                        quota("rate_limits.five_hour", "%H:%M", 5 * 3600), WINDOW_OPTS, color="auto", label="5h",
                        width=20, bar="blocks", pct=True, reset=True, remaining=True, forecast=False, format=""),
-    "quota_7d": module(_("Weekly quota", "Quota semaine"), _("Weekly usage + reset", "Usage hebdomadaire + reset"),
+    "quota_7d": module(_("Weekly quota"), _("Weekly usage + reset"),
                        quota("rate_limits.seven_day", "%a %Hh", 7 * 86400), WINDOW_OPTS, color="auto",
-                       label=_("7d", "7j"), width=20, bar="blocks", pct=True, reset=True, remaining=True,
+                       label=_("7d"), width=20, bar="blocks", pct=True, reset=True, remaining=True,
                        forecast=False, format=""),
-    "spend": module(_("Spend", "Budget"), _("Spend vs limit (Claude apps gateway)", "Dépense vs limite (gateway Claude apps)"),
-                    quota("rate_limits.spend_limit", "%d/%m"), QUOTA_OPTS, color="auto", label=_("spend", "budget"),
+    "spend": module(_("Spend"), _("Spend vs limit (Claude apps gateway)"),
+                    quota("rate_limits.spend_limit", "%d/%m"), QUOTA_OPTS, color="auto", label=_("spend"),
                     width=20, bar="blocks", pct=True, reset=True, remaining=False, format=""),
     # misc
-    "clock": module(_("Clock", "Heure"), _("Current time", "Heure actuelle"), m_clock, ["format"], style="dim",
+    "clock": module(_("Clock"), _("Current time"), m_clock, ["format"], style="dim",
                     format="%H:%M"),
-    "text": module(_("Text", "Texte libre"), _("Any fixed text", "Un texte fixe de ton choix"), m_text, ["text"],
+    "text": module(_("Text", context="element"), _("Any fixed text"), m_text, ["text"],
                    text="✻", color="claude"),
-    "cmd": module(_("Command", "Commande"),
-                  _("Output of a shell command (gets the JSON on stdin)", "Sortie d'une commande shell (reçoit le JSON sur stdin)"),
+    "cmd": module(_("Command"),
+                  _("Output of a shell command (gets the JSON on stdin)"),
                   m_cmd, ["command"], command="date +%A"),
     # layout & decoration
-    "spacer": module(_("Spacer", "Espace"), _("Blank of a given width", "Un blanc de la largeur voulue"), m_spacer,
+    "spacer": module(_("Spacer"), _("Blank of a given width"), m_spacer,
                      ["width"], width=4, join="none"),
-    "newline": module(_("Line break", "Saut de ligne"),
-                      _("Breaks the line here · alone or doubled: blank line", "Coupe la ligne ici · seul ou doublé : ligne vide"),
+    "newline": module(_("Line break"),
+                      _("Breaks the line here · alone or doubled: blank line"),
                       lambda c, o: None, join="space"),
-    "rule": module(_("Rule", "Trait"),
-                   _("Horizontal line ─── filling the width, optional title", "Ligne horizontale ─── qui remplit la largeur, titre possible"),
+    "rule": module(_("Rule"),
+                   _("Horizontal line ─── filling the width, optional title"),
                    m_rule, ["char", "width", "title", "title_pos", "title_color"],
                    color="gray", char="thin", width=0, title="", title_pos="left", title_color="default"),
-    "sep": module(_("Separator", "Séparateur"), _("A separator you place yourself: │ ┃ · • / ❯ »…", "Un séparateur à placer à la main : │ ┃ · • / ❯ »…"),
+    "sep": module(_("Separator"), _("A separator you place yourself: │ ┃ · • / ❯ »…"),
                   m_sep, ["symbol", "spaces"], choices={"symbol": SEP_CHARS}, color="gray", symbol="│", spaces=True),
-    "deco": module(_("Ornament", "Ornement"), _("A decorative symbol: ✻ ✦ ◆ ● ▸ ★ ░▒▓…", "Un symbole décoratif : ✻ ✦ ◆ ● ▸ ★ ░▒▓…"),
+    "deco": module(_("Ornament"), _("A decorative symbol: ✻ ✦ ◆ ● ▸ ★ ░▒▓…"),
                    m_deco, ["symbol", "count"], color="claude", symbol="✻", count=1),
 }
 
 # The categories of the add dialog (a), in order: every element of MODULES is in exactly one (a test checks it)
 CATEGORIES = [
-    (_("Model & session", "Modèle et session"),
+    (_("Model & session"),
      ["model", "effort", "thinking", "fast", "output_style", "session", "agent", "vim", "version", "update"]),
-    (_("Context & tokens", "Contexte et tokens"), ["context", "over200k", "tokens", "cache"]),
-    (_("Cost & time", "Coût et temps"), ["cost", "burn", "spent", "trend", "duration", "api_duration", "clock"]),
-    (_("Project & git", "Projet et git"), ["dir", "branch", "git_status", "repo", "worktree", "pr", "lines"]),
-    (_("Limits", "Limites"), ["quota_5h", "quota_7d", "spend"]),
-    (_("Text & layout", "Texte et décor"), ["text", "cmd", "spacer", "newline", "rule", "sep", "deco"]),
+    (_("Context & tokens"), ["context", "over200k", "tokens", "cache"]),
+    (_("Cost & time"), ["cost", "burn", "spent", "trend", "duration", "api_duration", "clock"]),
+    (_("Project & git"), ["dir", "branch", "git_status", "repo", "worktree", "pr", "lines"]),
+    (_("Limits"), ["quota_5h", "quota_7d", "spend"]),
+    (_("Text & layout"), ["text", "cmd", "spacer", "newline", "rule", "sep", "deco"]),
 ]
 
 # What an element needs to show anything, for the add dialog (the others always show)
-_GIT = _("a git repository; hidden elsewhere", "un dépôt git ; masqué ailleurs")
+_GIT = _("a git repository; hidden elsewhere")
 NEEDS = {
-    "agent": _("a session started with --agent", "une session lancée avec --agent"),
-    "vim": _("vim mode on in Claude Code", "le mode vim actif dans Claude Code"),
-    "thinking": _("extended thinking on", "la réflexion étendue active"),
-    "fast": _("fast mode on", "le mode rapide actif"),
-    "update": _("a ccbar installed by hand (not by a package manager or git)",
-                "un ccbar installé à la main (pas par un gestionnaire de paquets ni git)"),
-    "over200k": _("a context over 200k tokens", "un contexte de plus de 200k tokens"),
-    "trend": _("a few refreshes of the session", "quelques rafraîchissements de la session"),
+    "agent": _("a session started with --agent"),
+    "vim": _("vim mode on in Claude Code"),
+    "thinking": _("extended thinking on"),
+    "fast": _("fast mode on"),
+    "update": _("a ccbar installed by hand (not by a package manager or git)"),
+    "over200k": _("a context over 200k tokens"),
+    "trend": _("a few refreshes of the session"),
     "branch": _GIT, "git_status": _GIT,
-    "repo": _("a git repository with a remote", "un dépôt git avec un remote"),
-    "worktree": _("a session in a worktree", "une session dans un worktree"),
-    "pr": _("an open pull request for the branch", "une pull request ouverte pour la branche"),
-    "quota_5h": _("a claude.ai subscription, from the first response", "un abonnement claude.ai, dès la 1re réponse"),
-    "quota_7d": _("a claude.ai subscription, from the first response", "un abonnement claude.ai, dès la 1re réponse"),
-    "spend": _("a gateway with a spend limit", "une gateway avec une limite de dépense"),
+    "repo": _("a git repository with a remote"),
+    "worktree": _("a session in a worktree"),
+    "pr": _("an open pull request for the branch"),
+    "quota_5h": _("a claude.ai subscription, from the first response"),
+    "quota_7d": _("a claude.ai subscription, from the first response"),
+    "spend": _("a gateway with a spend limit"),
 }
 
 # The value of an element, for its "show from" condition: (function of the context, unit)
@@ -488,8 +484,8 @@ METRICS = {
     "duration": (_num("cost.total_duration_ms", scale=1 / 60_000), "min"),
     "api_duration": (_num("cost.total_api_duration_ms", scale=1 / 60_000), "min"),
     "tokens": (_num("context_window.total_input_tokens", "context_window.total_output_tokens", scale=1 / 1000),
-               _("k tokens", "k tokens")),
-    "lines": (_num("cost.total_lines_added", "cost.total_lines_removed"), _("lines", "lignes")),
+               _("k tokens")),
+    "lines": (_num("cost.total_lines_added", "cost.total_lines_removed"), _("lines")),
     "spent": (spent_value, "$"),
 }
 for _key in METRICS:
@@ -556,19 +552,18 @@ def parse_when(text):
             continue
         m = re.fullmatch(r"(!?)\s*([a-z_]+)\s*(?:(!?=)\s*(.*))?", part, re.I)
         if not m or (m.group(1) and m.group(3)):
-            raise ValueError(_(f"cannot read '{part}'", f"illisible : « {part} »"))
+            raise ValueError(_("cannot read '{part}'", part=part))
         field = m.group(2).lower()
         if field not in WHEN_FIELDS:
-            raise ValueError(_(f"unknown field '{field}' (fields: {', '.join(WHEN_FIELDS)})",
-                               f"champ inconnu « {field} » (champs : {', '.join(WHEN_FIELDS)})"))
+            raise ValueError(_("unknown field '{field}' (fields: {fields})", field=field, fields=", ".join(WHEN_FIELDS)))
         if m.group(3) is None:
             clauses.append((field, bool(m.group(1)), None))
             continue
         patterns = [p.strip() for p in m.group(4).split("|")]
         if patterns[0].startswith("="):
-            raise ValueError(_(f"one = is enough in '{part}'", f"un seul = suffit dans « {part} »"))
+            raise ValueError(_("one = is enough in '{part}'", part=part))
         if not all(patterns):
-            raise ValueError(_(f"empty value in '{part}'", f"valeur vide dans « {part} »"))
+            raise ValueError(_("empty value in '{part}'", part=part))
         clauses.append((field, m.group(3) == "!=", patterns))
     return clauses
 

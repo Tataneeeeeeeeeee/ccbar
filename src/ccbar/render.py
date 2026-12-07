@@ -108,7 +108,7 @@ def placeholder_name(item):
         threshold = 0
     name = f"{name} ≥ {fmt_num(threshold)} {metric[1]}" if metric and threshold > 0 else name
     when = str(item.get("when") or "").strip()
-    return f"{name} · {_('if', 'si')} {when}" if when else name
+    return f"{name} · {_('if')} {when}" if when else name
 
 
 def _zone_pieces(ctx, cfg, pairs, zone, placeholders, cache):

@@ -56,22 +56,22 @@ class NewsMixin:
                 rows.append(("", ""))
             rows.append(("version", version))
             for line in lines:
-                for i, part in enumerate(wrap_words(self.keys_text(_(*line)), width - 4)):
+                for i, part in enumerate(wrap_words(self.keys_text(_(line)), width - 4)):
                     rows.append(("bullet" if i == 0 else "more", part))
         if not rows:
-            rows.append(("more", _("Nothing new to tell for this version.", "Rien de neuf à dire pour cette version.")))
+            rows.append(("more", _("Nothing new to tell for this version.")))
         return rows
 
     def draw_news(self, h, w, rows, top, visible, off, launch):
         dim, accent = self.attr(None, "dim"), self.attr("claude", "bold")
         self.scr.erase()
         self.draw_header(w, self.data()[2])
-        x = 2 + self.put(2, 2, _(f"What's new in ccbar {__version__}", f"Les nouveautés de ccbar {__version__}"),
+        x = 2 + self.put(2, 2, _("What's new in ccbar {version}", version=__version__),
                          self.attr(None, "bold"))
         total = len(rows)
         mark = f"{off + 1}-{min(total, off + visible)}/{total}" if total > visible else ""
-        extra = _("· since your last update", "· depuis ta dernière mise à jour") if launch else \
-            _("· the last versions", "· les dernières versions")
+        extra = _("· since your last update") if launch else \
+            _("· the last versions")
         self.put(2, x + 1, fit(extra,
                                max(0, w - x - 4 - text_width(mark))), dim)
         if mark:

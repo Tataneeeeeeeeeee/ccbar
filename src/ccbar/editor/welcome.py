@@ -11,7 +11,7 @@ from ..style import THEMES, all_themes, seg
 
 class WelcomeMixin:
     # -- the first launch
-    WELCOME_STEPS = (("welcome-layout", _("Layout", "Disposition")), ("welcome-colors", _("Colors", "Couleurs")),
+    WELCOME_STEPS = (("welcome-layout", _("Layout")), ("welcome-colors", _("Colors")),
                      ("welcome-install", "Claude Code"))
 
     def welcome(self):
@@ -50,17 +50,16 @@ class WelcomeMixin:
             install(self.cfg)
             self.saved = self.snapshot()
             self._installed = (None, False)
-            done = _("installed: Claude Code shows it at its next refresh", "installé : Claude Code l'affiche à son prochain rafraîchissement")
+            done = _("installed: Claude Code shows it at its next refresh")
         else:
             self.save()
-            done = _("saved · i installs it in Claude Code", "sauvé · i l'installe dans Claude Code")
-        self.msg = "✓ " + done + _(" · now change anything: ⏎ options, a add, ? all keys",
-                                    " · change ce que tu veux : ⏎ options, a ajout, ? touches")
+            done = _("saved · i installs it in Claude Code")
+        self.msg = "✓ " + done + _(" · now change anything: ⏎ options, a add, ? all keys")
 
     @staticmethod
     def welcome_done(own, cfg, picks):
         """What the step bar shows for the steps done: the layout's name, the theme."""
-        layout = picks[0][0] if picks[0] else own.get("preset") or _("default", "par défaut")
+        layout = picks[0][0] if picks[0] else own.get("preset") or _("default", context="layout")
         return [layout, picks[1] or cfg.get("theme") or "none"]
 
     def welcome_list(self, rows, preview, sel, section, note, explain=()):
@@ -99,12 +98,11 @@ class WelcomeMixin:
 
     def welcome_layout(self, own, sel):
         """(action, index, (name, layout)): a layout among the built-in presets and the gallery."""
-        section = (_("Pick a layout", "Choisis une disposition"),
-                   _("· the line above shows the one you are on", "· la ligne au-dessus montre celle où tu es"))
-        note = [(_("Built-in layouts, or more from the gallery.",
-                   "Celles fournies, ou d'autres de la galerie."), "dim"), ("", None),
-                (_("Next", "Ensuite"), "head"), (_("Colors, then Claude Code.", "Les couleurs, puis Claude Code."), "dim"),
-                (_("Everything can be changed in the editor.", "Tout se change ensuite dans l'éditeur."), "dim")]
+        section = (_("Pick a layout"),
+                   _("· the line above shows the one you are on"))
+        note = [(_("Built-in layouts, or more from the gallery."), "dim"), ("", None),
+                (_("Next"), "head"), (_("Colors, then Claude Code."), "dim"),
+                (_("Everything can be changed in the editor."), "dim")]
         while True:
             entries = [(n, k) for n, k in list_presets() if k == "built-in"] + self.gallery_entries()
             layouts = {}
@@ -124,14 +122,14 @@ class WelcomeMixin:
             rows = []
             for name, kind in entries:
                 if kind == "gallery-fetch":
-                    rows.append((_("↓ more in the gallery…", "↓ plus dans la galerie…") if self.gallery is None
-                                 else "✗ " + _("gallery: ", "galerie : ") + str(self.gallery), "", None))
+                    rows.append((_("↓ more in the gallery…") if self.gallery is None
+                                 else "✗ " + _("gallery: ") + str(self.gallery), "", None))
                 elif kind == "gallery":
                     got = self.gallery_layouts.get(name)
-                    rows.append((name, "✗ " + got if isinstance(got, str) else _("gallery · ", "galerie · ")
+                    rows.append((name, "✗ " + got if isinstance(got, str) else _("gallery · ")
                                  + dict(self.gallery).get(name, ""), None))
                 else:
-                    rows.append((name, _("built-in", "fourni"), None))
+                    rows.append((name, _("built-in"), None))
             action, sel = self.welcome_list(rows, preview, sel, section, note)
             if action != "choose":
                 return action, sel, None
@@ -153,33 +151,31 @@ class WelcomeMixin:
         """(action, theme): colors for the layout, starting on the theme picked before, else the layout's."""
         themes = all_themes()
         start = picked or cfg.get("theme")
-        rows = [(t, _("your terminal's own colors", "les couleurs du terminal") if t == "none" else
-                 "" if t in THEMES else _("yours", "le tien"), t) for t in themes]
-        section = (_("Pick colors", "Choisis les couleurs"),
-                   _("· the line above follows the one you are on", "· la ligne au-dessus suit celle où tu es"))
-        note = [(_("Only the status line changes color:", "Seule la status line change de couleur :"), "dim"),
-                (_("your terminal and Claude Code keep theirs.", "le terminal et Claude Code gardent les leurs."), "dim"),
-                ("", None), (_("Next", "Ensuite"), "head"),
-                (_("Show it in Claude Code now, or later with i.", "L'afficher maintenant, ou plus tard avec i."),
+        rows = [(t, _("your terminal's own colors") if t == "none" else
+                 "" if t in THEMES else _("yours", context="welcome"), t) for t in themes]
+        section = (_("Pick colors"),
+                   _("· the line above follows the one you are on"))
+        note = [(_("Only the status line changes color:"), "dim"),
+                (_("your terminal and Claude Code keep theirs."), "dim"),
+                ("", None), (_("Next"), "head"),
+                (_("Show it in Claude Code now, or later with i."),
                  "dim"),
-                (_("Everything can be changed in the editor.", "Tout se change ensuite dans l'éditeur."), "dim")]
+                (_("Everything can be changed in the editor."), "dim")]
         action, sel = self.welcome_list(rows, lambda i: dict(cfg, theme=themes[i]), themes.index(start)
                                         if start in themes else 0, section, note)
         return action, themes[sel]
 
     def welcome_install(self, cfg):
         """(action, whether to install): show it in Claude Code now, or not."""
-        rows = [(_("Show it in Claude Code now", "L'afficher maintenant"), "ccbar install", None),
-                (_("Not now", "Pas maintenant"), _("i installs it later", "i l'installe plus tard"), None)]
-        section = (_("Show it in Claude Code", "L'afficher dans Claude Code"),
-                   _("· at its next refresh", "· à son prochain rafraîchissement"))
-        explain = (_("Install sets the statusLine in ~/.claude/settings.json.",
-                     "Install règle le statusLine de ~/.claude/settings.json."),
-                   _("The one you had is kept: ccbar uninstall puts it back.",
-                     "L'ancien est gardé : ccbar uninstall le remet."))
-        note = [(_("Next", "Ensuite"), "head"),
-                (_("The editor: ⏎ options, a add, ? all keys.", "L'éditeur : ⏎ options, a ajout, ? touches."), "dim"),
-                (_("Everything can be changed there.", "Tout s'y change."), "dim")]
+        rows = [(_("Show it in Claude Code now"), "ccbar install", None),
+                (_("Not now"), _("i installs it later"), None)]
+        section = (_("Show it in Claude Code"),
+                   _("· at its next refresh"))
+        explain = (_("Install sets the statusLine in ~/.claude/settings.json."),
+                   _("The one you had is kept: ccbar uninstall puts it back."))
+        note = [(_("Next"), "head"),
+                (_("The editor: ⏎ options, a add, ? all keys."), "dim"),
+                (_("Everything can be changed there."), "dim")]
         action, sel = self.welcome_list(rows, lambda i: cfg, 0, section, note, explain)
         return action, sel == 0
 
@@ -191,12 +187,12 @@ class WelcomeMixin:
         s.erase()
         h, w = s.getmaxyx()
         if h < 16 or w < 60:
-            self.put(0, 0, _("Terminal too small for ccbar (min 60×16)", "Terminal trop petit pour ccbar (min 60×16)"))
+            self.put(0, 0, _("Terminal too small for ccbar (min 60×16)"))
             s.refresh()
             return
         dim = self.attr(None, "dim")
         x = 1 + self.put(0, 1, "✻ ccbar", self.attr("claude", "bold"))
-        self.put(0, x + 3, fit(_("Welcome — three steps, then the editor", "Bienvenue — trois étapes, puis l'éditeur"),
+        self.put(0, x + 3, fit(_("Welcome — three steps, then the editor"),
                                max(0, w - x - 4)), dim)
         self.put(1, 0, "─" * w, dim)
         self.draw_steps(2, w, v["step"], v["done"])
@@ -226,8 +222,7 @@ class WelcomeMixin:
             for p in placed:
                 self.put_segs(top + i, G + p["x"], p["segs"], 0, G + cw)
         if len(shown) < len(canvas):
-            self.put(top + len(shown), G, _(f"… {len(canvas) - len(shown)} more rows",
-                                             f"… {len(canvas) - len(shown)} rangées de plus"), dim)
+            self.put(top + len(shown), G, _("… {hidden} more rows", hidden=len(canvas) - len(shown)), dim)
         y = top + min(room, max(7, len(canvas)))  # the list stays in place as the canvas changes, mostly
 
         # the step's list, under its section header

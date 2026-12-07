@@ -117,24 +117,24 @@ class CoreMixin:
         while self.history and json.dumps(pruned(self.history[-1][0]), sort_keys=True) == now:
             self.history.pop()  # a step that changed nothing (options opened and closed)
         if not self.history:
-            self.msg = _("nothing to undo", "rien à annuler")
+            self.msg = _("nothing to undo")
             return
         self.future.append((copy.deepcopy(self.cfg), list(self.sel)))
         self.cfg, self.sel = self.history.pop()
         self.redo_from = self.snapshot()
         self.fix_sel()
-        self.msg = "↶ " + _("undone · U to redo", "annulé · U pour rétablir")
+        self.msg = "↶ " + _("undone · U to redo")
 
     def redo(self):
         if not self.future or self.snapshot() != self.redo_from:  # changed since: what was undone is gone
             self.future = []
-            self.msg = _("nothing to redo", "rien à rétablir")
+            self.msg = _("nothing to redo")
             return
         self.history.append((copy.deepcopy(self.cfg), list(self.sel)))
         self.cfg, self.sel = self.future.pop()
         self.redo_from = self.snapshot()
         self.fix_sel()
-        self.msg = "↷ " + _("redone", "rétabli")
+        self.msg = "↷ " + _("redone")
 
     def preset_status(self, cfg=None):
         cfg = self.cfg if cfg is None else cfg
@@ -266,15 +266,14 @@ class CoreMixin:
         i = steps.index(self.preview_width) if self.preview_width in steps else 0
         self.preview_width = steps[(i + 1) % len(steps)]
         if self.preview_width is None:
-            self.msg = _("preview at the editor's width", "aperçu à la largeur de l'éditeur")
+            self.msg = _("preview at the editor's width")
         else:
-            self.msg = _("preview at", "aperçu à") + " " + self.width_label() + " · " + _(
-                "elements are shrunk and hidden as in Claude Code", "éléments réduits et masqués comme dans Claude Code")
+            self.msg = _("preview at") + " " + self.width_label() + " · " + _("elements are shrunk and hidden as in Claude Code")
 
     def width_label(self):
         kind, w = self.preview_width
-        cols = _(f"{w} columns", f"{w} colonnes")
-        return _(f"Claude Code's width ({cols})", f"la largeur de Claude Code ({cols})") if kind == "claude" else cols
+        cols = _("{cols} columns", cols=w)
+        return _("Claude Code's width ({cols})", cols=cols) if kind == "claude" else cols
 
     def hidden_at_width(self, ctx, width):
         """[(line index, element name)] shown at full width but hidden at `width`."""
@@ -296,7 +295,7 @@ class CoreMixin:
         s.erase()
         h, w = s.getmaxyx()
         if h < 16 or w < 60:
-            self.put(0, 0, _("Terminal too small for ccbar (min 60×16)", "Terminal trop petit pour ccbar (min 60×16)"))
+            self.put(0, 0, _("Terminal too small for ccbar (min 60×16)"))
             s.refresh()
             return
         G = self.GUTTER
@@ -317,8 +316,8 @@ class CoreMixin:
 
         # zone ruler: the selection's zone in the accent color
         active = self.sel[1] if not (self.clean or self.previewing) else None
-        for zone, x, label in (("left", G, "◂ " + _("left", "gauche")), ("center", G + cw // 2 - 3, _("center", "centre")),
-                               ("right", G + cw - 8, _("right", "droite") + " ▸")):
+        for zone, x, label in (("left", G, "◂ " + _("left")), ("center", G + cw // 2 - 3, _("center")),
+                               ("right", G + cw - 8, _("right") + " ▸")):
             self.put(2, x, label, self.attr("claude", "bold") if zone == active else dim)
 
         # canvas: one row per piece of line (line breaks split lines)
@@ -366,7 +365,7 @@ class CoreMixin:
             if r == self.sel_row and not self.clean and not self.previewing:
                 self.put(y, 3, "▸", self.attr("claude", "bold"))
             if not placed and not self.clean:
-                self.put(y, G, _("(empty line · a to add an element)", "(ligne vide · a pour y ajouter un élément)"), dim)
+                self.put(y, G, _("(empty line · a to add an element)"), dim)
             for p in placed:
                 selected = on_line and p["ref"] == sel_ref and not self.adding  # adding: a caret instead
                 extra = self.c.A_REVERSE if selected else 0
@@ -379,20 +378,20 @@ class CoreMixin:
             y += 1
 
         # under the canvas: the rows not shown, and its width against its right edge
-        label = _(f"{lw} cols", f"{lw} col.")
+        label = _("{cols} cols", cols=lw)
         self.put(y, G + edge - text_width(label), label, dim)
         if len(rows) > max_rows:
-            self.put(y, G, clip(_(f"… {len(rows)} rows (↑↓ to scroll)", f"… {len(rows)} rangées (↑↓ pour défiler)"),
+            self.put(y, G, clip(_("… {n} rows (↑↓ to scroll)", n=len(rows)),
                                 max(0, edge - text_width(label) - 2)), dim)
         y += 1
 
         hidden = self.hidden_at_width(ctx, lw) if self.preview_width else []
         if self.preview_width:
-            note = _(f"at {lw} columns, hidden: ", f"à {lw} colonnes, masqués : ") + (
-                ", ".join(f"{name} ({_('line', 'ligne')} {li + 1})" for li, name in hidden) if hidden
-                else _("nothing", "rien"))
+            note = _("at {cols} columns, hidden: ", cols=lw) + (
+                ", ".join(f"{name} ({_('line')} {li + 1})" for li, name in hidden) if hidden
+                else _("nothing"))
             if lw > cw:
-                note += _(" · wider than the editor: the end is cut here", " · plus large que l'éditeur : la fin est coupée ici")
+                note += _(" · wider than the editor: the end is cut here")
             self.put(y, G, clip(note, w - G - 1), self.attr("claude"))
             y += 1
 
@@ -472,8 +471,7 @@ class CoreMixin:
         li, zone, i = self.insertion()
         self.lines()[li][zone].insert(i, {"type": t})
         self.sel = [li, zone, i]
-        self.msg = MODULES[t]["name"] + _(" added · ⇧+arrows to place it · ⏎ for its options",
-                                          " ajouté · ⇧+flèches pour le placer · ⏎ pour ses options")
+        self.msg = MODULES[t]["name"] + _(" added · ⇧+arrows to place it · ⏎ for its options")
 
     def duplicate(self):
         item = self.sel_item()
@@ -483,8 +481,7 @@ class CoreMixin:
         li, zone, i = self.sel
         self.lines()[li][zone].insert(i + 1, copy.deepcopy(item))
         self.sel = [li, zone, i + 1]
-        self.msg = _("duplicated · pick which parts each copy shows (⏎) and place them anywhere",
-                     "dupliqué · règle les morceaux affichés de chaque copie (⏎) et place-les où tu veux")
+        self.msg = _("duplicated · pick which parts each copy shows (⏎) and place them anywhere")
 
     def delete(self):
         li, zone, i = self.sel
@@ -504,8 +501,7 @@ class CoreMixin:
     def delete_line(self):
         li = self.sel[0]
         n = len(self.flat(li))
-        if n and not self.confirm(_(f"Delete line {li + 1} and its {n} elements?",
-                                    f"Supprimer la ligne {li + 1} et ses {n} éléments ?")):
+        if n and not self.confirm(_("Delete line {line} and its {n} elements?", line=li + 1, n=n)):
             return
         self.checkpoint()
         self.lines().pop(li)
@@ -531,12 +527,12 @@ class CoreMixin:
         if self.path:
             write_layout_file(self.path, self.cfg)
             self.saved = self.snapshot()
-            self.msg = "✓ " + _("saved to", "sauvegardé dans") + f" {self.path}"
+            self.msg = "✓ " + _("saved to") + f" {self.path}"
             return
         write_json(CONF_PATH, pruned(self.cfg))
         self.saved = self.snapshot()
         sync_if_installed(self.cfg)
-        self.msg = "✓ " + _("saved to", "sauvegardé dans") + f" {CONF_PATH}"
+        self.msg = "✓ " + _("saved to") + f" {CONF_PATH}"
 
     def handle(self, k):
         c = self.c
@@ -602,8 +598,7 @@ class CoreMixin:
             self.real = not self.real
             if self.real and not os.path.exists(LAST_INPUT):
                 self.real = False
-                self.msg = _("no real data yet: install (i), then send a message in Claude Code",
-                             "pas encore de données réelles : installe (i) puis envoie un message dans Claude Code")
+                self.msg = _("no real data yet: install (i), then send a message in Claude Code")
         elif k == "s":
             self.save()
         elif k == "S":
@@ -612,9 +607,8 @@ class CoreMixin:
             install(self.cfg)
             self.saved = self.snapshot()
             self._installed = (None, False)
-            self.msg = "✓ " + _("installed in settings.json · shows up at Claude Code's next refresh",
-                                "installé dans settings.json · visible au prochain rafraîchissement de Claude Code")
-        elif k == "R" and self.confirm(_("Reset to the default layout?", "Revenir à la configuration par défaut ?")):
+            self.msg = "✓ " + _("installed in settings.json · shows up at Claude Code's next refresh")
+        elif k == "R" and self.confirm(_("Reset to the default layout?")):
             self.checkpoint()
             previous = self.cfg.get("previous_statusline")
             self.cfg = copy.deepcopy(DEFAULT_CONFIG)
@@ -625,8 +619,7 @@ class CoreMixin:
         elif k in ("q", "\x1b"):
             if not self.dirty():
                 return False
-            self.msg = _("Unsaved changes: save them before quitting?",
-                         "Modifications non sauvées : les sauver avant de quitter ?")
+            self.msg = _("Unsaved changes: save them before quitting?")
             with self.in_context("quit"):
                 self.draw()
                 k2 = self.key()

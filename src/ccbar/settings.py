@@ -41,7 +41,7 @@ def managed_by(path=None):
 
 
 UPGRADE = {"pipx": "pipx upgrade ccbar-statusline", "brew": "brew upgrade ccbar",
-           "pacman": _("your AUR helper, e.g. yay -Syu ccbar", "ton assistant AUR, par ex. yay -Syu ccbar"),
+           "pacman": _("your AUR helper, e.g. yay -Syu ccbar"),
            "pip": "pip install -U ccbar-statusline"}
 
 

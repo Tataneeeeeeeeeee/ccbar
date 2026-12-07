@@ -12,19 +12,19 @@ def http_get(url, limit=2_000_000, timeout=20):
     import urllib.error
     import urllib.request
     if not url.startswith(("https://", "http://")):
-        raise ValueError(_(f"not a web address: {url}", f"pas une adresse web : {url}"))
+        raise ValueError(_("not a web address: {url}", url=url))
     req = urllib.request.Request(url, headers={"User-Agent": f"ccbar/{__version__}"})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
             body = r.read(limit + 1)
     except (urllib.error.URLError, OSError, ValueError) as e:
-        raise ValueError(_(f"cannot download {url}: {e}", f"téléchargement impossible de {url} : {e}"))
+        raise ValueError(_("cannot download {url}: {error}", url=url, error=e))
     if len(body) > limit:
-        raise ValueError(_(f"{url} is too big", f"{url} est trop gros"))
+        raise ValueError(_("{url} is too big", url=url))
     try:
         return body.decode("utf-8")
     except UnicodeDecodeError:
-        raise ValueError(_(f"{url} is not text", f"{url} n'est pas du texte"))
+        raise ValueError(_("{url} is not text", url=url))
 
 
 def fetch_source(ref):
@@ -48,7 +48,7 @@ def fetch_gallery(timeout=20, url=None, full=False):
     try:
         index = json.loads(http_get(f"{url or GALLERY}/index.json", timeout=timeout))
     except json.JSONDecodeError:
-        raise ValueError(_("the gallery index is not JSON", "l'index de la galerie n'est pas du JSON"))
+        raise ValueError(_("the gallery index is not JSON"))
     return [(str(e["name"]), str(e.get("description", ""))) + ((str(e.get("author", "")),) if full else ())
             for e in (index if isinstance(index, list) else [])
             if isinstance(e, dict) and PRESET_NAME.match(str(e.get("name", "")))]
@@ -57,16 +57,15 @@ def fetch_gallery(timeout=20, url=None, full=False):
 def cmd_gallery():
     for name, description in fetch_gallery():
         print(f"  \033[1m{name:<14}\033[0m {description}")
-    print("\033[2m  " + _("ccbar preview gallery/NAME -s to look · ccbar load gallery/NAME to use",
-                           "ccbar preview gallery/NOM -s pour voir · ccbar load gallery/NOM pour l'utiliser"))
+    print("\033[2m  " + _("ccbar preview gallery/NAME -s to look · ccbar load gallery/NAME to use"))
     print(f"  https://github.com/{REPO}/tree/main/presets\033[0m")
     try:
         themes = fetch_gallery(url=GALLERY_THEMES)
     except ValueError:
         themes = []
     if themes:
-        print("\n" + _("Themes", "Thèmes"))
+        print("\n" + _("Themes"))
         for name, description in themes:
             print(f"  \033[1m{name:<14}\033[0m {description}")
-        print("\033[2m  " + _("ccbar theme add gallery/NAME to install one", "ccbar theme add gallery/NOM pour en installer un"))
+        print("\033[2m  " + _("ccbar theme add gallery/NAME to install one"))
         print(f"  https://github.com/{REPO}/tree/main/presets/themes\033[0m")

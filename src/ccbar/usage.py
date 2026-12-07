@@ -266,9 +266,9 @@ def m_spent(c, o):
         color = "yellow"
     parts = []
     if o.get("period_name", True):
-        word = {"today": _("today", "aujourd'hui"), "week": _("this week", "cette semaine"), "7d": _("7 days", "7 jours"),
-                "month": _("this month", "ce mois")}[period]
-        prefix = {"project": _("project", "projet"), "model": model_key(c.d) or ("Opus 5.5" if c.sample else "")}
+        word = {"today": _("today"), "week": _("this week"), "7d": _("7 days"),
+                "month": _("this month")}[period]
+        prefix = {"project": _("project"), "model": model_key(c.d) or ("Opus 5.5" if c.sample else "")}
         parts.append([seg(f"{prefix[scope]} {word}" if scope in prefix else word, None, "dim")])
     amount = [seg(f"${v:.2f}", color, o["style"])]
     if budget:
@@ -281,7 +281,7 @@ def m_spent(c, o):
     f = spend_forecast(v, period, c.now, budget) if o.get("forecast") else None
     if f and f[0] == "full":
         when = fmt_date(datetime.datetime.fromtimestamp(f[1]), {"today": "%H:%M", "week": "%a %Hh"}.get(period, "%d/%m"))
-        parts.append([seg(f"⚠ {_('budget', 'budget')} {when}", "red")])
+        parts.append([seg(f"⚠ {_('budget')} {when}", "red")])
     elif f:
         parts.append([seg(f"→ {fmt_money(round(f[1]))}", None, "dim")])
     return join_spaced(parts)
@@ -380,7 +380,7 @@ def m_trend(c, o):
         color = c.color("auto", last) if pct else "yellow"
     out = []
     if o.get("show_name", True):
-        name = {"context": "ctx", "burn": "$/h", "quota_5h": "5h", "quota_7d": _("7d", "7j")}[metric]
+        name = {"context": "ctx", "burn": "$/h", "quota_5h": "5h", "quota_7d": _("7d")}[metric]
         out.append(seg(name + " ", None, "dim"))
     out.append(seg(line, color, o["style"]))
     if o.get("show_value"):
@@ -412,13 +412,12 @@ def cmd_usage(args):
     set_time_locale()
     now = time.time()
     if not h["days"]:
-        print(_("No usage yet: ccbar notes what your sessions spend each time Claude Code renders the status line.",
-                "Pas encore d'usage : ccbar note ce que tes sessions dépensent à chaque rendu de la status line."))
+        print(_("No usage yet: ccbar notes what your sessions spend each time Claude Code renders the status line."))
         return
     if any(a in ("--projects", "-p") for a in args):
         return usage_by_project(h, now)
     if any(a in ("--models", "-m") for a in args):
-        return usage_table(h, now, "models", _("model", "modèle"))
+        return usage_table(h, now, "models", _("model"))
     weeks = 4
     for a in args:
         if a.isdigit():
@@ -432,8 +431,8 @@ def cmd_usage(args):
         mark = "\033[1m" if d == today else ""
         print(f"  {mark}{fmt_date(d, '%a %d/%m')}\033[0m  \033[33m{bar:<30}\033[0m {'$%.2f' % v if v else '·'}")
     print()
-    for period, label in (("today", _("today", "aujourd'hui")), ("week", _("this week", "cette semaine")),
-                          ("month", _("this month", "ce mois"))):
+    for period, label in (("today", _("today")), ("week", _("this week")),
+                          ("month", _("this month"))):
         print(f"  {label:<14} \033[33m${spent(h, period, now):.2f}\033[0m")
 
 
@@ -505,7 +504,7 @@ def fit_start(s, width):
 
 def usage_by_project(h, now, top=20):
     """Today / this week / this month per project, the most expensive this month first."""
-    usage_table(h, now, "projects", _("project", "projet"), top)
+    usage_table(h, now, "projects", _("project"), top)
 
 
 def usage_table(h, now, group, heading, top=20):
@@ -514,15 +513,15 @@ def usage_table(h, now, group, heading, top=20):
     rows = [(k, [spent(h, period, now, **{key: k}) for period in ("today", "week", "month")]) for k in h[group]]
     rows = sorted((r for r in rows if r[1][2] > 0), key=lambda r: -r[1][2])
     if not rows:
-        print(_("No spending this month.", "Aucune dépense ce mois-ci."))
+        print(_("No spending this month."))
         return
     names = [short_home(p) if group == "projects" else p for p, _v in rows[:top]]
     w = min(50, max(text_width(n) for n in names + [heading]))
-    heads = [_("today", "aujourd'hui"), _("week", "semaine"), _("month", "mois")]
+    heads = [_("today"), _("week"), _("month")]
     print(f"  {heading:<{w}}  " + "  ".join(f"{t:>11}" for t in heads))
     for name, (_p, values) in zip(names, rows[:top]):
         name = name if text_width(name) <= w else "…" + name[-(w - 1):]
         print(f"  {name:<{w}}  " + "  ".join(f"\033[33m{'$%.2f' % v:>11}\033[0m" if v else f"{'·':>11}"
                                              for v in values))
     if len(rows) > top:
-        print(_(f"  … and {len(rows) - top} more", f"  … et {len(rows) - top} autres"))
+        print(_("  … and {below} more", below=len(rows) - top))

@@ -37,33 +37,31 @@ def share_layout(layout):
 def gallery_problems(layout):
     """Why a layout cannot go into the gallery ([] when it can)."""
     if not isinstance(layout, dict) or not isinstance(layout.get("lines"), list):
-        return [_("it is not a ccbar layout (no \"lines\")", "ce n'est pas une disposition ccbar (pas de \"lines\")")]
+        return [_("it is not a ccbar layout (no \"lines\")")]
     out = []
     cfg = normalize_config(copy.deepcopy(layout))
     items = [it for line in cfg["lines"] for z in ZONES for it in line[z]]
     if not items:
-        out.append(_("it is empty", "elle est vide"))
+        out.append(_("it is empty"))
     if layout_commands(cfg):
-        out.append(_("it has Command elements: they run shell commands, which the gallery does not take",
-                     "elle contient des éléments Commande : ils lancent des commandes shell, refusées par la galerie"))
+        out.append(_("it has Command elements: they run shell commands, which the gallery does not take"))
     for it in items:
         mod = MODULES.get(it.get("type"))
         if not mod:
-            out.append(_(f"unknown element: {it.get('type')}", f"élément inconnu : {it.get('type')}"))
+            out.append(_("unknown element: {type}", type=it.get("type")))
             continue
         unknown = sorted(set(it) - {"type"} - set(COMMON) - set(mod["opts"]))
         if unknown:
-            out.append(_(f"{item_name(it)}: unknown options {', '.join(unknown)}",
-                         f"{item_name(it)} : options inconnues {', '.join(unknown)}"))
+            out.append(_("{element}: unknown options {unknown}", element=item_name(it), unknown=", ".join(unknown)))
     if len(json.dumps(layout, ensure_ascii=False).encode()) > SHARE_MAX:
-        out.append(_(f"it is too big (over {SHARE_MAX // 1000} KB)", f"elle est trop grosse (plus de {SHARE_MAX // 1000} Ko)"))
+        out.append(_("it is too big (over {max_kb} KB)", max_kb=SHARE_MAX // 1000))
     if not out:
         try:
             shown = re.sub(r"\x1b\[[0-9;]*m|\x1b\]8;;[^\x07]*\x07", "", share_preview(layout)).strip()
         except Exception as e:
-            shown, out = "", [_(f"it does not render: {e}", f"elle ne s'affiche pas : {e}")]
+            shown, out = "", [_("it does not render: {error}", error=e)]
         if not shown and not out:
-            out.append(_("it shows nothing with sample data", "elle n'affiche rien avec les données d'exemple"))
+            out.append(_("it shows nothing with sample data"))
     return out
 
 
@@ -100,7 +98,7 @@ def share_url(name, description, layout, kind="preset", limit=SHARE_URL_MAX):
 def share_theme(name):
     """What the gallery takes of one of your themes: its base and its colors."""
     if name in THEMES or name not in custom_themes():
-        raise ValueError(_(f"you have no theme named '{name}' (ccbar themes)", f"tu n'as pas de thème nommé « {name} » (ccbar themes)"))
+        raise ValueError(_("you have no theme named '{name}' (ccbar themes)", name=name))
     with open(theme_path(name), encoding="utf-8") as f:
         data = json.load(f)
     return {"base": data.get("base", "none"), "colors": data.get("colors", {})}
@@ -122,20 +120,18 @@ def gallery_names(kind="preset", timeout=10):
 
 
 def name_taken(name, kind="preset"):
-    return _(f"the gallery already has a {kind} named '{name}': pick another name",
-             f"la galerie a déjà un {'thème' if kind == 'theme' else 'preset'} nommé « {name} » : choisis un autre nom")
+    if kind == "theme":
+        return _("the gallery already has a theme named '{name}': pick another name", name=name)
+    return _("the gallery already has a preset named '{name}': pick another name", name=name)
 
 
 def names_unchecked(error):
-    return _(f"could not check the gallery's names: {error}", f"impossible de vérifier les noms de la galerie : {error}")
+    return _("could not check the gallery's names: {error}", error=error)
 
 
-DESCRIPTION_RULE = _("the description takes one line of at most 100 characters, without < > ` [ ]",
-                     "la description tient sur une ligne de 100 caractères au plus, sans < > ` [ ]")
-SHARE_OPENED = _("Opened in your browser: check it and press Submit. The link, in case:",
-                 "Ouvert dans ton navigateur : relis et clique sur Submit. Le lien, au cas où :")
-SHARE_PUBLIC = _("Everything you shared is public once you submit the issue. A maintainer then adds it to the gallery.",
-                 "Tout ce que tu partages devient public une fois l'issue envoyée. Un mainteneur l'ajoute ensuite à la galerie.")
+DESCRIPTION_RULE = _("the description takes one line of at most 100 characters, without < > ` [ ]")
+SHARE_OPENED = _("Opened in your browser: check it and press Submit. The link, in case:")
+SHARE_PUBLIC = _("Everything you shared is public once you submit the issue. A maintainer then adds it to the gallery.")
 
 
 def check_description(description):
@@ -170,10 +166,8 @@ def save_link(name, url):
 def paste_file(path, kind="preset"):
     """What to do with the file share_link() wrote; the field keeps its name, the issue's form's."""
     if kind == "theme":
-        return _(f"It is too long for a link: paste the content of {path} into the issue's Theme field.",
-                 f"C'est trop long pour un lien : colle le contenu de {path} dans le champ Theme de l'issue.")
-    return _(f"It is too long for a link: paste the content of {path} into the issue's Layout field.",
-             f"C'est trop long pour un lien : colle le contenu de {path} dans le champ Layout de l'issue.")
+        return _("It is too long for a link: paste the content of {path} into the issue's Theme field.", path=path)
+    return _("It is too long for a link: paste the content of {path} into the issue's Layout field.", path=path)
 
 
 def cmd_share(args):
@@ -184,15 +178,14 @@ def cmd_share(args):
     if "-d" in args:
         i = args.index("-d")
         if i + 1 >= len(args):
-            raise ValueError(_("-d needs a description", "-d attend une description"))
+            raise ValueError(_("-d needs a description"))
         description = args.pop(i + 1)
         args.pop(i)
     if "--print" in args:
         args.remove("--print")
         open_it = False
     if not args or len(args) > (1 if kind == "theme" else 2):
-        raise ValueError(_("usage: ccbar share NAME [PRESET|FILE] [-d DESCRIPTION] [--print] · ccbar share --theme NAME",
-                           "usage : ccbar share NOM [PRESET|FICHIER] [-d DESCRIPTION] [--print] · ccbar share --theme NOM"))
+        raise ValueError(_("usage: ccbar share NAME [PRESET|FILE] [-d DESCRIPTION] [--print] · ccbar share --theme NAME"))
     name = args[0]
     check_preset_name(name)
     width = min(shutil.get_terminal_size((90, 24)).columns, 100)
@@ -209,16 +202,15 @@ def cmd_share(args):
     except ValueError as e:
         print("(" + names_unchecked(e) + ")")
     if problems:
-        what = _("this theme", "ce thème") if kind == "theme" else _("this layout", "cette disposition")
-        raise ValueError(_(f"{what} cannot go into the gallery:", f"{what} ne peut pas aller dans la galerie :")
+        what = _("this theme") if kind == "theme" else _("this layout")
+        raise ValueError(_("{what} cannot go into the gallery:", what=what)
                          + "".join("\n  ✗ " + p for p in problems))
     print((preview or share_preview(layout, width)).rstrip("\n"))
-    print("\033[2m" + _("(sample data: this is how the gallery will show it)",
-                        "(données d'exemple : c'est ainsi que la galerie l'affichera)") + "\033[0m")
+    print("\033[2m" + _("(sample data: this is how the gallery will show it)") + "\033[0m")
     if description is None:
         if not sys.stdin.isatty():
-            raise ValueError(_("add a description: -d \"…\"", "ajoute une description : -d \"…\""))
-        description = input(_("One-line description: ", "Description en une ligne : "))
+            raise ValueError(_("add a description: -d \"…\""))
+        description = input(_("One-line description: "))
     description = check_description(description)
     url, path = share_link(name, description, layout, kind)
     if path:
@@ -239,8 +231,7 @@ def store_download(name, layout, force=False):
     """Save a downloaded layout as preset `name`; PresetExists if you have a different one by that name."""
     layout = layout_of(normalize_config(copy.deepcopy(layout)))
     if name in saved_presets() and not force and layout_of(normalize_config(read_preset(name))) != layout:
-        raise PresetExists(_(f"you already have a different preset named '{name}': add --force to replace it",
-                             f"tu as déjà un autre preset nommé « {name} » : ajoute --force pour le remplacer"))
+        raise PresetExists(_("you already have a different preset named '{name}': add --force to replace it", name=name))
     write_json(preset_path(name), layout)
     return layout
 
@@ -260,7 +251,7 @@ def fetch_layout(ref, timeout=20):
         layout = json.loads(http_get(url, timeout=timeout))
     except ValueError as e:
         if isinstance(e, json.JSONDecodeError):
-            raise ValueError(_(f"{url} is not JSON", f"{url} n'est pas du JSON"))
+            raise ValueError(_("{url} is not JSON", url=url))
         raise
     return name, check_layout(layout, url)
 
@@ -280,11 +271,9 @@ def confirm_commands(commands, allowed):
     if not commands or allowed:
         return
     listing = "\n".join(f"    $ {c}" for c in commands)
-    warning = _(f"this preset runs shell commands at every render:\n{listing}",
-                f"ce preset exécute des commandes shell à chaque rendu :\n{listing}")
+    warning = _("this preset runs shell commands at every render:\n{listing}", listing=listing)
     if not sys.stdin.isatty():
-        raise ValueError(warning + "\n" + _("load it with --allow-commands if you trust them",
-                                             "charge-le avec --allow-commands si tu leur fais confiance"))
+        raise ValueError(warning + "\n" + _("load it with --allow-commands if you trust them"))
     print("⚠ " + warning)
-    if input(_("Load it anyway? [y/N] ", "Le charger quand même ? [o/N] ")).strip().lower() not in ("y", "yes", "o", "oui"):
-        raise ValueError(_("cancelled", "annulé"))
+    if input(_("Load it anyway? [y/N] ")).strip().lower() not in ("y", "yes", "o", "oui"):
+        raise ValueError(_("cancelled"))

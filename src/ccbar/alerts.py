@@ -68,8 +68,8 @@ def due_alerts(data, cfg, h, now):
         level = float(cfg.get("alert_at") or 0)
     except (TypeError, ValueError):
         level = 0
-    for key, path, name in (("quota_5h", "rate_limits.five_hour", _("5h quota", "Quota 5h")),
-                            ("quota_7d", "rate_limits.seven_day", _("Weekly quota", "Quota semaine"))):
+    for key, path, name in (("quota_5h", "rate_limits.five_hour", _("5h quota")),
+                            ("quota_7d", "rate_limits.seven_day", _("Weekly quota"))):
         try:
             pct = float(get(data, path + ".used_percentage"))
         except (TypeError, ValueError):
@@ -82,20 +82,20 @@ def due_alerts(data, cfg, h, now):
         except (TypeError, ValueError, OverflowError, OSError):
             window, when = day_key(now), None
         fmt = "%H:%M" if key == "quota_5h" else "%a %H:%M"
-        message = _(f"{name} at {pct:.0f}%", f"{name} à {pct:.0f} %")
+        message = _("{name} at {pct}%", name=name, pct=format(pct, ".0f"))
         if when:
-            message += _(f", resets {fmt_date(when, fmt)}", f", reset {fmt_date(when, fmt)}")
+            message += _(", resets {when}", when=fmt_date(when, fmt))
         out.append((key, window, message))
-    for period, name in (("today", _("Today's budget", "Budget du jour")),
-                         ("week", _("This week's budget", "Budget de la semaine")),
-                         ("month", _("This month's budget", "Budget du mois"))):
+    for period, name in (("today", _("Today's budget")),
+                         ("week", _("This week's budget")),
+                         ("month", _("This month's budget"))):
         budget = budget_for(cfg, period)
         value = spent(h, period, now) if budget else 0
         if budget and value >= budget:
             window = day_key(period_bounds(period, now)[0])
             out.append(("budget_" + period, window,
-                        _(f"{name} passed: ${value:.2f} of {fmt_money(budget)}",
-                          f"{name} dépassé : ${value:.2f} sur {fmt_money(budget)}")))
+                        _("{name} passed: ${value} of {budget}",
+                          name=name, value=format(value, ".2f"), budget=fmt_money(budget))))
     return out
 
 

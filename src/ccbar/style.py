@@ -109,22 +109,21 @@ def all_themes():
 def check_theme(data):
     """(palette, problems) of a theme's JSON: its base's shades with its own colors over them."""
     if not isinstance(data, dict):
-        return {}, [_("a theme is a JSON object", "un thème est un objet JSON")]
+        return {}, [_("a theme is a JSON object")]
     problems = []
     base = data.get("base", "none")
     if base not in THEMES:
-        problems.append(_(f"unknown base '{base}' (bases: {', '.join(THEMES)})",
-                          f"base inconnue « {base} » (bases : {', '.join(THEMES)})"))
+        problems.append(_("unknown base '{base}' (bases: {themes})", base=base, themes=", ".join(THEMES)))
         base = "none"
     palette = dict(THEMES[base])
     colors = data.get("colors", {})
     if not isinstance(colors, dict):
-        return palette, problems + [_("\"colors\" is not an object", "\"colors\" n'est pas un objet")]
+        return palette, problems + [_("\"colors\" is not an object")]
     for key, value in colors.items():
         if key not in THEMEABLE:
-            problems.append(_(f"unknown color name '{key}'", f"nom de couleur inconnu « {key} »"))
+            problems.append(_("unknown color name '{key}'", key=key))
         elif not isinstance(value, str) or not HEX.match(value):
-            problems.append(_(f"{key}: '{value}' is not a #rrggbb color", f"{key} : « {value} » n'est pas une couleur #rrvvbb"))
+            problems.append(_("{key}: '{value}' is not a #rrggbb color", key=key, value=value))
         else:
             palette[key] = value
     return palette, problems
@@ -139,7 +138,7 @@ def read_theme(name):
     try:
         mtime = os.stat(path).st_mtime_ns
     except OSError:
-        return {}, [_(f"no theme named '{name}'", f"aucun thème nommé « {name} »")]
+        return {}, [_("no theme named '{name}'", name=name)]
     hit = _theme_cache.get(path)
     if hit and hit[0] == mtime:
         return hit[1]
@@ -147,7 +146,7 @@ def read_theme(name):
         with open(path, encoding="utf-8") as f:
             result = check_theme(json.load(f))
     except (OSError, ValueError) as e:
-        result = ({}, [_(f"cannot read {path}: {e}", f"impossible de lire {path} : {e}")])
+        result = ({}, [_("cannot read {path}: {error}", path=path, error=e)])
     _theme_cache[path] = (mtime, result)
     return result
 

@@ -5,7 +5,7 @@ import copy
 from ..config import OPTS, VALUE_LABELS
 from ..elements import CATEGORIES, MODULES, NEEDS
 from ..helpers import Ctx, clip, fit, segs_width, text_width
-from ..i18n import _
+from ..i18n import _, _n
 from ..presets import item_name
 from ..render import layout_rows, render_item
 from ..style import ZONES, seg
@@ -24,11 +24,9 @@ class AddMixin:
         li, zone, _i = self.sel
         where = VALUE_LABELS[zone or "left"]
         if zone is None:
-            return _(f"it goes at the start of line {li + 1}, {where} zone",
-                     f"il va au début de la ligne {li + 1}, zone {where}")
+            return _("it goes at the start of line {line}, {where} zone", line=li + 1, where=where)
         name = item_name(self.sel_item())
-        return _(f"it goes after {name} on line {li + 1}, {where} zone",
-                 f"il va après {name} sur la ligne {li + 1}, zone {where}")
+        return _("it goes after {name} on line {line}, {where} zone", name=name, line=li + 1, where=where)
 
     @staticmethod
     def add_matches(query):
@@ -125,25 +123,24 @@ class AddMixin:
         self.draw_caret()
         self.put(h - 3, 0, " " * w)
         x = 1 + self.put(h - 3, 1, "▌", accent)
-        self.put(h - 3, x + 1, fit(_(f"on line {self.sel[0] + 1} marks where it goes · ⇧←→ moves it after adding",
-                                     f"sur la ligne {self.sel[0] + 1} marque où il va · ⇧←→ le déplace après l'ajout"),
+        self.put(h - 3, x + 1, fit(_("on line {line} marks where it goes · ⇧←→ moves it after adding",
+                                     line=self.sel[0] + 1),
                                    max(0, w - x - 3)), dim)
 
         # the title, then the search
         x = self.put(top, 0, "── ", dim)
-        x += self.put(top, x, _("Add an element", "Ajouter un élément"), bold)
+        x += self.put(top, x, _("Add an element"), bold)
         x += 1 + self.put(top, x + 1, fit("· " + self.insertion_text(), max(0, w - x - 4)), dim)
         self.put(top, x + 1, "─" * max(0, w - x - 1), dim)
-        x = 4 + self.put(top + 1, 4, _("Search ", "Chercher "), dim)
+        x = 4 + self.put(top + 1, 4, _("Search "), dim)
         x += self.put(top + 1, x, clip(query, max(1, w - x - 30)), bold)
         x += self.put(top + 1, x, "▏", self.attr("claude"))
         if not query:
-            hint = _(f"type to search all {len(MODULES)} elements", f"tape pour chercher parmi les {len(MODULES)} éléments")
+            hint = _("type to search all {n} elements", n=len(MODULES))
         elif shown:
-            hint = _(f"{len(shown)} match" + ("es" if len(shown) > 1 else ""),
-                     f"{len(shown)} résultat" + ("s" if len(shown) > 1 else ""))
+            hint = _n("{n} match", "{n} matches", len(shown))
         else:
-            hint = _("no element matches", "aucun élément ne correspond")
+            hint = _("no element matches")
         self.put(top + 1, x + 1, clip(hint, max(0, w - x - 2)), dim)
 
         y0 = top + 3 if bottom - top >= 9 else top + 2
@@ -190,7 +187,7 @@ class AddMixin:
             if off + visible < len(shown) and sel != off + visible - 1:
                 self.put(ly + visible - 1, lx, "↓", dim)
             if not shown:
-                self.put(ly, lx + 2, clip(_("nothing here", "rien ici"), nw), dim)
+                self.put(ly, lx + 2, clip(_("nothing here"), nw), dim)
         if shown:
             self.draw_add_details(ctx, shown[sel][1], dx, y0, bottom, w)
         return hits, off
@@ -203,8 +200,8 @@ class AddMixin:
         if width < 10:
             return
         li = self.insertion()[0]
-        labels = {"looks": _("Looks like", "Aperçu"), "line": _(f"On line {li + 1}", f"Ligne {li + 1}"),
-                  "options": _("Options", "Options"), "needs": _("Needs", "Requiert")}
+        labels = {"looks": _("Looks like"), "line": _("On line {line}", line=li + 1),
+                  "options": _("Options"), "needs": _("Needs")}
         lw = max(text_width(t) for t in labels.values()) + 2
         vx, vw = x0 + lw, width - lw
 
@@ -238,12 +235,11 @@ class AddMixin:
             if kind == "looks":
                 segs = render_item(ctx, {"type": key})
                 if key == "newline":
-                    self.put(y, vx, fit("↵ " + _("what follows goes to the next line",
-                                                 "la suite passe à la ligne en dessous"), vw), self.attr("claude"))
+                    self.put(y, vx, fit("↵ " + _("what follows goes to the next line"), vw), self.attr("claude"))
                 elif segs and segs_width(segs):
                     self.put_segs(y, vx, segs, 0, vx + vw)
                 else:
-                    self.put(y, vx, fit(_("(empty with this data)", "(vide avec ces données)"), vw), dim)
+                    self.put(y, vx, fit(_("(empty with this data)"), vw), dim)
             elif kind == "line":
                 for x, segs, new in self.add_preview(ctx, key, vw):
                     self.put_segs(y, vx + x, segs, self.c.A_REVERSE if new else 0, vx + vw)

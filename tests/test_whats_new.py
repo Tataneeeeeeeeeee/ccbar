@@ -4,6 +4,7 @@ import io
 import json
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -11,7 +12,7 @@ from contextlib import redirect_stdout
 from unittest import mock
 
 from .fake_curses import ENTER, ESC, K, click, wheel
-from .helpers import ROOT, ccbar, isolated
+from .helpers import ROOT, RUN, ccbar, isolated
 from .test_editor import EditorTest
 
 DOWN, UP, HOME, END = K.KEY_DOWN, K.KEY_UP, K.KEY_HOME, K.KEY_END
@@ -35,9 +36,9 @@ class Lines(unittest.TestCase):
             with self.subTest(version=version):
                 self.assertTrue(ccbar.parse_version(version))
                 self.assertTrue(3 <= len(lines) <= 6, len(lines))
-                for en, fr in lines:
-                    self.assertTrue(en.strip() and fr.strip() and en != fr)
-                    self.assertLessEqual(max(len(en), len(fr)), 200)  # short lines, for people
+                for line in lines:  # in English: tests/test_i18n.py checks each table translates them
+                    self.assertTrue(line.strip())
+                    self.assertLessEqual(len(line), 200)  # short lines, for people
 
     def test_versions_between(self):
         with mock.patch.object(ccbar, "__version__", "2.3.0"):
@@ -225,7 +226,12 @@ class Command(unittest.TestCase):
         self.assertIn("What's new in 2.2.0:", out)
         got = json.loads(self.run_cmd("2.1.0", "--json"))
         self.assertEqual([v for v, _l in got], ["2.3.0", "2.2.0"])
-        self.assertEqual(got[0][1][0], list(ccbar.WHATS_NEW["2.3.0"][0]))
+        line = ccbar.WHATS_NEW["2.3.0"][0]
+        self.assertEqual(got[0][1][0], [line, line])  # [English, in the UI's language]
+        out = subprocess.run(RUN + ["whats-new", "2.1.0", "--json"], capture_output=True, check=True,
+                             env=dict(os.environ, CCBAR_LANG="fr"))
+        got = json.loads(out.stdout.decode("utf-8"))
+        self.assertEqual(got[0][1][0], [line, ccbar.French.strings()[line]])  # what a copy older than the tables shows too
         self.assertNotIn("whats-new", ccbar.__doc__)  # not listed
 
 

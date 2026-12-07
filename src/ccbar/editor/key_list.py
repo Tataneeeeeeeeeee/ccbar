@@ -8,40 +8,39 @@ from .options import wrap_words
 class KeysMixin:
     # The ? screen: columns of (group, [(key, what it does)])
     KEY_LIST = (
-        ((_("Select & move", "Choisir et bouger"), [
-            ("←→↑↓", _("select an element", "choisir un élément")), ("hjkl", _("the same", "pareil")),
-            (_("⇧+arrows", "⇧+flèches"), _("move it", "le déplacer")), ("m", _("move mode", "mode déplacement")),
-            (_("click", "clic"), _("select", "choisir")), (_("drag", "glisser"), _("move with the mouse", "déplacer à la souris")),
-            (_("double-click", "double-clic"), _("its options", "ses options")),
-            (_("wheel", "molette"), _("line to line", "de ligne en ligne"))]),
-         (_("In the views", "Dans les vues"), [("n", _("Themes: new from it", "Thèmes : nouveau depuis")),
-                                               ("e", _("Themes: edit colors", "Thèmes : modif. couleurs")),
-                                               ("d", _("Themes: delete yours", "Thèmes : suppr. les tiens")),
-                                               ("P", _("share to the gallery", "partager à la galerie")),
-                                               ("g", _("Usage: budgets", "Usage : budgets")),
-                                               (_("Home End", "Début Fin"), _("first, last row", "1re, dernière ligne"))])),
-        ((_("Edit", "Modifier"), [
-            ("a", _("add an element", "ajouter un élément")), ("y", _("duplicate", "dupliquer")),
-            ("d", _("delete", "supprimer")), ("⏎", _("options", "options")), ("c", _("color", "couleur")),
-            ("b", _("background", "fond")), ("u", _("undo", "annuler")), ("U", _("redo", "rétablir"))]),
-         (_("Lines", "Lignes"), [("n", _("new line below", "nouvelle ligne dessous")),
-                                 ("D", _("delete the line", "supprimer la ligne"))]),
-         (_("Preview", "Aperçu"), [("p", _("real session / sample", "vraie session / exemple")),
-                                   ("w", _("width", "largeur")),
-                                   ("v", _("raw, as Claude Code shows it", "brut, comme Claude Code"))])),
-        ((_("Views", "Vues"), [
-            ("tab", _("next view", "vue suivante")), ("⇧tab", _("previous view", "vue précédente")),
-            ("o", _("presets", "presets")), ("t", _("themes", "thèmes")), ("$", _("usage", "usage")),
-            ("g", _("settings", "réglages")), ("/", _("search a list", "chercher dans une liste")),
-            ("?", _("this list", "cette liste"))]),
-         (_("Layout", "Disposition"), [
-            ("s", _("save", "sauver")), ("S", _("save as a preset", "sauver comme preset")),
-            ("i", _("show it in Claude Code", "l'afficher dans Claude Code")),
-            ("R", _("back to the default", "revenir au défaut")), ("q", _("quit", "quitter"))])),
+        ((_("Select & move"), [
+            ("←→↑↓", _("select an element")), ("hjkl", _("the same")),
+            (_("⇧+arrows"), _("move it")), ("m", _("move mode")),
+            (_("click"), _("select")), (_("drag"), _("move with the mouse")),
+            (_("double-click"), _("its options")),
+            (_("wheel"), _("line to line"))]),
+         (_("In the views"), [("n", _("Themes: new from it")),
+                                               ("e", _("Themes: edit colors")),
+                                               ("d", _("Themes: delete yours")),
+                                               ("P", _("share to the gallery")),
+                                               ("g", _("Usage: budgets")),
+                                               (_("Home End"), _("first, last row"))])),
+        ((_("Edit"), [
+            ("a", _("add an element")), ("y", _("duplicate")),
+            ("d", _("delete")), ("⏎", _("options")), ("c", _("color")),
+            ("b", _("background")), ("u", _("undo")), ("U", _("redo"))]),
+         (_("Lines"), [("n", _("new line below")),
+                                 ("D", _("delete the line"))]),
+         (_("Preview"), [("p", _("real session / sample")),
+                                   ("w", _("width")),
+                                   ("v", _("raw, as Claude Code shows it"))])),
+        ((_("Views"), [
+            ("tab", _("next view")), ("⇧tab", _("previous view")),
+            ("o", _("presets")), ("t", _("themes")), ("$", _("usage")),
+            ("g", _("settings")), ("/", _("search a list")),
+            ("?", _("this list"))]),
+         (_("Layout"), [
+            ("s", _("save")), ("S", _("save as a preset")),
+            ("i", _("show it in Claude Code")),
+            ("R", _("back to the default")), ("q", _("quit"))])),
     )
-    NEW_IN = (_("New in 2.3:", "Nouveau en 2.3 :"),
-              _("P shares a preset or theme to the gallery; w shows what's new.",
-                "P partage un preset ou un thème dans la galerie ; w montre les nouveautés."))
+    NEW_IN = (_("New in 2.3:"),
+              _("P shares a preset or theme to the gallery; w shows what's new."))
 
     # -- the list of keys
     def key_columns(self, w):
@@ -92,9 +91,8 @@ class KeysMixin:
             off = max(0, min(off, total - visible))
             self.scr.erase()
             self.draw_header(w, self.data()[2])
-            x = 2 + self.put(2, 2, _("All keys", "Toutes les touches"), self.attr(None, "bold"))
-            self.put(2, x + 1, fit(_("· the line at the bottom shows the ones for what you are doing",
-                                     "· la ligne du bas montre celles de ce que tu fais"), max(0, w - x - 2)),
+            x = 2 + self.put(2, 2, _("All keys"), self.attr(None, "bold"))
+            self.put(2, x + 1, fit(_("· the line at the bottom shows the ones for what you are doing"), max(0, w - x - 2)),
                      self.attr(None, "dim"))
             gap = max(4, min(10, (w - 4 - sum(widths)) // max(1, len(cols))))
             x = 2

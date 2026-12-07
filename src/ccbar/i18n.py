@@ -1,48 +1,88 @@
-"""The UI language: English, or French with a French locale (CCBAR_LANG); dates in French."""
+"""The UI language: English, the language of the code, or one of locales/ (CCBAR_LANG, the language setting, then
+the locale). _() looks an English template up in that language's table, then fills in its {placeholders}."""
 
+import json
 import locale
 import os
 import re
 
-
-def _detect_lang():
-    for var in ("CCBAR_LANG", "LC_ALL", "LC_MESSAGES", "LANG"):
-        value = os.environ.get(var)
-        if value:
-            return "fr" if value.lower().startswith("fr") else "en"
-    return "en"
+from .locales import LANGUAGES
+from .paths import CONF_PATH
 
 
-LANG = _detect_lang()
+def configured_language():
+    """The language setting of the config file ("auto", or a code), read as ccbar starts: the texts are
+    translated as the modules load, before the config is."""
+    try:
+        with open(CONF_PATH, encoding="utf-8") as f:
+            value = json.load(f).get("language")
+    except (OSError, ValueError, AttributeError):  # no config yet, or not one ccbar can read
+        return "auto"
+    return value if isinstance(value, str) and value else "auto"
 
 
-def _(en, fr=None):
-    """Pick the UI string for the current language (English unless the locale is French)."""
-    return fr if LANG == "fr" and fr else en
+def language_code(name):
+    """The code of the language a code or a locale names (fr, fr_FR.UTF-8, French), or "en" when no table has it
+    (es without a Spanish table, C.UTF-8)."""
+    name = name.lower()
+    return next((code for code in sorted(LANGUAGES, key=len, reverse=True) if name.startswith(code)), "en")
 
 
-# Day and month names in French, as a French locale writes them: when the UI is French, dates use them whatever
-# locale the system has (often none in French), so they match the words around them.
-FRENCH_DATES = {
-    "a": ("lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."),
-    "A": ("lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"),
-    "b": ("janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."),
-    "B": ("janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre",
-          "décembre"),
-}
+def detect_language():
+    """CCBAR_LANG, then the language setting (unless auto), then the locale (LC_ALL, LC_MESSAGES, LANG): the first
+    one set decides; English when it names a language without a table."""
+    wanted = os.environ.get("CCBAR_LANG")
+    if not wanted:
+        setting = configured_language()
+        wanted = setting if setting != "auto" else (os.environ.get("LC_ALL") or os.environ.get("LC_MESSAGES")
+                                                    or os.environ.get("LANG"))
+    return language_code(wanted) if wanted else "en"
+
+
+LANG = detect_language()  # read once, as ccbar starts: a new language setting applies at the next start
+STRINGS = LANGUAGES[LANG].strings()  # only this language's table is built
+
+
+def language():
+    """The class of the UI's language (locales/): its name, dates, singular and ordinals."""
+    return LANGUAGES.get(LANG, LANGUAGES["en"])
+
+
+def _(template, *, context=None, **values):
+    """The UI text for an English template, in the UI's language, with its {placeholders} filled from `values`:
+    _("you have no theme named '{name}'", name=name). Braces that are text are doubled ({{ }}). `context` tells
+    apart two places where the same English needs two translations ("delete" in full, or short in the footer):
+    the tables then have the entry ("template", "context"). A text a table lacks stays in English."""
+    text = STRINGS.get((template, context) if context else template, template)
+    try:
+        return text.format(**values)
+    except (KeyError, IndexError, ValueError):  # a translation with a broken placeholder: the English, then
+        return template.format(**values)
+
+
+def _n(one, other, n, **values):
+    """_() for a count n, which the template shows as {n}: `one` when the language puts n in the singular (1 in
+    English; 0 and 1 in French), else `other`: _n("{n} match", "{n} matches", len(shown))."""
+    return _(one if language().singular(n) else other, n=n, **values)
+
+
+def ordinal(n):
+    """1st, 2nd, 3rd… (1er, 2e… in French)."""
+    return language().ordinal(n)
 
 
 def fmt_date(when, fmt):
-    """when.strftime(fmt) (a datetime or a date), with French day and month names (%a %A %b %B) in French."""
-    if LANG == "fr":
+    """when.strftime(fmt) (a datetime or a date), with the language's day and month names (%a %A %b %B) when its
+    table has them (French does: they then match the words around them, whatever locale the system has)."""
+    dates = language().dates
+    if dates:
         def name(m):
             code = m.group(1)
-            if code not in FRENCH_DATES:
+            if code not in dates:
                 return m.group()
-            return FRENCH_DATES[code][when.weekday() if code in "aA" else when.month - 1].replace("%", "%%")
+            return dates[code][when.weekday() if code in "aA" else when.month - 1].replace("%", "%%")
         fmt = re.sub(r"%(.)", name, fmt)
     return when.strftime(fmt)
-
 
 
 def set_time_locale():

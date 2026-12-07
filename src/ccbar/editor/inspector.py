@@ -6,11 +6,11 @@ from ..config import COMMON_DEFAULTS, VALUE_LABELS
 from ..doctor import SLOW_RENDER
 from ..elements import METRICS, MODULES, fmt_num, parse_when
 from ..helpers import clip, fit, text_width
-from ..i18n import _
+from ..i18n import _, ordinal
 from ..presets import item_name
 from ..render import render_text
 from ..style import COLOR_KEYS, COLOR_NAMES, HEX, ZONES, is_color
-from .options import (SWATCHES, fmt_amount, fmt_value, item_fields, option_groups, option_help, ordinal, short_label,
+from .options import (SWATCHES, fmt_amount, fmt_value, item_fields, option_groups, option_help, short_label,
     wrap_words)
 
 
@@ -36,21 +36,20 @@ class InspectorMixin:
             mod = MODULES.get(item.get("type"))
             n = len(self.lines()[li][zone])
             self.section(top, 0, split, item_name(item),
-                         _(f"· line {li + 1} · {VALUE_LABELS[zone]} zone · {ordinal(i + 1)} of {n}",
-                           f"· ligne {li + 1} · zone {VALUE_LABELS[zone]} · {ordinal(i + 1)} sur {n}"))
+                         _("· line {line} · {zone} zone · {ordinal} of {n}",
+                           line=li + 1, zone=VALUE_LABELS[zone], ordinal=ordinal(i + 1), n=n))
             x = 4
             if self.preview_width and not any(ref == (zone, i) for _li, refs in self.rowpos if _li == li
                                               for ref, _x in refs):
-                x += 2 + self.put(top + 1, x, _("(not shown at this width)", "(pas affiché à cette largeur)"),
+                x += 2 + self.put(top + 1, x, _("(not shown at this width)"),
                                   self.attr("yellow"))
-            self.put(top + 1, x, clip(mod["desc"] if mod else _("unknown element", "élément inconnu"),
+            self.put(top + 1, x, clip(mod["desc"] if mod else _("unknown element"),
                                       max(0, split - x - 2)), dim)
             if mod:
                 self.draw_quick_options(item, top + 3, bottom, split)
         else:
-            self.section(top, 0, split, _(f"Line {li + 1}", f"Ligne {li + 1}"), _("· empty", "· vide"))
-            self.put(top + 1, 4, clip(_("Empty line · a adds an element · D deletes the line",
-                                        "Ligne vide · a y ajoute un élément · D supprime la ligne"), split - 6), dim)
+            self.section(top, 0, split, _("Line {line}", line=li + 1), _("· empty"))
+            self.put(top + 1, 4, clip(_("Empty line · a adds an element · D deletes the line"), split - 6), dim)
         if right:
             self.draw_outline(ctx, top, bottom, rx, w)
 
@@ -67,15 +66,15 @@ class InspectorMixin:
     def value_text(self, key, kind, value, unit=""):
         """An option's value as the inspector and the options panel write it."""
         if key in COLOR_KEYS and value in (None, "default"):
-            return _("none", "aucun") if key == "bg" else _("default", "défaut")
+            return _("none") if key == "bg" else _("default")
         if kind in ("text", "combo") and not value:
-            return _("always", "toujours") if key == "when" else _("none", "aucun")
+            return _("always") if key == "when" else _("none")
         if key == "when":
             return str(value)
         if kind == "num" and key in ("warn_at", "crit_at", "show_from"):
             if not value:
-                return _("always", "toujours") if key == "show_from" else \
-                    _("global", "global") if unit == "%" else _("off", "non")
+                return _("always") if key == "show_from" else \
+                    _("global") if unit == "%" else _("off")
             return fmt_amount(value, unit)
         return fmt_value(key, kind, value)
 
@@ -138,7 +137,7 @@ class InspectorMixin:
             label, kind, choices = fields[key]
             return short_label(key), self.value_segs(key, kind, item.get(key, defaults.get(key)), unit)
 
-        margins = (_("Margins", "Marges"), [(f"{item.get('pad_left', 0)} · {item.get('pad_right', 0)}", 0)])
+        margins = (_("Margins"), [(f"{item.get('pad_left', 0)} · {item.get('pad_right', 0)}", 0)])
         left = [cell("color"), cell("bg"), cell("style"), cell("label"), margins]
         right = [cell(k) for k in mod["opts"]]
         tail = [cell("when"), cell("hide")]
@@ -158,7 +157,7 @@ class InspectorMixin:
             more = sum(max(0, len(col) - (room - 1)) for col in (left, right))
             left, right = left[:room - 1], right[:room - 1]
             rows = room
-            self.put(top + room - 1, 4, self.keys_text(_(f"… {more} more: ⏎", f"… {more} de plus : ⏎")),
+            self.put(top + room - 1, 4, self.keys_text(_("… {more} more: ⏎", more=more)),
                      self.attr(None, "dim"))
         for col, x, maxx in ((left, 4, x2 - 2), (right, x2, split - 1)):
             lw = min(max([text_width(label) for label, _s in col] + [8]) + 2, 18)
@@ -166,8 +165,8 @@ class InspectorMixin:
                 self.put_option(top + r, x, lw, maxx, label, segs)
         y = top + rows + gap
         x = 4
-        for k, label in (("⏎", _("all options", "toutes les options")), ("c", _("color", "couleur")),
-                         ("b", _("background", "fond"))):
+        for k, label in (("⏎", _("all options")), ("c", _("color")),
+                         ("b", _("background"))):
             x += self.put(y, x, self.keys_text(k), self.attr("claude", "bold"))
             x += 1 + self.put(y, x + 1, label, self.attr(None, "dim")) + 4
 
@@ -189,7 +188,7 @@ class InspectorMixin:
         dim = self.attr(None, "dim")
         li, zone, i = self.sel
         line = self.lines()[li]
-        self.section(top, x0, w, _(f"Line {li + 1}", f"Ligne {li + 1}"))
+        self.section(top, x0, w, _("Line {line}", line=li + 1))
         for r, z in enumerate(ZONES):
             y = top + 2 + r
             if y >= bottom:
@@ -216,17 +215,17 @@ class InspectorMixin:
         y = top + 6
         if y + 1 >= bottom:  # no room for the summary under its title
             return
-        self.section(y, x0, w, _("Layout", "Disposition"))
+        self.section(y, x0, w, _("Layout"))
         lines = self.lines()
         count = sum(len(ln[z]) for ln in lines for z in ZONES)
-        cols = _(f"{self.layout_cols} cols", f"{self.layout_cols} col.")
-        rows = [[(_(f"{len(lines)} lines · {count} elements · ", f"{len(lines)} lignes · {count} éléments · ") + cols,
+        cols = _("{cols} cols", cols=self.layout_cols)
+        rows = [[(_("{n} lines · {count} elements · ", n=len(lines), count=count) + cols,
                   dim)]]
         theme = self.cfg.get("theme") or "none"
-        rows.append([(_("theme  ", "thème  "), dim),
-                     (_("none (terminal colors)", "aucun (couleurs du terminal)") if theme == "none" else theme, 0)])
+        rows.append([(_("theme  "), dim),
+                     (_("none (terminal colors)") if theme == "none" else theme, 0)])
         ms = self.render_ms(ctx)
-        rows.append([(_("render ", "rendu  "), dim),
+        rows.append([(_("render "), dim),
                      ("< 1 ms" if ms < 1 else f"{ms:.0f} ms",
                       self.attr("green" if ms < 100 else "yellow" if ms < SLOW_RENDER * 1000 else "red"))])
         for r, segs in enumerate(rows):
@@ -297,7 +296,7 @@ class InspectorMixin:
         if frow >= off + area:
             off = frow - area + 1
         st["off"] = off = max(0, min(off, need - area))
-        extra = _("· options · changes show above as you type", "· options · les changements s'affichent au-dessus")
+        extra = _("· options · changes show above as you type")
         if need > area:
             extra += f"  {off + 1}-{min(need, off + area)}/{need}"
         self.section(top, 0, w, item_name(item), extra)
@@ -342,23 +341,23 @@ class InspectorMixin:
                 self.put(y + 1 + r, hx, clip(text, w - hx - 1), self.attr("red") if text == problem else dim)
         if not self.msg:
             shown = self.value_text(key, kind, value, unit)
-            where = _("the canvas shows it with the sample", "le canevas le montre avec l'exemple") if self.data()[2] \
-                else _("the canvas shows it with your last session", "le canevas le montre avec ta dernière session")
-            note = problem or _(f"{short_label(key)}: ", f"{short_label(key)} : ") + (f"{shown} · {where}" if foot
+            where = _("the canvas shows it with the sample") if self.data()[2] \
+                else _("the canvas shows it with your last session")
+            note = problem or _("{label}: ", label=short_label(key)) + (f"{shown} · {where}" if foot
                                                                                         else help_text)
             self.put(h - 3, 1, fit(note, w - 2), self.attr("red") if problem else dim)
 
     def draw_swatches(self, y, x, key, value):
         """The colors to pick from, the focused color option's current one marked."""
         dim = self.attr(None, "dim")
-        self.put(y, x, _("Color choices", "Couleurs"), dim)
+        self.put(y, x, _("Color choices"), dim)
         for j, name in enumerate(SWATCHES):
             yy, xx = y + 1 + j // 4, x + (j % 4) * 12
             self.put(yy, xx, "■", self.attr(name if name != "default" else None))
             on = key in COLOR_KEYS and value == name
             self.put(yy, xx + 2, name, self.attr("claude", "bold") | self.c.A_REVERSE if on else dim)
         more = len(COLOR_NAMES) - len(SWATCHES) - 1
-        self.put(y + 3, x, _(f"auto  #hex  … {more} more with ←→", f"auto  #hex  … {more} de plus avec ←→"), dim)
+        self.put(y + 3, x, _("auto  #hex  … {more} more with ←→", more=more), dim)
 
     def change_field(self, k, target, key, field, defaults):
         """One option of `target` changed by a key: ←→ step it, ⏎ types it (toggles a yes/no, steps a list).
@@ -376,7 +375,7 @@ class InspectorMixin:
         if kind == "bool":
             set_value(not current)
         elif kind == "choice" and key in COLOR_KEYS and self.is_enter(k):
-            v = self.prompt(_("Color: a name or #rrggbb", "Couleur : un nom ou #rrvvbb"),
+            v = self.prompt(_("Color: a name or #rrggbb"),
                             current if isinstance(current, str) else "")
             v = (v or "").strip().lower()
             if v and not v.startswith("#") and HEX.match("#" + v):
@@ -384,7 +383,7 @@ class InspectorMixin:
             if is_color(v) and not (key == "bg" and v == "auto"):
                 set_value(v)
             elif v:
-                self.msg = "✗ " + _(f"not a color: {v}", f"pas une couleur : {v}")
+                self.msg = "✗ " + _("not a color: {color}", color=v)
         elif kind == "choice":
             i = choices.index(current) if current in choices else 0
             set_value(choices[(i + step) % len(choices)])
@@ -471,7 +470,7 @@ class InspectorMixin:
                 st["sel"] = starts[(g + (1 if k == "\t" else -1)) % len(starts)]
             elif k == "r":
                 item.pop(key, None)
-                self.msg = _(f"{label(key)}: back to its default", f"{label(key)} : retour au défaut")
+                self.msg = _("{label}: back to its default", label=label(key))
             elif k in (c.KEY_LEFT, c.KEY_RIGHT) or self.is_enter(k) or k == " ":
                 self.change_field(k, item, key, st["fields"][key], st["defaults"])
                 if key == "when" and item.get("when"):

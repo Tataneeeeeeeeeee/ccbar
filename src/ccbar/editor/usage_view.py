@@ -98,14 +98,14 @@ class UsageMixin:
         compact = h < 22
         y = 2 if compact else 3
         cw = (w - 2) // 3
-        for i, (period, name) in enumerate((("today", _("Today", "Aujourd'hui")), ("week", _("This week", "Cette semaine")),
-                                            ("month", _("This month", "Ce mois")))):
+        for i, (period, name) in enumerate((("today", _("Today")), ("week", _("This week")),
+                                            ("month", _("This month")))):
             x = 2 + i * cw
             v, budget = spent(hist, period, now), budget_for(self.cfg, period)
             self.put(y, x, clip(name, cw - 2), dim)
             end = x + self.put(y + 1, x, clip(f"${v:.2f}", cw - 2), bold)
             if budget:
-                self.put(y + 1, end, clip(_(f" of {fmt_money(budget)}", f" sur {fmt_money(budget)}"), max(0, x + cw - 2 - end)), dim)
+                self.put(y + 1, end, clip(_(" of {budget}", budget=fmt_money(budget)), max(0, x + cw - 2 - end)), dim)
                 pct = v / budget * 100
                 gw = max(4, min(20, cw - 7))
                 fill = min(gw, round(min(pct, 100) / 100 * gw))
@@ -115,16 +115,16 @@ class UsageMixin:
                 self.put(y + 2, x + gw + 1, f"{pct:.0f}%", a)
         ty = y + (3 if compact else 4)
         x = 2
-        for i, name in enumerate((_("Days", "Jours"), _("Projects", "Projets"), _("Models", "Modèles"))):
+        for i, name in enumerate((_("Days"), _("Projects"), _("Models"))):
             a = self.attr("claude", "bold") | self.c.A_REVERSE if i == st["tab"] else dim
             width = self.put(ty, x, f" {name} ", a)
             st["hits"].append((ty, x, x + width, ("tab", i)))
             x += width + 1
         spent_days = [v for _d, v in usage_days(hist, now, self.USAGE_DAYS)]
         total, working = sum(spent_days), sum(1 for v in spent_days if v > 0)
-        right = _(f"last {self.USAGE_DAYS} days · ${total:.2f}", f"{self.USAGE_DAYS} derniers jours · ${total:.2f}")
+        right = _("last {days} days · ${total}", days=self.USAGE_DAYS, total=format(total, ".2f"))
         if working:
-            right += _(f" · ${total / working:.2f} a working day", f" · ${total / working:.2f} par jour travaillé")
+            right += _(" · ${per_day} a working day", per_day=format(total / working, ".2f"))
         if text_width(right) <= w - 3 - x:
             self.put(ty, w - 2 - text_width(right), right, dim)
         wide = w >= 90 and bool(rows)
@@ -136,9 +136,8 @@ class UsageMixin:
         visible = max(1, h - 4 - top)  # a row under the list: the scroll mark and the budget's
         st["visible"] = visible
         if not rows:
-            empty = _("No spending in the last 28 days.", "Aucune dépense ces 28 derniers jours.") if hist["days"] else \
-                _("No usage yet: ccbar notes what your sessions spend each time Claude Code renders the status line.",
-                  "Pas encore d'usage : ccbar note ce que tes sessions dépensent à chaque rendu de la status line.")
+            empty = _("No spending in the last 28 days.") if hist["days"] else \
+                _("No usage yet: ccbar notes what your sessions spend each time Claude Code renders the status line.")
             for r, part in enumerate(wrap_words(empty, max(10, w - 6))[:visible]):
                 self.put(top + r, 2, part, dim)
             return
@@ -183,11 +182,11 @@ class UsageMixin:
             self.put(y, amount_end - text_width(amount), amount, self.attr(None, "bold") if on else 0 if v > 0 else dim)
         y = top + min(visible, len(rows) - off)
         if len(rows) > visible:
-            mark = _(f"{off + 1}-{off + visible} of {len(rows)}", f"{off + 1}-{off + visible} sur {len(rows)}")
+            mark = _("{first}-{last} of {n}", first=off + 1, last=off + visible, n=len(rows))
             mark += " ↓" if off + visible < len(rows) else " ↑" if off else ""
             self.put(y, 2, mark, dim)
         if line_x is not None:
-            self.put(y, line_x, clip("└ " + _(f"budget {fmt_money(budget)}", f"budget {fmt_money(budget)}"), max(0, lw - line_x)),
+            self.put(y, line_x, clip("└ " + _("budget {budget}", budget=fmt_money(budget)), max(0, lw - line_x)),
                      self.attr("yellow"))
 
     def usage_detail(self):
@@ -201,22 +200,21 @@ class UsageMixin:
             budget = budget_for(self.cfg, "today")
             summary = [(f"${v:.2f}", self.attr(None, "bold"))]
             if budget and v:
-                summary.append((_(f" · {v / budget * 100:.0f}% of the day's budget", f" · {v / budget * 100:.0f} % du budget du jour"),
+                summary.append((_(" · {pct}% of the day's budget", pct=format(v / budget * 100, ".0f")),
                                 self.attr(None, "dim")))
-            return label, summary, [(_("Projects", "Projets"), [(short_home(n), c) for n, c in usage_split(hist, "projects", day)],
-                                     "claude", v), (_("Models", "Modèles"), usage_split(hist, "models", day), "blue", v)]
+            return label, summary, [(_("Projects"), [(short_home(n), c) for n, c in usage_split(hist, "projects", day)],
+                                     "claude", v), (_("Models"), usage_split(hist, "models", day), "blue", v)]
         group = USAGE_TABS[st["tab"]]
         scope = {"project" if group == "projects" else "model": key}
         total = sum(c for _k, _l, c in st["rows"])
         summary = [(f"${v:.2f}", self.attr(None, "bold")),
-                   (_(f" over {self.USAGE_DAYS} days · {v / total * 100:.0f}% of all",
-                      f" en {self.USAGE_DAYS} jours · {v / total * 100:.0f} % du total"), self.attr(None, "dim"))]
+                   (_(" over {days} days · {pct}% of all", days=self.USAGE_DAYS, pct=format(v / total * 100, ".0f")), self.attr(None, "dim"))]
         now = time.time()
-        periods = [(_("Today", "Aujourd'hui"), spent(hist, "today", now, **scope)),
-                   (_("This week", "Cette semaine"), spent(hist, "week", now, **scope)),
-                   (_("This month", "Ce mois"), spent(hist, "month", now, **scope))]
+        periods = [(_("Today"), spent(hist, "today", now, **scope)),
+                   (_("This week"), spent(hist, "week", now, **scope)),
+                   (_("This month"), spent(hist, "month", now, **scope))]
         days = [(day_label(d), c) for d, c in usage_item_days(hist, group, key, now, self.USAGE_DAYS)]
-        return label, summary, [("", periods, None, 0), (_("Days", "Jours"), days, "claude", max([c for _d, c in days] + [0]))]
+        return label, summary, [("", periods, None, 0), (_("Days"), days, "claude", max([c for _d, c in days] + [0]))]
 
     def usage_summary(self):
         """The picked row's details in one line, for a terminal too narrow for its pane."""
@@ -242,9 +240,8 @@ class UsageMixin:
         foot = 3  # a blank row, g, the csv
         y += 2
         if not any(items for _h, items, _c, _f in parts):
-            self.put(y, x, fit(_("Nothing spent that day.", "Rien de dépensé ce jour-là.") if summary[0][0] == "$0.00" else
-                               _("No split by project or model recorded for that day.",
-                                 "Aucune répartition par projet ou modèle notée ce jour-là."), width), dim)
+            self.put(y, x, fit(_("Nothing spent that day.") if summary[0][0] == "$0.00" else
+                               _("No split by project or model recorded for that day."), width), dim)
             y += 2
         nw = min(16, max([text_width(n) for _h, items, color, _f in parts if color for n, _c in items] + [8]))
         bw = max(0, min(14, width - nw - 12))
@@ -265,13 +262,13 @@ class UsageMixin:
                 self.put(y, x + width - 2 - text_width(amount), amount, dim if color else self.attr(None, "bold"))
                 y += 1
             if len(shown) < len(items):
-                self.put(y, x, _(f"… {len(items) - len(shown)} more", f"… {len(items) - len(shown)} de plus"), dim)
+                self.put(y, x, _("… {hidden} more", hidden=len(items) - len(shown)), dim)
                 y += 1
             y += 1
         y = min(y, bottom - 1)
         if y > top + 1:
             n = self.put(y, x, "g", self.attr("claude", "bold"))
-            n += 1 + self.put(y, x + n + 1, clip(_("set the budgets", "régler les budgets"), width - n - 1), dim)
+            n += 1 + self.put(y, x + n + 1, clip(_("set the budgets"), width - n - 1), dim)
             self.uv["hits"].append((y, x, x + n, "g"))
             n = self.put(y + 1, x, "ccbar usage --csv")
-            self.put(y + 1, x + n + 1, clip(_("exports it all", "exporte tout"), max(0, width - n - 1)), dim)
+            self.put(y + 1, x + n + 1, clip(_("exports it all"), max(0, width - n - 1)), dim)

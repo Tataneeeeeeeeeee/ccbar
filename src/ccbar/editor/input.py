@@ -163,7 +163,7 @@ class InputMixin:
         self.sel = [li, zone, i]
         self.fix_sel()
         name = MODULES.get(item.get("type"), {}).get("name", item.get("type"))
-        self.msg = _(f"{name} moved · u to undo", f"{name} déplacé · u pour annuler")
+        self.msg = _("{name} moved · u to undo", name=name)
 
     @staticmethod
     def is_enter(k):
@@ -206,7 +206,7 @@ class InputMixin:
             self.c.curs_set(0)
 
     def confirm(self, question):
-        self.msg = question + _(" (y/n)", " (o/n)")
+        self.msg = question + _(" (y/n)")
         with self.in_context("confirm"):
             self.draw()
             k = self.key()

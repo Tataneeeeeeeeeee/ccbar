@@ -64,14 +64,10 @@ BUILTIN_PRESETS = {
 }
 # What the built-in presets look like, for the editor's Presets view
 PRESET_DESCRIPTIONS = {
-    "default": _("A line each for the session, the context, the spend and the two quotas",
-                 "Une ligne chacun pour la session, le contexte, la dépense et les deux quotas"),
-    "framed": _("Everything in a frame, the quotas under a titled rule",
-                "Tout dans un cadre, les quotas sous une règle titrée"),
-    "minimal": _("One calm line: model and folder, then context and the 5h quota",
-                 "Une seule ligne calme : modèle et dossier, puis contexte et quota 5h"),
-    "sections": _("Titled rules split the session from the usage",
-                  "Des règles titrées séparent la session de l'usage"),
+    "default": _("A line each for the session, the context, the spend and the two quotas"),
+    "framed": _("Everything in a frame, the quotas under a titled rule"),
+    "minimal": _("One calm line: model and folder, then context and the 5h quota"),
+    "sections": _("Titled rules split the session from the usage"),
 }
 PERSONAL = ("budget_day", "budget_week", "budget_month", "alerts", "alert_at", "ascii")  # yours, whatever the layout
 LAYOUT_ONLY = ("previous_statusline", "preset", "theme") + PERSONAL  # config keys that are not part of a layout
@@ -127,17 +123,16 @@ def read_preset(ref):
             with open(path, encoding="utf-8") as f:
                 layout = json.load(f)
         except (OSError, ValueError) as e:
-            raise ValueError(_(f"cannot read {path}: {e}", f"impossible de lire {path} : {e}"))
+            raise ValueError(_("cannot read {path}: {error}", path=path, error=e))
         return check_layout(layout, path)
     if not is_file and ref in BUILTIN_PRESETS:
         return copy.deepcopy(BUILTIN_PRESETS[ref])
-    raise ValueError(_(f"no preset or file named '{ref}'", f"aucun preset ni fichier nommé « {ref} »"))
+    raise ValueError(_("no preset or file named '{ref}'", ref=ref))
 
 
 def check_layout(layout, source):
     if not isinstance(layout, dict) or not isinstance(layout.get("lines"), list):
-        raise ValueError(_(f"{source} is not a ccbar layout (no \"lines\")",
-                           f"{source} n'est pas une disposition ccbar (pas de \"lines\")"))
+        raise ValueError(_('{source} is not a ccbar layout (no "lines")', source=source))
     return layout
 
 
@@ -155,8 +150,7 @@ def layout_commands(layout):
 
 def check_preset_name(name):
     if not PRESET_NAME.match(name or ""):
-        raise ValueError(_("preset names use letters, digits, '.', '-' and '_'",
-                           "un nom de preset contient des lettres, chiffres, « . », « - » et « _ »"))
+        raise ValueError(_("preset names use letters, digits, '.', '-' and '_'"))
     return name
 
 
@@ -167,7 +161,7 @@ def write_preset(name, cfg):
 def delete_preset(name):
     path = preset_path(check_preset_name(name))
     if not os.path.exists(path):
-        raise ValueError(_(f"no saved preset named '{name}'", f"aucun preset sauvé nommé « {name} »"))
+        raise ValueError(_("no saved preset named '{name}'", name=name))
     os.remove(path)
 
 

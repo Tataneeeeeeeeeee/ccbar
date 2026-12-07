@@ -313,9 +313,7 @@ def remove_from_profile(path):
 
 def no_powershell():
     return ValueError(_("no PowerShell found (pwsh, or powershell on Windows). Or add this line to your PowerShell "
-                        "profile by hand: ccbar completion powershell | Out-String | Invoke-Expression",
-                        "aucun PowerShell trouvé (pwsh, ou powershell sous Windows). Ou ajoute cette ligne à ton "
-                        "profil PowerShell à la main : ccbar completion powershell | Out-String | Invoke-Expression"))
+                        "profile by hand: ccbar completion powershell | Out-String | Invoke-Expression"))
 
 
 def install_powershell_completion():
@@ -329,18 +327,15 @@ def install_powershell_completion():
         except OSError as e:
             raise ValueError(f"{p.path}: {e.strerror or e}")
         changed = changed or state in ("added", "updated")
-        print({"added": "✓ " + _("PowerShell completion added to", "complétion PowerShell ajoutée à"),
-               "updated": "✓ " + _("PowerShell completion updated in", "complétion PowerShell mise à jour dans"),
-               "present": "✓ " + _("PowerShell completion already in", "complétion PowerShell déjà dans"),
-               "own": "✓ " + _("a line of yours loads the completion already in",
-                               "une ligne à toi charge déjà la complétion dans")}[state]
+        print({"added": "✓ " + _("PowerShell completion added to"),
+               "updated": "✓ " + _("PowerShell completion updated in"),
+               "present": "✓ " + _("PowerShell completion already in"),
+               "own": "✓ " + _("a line of yours loads the completion already in")}[state]
               + f" {p.path} ({p.shell})")
     if changed:
-        print("  " + _("Open a new PowerShell session to use it.",
-                       "Ouvre une nouvelle session PowerShell pour l'utiliser."))
+        print("  " + _("Open a new PowerShell session to use it."))
     if any(p.policy in ("Restricted", "AllSigned") for p in profiles):
-        print("  " + _("Your execution policy keeps PowerShell from running your profile; this allows it:",
-                       "ta stratégie d'exécution empêche PowerShell de lancer ton profil ; ceci l'autorise :")
+        print("  " + _("Your execution policy keeps PowerShell from running your profile; this allows it:")
               + " Set-ExecutionPolicy -Scope CurrentUser RemoteSigned")
 
 
@@ -354,10 +349,9 @@ def uninstall_powershell_completion(quiet=False):
     except OSError as e:
         raise ValueError(f"{e.filename}: {e.strerror or e}")
     for p in removed:
-        print("✓ " + _("PowerShell completion removed from", "complétion PowerShell retirée de") + f" {p.path}")
+        print("✓ " + _("PowerShell completion removed from") + f" {p.path}")
     if not removed and not quiet:
-        print(_("The PowerShell completion is not in your profile.",
-                "La complétion PowerShell n'est pas dans ton profil."))
+        print(_("The PowerShell completion is not in your profile."))
     return removed
 
 
@@ -367,8 +361,7 @@ def cmd_completion(args):
     shell = {"pwsh": "powershell"}.get(names[0], names[0]) if len(names) == 1 else None
     if shell not in COMPLETION_SCRIPTS or len(options) > 1 or options and (
             options[0] not in PROFILE_OPTIONS or shell != "powershell"):
-        raise ValueError(_("usage: ccbar completion bash|zsh|fish|powershell (powershell --install|--uninstall)",
-                           "usage : ccbar completion bash|zsh|fish|powershell (powershell --install|--uninstall)"))
+        raise ValueError(_("usage: ccbar completion bash|zsh|fish|powershell (powershell --install|--uninstall)"))
     if options == ["--install"]:
         install_powershell_completion()
     elif options == ["--uninstall"]:
