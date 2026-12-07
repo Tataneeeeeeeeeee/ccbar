@@ -7,7 +7,7 @@ from ..helpers import clip, fit, text_width
 from ..i18n import _
 from ..presets import check_preset_name, read_preset, saved_presets
 from ..share import (SHARE_OPENED, check_description, gallery_names, name_taken, names_unchecked,
-    paste_file, share_layout, share_link, share_problems, share_theme)
+    paste_file, save_link, share_layout, share_link, share_problems, share_theme, share_url)
 from ..usage import short_home
 from .options import wrap_words
 
@@ -195,35 +195,103 @@ class ShareMixin:
         url, path = share_link(name, description, st["layout"], kind)
         opened = self.open_browser(url)
         room = self.share_link_room()
-        if not opened and not path and len(url) > room:  # to copy, the link must fit: the layout goes to a file
-            url, path = share_link(name, description, st["layout"], kind, limit=room)
+        # to copy, the link must fit: the layout goes to a file when that is enough; when it is not, the whole link
+        # goes to share-NAME.url instead (share_link_shown)
+        if not opened and not path and len(url) > room:
+            if len(share_url(name, description, st["layout"], kind, room)[0]) <= room:
+                url, path = share_link(name, description, st["layout"], kind, limit=room)
         st["done"] = {"url": url, "path": path, "opened": opened}
         self.msg = "✓ " + (_("opened in your browser: check it and press Submit", "ouvert dans ton navigateur : relis et clique sur Submit")
                            if opened else _("copy the link into a browser, then press Submit",
                                             "copie le lien dans un navigateur, puis clique sur Submit"))
 
     def open_browser(self, url):
-        """The link in the browser, the editor's screen put aside meanwhile (a browser in the terminal, or what a
-        browser prints, has it); True when one opened."""
+        """The link in the browser, the editor's screen put aside meanwhile (a browser in the terminal has it);
+        True when one opened. A desktop browser (xdg-open's Firefox or Chrome) may print to the terminal after it
+        is back to the editor: it gets the null device as its output instead, and the whole screen is drawn again
+        after."""
         import webbrowser
         try:
             self.c.def_prog_mode()
             self.c.endwin()
         except self.c.error:
             pass
+        saved = [] if self.browser_in_terminal(webbrowser) else self.mute_output()
         try:
             return bool(webbrowser.open(url))
         except Exception:  # no browser of any kind
             return False
         finally:
-            self.scr.clear()  # all of the screen drawn again
-            self.scr.refresh()
+            self.unmute_output(saved)
+            self.scr.clearok(True)  # the next refresh draws every cell again, whatever the terminal shows
+
+    @staticmethod
+    def browser_in_terminal(webbrowser):
+        """Whether the browser webbrowser.open() tries first runs in this terminal (lynx, w3m, a $BROWSER of the
+        kind): it needs the terminal's output then, a desktop browser does not."""
+        try:
+            browser = webbrowser.get()
+        except Exception:  # none: whatever runs needs nothing of the terminal
+            return False
+        if isinstance(browser, getattr(webbrowser, "BackgroundBrowser", ())):
+            return False
+        if isinstance(browser, getattr(webbrowser, "UnixBrowser", ())):  # Firefox, Chrome…; not Elinks
+            return not getattr(browser, "background", True)
+        return type(browser) is getattr(webbrowser, "GenericBrowser", None)
+
+    @staticmethod
+    def mute_output():
+        """File descriptors 1 and 2 on the null device, for what starts now to inherit; [(fd, a copy of it)] for
+        unmute_output() to put them back."""
+        import os
+        import sys
+        for stream in (sys.stdout, sys.stderr):  # what Python holds goes out first, where it was going
+            try:
+                stream.flush()
+            except (AttributeError, OSError, ValueError):
+                pass
+        saved = []
+        try:
+            null = os.open(os.devnull, os.O_WRONLY)
+        except OSError:
+            return saved
+        try:
+            for fd in (1, 2):
+                try:
+                    saved.append((fd, os.dup(fd)))
+                    os.dup2(null, fd)
+                except OSError:  # no such descriptor (pythonw on Windows)
+                    pass
+        finally:
+            os.close(null)
+        return saved
+
+    @staticmethod
+    def unmute_output(saved):
+        import os
+        for fd, kept in saved:
+            try:
+                os.dup2(kept, fd)
+            except OSError:
+                pass
+            os.close(kept)
 
     def share_link_room(self):
         """How many characters of link the dialog shows once done (see draw_share)."""
         h, w = self.scr.getmaxyx()
         top, bottom = self.inspector
         return max(1, bottom - top - 1 - 3) * max(1, w - 6)  # 3 rows for what to do with it
+
+    def share_link_shown(self, done):
+        """Whether the dialog shows the link: when it does not fit (a long description, a small window), it shows
+        the file the link is then written to, share-NAME.url, rather than a link cut. Written once, the file stays
+        what the dialog shows, even if the window grows."""
+        if "link_file" not in done and len(done["url"]) > self.share_link_room():
+            try:
+                done["link_file"] = save_link(self.share_name(), done["url"])
+            except OSError:  # nowhere to write it: the link, on as many rows as there are
+                done["link_file"] = None
+        return not done.get("link_file")
 
     def share_mouse(self):
         """A mouse event in the dialog, as a key: a click on a field focuses it, on an action does it."""
@@ -280,15 +348,28 @@ class ShareMixin:
         if st["done"]:
             done = st["done"]
             title = _("Shared", "Partagé")
-            text(SHARE_OPENED if done["opened"] else
-                 _("No browser opened: open this link in one, check it and press Submit:",
-                   "Aucun navigateur ouvert : ouvre ce lien dans un navigateur, relis et clique sur Submit :"),
-                 green if done["opened"] else yellow, 4, 2, then=3)
+            shown = self.share_link_shown(done)
+            if shown:
+                text(SHARE_OPENED if done["opened"] else
+                     _("No browser opened: open this link in one, check it and press Submit:",
+                       "Aucun navigateur ouvert : ouvre ce lien dans un navigateur, relis et clique sur Submit :"),
+                     green if done["opened"] else yellow, 4, 2, then=3)
+            else:
+                text(_("Opened in your browser: check it and press Submit.",
+                       "Ouvert dans ton navigateur : relis et clique sur Submit.") if done["opened"] else
+                     _("No browser opened: open the link in one, check it and press Submit.",
+                       "Aucun navigateur ouvert : ouvre le lien dans un navigateur, relis et clique sur Submit."),
+                     green if done["opened"] else yellow, 4, 2, then=3)
             if done["path"]:
                 text(paste_file(short_home(done["path"]), st["kind"]), 0, 5, 3, then=5)
+            # the link, or the file that has it, on as many rows as it takes: cut, neither could be copied
+            if not shown:
+                text(_("The link, too long to show here, is in:", "Le lien, trop long pour s'afficher ici, est dans :"),
+                     dim, 5, 1)
+            link = done["url"] if shown else short_home(done["link_file"])
+            chunks = [link[i:i + width] for i in range(0, len(link), width)]
             room = max(1, bottom - top - 1)
-            chunks = [done["url"][i:i + width] for i in range(0, len(done["url"]), width)]
-            if len(chunks) > room:
+            if len(chunks) > room:  # only when the file could not be written: … says the link goes on
                 chunks = chunks[:room - 1] + [fit(chunks[room - 1] + "…", width)]
             rows += [(6, [(0, chunk, self.attr("claude"), None)]) for chunk in chunks]
         elif st["problems"]:

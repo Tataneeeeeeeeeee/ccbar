@@ -45,6 +45,7 @@ class Dialog(EditorTest):
         self.pages = {f"{ccbar.GALLERY}/index.json": json.dumps([{"name": "zen", "description": "Calm"}]),
                       f"{ccbar.GALLERY_THEMES}/index.json": json.dumps([{"name": "ember", "description": "Warm"}])}
         for patch in (serve(self.pages), mock.patch.object(ccbar.subprocess, "run", side_effect=AssertionError("ran a command")),
+                      mock.patch.object(ccbar.Editor, "browser_in_terminal", return_value=False),
                       mock.patch("webbrowser.open", return_value=True)):
             got = patch.start()
             self.addCleanup(patch.stop)
@@ -102,6 +103,91 @@ class Dialog(EditorTest):
         url = shown_link(text)
         self.assertTrue(url.endswith("description=x"), url)
         self.assertNotIn("layout", query(url))
+
+    def test_a_link_is_never_cut(self):
+        """A long description in a small window: even the link without the layout does not fit. The whole link
+        (layout included) goes to share-NAME.url, and the dialog shows that file's path: never a link cut."""
+        description = ("a long description " * 6)[:100].strip()
+        self.browser.return_value = False
+        for cols, rows, opened in ((60, 16, False), (60, 16, True), (80, 24, False), (110, 32, False)):
+            with self.subTest(size=f"{cols}×{rows}", opened=opened):
+                for name in ("share-mine.url", "share-mine.json"):
+                    if os.path.exists(os.path.join(ccbar.CONF_DIR, name)):
+                        os.remove(os.path.join(ccbar.CONF_DIR, name))
+                self.browser.reset_mock()
+                self.browser.return_value = opened
+                text = self.share("o", HOME, "P", *description, ENTER, rows=rows, cols=cols)
+                url = self.browser.call_args[0][0]
+                link = os.path.join(ccbar.CONF_DIR, "share-mine.url")
+                self.assertNotIn("…", text.split("── Shared")[1])
+                if cols == 60:  # 4 rows of 54 columns: too few
+                    with open(link, encoding="utf-8") as f:
+                        self.assertEqual(f.read(), url + "\n")  # all of it: nothing to paste
+                    self.assertEqual(json.loads(query(url)["layout"]), ccbar.share_layout(MINE))
+                    self.assertFalse(os.path.exists(os.path.join(ccbar.CONF_DIR, "share-mine.json")))
+                    self.assertNotIn("https://", text)
+                    self.assertIn("The link, too long to show here, is in:", text)
+                    self.assertIn("\n    " + ccbar.short_home(link) + "\n", text)
+                    self.assertIn("Opened in your browser: check it and press Submit." if opened else
+                                  "No browser opened: open the link in one, check it and", text)
+                else:  # the whole link, on as many rows as it takes
+                    self.assertFalse(os.path.exists(link))
+                    self.assertEqual(shown_link(text), url)
+                    self.assertNotIn("share-mine", text)
+
+    def test_a_desktop_browser_prints_nothing_on_the_editor(self):
+        """What the browser (and what it starts: xdg-open, Firefox, Chrome) prints to file descriptors 1 and 2
+        goes to the null device, which they inherit; they are back right after. Then the screen is drawn again,
+        all of it."""
+        import sys
+        import tempfile
+
+        def noisy(url):
+            os.write(1, b"Opening in existing browser session.\n")
+            os.write(2, b"[4242:ERROR:gpu_init.cc] Passthrough is not supported\n")
+            return True
+
+        self.browser.side_effect = noisy
+        for in_terminal in (False, True):
+            with self.subTest(in_terminal=in_terminal), tempfile.TemporaryFile() as out, \
+                    mock.patch.object(ccbar.Editor, "browser_in_terminal", return_value=in_terminal):
+                sys.stdout.flush()
+                sys.stderr.flush()
+                saved = os.dup(1), os.dup(2)
+                os.dup2(out.fileno(), 1)
+                os.dup2(out.fileno(), 2)
+                try:
+                    _ed, scr = self.run_editor("o", HOME, "P", "x", ENTER)
+                    os.write(1, b"1 is back\n")
+                    os.write(2, b"2 is back\n")
+                finally:
+                    os.dup2(saved[0], 1)
+                    os.dup2(saved[1], 2)
+                    os.close(saved[0])
+                    os.close(saved[1])
+                out.seek(0)
+                printed = out.read().decode()
+                self.assertTrue(self.browser.called)
+                self.assertIn("Shared", scr.text())
+                if in_terminal:  # lynx, w3m: the terminal is theirs, output included
+                    self.assertIn("Opening in existing browser session.", printed)
+                else:
+                    self.assertEqual(printed, "1 is back\n2 is back\n")
+                self.assertEqual(getattr(scr, "repaints", 0), 1)  # the next refresh draws every cell
+        _ed, scr = self.run_editor("o", HOME, "P", "x", ESC)
+        self.assertEqual(getattr(scr, "repaints", 0), 0)
+
+    def test_which_browsers_have_the_terminal(self):
+        import webbrowser
+        console = type("Console", (webbrowser.UnixBrowser,), {"background": False})("elinks")
+        for browser, in_terminal in ((webbrowser.BackgroundBrowser("xdg-open"), False),
+                                     (webbrowser.Mozilla("firefox"), False), (webbrowser.Chrome("chrome"), False),
+                                     (webbrowser.GenericBrowser("lynx"), True), (console, True),
+                                     (webbrowser.BaseBrowser("default"), False)):  # macOS's, Windows' (os.startfile)
+            with self.subTest(type(browser).__name__), mock.patch.object(webbrowser, "get", return_value=browser):
+                self.assertEqual(ccbar.ShareMixin.browser_in_terminal(webbrowser), in_terminal)
+        with mock.patch.object(webbrowser, "get", side_effect=webbrowser.Error("none")):
+            self.assertFalse(ccbar.ShareMixin.browser_in_terminal(webbrowser))
 
     def test_too_long_for_a_link(self):
         ccbar.write_preset("big", BIG)
