@@ -64,6 +64,7 @@ SCENES = {
     "keys": (["?"], False),
     "share": (["o", K.KEY_UP, "P", "x"], False),
     "share, done": (["o", K.KEY_UP, "P", "x", ENTER], False),
+    "share, done, a long description": (["o", K.KEY_UP, "P", *"x" * 100, ENTER], False),  # 60×16: the link in a file
     "what's new": (["g", "w"], False),
     "welcome 1 layout": ([], True),
     "welcome 2 colors": ([ENTER], True),
@@ -163,6 +164,7 @@ class Recorder:
             stack.enter_context(mock.patch.object(module, "http_get", side_effect=lambda url, *a, **k: PAGES[url]))
             stack.enter_context(mock.patch.object(module.subprocess, "run", side_effect=AssertionError("ran a command")))
             stack.enter_context(mock.patch("webbrowser.open", return_value=False))
+            stack.enter_context(mock.patch.object(module.Editor, "browser_in_terminal", return_value=False))
             if not welcome:  # a config: the editor, not the first launch
                 module.write_json(module.CONF_PATH, module.load_config())
             module.write_json(module.HISTORY, HISTORY)

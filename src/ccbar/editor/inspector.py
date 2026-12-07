@@ -482,8 +482,8 @@ class InspectorMixin:
 
     def options_mouse(self):
         """A mouse event while the options are open, as a key: a click focuses an option (on its value, changes
-        it), a double-click is ⏎, the wheel moves; a click on the canvas or the header goes back to the line and
-        is handled there."""
+        it), a double-click is ⏎, the wheel moves, a click on an action of Settings' About block presses its key;
+        a click on the canvas or the header goes back to the line and is handled there."""
         x, y, kind = self.mouse
         if kind in ("up", "down"):
             return self.c.KEY_UP if kind == "up" else self.c.KEY_DOWN
@@ -494,6 +494,9 @@ class InspectorMixin:
                 return self.tab_click(x, y, kind)
             self.pending = self.c.KEY_MOUSE  # self.mouse stays: the main loop gets this event
             return "\x1b"
+        about = [key for hy, x0, x1, key in self.editing.get("about_hits", ()) if hy == y and x0 <= x < x1]
+        if about:  # Settings: an action of the About block (w, what's new)
+            return about[0]
         hit = [hh for hh in self.opt_hits if hh[0] == y and hh[1] <= x < hh[2]]
         if not hit:
             return None
