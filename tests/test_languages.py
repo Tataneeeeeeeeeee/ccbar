@@ -269,10 +269,9 @@ class Scenes:
         days = re.compile(r"\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun)\b")  # the system's locale is C here
 
         def leaks(rec):
-            # not a command's name (ccbar usage --csv) nor a file's (config.json): those stay in English
-            text = "\n".join(rec.lines)
-            found = [s for s in self.texts.english
-                     if re.search(r"(?<!\w)(?<!ccbar )" + re.escape(s) + r"(?!\w|\.\w)", text)]
+            # not a command (ccbar usage) nor a file name (config.json): those are not translated
+            text = re.sub(r"\bccbar [a-z]+", "", "\n".join(rec.lines))
+            found = [s for s in self.texts.english if re.search(r"(?<!\w)" + re.escape(s) + r"(?!\w|\.\w)", text)]
             return found + (days.findall(text) if dates else [])
         self.assertEqual(self.problems(leaks), {})
         if dates:  # the usage view's days in this language: Wednesday 2 December
@@ -303,10 +302,20 @@ class Checks(unittest.TestCase):
     def test_german_nouns_and_yes(self):
         # German keeps its nouns' capital in a list of options, and j answers yes
         de = COPIES["de"]
-        self.assertIn("Farbe, Style, Präfix, Nur zeigen, wenn…", "\n".join(Recorder(de, ["a"], False, 80, 24).lines))
+        self.assertIn("Farbe, Stil, Präfix, Nur zeigen, wenn…", "\n".join(Recorder(de, ["a"], False, 80, 24).lines))
         self.assertIn("color, style, prefix", "\n".join(Recorder(ccbar, ["a"], False, 80, 24).lines))
         lines = Recorder(de, ["D", "j"], False, 80, 24).lines
         self.assertTrue(lines[3].startswith("  1▸ ▰▰▱▱▱"), lines[3])  # the first line, deleted
+
+    def test_the_yes_key_of_each_language(self):
+        # a question says (y/n), (o/n), (s/n)…: the key it names answers yes
+        for code, module in [("en", ccbar), *COPIES.items()]:
+            yes = module._("y")
+            self.assertIn(f"({yes}/n)", module._(" (y/n)"), code)
+            for key, answer in ((yes, True), (yes.upper(), True), ("n", False)):
+                editor = mock.MagicMock()
+                editor.key.return_value = key
+                self.assertIs(module.Editor.confirm(editor, "?"), answer, (code, key))
 
 
 if __name__ == "__main__":

@@ -132,6 +132,7 @@ class French(English):
             # src/ccbar/config.py
             "Color": "Couleur",
             "Background": "Fond",
+            "Style": "Style",
             "Prefix": "Préfixe",
             "Frame": "Encadrer",
             "Link to previous element": "Lien avec l'élément précédent",

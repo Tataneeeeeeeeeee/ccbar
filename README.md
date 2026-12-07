@@ -79,7 +79,7 @@ Run `ccbar`. The first time, three steps pick a layout, colors, and whether Clau
 
 Nothing showing? `ccbar doctor` says why.
 
-ccbar speaks English, French and German: it follows your locale, or the **Language** setting (`g`), or `CCBAR_LANG=en|fr|de` ([more](docs/commands.md#how-it-works)).
+ccbar speaks English, French, German and Spanish: it follows your locale, or the **Language** setting (`g`), or `CCBAR_LANG=en|de|es|fr` ([more](docs/commands.md#how-it-works)).
 
 ## Documentation
 

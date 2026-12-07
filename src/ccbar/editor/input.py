@@ -211,4 +211,4 @@ class InputMixin:
             self.draw()
             k = self.key()
         self.msg = ""
-        return k in ("y", "Y", "o", "O", "j", "J")
+        return k in ("y", "Y", "o", "O", "j", "J", "s", "S")
