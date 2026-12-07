@@ -545,9 +545,9 @@ class French(English):
             "save as a preset": "sauver comme preset",
             "show it in Claude Code": "l'afficher dans Claude Code",
             "back to the default": "revenir au défaut",
-            "New in 2.3:": "Nouveau en 2.3 :",
-            "P shares a preset or theme to the gallery; w shows what's new.":
-                "P partage un preset ou un thème dans la galerie ; w montre les nouveautés.",
+            "New in 2.4:": "Nouveau en 2.4 :",
+            "ccbar speaks Spanish and German; g, then Language, picks one.":
+                "ccbar parle espagnol et allemand ; g, puis Langue, en choisit une.",
             "All keys": "Toutes les touches",
             "· the line at the bottom shows the ones for what you are doing":
                 "· la ligne du bas montre celles de ce que tu fais",
@@ -1242,6 +1242,17 @@ class French(English):
             "  … and {below} more": "  … et {below} autres",
 
             # src/ccbar/whats_new.py
+            "ccbar speaks Spanish and German too, next to English and French.":
+                "ccbar parle aussi espagnol et allemand, en plus de l'anglais et du français.",
+            "The Language setting (g, under Look) picks one whatever your locale; auto follows it, as before.":
+                "Le réglage Langue (g, sous Apparence) en choisit une quelle que soit ta locale ; auto la suit, comme "
+                "avant.",
+            "A click on w what's new in the About block of Settings opens this screen, as the key does.":
+                "Un clic sur w nouveautés dans le bloc À propos des Réglages ouvre cet écran, comme la touche.",
+            "The share dialog never cuts its link: when it does not fit, the link goes to a file and the dialog says "
+            "where.":
+                "La fenêtre de partage ne coupe jamais son lien : s'il ne tient pas, il va dans un fichier et la "
+                "fenêtre dit où.",
             "P in Presets and Themes proposes one of your presets, your layout or one of your themes to the gallery: "
             "a dialog checks it, then opens the GitHub issue for you.":
                 "P dans Presets et Thèmes propose un de tes presets, ta disposition ou un de tes thèmes à la galerie "

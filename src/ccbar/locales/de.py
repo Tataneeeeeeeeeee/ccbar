@@ -545,9 +545,9 @@ class German(English):
             "save as a preset": "als Preset speichern",
             "show it in Claude Code": "in Claude Code zeigen",
             "back to the default": "zurück zum Standard",
-            "New in 2.3:": "Neu in 2.3:",
-            "P shares a preset or theme to the gallery; w shows what's new.":
-                "P teilt ein Preset oder Theme in die Galerie; w zeigt die Neuigkeiten.",
+            "New in 2.4:": "Neu in 2.4:",
+            "ccbar speaks Spanish and German; g, then Language, picks one.":
+                "ccbar spricht Spanisch und Deutsch; g, dann Sprache, wählt eine.",
             "All keys": "Alle Tasten",
             "· the line at the bottom shows the ones for what you are doing":
                 "· die Zeile unten zeigt die für das, was du gerade tust",
@@ -1235,6 +1235,17 @@ class German(English):
             "  … and {below} more": "  … und {below} weitere",
 
             # src/ccbar/whats_new.py
+            "ccbar speaks Spanish and German too, next to English and French.":
+                "ccbar spricht jetzt auch Spanisch und Deutsch, neben Englisch und Französisch.",
+            "The Language setting (g, under Look) picks one whatever your locale; auto follows it, as before.":
+                "Die Einstellung Sprache (g, unter Aussehen) wählt eine, egal welche Locale; auto folgt ihr wie "
+                "bisher.",
+            "A click on w what's new in the About block of Settings opens this screen, as the key does.":
+                "Ein Klick auf w Neuigkeiten im Block Über der Einstellungen öffnet diesen Bildschirm, wie die Taste.",
+            "The share dialog never cuts its link: when it does not fit, the link goes to a file and the dialog says "
+            "where.":
+                "Der Teilen-Dialog kürzt seinen Link nie: passt er nicht, kommt er in eine Datei, und der Dialog "
+                "sagt, wo.",
             "P in Presets and Themes proposes one of your presets, your layout or one of your themes to the gallery: "
             "a dialog checks it, then opens the GitHub issue for you.":
                 "P in Presets und Themes schlägt eins deiner Presets, dein Layout oder eins deiner Themes für die "
