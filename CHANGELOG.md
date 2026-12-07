@@ -5,6 +5,12 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 
 ## [Unreleased]
 
+### Changed
+- **`src/ccbar/` is now a working package, tested directly; nothing changes for users.** It imports and runs on
+  its own (`python3 -m ccbar` with `src/` on the path, or `python3 src/ccbar`), its modules no longer import each
+  other in cycles, and the whole test suite runs on it as well as on `ccbar.py` (`CCBAR_TEST_TARGET=src`), in CI
+  too. `ccbar.py` is still generated from it and is still what installs.
+
 ## [2.3.0] - 2026-12-06
 
 Share a preset, your layout or a theme to the gallery from the editor (`P` in Presets and Themes), and see what is

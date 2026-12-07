@@ -9,7 +9,7 @@ import unittest
 from contextlib import redirect_stdout
 from unittest import mock
 
-from .helpers import NOW, SCRIPT, ccbar, isolated, plain, render
+from .helpers import IMPORT_DIR, NOW, RUN, ccbar, isolated, plain, render
 
 DAY = 86400
 
@@ -86,11 +86,11 @@ class Recording(unittest.TestCase):
         self.assertEqual(list(ccbar.read_history()["days"]), ["2028-04-15"])
 
     def test_sessions_rendering_at_the_same_time(self):
-        code = ("import sys; sys.path.insert(0, sys.argv[1]); import ccbar\n"
-                "for k in range(1, 31): ccbar.record_usage({'session_id': sys.argv[2], "
+        code = ("import sys; sys.path.insert(0, sys.argv[1]); import ccbar; usage = sys.modules.get('ccbar.usage', ccbar)\n"
+                "for k in range(1, 31): usage.record_usage({'session_id': sys.argv[2], "
                 "'cost': {'total_cost_usd': k / 100}}, 1796220000 + k)")
         env = dict(os.environ, CCBAR_HOME=ccbar.CONF_DIR)
-        procs = [subprocess.Popen([sys.executable, "-c", code, os.path.dirname(SCRIPT), f"s{n}"], env=env)
+        procs = [subprocess.Popen([sys.executable, "-c", code, IMPORT_DIR, f"s{n}"], env=env)
                  for n in range(4)]
         for p in procs:
             self.assertEqual(p.wait(), 0)
@@ -124,8 +124,8 @@ class Spent(unittest.TestCase):
         with isolated():
             env = dict(os.environ, CCBAR_HOME=ccbar.CONF_DIR)
             payload = json.dumps(session("live", 0.75))
-            subprocess.run([sys.executable, SCRIPT, "render"], input=payload, text=True, env=env, capture_output=True)
-            subprocess.run([sys.executable, SCRIPT, "render"], input=json.dumps(session("doc", 5)), text=True,
+            subprocess.run([*RUN, "render"], input=payload, text=True, env=env, capture_output=True)
+            subprocess.run([*RUN, "render"], input=json.dumps(session("doc", 5)), text=True,
                            env=dict(env, CCBAR_DOCTOR="1"), capture_output=True)
             self.assertEqual(sorted(ccbar.read_history()["sessions"]), ["live"])
 

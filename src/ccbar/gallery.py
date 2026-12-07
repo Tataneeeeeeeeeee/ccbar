@@ -5,7 +5,6 @@ import json
 from . import __version__
 from .i18n import _
 from .paths import REPO
-from .presets import PRESET_NAME
 
 
 def http_get(url, limit=2_000_000, timeout=20):
@@ -45,6 +44,7 @@ GALLERY_THEMES = f"{GALLERY}/themes"
 def fetch_gallery(timeout=20, url=None, full=False):
     """[(name, description)] of the online gallery (its themes with url=GALLERY_THEMES); full: with the author,
     [(name, description, author)]."""
+    from .presets import PRESET_NAME  # here, not at the top: presets imports gallery (elements, update)
     try:
         index = json.loads(http_get(f"{url or GALLERY}/index.json", timeout=timeout))
     except json.JSONDecodeError:

@@ -1,4 +1,5 @@
-"""ccbar.py is generated from src/ccbar/ by tools/bundle.py: it is up to date, and the bundler refuses what would break."""
+"""ccbar.py is generated from src/ccbar/ by tools/bundle.py: it is up to date, and the bundler refuses what would break.
+These tests are about ccbar.py itself: they run with the default target only (CCBAR_TEST_TARGET, tests/helpers.py)."""
 import glob
 import importlib.util
 import os
@@ -10,7 +11,7 @@ import textwrap
 import unittest
 from unittest import mock
 
-from .helpers import ROOT, SCRIPT, ccbar
+from .helpers import ROOT, SCRIPT, bundle_only, ccbar
 
 spec = importlib.util.spec_from_file_location("ccbar_bundle", os.path.join(ROOT, "tools", "bundle.py"))
 bundle = importlib.util.module_from_spec(spec)
@@ -18,6 +19,7 @@ spec.loader.exec_module(bundle)
 SOURCES = sorted(glob.glob(os.path.join(ROOT, "src", "ccbar", "**", "*.py"), recursive=True))
 
 
+@bundle_only
 class Bundle(unittest.TestCase):
     def test_up_to_date(self):
         r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "bundle.py"), "--check"],
@@ -63,6 +65,7 @@ class Bundle(unittest.TestCase):
         self.assertEqual(on_path, "False")
 
 
+@bundle_only
 class Refuses(unittest.TestCase):
     """The bundler fails rather than write a ccbar.py that would break."""
 
@@ -104,12 +107,52 @@ class Refuses(unittest.TestCase):
                            "src/ccbar/a.py does not define 'Y'")
 
     def test_a_cycle_at_import_time(self):
-        self.assertRefused({"a.py": "from .b import Y\n\nX = [Y]\n", "b.py": "from .a import X\n\nY = [X]\n"},
-                           "need each other when they load")
+        late = "def g():\n    from .a import X\n    return X\n\n\nY = [g()]\n"  # b needs a's X as it loads
+        self.assertRefused({"a.py": "from .b import Y\n\nX = [Y]\n", "b.py": late}, "need each other when they load")
+
+    def test_modules_that_import_each_other_at_the_top(self):
+        # fine in one file, but the package could not import: one of the two waits, in the function that uses it
+        self.assertRefused({"a.py": "from .b import g\n\n\ndef f():\n    return g()\n",
+                            "b.py": "from .a import f\n\n\ndef g():\n    return f\n"},
+                           "src/ccbar/a.py:1 imports b\n  src/ccbar/b.py:1 imports a")
 
     def test_a_cycle_between_functions_is_fine(self):
-        self.bundle({"a.py": "from .b import g\n\n\ndef f():\n    return g()\n",
-                     "b.py": "from .a import f\n\n\ndef g():\n    return f\n"})
+        text = self.bundle({"a.py": "from .b import g\n\n\ndef f():\n    return g()\n",
+                            "b.py": '\n\ndef g():\n    """Doc."""\n    # a imports b\n    from .a import f\n    return f\n'})
+        self.assertIn('def g():\n    """Doc."""\n    return f\n', text)  # the import and its comment are gone
+        namespace = {"__name__": "bundled"}
+        exec(compile(text, "ccbar.py", "exec"), namespace)
+        self.assertIs(namespace["f"](), namespace["f"])
+
+    def test_the_entry_point_of_the_package(self):
+        # __init__.py imports main last, for import ccbar; ccbar.main(); __main__.py is for python3 -m ccbar only
+        text = self.bundle({"__init__.py": '"""usage"""\n__version__ = "0"\n\n# the entry point\nfrom .cli import main\n__all__ = ["main"]\n',
+                            "__main__.py": "from .cli import main\n\nmain()\n"})
+        self.assertNotIn("from .cli", text)
+        self.assertNotIn("the entry point", text)
+        self.assertNotIn("__all__", text)
+        self.assertNotIn("\nmain()", text)  # only ccbar.py's if __name__ == "__main__": main()
+        self.assertRefused({"__init__.py": '"""usage"""\n__version__ = "0"\nfrom .cli import nothing\n'},
+                           "src/ccbar/cli.py does not define 'nothing'")
+
+    def test_imports_inside_functions(self):
+        self.assertRefused({"a.py": "X = 1\n", "b.py": "def f():\n    from .a import Y\n    return Y\n"},
+                           "src/ccbar/a.py does not define 'Y'")
+        self.assertRefused({"a.py": "X = 1\n", "b.py": "def f():\n    y = 1; from .a import X\n    return X\n"},
+                           "goes on lines of its own")
+        self.assertRefused({"a.py": "X = 1\n", "b.py": "def f(c):\n    if c:\n        from .a import X\n    return X\n"},
+                           "would be empty")
+        self.assertRefused({"a.py": "X = 1\n", "b.py": "class C:\n    from .a import X\n"}, "a class body cannot")
+        self.assertRefused({"a.py": "X = 1\n", "b.py": "def f():\n    import ccbar\n"}, "relatively")
+        self.assertRefused({"a.py": "X = 1\n", "b.py": "def f():\n    from .a import X as Z\n    return Z\n"},
+                           "no * and no 'as'")
+
+    def test_what_a_function_imports_counts_at_import_time(self):
+        # in ccbar.py the name is a global, which f reads as the file loads: b goes first
+        text = self.bundle({"a.py": "def f():\n    from .b import Y\n    return Y\n\n\nX = f()\n", "b.py": "Y = 1\n"})
+        self.assertLess(text.index("Y = 1"), text.index("X = f()"))
+        self.assertRefused({"a.py": "def f():\n    from .a import Y\n    return Y\n\n\nX = f()\nY = 1\n"},
+                           "uses 'Y' when it loads")
 
     def test_a_name_used_before_it_is_defined(self):
         self.assertRefused({"a.py": "X = Y + 1\nY = 1\n"}, "uses 'Y' when it loads")

@@ -38,3 +38,9 @@ a .ccbar.json in a project folder overrides it there.
 """
 
 __version__ = "2.3.0"
+USAGE = __doc__  # for ccbar --help: in the package, each module has a __doc__ of its own
+
+# The package's entry point, as ccbar.py has it: import ccbar; ccbar.main(). Imported last, once __version__ is
+# there for the modules that import it. tools/bundle.py leaves these lines out of ccbar.py, which defines main().
+from .cli import main  # noqa: E402
+__all__ = ["main"]

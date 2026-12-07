@@ -12,7 +12,7 @@ import unittest
 from unittest import mock
 
 from .fake_curses import K, FakeCurses, FakeScreen, OutOfKeys
-from .helpers import ROOT, SCRIPT, ccbar, frozen_time, isolated, plain, render
+from .helpers import ROOT, RUN, ccbar, frozen_time, isolated, plain, render
 
 def colors(text):
     """The color parameters left in the SGR sequences of text."""
@@ -85,7 +85,7 @@ class Commands(unittest.TestCase):
                 json.dump({"days": {"2026-12-02": 5.89}, "sessions": {}, "projects": {}, "models": {}}, f)
             env = dict(os.environ, CCBAR_HOME=home, CLAUDE_CONFIG_DIR=os.path.join(tmp, "claude"), COLUMNS="100",
                        PYTHONUTF8="1", CCBAR_LANG="en", NO_COLOR="1" if no_color else "")
-            r = subprocess.run([sys.executable, SCRIPT, *args], capture_output=True, text=True, encoding="utf-8",
+            r = subprocess.run([*RUN, *args], capture_output=True, text=True, encoding="utf-8",
                                env=env, timeout=30)
         return r.stdout
 
@@ -102,7 +102,7 @@ class Commands(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             env = dict(os.environ, CCBAR_HOME=os.path.join(tmp, "c"), CLAUDE_CONFIG_DIR=os.path.join(tmp, "cl"),
                        COLUMNS="100", PYTHONUTF8="1", NO_COLOR="1")
-            r = subprocess.run([sys.executable, SCRIPT, "render"], input=json.dumps(ccbar.sample_data()),
+            r = subprocess.run([*RUN, "render"], input=json.dumps(ccbar.sample_data()),
                                capture_output=True, text=True, encoding="utf-8", env=env, timeout=30)
         self.assertIn("Opus 5.5", r.stdout)
         self.assertEqual(colors(r.stdout), [])

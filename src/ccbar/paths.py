@@ -21,3 +21,5 @@ STATE_PATH = os.path.join(CONF_DIR, "state.json")  # what the editor remembers: 
 PROJECT_FILE = ".ccbar.json"
 SETTINGS = os.path.join(os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join(HOME, ".claude"), "settings.json")
 SELF = os.path.realpath(__file__)
+if __name__.endswith(".paths"):  # src/ccbar/ imported as a package, in development: this copy is its folder, which
+    SELF = os.path.dirname(SELF)  # python3 runs (__main__.py) and next to which the launcher can import it
