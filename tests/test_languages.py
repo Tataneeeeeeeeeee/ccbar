@@ -303,7 +303,7 @@ class Checks(unittest.TestCase):
     def test_german_nouns_and_yes(self):
         # German keeps its nouns' capital in a list of options, and j answers yes
         de = COPIES["de"]
-        self.assertIn("Farbe, Style, Präfix", "\n".join(Recorder(de, ["a"], False, 80, 24).lines))
+        self.assertIn("Farbe, Style, Präfix, Nur zeigen, wenn…", "\n".join(Recorder(de, ["a"], False, 80, 24).lines))
         self.assertIn("color, style, prefix", "\n".join(Recorder(ccbar, ["a"], False, 80, 24).lines))
         lines = Recorder(de, ["D", "j"], False, 80, 24).lines
         self.assertTrue(lines[3].startswith("  1▸ ▰▰▱▱▱"), lines[3])  # the first line, deleted
