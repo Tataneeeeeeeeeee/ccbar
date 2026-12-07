@@ -46,7 +46,7 @@ The snapshot tests in `tests/golden/` render every built-in preset with the samp
 
 ## Translations
 
-ccbar is written in English, and English is the source language: the code holds the English text, and each other language has a table in `src/ccbar/locales/`, `{English template: translation}`, such as `fr.py` (French).
+ccbar is written in English, and English is the source language: the code holds the English text, and each other language has a table in `src/ccbar/locales/`, `{English template: translation}`, such as `es.py` (Spanish) and `fr.py` (French).
 
 - **In the code**, a UI text is `_()` with its English template, then the values of its placeholders as keyword arguments: `_("you have no theme named '{name}'", name=name)`. `_()` looks the template up in the table of the UI's language and fills it in with `str.format`, after the lookup, so the key never changes. A text a table lacks shows in English.
 - **Placeholders** are plain names (`{name}`, `{n}`), no expressions, indexes or format specs: compute the value in the call (`pct=format(v / total * 100, ".0f")`). Braces that are text are doubled (`{{`, `}}`), in the templates and in the translations, since every text goes through `str.format`. A translation has exactly the placeholders of its template, in any order.
@@ -57,12 +57,12 @@ ccbar is written in English, and English is the source language: the code holds 
 
 Each language is a module of `src/ccbar/locales/` with one class, which inherits from `English` (`en.py`) and may change: `name` (how the language calls itself, shown in the settings), `dates` (day and month names, `None` to leave them to the system's locale), `singular(n)`, `ordinal(n)`, and `strings()`, its table, grouped by the file that first uses each text.
 
-**To add a language** (Spanish here):
+**To add a language** (Italian here):
 
-1. `python3 tools/i18n.py new es Spanish Español` writes `src/ccbar/locales/es.py`: `class Spanish(English)` with a table that has every entry, each with its English text and `# to translate`.
-2. Add it to `LANGUAGES` in `src/ccbar/locales/__init__.py` (`from .es import Spanish`, then `"es": Spanish,`).
-3. Translate every entry and drop its `# to translate`; set `dates`, `singular()` and `ordinal()` if the language differs from English there. Keep the placeholders, and keep the texts about as short as the English ones: the editor runs at 60×16.
-4. `python3 tools/bundle.py`, then the tests: `python3 -m unittest tests.test_i18n tests.test_languages` (both test modes, as for any change). `tests/test_i18n.py` checks every table against the templates of the code (missing and stale entries, placeholders, formatting), and `tests/test_languages.py` runs every editor screen in each language and fails on a text cut, glued, past the edge or left in English. Look at the screens too: `CCBAR_LANG=es python3 src/ccbar`.
+1. `python3 tools/i18n.py new it Italian Italiano` writes `src/ccbar/locales/it.py`: `class Italian(English)` with a table that has every entry, each with its English text and `# to translate`.
+2. Add it to `LANGUAGES` in `src/ccbar/locales/__init__.py` (`from .it import Italian`, then `"it": Italian,`).
+3. Translate every entry and drop its `# to translate`; set `dates`, `singular()` and `ordinal()` if the language differs from English there. Questions name the yes key as `_("y")` translates it (`(s/n)` in Spanish): when it is not one of `y`, `o` and `s`, add it where they are answered (`confirm()` in `editor/input.py`, the `[y/N]` prompts of `backup.py` and `share.py`); a test checks the editor's. Keep the placeholders, and keep the texts about as short as the English ones: the editor runs at 60×16.
+4. `python3 tools/bundle.py`, then the tests: `python3 -m unittest tests.test_i18n tests.test_languages` (both test modes, as for any change). `tests/test_i18n.py` checks every table against the templates of the code (missing and stale entries, placeholders, formatting), and `tests/test_languages.py` runs every editor screen in each language and fails on a text cut, glued, past the edge or left in English. Look at the screens too: `CCBAR_LANG=it python3 src/ccbar`.
 
 **When the code changes**, a new or changed English template is missing from every table: `python3 tools/i18n.py` says how many entries each language misses, `python3 tools/i18n.py check fr` lists them (and the stale ones), and `python3 tools/i18n.py update fr` writes them into the table with their English text, marked `# to translate`, and drops the stale ones. A test fails until each is translated.
 

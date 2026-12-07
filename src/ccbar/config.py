@@ -16,7 +16,7 @@ from .usage import PERIODS, SCOPES, TREND_METRICS
 OPTS = {
     "color": (_("Color"), "choice", COLOR_NAMES),
     "bg": (_("Background"), "choice", BG_NAMES),
-    "style": ("Style", "choice", STYLES),
+    "style": (_("Style"), "choice", STYLES),
     "label": (_("Prefix"), "text", None),
     "wrap": (_("Frame"), "choice", ["none"] + list(WRAPS)),
     "join": (_("Link to previous element"), "choice", JOINS),
