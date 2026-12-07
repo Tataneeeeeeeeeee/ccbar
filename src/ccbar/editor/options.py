@@ -3,7 +3,7 @@
 from ..config import COMMON, OPTS, VALUE_LABELS
 from ..elements import METRICS, MODULES, fmt_num
 from ..helpers import clip, text_width
-from ..i18n import _
+from ..i18n import _, language
 from ..presets import item_name
 from ..style import RULE_CHARS
 
@@ -157,7 +157,8 @@ def option_help(item, key):
     """A sentence on an option of the element, with its own values where they say more."""
     unit = METRICS.get(item.get("type"), (None, ""))[1]
     name = item_name(item)
-    name = name[0].lower() + name[1:] if name[1:2].islower() else name  # "the cost", not "the PR"
+    if name[1:2].islower() and not language().capital_nouns:  # "the cost", not "the PR"; German keeps "Kosten"
+        name = name[0].lower() + name[1:]
     if key in ("warn_at", "crit_at"):
         w, c = item.get("warn_at") or 0, item.get("crit_at") or 0
         first = ""

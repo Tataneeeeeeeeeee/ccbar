@@ -5,7 +5,7 @@ import copy
 from ..config import OPTS, VALUE_LABELS
 from ..elements import CATEGORIES, MODULES, NEEDS
 from ..helpers import Ctx, clip, fit, segs_width, text_width
-from ..i18n import _, _n
+from ..i18n import _, _n, lowercase
 from ..presets import item_name
 from ..render import layout_rows, render_item
 from ..style import ZONES, seg
@@ -246,7 +246,7 @@ class AddMixin:
             elif kind == "options":
                 text = ""  # its own options first, then the main common ones, as many as fit
                 for k in mod["opts"] + ["color", "style", "label", "when"]:
-                    name = OPTS[k][0].split(" (")[0].lower()
+                    name = lowercase(OPTS[k][0].split(" (")[0])
                     if text_width(text + name) + 3 > vw:
                         break
                     text += (", " if text else "") + name

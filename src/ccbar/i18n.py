@@ -74,6 +74,12 @@ def _n(one, other, n, **values):
     return _(one if language().singular(n) else other, n=n, **values)
 
 
+def lowercase(text):
+    """A label in lowercase, inside a sentence or a list ("color, prefix"); as it is in a language whose nouns keep
+    their capital (German: "Farbe, Präfix")."""
+    return text if language().capital_nouns else text.lower()
+
+
 def ordinal(n):
     """1st, 2nd, 3rd… (1er, 2e… in French)."""
     return language().ordinal(n)

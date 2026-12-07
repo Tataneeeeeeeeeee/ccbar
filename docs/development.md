@@ -55,7 +55,7 @@ ccbar is written in English, and English is the source language: the code holds 
 - **Data:** the lines of `WHATS_NEW` are English; `_(line)` shows them, and the tables translate them like the rest.
 - **The language** is read once, as ccbar starts: `CCBAR_LANG`, then the `language` setting of the config (unless `auto`), then the locale (`LC_ALL`, `LC_MESSAGES`, `LANG`). The first one set decides, by its start (`fr_FR.UTF-8` is `fr`); one without a table gives English. Only that language's table is built (`strings()` is a function), so `ccbar render` does not pay for the others. Code that depends on the language goes through `language()`, its class: `fmt_date()` uses its day and month names, `ordinal()` its ordinals, `_n()` its plural.
 
-Each language is a module of `src/ccbar/locales/` with one class, which inherits from `English` (`en.py`) and may change: `name` (how the language calls itself, shown in the settings), `dates` (day and month names, `None` to leave them to the system's locale), `singular(n)`, `ordinal(n)`, and `strings()`, its table, grouped by the file that first uses each text.
+Each language is a module of `src/ccbar/locales/` with one class, which inherits from `English` (`en.py`) and may change: `name` (how the language calls itself, shown in the settings), `dates` (day and month names, `None` to leave them to the system's locale), `capital_nouns` (`True` when nouns keep their capital inside a sentence, as in German: `lowercase()` then leaves a label as it is), `singular(n)`, `ordinal(n)`, and `strings()`, its table, grouped by the file that first uses each text.
 
 **To add a language** (Spanish here):
 

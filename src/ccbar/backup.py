@@ -230,7 +230,7 @@ def cmd_restore(args):
     if not yes:
         if not sys.stdin.isatty():
             raise ValueError(_("add --yes to restore it"))
-        if input(_("Restore? [y/N] ")).strip().lower() not in ("y", "yes", "o", "oui"):
+        if input(_("Restore? [y/N] ")).strip().lower() not in ("y", "yes", "o", "oui", "j", "ja"):
             raise ValueError(_("cancelled"))
     elif commands and not allow and not sys.stdin.isatty():
         raise ValueError(_("add --allow-commands if you trust these commands"))

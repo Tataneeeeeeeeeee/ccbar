@@ -59,7 +59,9 @@ class Screen(View):
         ed, scr = self.run_editor("g", *[DOWN] * 5)
         self.assertEqual(self.focused(scr), "Language")
         self.assertIn("applies the next time ccbar starts", " ".join(scr.text().split()))
-        for n, (value, shown) in enumerate((("en", "English"), ("fr", "Français"), ("auto", "auto"))):
+        languages = [(code, language.name) for code, language in ccbar.LANGUAGES.items()]  # English, Français…
+        self.assertEqual(languages[:2], [("en", "English"), ("fr", "Français")])
+        for n, (value, shown) in enumerate(languages + [("auto", "auto")]):
             ed, scr = self.run_editor("g", *[DOWN] * 5, *[RIGHT] * (n + 1))
             self.assertEqual(ed.cfg.get("language", "auto"), value)
             self.assertEqual(scr.highlighted(), [shown])

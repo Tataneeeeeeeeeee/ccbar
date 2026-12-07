@@ -10,6 +10,10 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
   before, or pick English or Français whatever the locale. `CCBAR_LANG` still comes first. It applies the next time
   ccbar starts: the status line at its next refresh, the editor when you open it again. A language ccbar does not
   have (`CCBAR_LANG=es`) gives English.
+- **German**: every text of ccbar in German (`src/ccbar/locales/de.py`), with German day and month names (Mo.,
+  Januar) and ordinals (1.). `LANG=de_DE.UTF-8` picks it, as do `CCBAR_LANG=de` and the Language setting
+  (Deutsch). The questions take `j` for yes, and lists of options keep the capital of German nouns (Farbe,
+  Präfix).
 
 ### Changed
 - **The strings live in one table per language,** so that a language can be added as a file. The code holds the
