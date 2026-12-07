@@ -127,7 +127,9 @@ class Dialog(EditorTest):
                     self.assertFalse(os.path.exists(os.path.join(ccbar.CONF_DIR, "share-mine.json")))
                     self.assertNotIn("https://", text)
                     self.assertIn("The link, too long to show here, is in:", text)
-                    self.assertIn("\n    " + ccbar.short_home(link) + "\n", text)
+                    rows = text.split("The link, too long to show here, is in:\n")[1].splitlines()
+                    shown = "".join(row.strip() for row in rows[:next(i for i, r in enumerate(rows) if not r.strip())])
+                    self.assertEqual(shown, ccbar.short_home(link))  # all of it, on as many rows as it takes
                     self.assertIn("Opened in your browser: check it and press Submit." if opened else
                                   "No browser opened: open the link in one, check it and", text)
                 else:  # the whole link, on as many rows as it takes
