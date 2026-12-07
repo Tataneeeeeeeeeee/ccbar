@@ -157,6 +157,16 @@ def share_link(name, description, layout, kind="preset", limit=SHARE_URL_MAX):
     return url, path
 
 
+def save_link(name, url):
+    """The link written next to share-NAME.json (share-NAME.url), for a window too small to show all of it; its
+    path."""
+    path = os.path.join(CONF_DIR, f"share-{name}.url")
+    os.makedirs(CONF_DIR, exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(url + "\n")
+    return path
+
+
 def paste_file(path, kind="preset"):
     """What to do with the file share_link() wrote; the field keeps its name, the issue's form's."""
     if kind == "theme":

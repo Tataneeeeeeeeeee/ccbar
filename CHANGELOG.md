@@ -5,6 +5,17 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 
 ## [Unreleased]
 
+### Fixed
+- Settings: a click on `w what's new` in the About block shows what's new, as `w` does; only the keyboard did.
+  (The rest of About is not an action: `ccbar doctor` is a command to run in a terminal.)
+- The share dialog never shows a link cut with `…`. When even the link without the layout does not fit in the
+  window (a long description at 60×16), the whole link goes to `share-NAME.url`, next to `share-NAME.json`, and the
+  dialog shows that file's path.
+- A desktop browser opened by the share dialog (Firefox or Chrome through xdg-open) could print to the terminal
+  after the editor was back, and the text stayed on its screen. The browser now gets the null device as its
+  output (file descriptors 1 and 2, put back right after; a browser in the terminal, such as lynx or w3m, keeps
+  the terminal), and the editor draws its whole screen again after it.
+
 ## [2.3.0] - 2026-12-06
 
 Share a preset, your layout or a theme to the gallery from the editor (`P` in Presets and Themes), and see what is

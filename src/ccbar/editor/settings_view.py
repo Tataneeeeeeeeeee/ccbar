@@ -130,12 +130,26 @@ class SettingsMixin:
         return [(text, self.attr(None, "dim") if off else 0)]
 
     def about_rows(self):
-        """The About block: [[(text, attr)]] rows."""
+        """The About block: [[(text, attr, the key a click on it presses or None)]] rows. Its one action is w
+        (what's new); ccbar doctor is a command to run in a terminal, not a key."""
         dim = self.attr(None, "dim")
-        installed = [("✓ " + _("installed in Claude Code", "installé dans Claude Code"), self.attr("green"))] \
-            if self.installed() else [("✗ " + _("not installed in Claude Code", "pas installé dans Claude Code"), dim)]
-        return [[(f"ccbar {__version__}", 0), ("  w", self.attr("claude", "bold")), (" " + _("what's new", "nouveautés"), dim)],
-                installed, [(self.about_path(), dim)], [(_("not showing? ", "pas affiché ? "), dim), ("ccbar doctor", 0)]]
+        installed = [("✓ " + _("installed in Claude Code", "installé dans Claude Code"), self.attr("green"), None)] \
+            if self.installed() else [("✗ " + _("not installed in Claude Code", "pas installé dans Claude Code"), dim, None)]
+        return [[(f"ccbar {__version__}", 0, None), ("  ", 0, None), ("w", self.attr("claude", "bold"), "w"),
+                 (" " + _("what's new", "nouveautés"), dim, "w")],
+                installed, [(self.about_path(), dim, None)],
+                [(_("not showing? ", "pas affiché ? "), dim, None), ("ccbar doctor", 0, None)]]
+
+    def put_about(self, y, x, segs, maxx):
+        """A row of the About block from x, up to maxx; what a click there does goes into the view's hits. The
+        config file is cut at its start, the rest at its end."""
+        for text, a, key in segs:
+            room = max(0, maxx - x)
+            n = self.put(y, x, fit_start(text, room) if text == self.about_path() else clip(text, room), a)
+            if key and n:
+                self.editing["about_hits"].append((y, x, x + n, key))
+            x += n
+        return x
 
     def about_path(self):
         """The config file as About shows it: cut at its start (…) when it is long, to keep its name."""
@@ -156,7 +170,7 @@ class SettingsMixin:
         st = self.editing
         cfg, groups, keys = st["item"], st["groups"], st["keys"]
         dim = self.attr(None, "dim")
-        self.opt_hits = []
+        self.opt_hits, st["about_hits"] = [], []
         n = 3 if w >= 100 else 2 if w >= 66 else 1
         colw = (w - 2) // n
         about = self.about_rows()
@@ -199,10 +213,7 @@ class SettingsMixin:
                 if kind == "title":
                     self.put(y, x, clip(val, maxx - x), self.attr("claude", "bold"))
                 elif kind == "about":
-                    xx = x
-                    for text, a in about[val]:
-                        xx += self.put(y, xx, fit_start(text, maxx - xx) if text == self.about_path() else
-                                       clip(text, max(0, maxx - xx)), a)
+                    self.put_about(y, x, about[val], maxx)
                 elif kind == "option":
                     key = keys[val]
                     segs = self.setting_segs(key, cfg.get(key, st["defaults"].get(key)), focus=val == sel)
@@ -219,10 +230,6 @@ class SettingsMixin:
             for r, text in enumerate(lines):
                 self.put(y + 1 + r, 4, clip(text, w - 5), dim)
             if n < 3 and bottom - 1 > y + 1 + min(3, len(lines)):  # room under the help: the About block, in a row
-                segs = [seg for row in about for seg in row + [(" · ", dim)]][:-1]
-                x = 4
-                for text, a in segs:
-                    room = max(0, w - 2 - x)
-                    x += self.put(bottom - 1, x, fit_start(text, room) if text == self.about_path() else clip(text, room), a)
+                self.put_about(bottom - 1, 4, [seg for row in about for seg in row + [(" · ", dim, None)]][:-1], w - 2)
         if not self.msg and not foot:  # no room for the help under the settings: it goes on the message line
             self.put(h - 3, 1, fit(f"{labels[sel]}: " + help_text.replace("\n", " "), w - 2), dim)

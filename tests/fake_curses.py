@@ -119,6 +119,9 @@ class FakeScreen:
     def refresh(self):
         pass
 
+    def clearok(self, flag):  # the next refresh draws every cell again
+        self.repaints = getattr(self, "repaints", 0) + bool(flag)
+
     def keypad(self, flag):
         pass
 

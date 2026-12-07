@@ -162,6 +162,26 @@ class Mouse(View):
         _ed, scr = self.run_editor("g", click(x + 1, y))
         self.assertEqual(self.tab(scr), "Themes")
 
+    def test_about_what_s_new(self):
+        """A click on "w what's new" in About is w; the rest of About is text (ccbar doctor is a command to run
+        in a terminal). In three columns, or in one row under the help when the terminal is narrower."""
+        version = f"ccbar {ccbar.__version__}"
+        for cols, rows in ((110, 32), (80, 30), (60, 40)):
+            with self.subTest(size=f"{cols}×{rows}"):
+                _ed, first = self.run_editor("g", rows=rows, cols=cols)
+                x, y = find(first, version + "  w what's new")
+                w = x + len(version) + 2
+                for at in (w, w + 2, w + len("w what's new") - 1):  # the key, its label
+                    _ed, scr = self.run_editor("g", click(at, y), rows=rows, cols=cols)
+                    self.assertIn(f"What's new in ccbar {ccbar.__version__} · the last versions", scr.text())
+                    _ed, scr = self.run_editor("g", click(at, y), ESC, rows=rows, cols=cols)
+                    self.assertIn("── Settings", scr.text())  # back where it was
+                doctor = [find(first, "ccbar doctor")] if "ccbar doctor" in first.text() else []  # cut when narrow
+                for at in [(x, y), (w - 1, y), (w + len("w what's new"), y)] + doctor:
+                    _ed, scr = self.run_editor("g", click(*at), rows=rows, cols=cols)
+                    self.assertNotIn("What's new in", scr.text())
+                    self.assertIn("── Settings", scr.text())
+
 
 class Narrow(View):
     def test_80_by_24(self):
