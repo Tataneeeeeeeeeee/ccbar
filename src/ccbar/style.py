@@ -5,10 +5,8 @@ import os
 import re
 import unicodedata
 
-from .helpers import char_width
 from .i18n import _
 from .paths import THEMES_DIR
-from .presets import PRESET_NAME
 
 
 COLORS = {
@@ -96,6 +94,7 @@ def theme_path(name):
 
 
 def custom_themes():
+    from .presets import PRESET_NAME  # here, not at the top: presets imports style
     try:
         files = os.listdir(THEMES_DIR)
     except OSError:
@@ -154,6 +153,7 @@ def read_theme(name):
 
 
 def theme_palette(theme):
+    from .presets import PRESET_NAME  # here, not at the top: presets imports style
     if isinstance(theme, dict):  # a palette itself: previews of a theme that is not installed
         return theme
     if not isinstance(theme, str) or theme in THEMES or not PRESET_NAME.match(theme):
@@ -234,6 +234,7 @@ _ascii_cache = {}
 
 def ascii_char(ch):
     """The ASCII stand-in of a character, as wide as it."""
+    from .helpers import char_width  # here, not at the top: helpers imports style
     if ch < "\x80":
         return ch
     hit = _ascii_cache.get(ch)

@@ -5,13 +5,12 @@ import os
 import re
 import shutil
 import subprocess
-import sys
 import tempfile
 import unittest
 from contextlib import redirect_stdout
 from unittest import mock
 
-from .helpers import SCRIPT, ccbar, isolated
+from .helpers import RUN, ccbar, isolated
 
 
 class Completions(unittest.TestCase):
@@ -268,11 +267,11 @@ class Shells(unittest.TestCase):
         os.makedirs(bin_dir)
         if UNIX:
             with open(os.path.join(bin_dir, "ccbar"), "w") as f:
-                f.write(f'#!/bin/sh\nexec "{sys.executable}" "{SCRIPT}" "$@"\n')
+                f.write(f'#!/bin/sh\nexec "{RUN[0]}" "{RUN[1]}" "$@"\n')
             os.chmod(os.path.join(bin_dir, "ccbar"), 0o755)
         else:
             with open(os.path.join(bin_dir, "ccbar.cmd"), "w") as f:
-                f.write(f'@"{sys.executable}" "{SCRIPT}" %*\n')
+                f.write(f'@"{RUN[0]}" "{RUN[1]}" %*\n')
         self.work = os.path.join(self.tmp, "work")
         os.makedirs(os.path.join(self.work, "sub dir"))
         for name in ("my-layout.json", "space it.json"):
@@ -377,7 +376,7 @@ class Shells(unittest.TestCase):
                     env["CCBAR_TEST_POWERSHELL_PROFILES"] = profile
                     session = [exe, "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass"]
                     before = ". '" + profile.replace("'", "''") + "'\n"
-                r = subprocess.run([sys.executable, SCRIPT, "completion", "powershell", "--install"], env=env,
+                r = subprocess.run([*RUN, "completion", "powershell", "--install"], env=env,
                                    capture_output=True, text=True, timeout=120)
                 self.assertEqual(r.returncode, 0, r.stderr)
                 self.assertIn(profile, r.stdout)
@@ -385,7 +384,7 @@ class Shells(unittest.TestCase):
                     self.assertEqual(f.read().count(ccbar.PROFILE_BEGIN), 1)
                 encoded = base64.b64encode(self.tab_script(lines, before).encode("utf-16-le")).decode()
                 self.assertEqual(self.shell(*session, "-EncodedCommand", encoded), expected)
-                r = subprocess.run([sys.executable, SCRIPT, "completion", "pwsh", "--uninstall"], env=env,
+                r = subprocess.run([*RUN, "completion", "pwsh", "--uninstall"], env=env,
                                    capture_output=True, text=True, timeout=120)
                 self.assertEqual(r.returncode, 0, r.stderr)
                 with open(profile) as f:

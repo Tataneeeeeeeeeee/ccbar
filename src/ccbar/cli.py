@@ -2,7 +2,7 @@
 
 import sys
 
-from . import __version__
+from . import USAGE, __version__
 from .backup import cmd_backup, cmd_restore
 from .commands import (cmd_delete, cmd_export, cmd_install, cmd_load, cmd_modules, cmd_presets, cmd_preview, cmd_render,
     cmd_save, cmd_uninstall)
@@ -65,9 +65,9 @@ def main():
     elif cmd in ("-V", "--version", "version"):
         print(f"ccbar {__version__}")
     elif cmd in ("-h", "--help", "help"):
-        print(__doc__)
+        print(USAGE)
     elif cmd == "":
         cmd_editor()
     else:
-        print(f"ccbar: unknown command '{cmd}'\n{__doc__}", file=sys.stderr)
+        print(f"ccbar: unknown command '{cmd}'\n{USAGE}", file=sys.stderr)
         sys.exit(1)

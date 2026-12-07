@@ -5,6 +5,12 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 
 ## [Unreleased]
 
+### Changed
+- **`src/ccbar/` is now a working package, tested directly; nothing changes for users.** It imports and runs on
+  its own (`python3 -m ccbar` with `src/` on the path, or `python3 src/ccbar`), its modules no longer import each
+  other in cycles, and the whole test suite runs on it as well as on `ccbar.py` (`CCBAR_TEST_TARGET=src`), in CI
+  too. `ccbar.py` is still generated from it and is still what installs.
+
 ### Fixed
 - Settings: a click on `w what's new` in the About block shows what's new, as `w` does; only the keyboard did.
   (The rest of About is not an action: `ccbar doctor` is a command to run in a terminal.)

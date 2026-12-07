@@ -3,20 +3,19 @@ import io
 import json
 import os
 import subprocess
-import sys
 import tempfile
 import unittest
 from contextlib import redirect_stdout
 from unittest import mock
 
-from .helpers import SCRIPT, ccbar, isolated, plain
+from .helpers import RUN, ccbar, isolated, plain
 
 
 def ccbar_run(*args, stdin="", columns="100"):
     with tempfile.TemporaryDirectory() as tmp:
         env = dict(os.environ, CCBAR_HOME=os.path.join(tmp, "ccbar"), CLAUDE_CONFIG_DIR=os.path.join(tmp, "claude"),
                    COLUMNS=columns, PYTHONUTF8="1")
-        return subprocess.run([sys.executable, SCRIPT, *args], input=stdin, capture_output=True, text=True,
+        return subprocess.run([*RUN, *args], input=stdin, capture_output=True, text=True,
                               encoding="utf-8", env=env, timeout=30)
 
 

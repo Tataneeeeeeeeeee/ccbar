@@ -4,6 +4,7 @@ import locale
 import os
 import sys
 
+from .. import USAGE
 from ..config import load_config, write_json
 from ..i18n import _
 from ..paths import CONF_PATH, PROJECT_FILE
@@ -66,7 +67,7 @@ def cmd_editor(path=None):
               file=sys.stderr)
         sys.exit(1)
     if not sys.stdin.isatty() or not sys.stdout.isatty():
-        print(__doc__)
+        print(USAGE)
         return
     if path:
         editable_config(path)  # refuse before the screen opens

@@ -10,11 +10,12 @@ import time
 import unittest
 from unittest import mock
 
-from .helpers import ROOT, ccbar, isolated, render
+from .helpers import IMPORT_DIR, ROOT, bundle_only, ccbar, isolated, render
 
 ALL = {"lines": [ccbar.make_line([{"type": t} for t in ccbar.MODULES if t not in ("cmd", "newline")])]}
 
 
+@bundle_only  # a copy of ccbar.py and its launcher
 class Launcher(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.mkdtemp()
@@ -55,6 +56,7 @@ class Launcher(unittest.TestCase):
         self.assertTrue(any(f.startswith("ccbar.") for f in cached), cached)
 
 
+@bundle_only  # a copy of ccbar.py, run as a script
 class Migration(unittest.TestCase):
     """An install from before the launcher moves onto it at its first render, run as a script."""
 
@@ -143,7 +145,7 @@ class Budget(unittest.TestCase):
 
     def test_rarely_needed_modules_wait(self):
         code = "import sys; sys.path.insert(0, sys.argv[1]); import ccbar; print(sorted(set(sys.argv[2:]) & set(sys.modules)))"
-        r = subprocess.run([sys.executable, "-c", code, ROOT, "base64", "hashlib"], capture_output=True, text=True)
+        r = subprocess.run([sys.executable, "-c", code, IMPORT_DIR, "base64", "hashlib"], capture_output=True, text=True)
         self.assertEqual(r.stdout.strip(), "[]", r.stderr)
 
     def _time(self, cfg=ALL):

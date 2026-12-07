@@ -16,13 +16,13 @@ from ..render import layout_all, layout_rows, load_last_input, no_color, output_
 from ..settings import install, sync_if_installed
 from ..style import (BG_NAMES, COLOR_FALLBACK, COLOR_NAMES, ZONES, ascii_mode, ascii_text, resolve_color, rgb_to_256,
     rgb_to_8, seg)
-from .editor import editable_config, write_layout_file
 
 
 class CoreMixin:
     GUTTER = 5
 
     def __init__(self, scr, path=None, welcome=False, news=None):
+        from .editor import editable_config  # here, not at the top: editor.py builds Editor from this mixin
         import curses
         self.welcoming = welcome  # the first launch: pick a layout and a theme before the editor
         self.welcome_view = None  # during the first launch: what its screen shows (draw_welcome)
@@ -527,6 +527,7 @@ class CoreMixin:
         self.msg = f"{OPTS[key][0].lower()}: {nxt}"
 
     def save(self):
+        from .editor import write_layout_file  # here, not at the top: editor.py builds Editor from this mixin
         if self.path:
             write_layout_file(self.path, self.cfg)
             self.saved = self.snapshot()

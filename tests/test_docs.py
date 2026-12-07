@@ -5,7 +5,7 @@ import os
 import re
 import unittest
 
-from .helpers import ROOT, ccbar
+from .helpers import ROOT, bundle_only, ccbar
 
 spec = importlib.util.spec_from_file_location("ccbar_docs", os.path.join(ROOT, "tools", "docs.py"))
 docs = importlib.util.module_from_spec(spec)
@@ -28,6 +28,7 @@ def anchors(path):
     return {slug(m.group(1)) for m in re.finditer(r"^#+ (.+)$", text, re.M)}
 
 
+@bundle_only  # tools/docs.py writes the docs from ccbar.py
 class Generated(unittest.TestCase):
     def test_up_to_date(self):
         stale = [os.path.relpath(p, ROOT) for p in docs.stale()]

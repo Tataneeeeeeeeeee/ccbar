@@ -5,7 +5,7 @@ import sys
 import unittest
 from unittest import mock
 
-from .helpers import ROOT, ccbar, isolated
+from .helpers import ROOT, bundle_only, ccbar, isolated
 
 
 def read(*parts):
@@ -77,6 +77,7 @@ class Managed(unittest.TestCase):
             fails = [t for level, t, _h in ccbar.doctor_checks(os.getcwd()) if level == "fail"]
         self.assertIn("the status line command points at a missing file: C:/nope/ccbar.py", fails)
 
+    @bundle_only
     @unittest.skipIf(os.name == "nt", "a script run by its shebang")
     def test_doctor_accepts_a_launcher(self):
         with isolated():

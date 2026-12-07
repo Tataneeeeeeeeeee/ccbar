@@ -42,6 +42,10 @@ jobs:
           python tools/docs.py --check
       - name: Tests
         run: python -m unittest -v
+      - name: Tests on the package, src/ccbar/
+        env:
+          CCBAR_TEST_TARGET: src
+        run: python -m unittest
 
   install:
     name: curl installer

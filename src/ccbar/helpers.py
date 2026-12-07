@@ -5,10 +5,8 @@ import subprocess
 import time
 import unicodedata
 
-from .elements import level_color
 from .i18n import _
 from .style import BARS, ascii_mode, seg
-from .usage import read_history
 
 
 def char_width(ch):
@@ -173,12 +171,14 @@ class Ctx:
         self.ascii = ascii_mode(cfg)
 
     def history(self):
+        from .usage import read_history  # here, not at the top: usage imports helpers
         if self._history is None:
             self._history = read_history()
         return self._history
 
     def color(self, name, pct=None):
         """Resolve 'auto' to green / yellow / red from a percentage and the thresholds."""
+        from .elements import level_color  # here, not at the top: elements imports helpers
         if name != "auto":
             return name
         if pct is None:

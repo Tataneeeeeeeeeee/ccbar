@@ -6,10 +6,15 @@
 The modules of src/ccbar/ go into one file, in one namespace: the usage text (the docstring of
 src/ccbar/__init__.py) first, then the standard library imports, once each, then the body of each module in
 dependency order. The imports between the modules (from .config import load_config) are dropped: in one file,
-every name is already there. So the bundle fails, rather than write a file that breaks, when:
+every name is already there. That goes for the few made inside a function too, where a module imports a sibling
+that imports it back (src/ccbar/ is also a package that imports and runs on its own, without cycles at import
+time), and for `from .cli import main` at the end of __init__.py (and its __all__); __main__.py (python3 -m ccbar)
+is left out.
+So the bundle fails, rather than write a file that breaks, when:
   - two modules define the same top-level name (one would replace the other);
   - a module imports a name from a sibling that does not define it;
-  - the modules need each other while they load (a cycle of import-time dependencies: no order works);
+  - the modules need each other while they load (a cycle of import-time dependencies: no order works), or
+    import each other at the top (the package could not load);
   - code that runs at import time (a constant, a default value, a decorator, a class body, and what the
     functions they call read) uses a name defined further down the file.
 Uses between functions are fine in any order: a function body reads its globals when it runs.
@@ -56,6 +61,8 @@ class Module:
         self.doc = None  # the docstring's source lines
         self.std = []  # standard library imports, as written
         self.siblings = []  # (module, [names], line) imported from the package
+        self.at_load = []  # (module, line): the siblings it imports at the top, as it loads
+        self.dropped = set()  # indexes of the lines of imports between the modules after the top: not in ccbar.py
         body = list(self.tree.body)
         end = 0
         if body and isinstance(body[0], ast.Expr) and isinstance(body[0].value, ast.Constant) \
@@ -67,15 +74,62 @@ class Module:
             self.docstring = ""
         while body and isinstance(body[0], (ast.Import, ast.ImportFrom)):
             node = body.pop(0)
-            self.import_(node)
+            self.import_(node, top=True)
             end = node.end_lineno
+        self.statements = []
         for node in body:
-            if isinstance(node, (ast.Import, ast.ImportFrom)):
+            if isinstance(node, ast.ImportFrom) and node.level and self.name == "":
+                self.import_(node)  # __init__.py: from .cli import main, once __version__ is there for the others
+                self.drop(node, body)
+            elif self.name == "" and isinstance(node, ast.Assign) and [getattr(t, "id", None) for t in node.targets] \
+                    == ["__all__"]:
+                self.drop(node, None)  # what the package exports (main): ccbar.py has everything
+            elif isinstance(node, (ast.Import, ast.ImportFrom)):
                 raise BundleError(f"{self.rel}:{node.lineno}: imports go at the top of the module, before the code")
-        self.statements = body
-        self.body = "\n".join(self.lines[end:]).strip("\n")
+            else:
+                self.statements.append(node)
+                self.late_imports(node, False)
+        self.body = "\n".join(line for i, line in enumerate(self.lines) if i >= end and i not in self.dropped)
+        self.body = self.body.strip("\n")
 
-    def import_(self, node):
+    def late_imports(self, node, in_function, block=None):
+        """The imports of siblings inside functions: checked like the others, dropped from ccbar.py."""
+        if isinstance(node, (ast.Import, ast.ImportFrom)):
+            relative = isinstance(node, ast.ImportFrom) and node.level
+            if relative and not in_function:
+                raise BundleError(f"{self.rel}:{node.lineno}: a class body cannot import from the package: "
+                                  "in ccbar.py its names would be gone")
+            if relative:
+                self.import_(node)
+                self.drop(node, block)
+            elif isinstance(node, ast.ImportFrom) and (node.module or "").split(".")[0] == "ccbar" \
+                    or isinstance(node, ast.Import) and any(a.name.split(".")[0] == "ccbar" for a in node.names):
+                raise BundleError(f"{self.rel}:{node.lineno}: import the package's modules relatively (from .x import y)")
+            return
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
+            in_function = True
+        for field, value in ast.iter_fields(node):
+            if isinstance(value, list):
+                for child in value:
+                    if isinstance(child, ast.AST):
+                        self.late_imports(child, in_function, value)
+            elif isinstance(value, ast.AST):
+                self.late_imports(value, in_function)
+
+    def drop(self, node, block):
+        """Leave the lines of an import out of ccbar.py: it must have them to itself, in a block it does not end up
+        leaving empty."""
+        first, last = self.lines[node.lineno - 1], self.lines[node.end_lineno - 1]
+        if first[:node.col_offset].strip() or last[node.end_col_offset:].split("#")[0].strip():
+            raise BundleError(f"{self.rel}:{node.lineno}: an import between the modules goes on lines of its own")
+        if block is not None and all(isinstance(n, ast.ImportFrom) and n.level for n in block):
+            raise BundleError(f"{self.rel}:{node.lineno}: this block would be empty in ccbar.py, without its imports")
+        start = node.lineno - 1
+        while start and self.lines[start - 1].strip().startswith("#"):  # the comment above it goes with it
+            start -= 1
+        self.dropped.update(range(start, node.end_lineno))
+
+    def import_(self, node, top=False):
         if isinstance(node, ast.ImportFrom) and node.level:
             for alias in node.names:
                 if alias.name == "*" or (alias.asname and alias.asname != alias.name):
@@ -88,6 +142,8 @@ class Module:
             base = package[:len(package) - (node.level - 1)]
             target = ".".join(base + (node.module.split(".") if node.module else []))
             self.siblings.append((target, [a.name for a in node.names], node.lineno))
+            if top:
+                self.at_load.append((target, node.lineno))
             return
         names = [a.asname or (a.name.split(".")[0] if isinstance(node, ast.Import) else a.name) for a in node.names]
         if isinstance(node, ast.Import) and any(a.name.split(".")[0] == "ccbar" for a in node.names) \
@@ -114,7 +170,7 @@ def find_modules():
     for folder, dirs, files in os.walk(SRC):
         dirs[:] = sorted(d for d in dirs if d != "__pycache__")
         for name in sorted(files):
-            if not name.endswith(".py"):
+            if not name.endswith(".py") or (folder == SRC and name == "__main__.py"):  # python3 -m ccbar only
                 continue
             path = os.path.join(folder, name)
             parts = os.path.relpath(path, SRC).replace(os.sep, "/")[:-3].split("/")
@@ -281,6 +337,10 @@ def local_names(func):
                 names.add(node.name)
             self.generic_visit(node)
 
+        def visit_ImportFrom(self, node):
+            if not node.level:  # an import between the modules binds a global of ccbar.py, not a local
+                self.generic_visit(node)
+
         def visit_alias(self, node):
             names.add((node.asname or node.name).split(".")[0])
 
@@ -347,6 +407,31 @@ def check_imports(mods, owner):
                     problems.append(f"{mod.rel}:{line}: {mods[target].rel} does not define '{n}'{where}")
     if problems:
         raise BundleError("\n".join(problems))
+
+
+def check_cycles(mods):
+    """src/ccbar/ is a package too, which must import: its modules cannot import each other at the top in a
+    cycle (one would find the other half loaded). The import that can wait goes into the function that uses it."""
+    state = {}  # module -> 1 while its imports are followed, 2 once done
+
+    def visit(name, path):
+        state[name] = 1
+        for target, line in mods[name].at_load:
+            if target not in mods:
+                continue
+            step = path + [f"{mods[name].rel}:{line} imports {target or 'ccbar'}"]
+            if state.get(target) == 1:
+                start = next(i for i, p in enumerate(step) if p.startswith(mods[target].rel + ":"))
+                raise BundleError("the modules import each other at the top, so the package cannot load:\n  "
+                                  + "\n  ".join(step[start:])
+                                  + "\n  import one of these names in the function that uses it")
+            if target not in state:
+                visit(target, step)
+        state[name] = 2
+
+    for name in sorted(mods):
+        if name not in state:
+            visit(name, [])
 
 
 class Needs:
@@ -445,6 +530,7 @@ def bundle():
     mods = find_modules()
     owner = owners(mods)
     check_imports(mods, owner)
+    check_cycles(mods)
     needs = Needs(mods)
     names = order(mods, owner, needs)
     check_forward(mods, names, owner, needs)

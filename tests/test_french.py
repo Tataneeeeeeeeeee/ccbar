@@ -3,12 +3,13 @@ text is cut without "…" (nor glued to what follows it), the footer keeps ⏎ a
 where a French one exists.
 
 The language is read when ccbar is imported (module-level strings like the footer's keys are translated then), so
-the tests load a second copy of ccbar.py with CCBAR_LANG=fr. To check a new screen, add a line to SCENES.
+the tests load a second copy of ccbar (ccbar.py, or src/ccbar/) with CCBAR_LANG=fr. To check a new screen, add a
+line to SCENES.
 """
 import ast
 import bisect
 import contextlib
-import importlib.util
+import glob
 import json
 import os
 import re
@@ -18,17 +19,22 @@ import unittest
 from unittest import mock
 
 from .fake_curses import ENTER, K, FakeCurses, FakeScreen, OutOfKeys
-from .helpers import SCRIPT, ccbar, frozen_time, isolated
+from .helpers import FROM_SRC, PACKAGE, SCRIPT, ccbar, frozen_time, isolated, load
 from .test_usage_view import HISTORY
 
 
 def load_french():
-    spec = importlib.util.spec_from_file_location("ccbar_fr", SCRIPT)
-    module = importlib.util.module_from_spec(spec)
-    with mock.patch.dict(os.environ, {"CCBAR_LANG": "fr"}):
-        spec.loader.exec_module(module)
+    module = load("ccbar_fr", {"CCBAR_LANG": "fr"})
     assert module.LANG == "fr"
     return module
+
+
+def source_trees():
+    """The code of ccbar under test, parsed: ccbar.py, or each module of src/ccbar/."""
+    paths = sorted(glob.glob(os.path.join(PACKAGE, "**", "*.py"), recursive=True)) if FROM_SRC else [SCRIPT]
+    for path in paths:
+        with open(path, encoding="utf-8") as f:
+            yield ast.parse(f.read())
 
 
 fr = load_french()
@@ -84,10 +90,8 @@ def ui_strings():
         if isinstance(node, ast.JoinedStr):
             return [v.value for v in node.values if isinstance(v, ast.Constant)]
         return []
-    with open(SCRIPT, encoding="utf-8") as f:
-        tree = ast.parse(f.read())
     pairs = []
-    for node in ast.walk(tree):
+    for node in (n for tree in source_trees() for n in ast.walk(tree)):
         if isinstance(node, ast.Call) and getattr(node.func, "id", None) == "_" and len(node.args) == 2:
             en, french = map(parts, node.args)
             pairs.append((en, french, all(isinstance(a, ast.Constant) for a in node.args)))
@@ -95,10 +99,9 @@ def ui_strings():
 
 
 def constants():
-    """Every string of ccbar.py, in any language."""
-    with open(SCRIPT, encoding="utf-8") as f:
-        tree = ast.parse(f.read())
-    return {node.value.strip() for node in ast.walk(tree) if isinstance(node, ast.Constant) and isinstance(node.value, str)}
+    """Every string of ccbar, in any language."""
+    return {node.value.strip() for tree in source_trees() for node in ast.walk(tree)
+            if isinstance(node, ast.Constant) and isinstance(node.value, str)}
 
 
 PAIRS = ui_strings() + [([en], [french], True) for lines in fr.WHATS_NEW.values() for en, french in lines]

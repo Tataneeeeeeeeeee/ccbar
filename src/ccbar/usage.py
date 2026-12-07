@@ -6,11 +6,9 @@ import os
 import sys
 import time
 
-from .config import write_json
 from .helpers import bar, get, join_spaced, text_width
 from .i18n import _, fmt_date, set_time_locale
 from .paths import HISTORY, HOME, WINDOWS
-from .project import session_folder
 from .style import seg
 
 
@@ -90,6 +88,7 @@ def _point(data, now):
 
 def project_key(data):
     """The project a session belongs to: the folder Claude Code was started in."""
+    from .project import session_folder  # here, not at the top: project imports usage, through config
     folder = get(data, "workspace.project_dir") or session_folder(data)
     return folder.rstrip("/") or "/" if isinstance(folder, str) and folder else None
 
@@ -109,6 +108,7 @@ def _add_to(group, key, day, delta):
 
 def record_usage(data, now=None):
     """Note a render of a real session: its new spending and, once a minute, a trend point."""
+    from .config import write_json  # here, not at the top: config imports usage
     sid = data.get("session_id") if isinstance(data, dict) else None
     try:
         cost = float(get(data, "cost.total_cost_usd"))

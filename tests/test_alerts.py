@@ -7,7 +7,7 @@ import sys
 import unittest
 from unittest import mock
 
-from .helpers import NOW, SCRIPT, ccbar, isolated
+from .helpers import NOW, RUN, ccbar, isolated
 from .test_usage import session
 
 ON = {"alerts": True, "alert_at": 90}
@@ -99,7 +99,7 @@ class Notifier(unittest.TestCase):
             env = dict(os.environ, CCBAR_HOME=ccbar.CONF_DIR, PATH=bindir + os.pathsep + os.environ["PATH"])
             payload = json.dumps(quota_data(q5=93))
             for extra in ({"CCBAR_DOCTOR": "1"}, {}, {}):
-                subprocess.run([sys.executable, SCRIPT, "render"], input=payload, text=True,
+                subprocess.run([*RUN, "render"], input=payload, text=True,
                                env=dict(env, **extra), capture_output=True, timeout=30)
             for _ in range(50):
                 if os.path.exists(log):

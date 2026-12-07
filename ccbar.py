@@ -55,6 +55,7 @@ import time
 import unicodedata
 
 __version__ = "2.3.0"
+USAGE = __doc__  # for ccbar --help: in the package, each module has a __doc__ of its own
 
 
 # --------------------------------------------------------------------------- src/ccbar/paths.py
@@ -79,6 +80,8 @@ STATE_PATH = os.path.join(CONF_DIR, "state.json")  # what the editor remembers: 
 PROJECT_FILE = ".ccbar.json"
 SETTINGS = os.path.join(os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join(HOME, ".claude"), "settings.json")
 SELF = os.path.realpath(__file__)
+if __name__.endswith(".paths"):  # src/ccbar/ imported as a package, in development: this copy is its folder, which
+    SELF = os.path.dirname(SELF)  # python3 runs (__main__.py) and next to which the launcher can import it
 
 
 # --------------------------------------------------------------------------- src/ccbar/i18n.py
@@ -9495,7 +9498,7 @@ def cmd_editor(path=None):
               file=sys.stderr)
         sys.exit(1)
     if not sys.stdin.isatty() or not sys.stdout.isatty():
-        print(__doc__)
+        print(USAGE)
         return
     if path:
         editable_config(path)  # refuse before the screen opens
@@ -9868,11 +9871,11 @@ def main():
     elif cmd in ("-V", "--version", "version"):
         print(f"ccbar {__version__}")
     elif cmd in ("-h", "--help", "help"):
-        print(__doc__)
+        print(USAGE)
     elif cmd == "":
         cmd_editor()
     else:
-        print(f"ccbar: unknown command '{cmd}'\n{__doc__}", file=sys.stderr)
+        print(f"ccbar: unknown command '{cmd}'\n{USAGE}", file=sys.stderr)
         sys.exit(1)
 
 
