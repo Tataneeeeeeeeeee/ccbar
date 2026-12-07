@@ -32,7 +32,7 @@ def latest_release(timeout=10):
     data = json.loads(http_get(f"https://api.github.com/repos/{REPO}/releases/latest", limit=500_000, timeout=timeout))
     version = str(data.get("tag_name") or "").lstrip("v") if isinstance(data, dict) else ""
     if not re.fullmatch(r"\d+\.\d+(\.\d+)?", version):
-        raise ValueError(_("no version in the latest release", "pas de version dans la dernière release"))
+        raise ValueError(_("no version in the latest release"))
     return version
 
 
@@ -86,26 +86,25 @@ def cmd_update(args):
             ref = args[i + 1]
     manager = managed_by()
     if manager and not force:
-        raise ValueError(_(f"this ccbar was installed with {manager}: update it with {UPGRADE[manager]}",
-                           f"ce ccbar a été installé avec {manager} : mets-le à jour avec {UPGRADE[manager]}"))
+        raise ValueError(_("this ccbar was installed with {manager}: update it with {command}",
+                           manager=manager, command=UPGRADE[manager]))
     if is_git_checkout(SELF) and not force:
-        raise ValueError(_(f"{os.path.dirname(SELF)} is a git checkout: update it with git pull",
-                           f"{os.path.dirname(SELF)} est un dépôt git : mets-le à jour avec git pull"))
+        raise ValueError(_("{folder} is a git checkout: update it with git pull", folder=os.path.dirname(SELF)))
     src = fetch_source(ref or "main")
     m = re.search(r'^__version__ = "([^"]+)"', src, re.M)
     if not m:
-        raise ValueError(_("the downloaded file is not ccbar", "le fichier téléchargé n'est pas ccbar"))
+        raise ValueError(_("the downloaded file is not ccbar"))
     try:
         compile(src, "ccbar.py", "exec")
     except SyntaxError as e:
-        raise ValueError(_(f"the downloaded file does not compile: {e}", f"le fichier téléchargé ne compile pas : {e}"))
+        raise ValueError(_("the downloaded file does not compile: {error}", error=e))
     new, old = m.group(1), __version__
     newer = parse_version(new) > parse_version(old)
     if not force and (new == old or (not ref and not newer)):
-        print("✓ " + _(f"ccbar {old} is up to date", f"ccbar {old} est à jour"))
+        print("✓ " + _("ccbar {old} is up to date", old=old))
         return
     if check:
-        print(_(f"update available: {old} → {new}   (ccbar update)", f"mise à jour disponible : {old} → {new}   (ccbar update)"))
+        print(_("update available: {old} → {new}   (ccbar update)", old=old, new=new))
         return
     tmp = f"{SELF}.download"
     try:
@@ -114,13 +113,13 @@ def cmd_update(args):
         os.chmod(tmp, os.stat(SELF).st_mode)
         os.replace(tmp, SELF)
     except OSError as e:
-        raise ValueError(_(f"cannot write {SELF}: {e}", f"impossible d'écrire {SELF} : {e}"))
-    print("✓ " + _(f"ccbar {old} → {new}", f"ccbar {old} → {new}"))
+        raise ValueError(_("cannot write {file}: {error}", file=SELF, error=e))
+    print("✓ " + _("ccbar {old} → {new}", old=old, new=new))
     for version, lines in news_of_new_copy(old):
-        print("  " + _(f"What's new in {version}:", f"Nouveautés de la {version} :"))
+        print("  " + _("What's new in {version}:", version=version))
         for line in lines:
             print("    • " + line)
-    print("  " + _("Run ccbar to see what's new", "Lance ccbar pour voir les nouveautés") + f" · https://github.com/{REPO}/releases")
+    print("  " + _("Run ccbar to see what's new") + f" · https://github.com/{REPO}/releases")
     refresh_command()
 
 
@@ -131,7 +130,7 @@ def news_of_new_copy(old):
         out = subprocess.run([sys.executable, SELF, "whats-new", old, "--json"], capture_output=True, timeout=30,
                              stdin=subprocess.DEVNULL)
         news = json.loads(out.stdout.decode("utf-8")) if out.returncode == 0 else []
-        return [(str(v), [_(str(en), str(fr)) for en, fr in lines]) for v, lines in news[:10]]
+        return [(str(v), [str(shown) for _en, shown in lines]) for v, lines in news[:10]]  # in the UI's language
     except Exception:  # not JSON, not that shape, did not run: no news then
         return []
 

@@ -19,104 +19,104 @@ class ChromeMixin:
     # view a screen of its own instead of a dialog over the layout, give it a method that draws it: draw_header()
     # and draw_footer() frame any screen, and self.context picks the footer's keys (FOOTER).
     VIEWS = (
-        ("layout", _("Layout", "Disposition"), None, None),
-        ("themes", _("Themes", "Thèmes"), "themes", "t"),
-        ("presets", _("Presets", "Presets"), "presets", "o"),
-        ("usage", _("Usage", "Usage"), "usage", "$"),
-        ("settings", _("Settings", "Réglages"), "settings", "g"),
+        ("layout", _("Layout"), None, None),
+        ("themes", _("Themes"), "themes", "t"),
+        ("presets", _("Presets"), "presets", "o"),
+        ("usage", _("Usage"), "usage", "$"),
+        ("settings", _("Settings"), "settings", "g"),
     )
     VIEW_KEYS = {key: name for name, _label, _method, key in VIEWS if key}
 
     # The footer: the keys of what you are doing, per context (self.context), as (left, right) lists of
     # (key, label). Register a context with Editor.FOOTER["name"] = (keys, right), then draw with
     # `with self.in_context("name"):` around the loop of a dialog or view.
-    ESC = _("esc", "échap")
-    ALL_KEYS = ("?", _("all keys", "touches"))
-    QUIT = ("q", _("quit", "quitter"))
-    TAB = ("tab", _("views", "vues"))
-    ESC_CLOSE = (ESC, _("close", "fermer"))
-    TYPE = _("type", "tape")
+    ESC = _("esc")
+    ALL_KEYS = ("?", _("all keys"))
+    QUIT = ("q", _("quit"))
+    TAB = ("tab", _("views"))
+    ESC_CLOSE = (ESC, _("close"))
+    TYPE = _("type")
     FOOTER = {
-        "normal": ([("←→↑↓", _("select", "choisir")), ("⇧←→", _("move", "bouger")), ("⏎", _("options", "options")),
-                    ("a", _("add", "ajouter")), ("d", _("delete", "suppr.")), ("u", _("undo", "annuler")),
-                    ("s", _("save", "sauver")), TAB], [ALL_KEYS, QUIT]),
-        "moving": ([("←→", _("along the line and across zones", "dans la ligne et entre zones")),
-                    ("↑↓", _("to another line", "vers une autre ligne")), ("⏎", _("done", "terminé"))], []),
-        "add": ([(TYPE, _("to search", "pour chercher")), ("↑↓", _("pick", "choisir")),
-                 ("←→", _("category", "catégorie")), ("⏎", _("add here", "ajouter ici")),
-                 (ESC, _("cancel", "annuler"))], []),
-        "options": ([("↑↓", _("option", "option")), ("←→", _("change", "changer")),
-                     ("⏎", _("type a value", "taper une valeur")), ("r", _("reset", "défaut")),
-                     ("tab", _("next group", "groupe suivant")), (ESC, _("back to the line", "retour à la ligne"))],
+        "normal": ([("←→↑↓", _("select")), ("⇧←→", _("move")), ("⏎", _("options")),
+                    ("a", _("add")), ("d", _("delete", context="short")), ("u", _("undo")),
+                    ("s", _("save")), TAB], [ALL_KEYS, QUIT]),
+        "moving": ([("←→", _("along the line and across zones")),
+                    ("↑↓", _("to another line")), ("⏎", _("done"))], []),
+        "add": ([(TYPE, _("to search")), ("↑↓", _("pick")),
+                 ("←→", _("category")), ("⏎", _("add here")),
+                 (ESC, _("cancel"))], []),
+        "options": ([("↑↓", _("option")), ("←→", _("change")),
+                     ("⏎", _("type a value")), ("r", _("reset")),
+                     ("tab", _("next group")), (ESC, _("back to the line"))],
                     [ALL_KEYS]),
-        "settings": ([("↑↓", _("setting", "réglage")), ("←→", _("change", "changer")),
-                      ("⏎", _("type a value", "taper une valeur")), ("r", _("reset", "défaut")),
-                      ("tab", _("next group", "groupe suivant")), ("w", _("what's new", "nouveautés")),
-                      (ESC, _("back", "retour"))], [ALL_KEYS]),
-        "presets": ([("↑↓", _("preview", "aperçu")), ("⏎", _("load", "charger")), ("s", _("keep", "garder")),
-                     ("/", _("search", "chercher")), ("d", _("delete yours", "suppr. les tiens")),
-                     (ESC, _("back", "retour"))], [TAB, ALL_KEYS]),
-        "presets-yours": ([("↑↓", _("preview", "aperçu")), ("⏎", _("load", "charger")), ("P", _("share", "partager")),
-                           ("/", _("search", "chercher")), ("d", _("delete", "supprimer")), (ESC, _("back", "retour"))],
+        "settings": ([("↑↓", _("setting")), ("←→", _("change")),
+                      ("⏎", _("type a value")), ("r", _("reset")),
+                      ("tab", _("next group")), ("w", _("what's new")),
+                      (ESC, _("back"))], [ALL_KEYS]),
+        "presets": ([("↑↓", _("preview")), ("⏎", _("load")), ("s", _("keep")),
+                     ("/", _("search")), ("d", _("delete yours")),
+                     (ESC, _("back"))], [TAB, ALL_KEYS]),
+        "presets-yours": ([("↑↓", _("preview")), ("⏎", _("load")), ("P", _("share")),
+                           ("/", _("search")), ("d", _("delete")), (ESC, _("back"))],
                           [TAB, ALL_KEYS]),
-        "presets-gallery": ([("↑↓", _("preview", "aperçu")), ("⏎", _("load", "charger")), ("s", _("keep", "garder")),
-                             ("/", _("search", "chercher")), (ESC, _("back", "retour"))], [TAB, ALL_KEYS]),
-        "presets-save": ([("↑↓", _("preview", "aperçu")), ("⏎", _("save your layout as…", "sauver sous…")),
-                          ("P", _("share", "partager")), ("/", _("search", "chercher")), (ESC, _("back", "retour"))], [TAB, ALL_KEYS]),
-        "presets-fetch": ([("↑↓", _("preview", "aperçu")), ("⏎", _("download the gallery", "télécharger la galerie")),
-                           ("/", _("search", "chercher")), (ESC, _("back", "retour"))], [TAB, ALL_KEYS]),
-        "presets-search": ([(TYPE, _("to filter", "pour filtrer")), ("↑↓", _("preview", "aperçu")),
-                            ("⏎", _("load", "charger")), (ESC, _("clear · close", "effacer · fermer"))], [TAB]),
-        "usage": ([("←→", _("days · projects · models", "jours · projets · modèles")), ("↑↓", _("pick a day", "choisir un jour")),
-                   ("g", _("budgets", "budgets")), (ESC, _("back", "retour"))], [TAB, ALL_KEYS]),
-        "usage-projects": ([("←→", _("days · projects · models", "jours · projets · modèles")),
-                            ("↑↓", _("pick a project", "choisir un projet")), ("g", _("budgets", "budgets")),
-                            (ESC, _("back", "retour"))], [TAB, ALL_KEYS]),
-        "usage-models": ([("←→", _("days · projects · models", "jours · projets · modèles")),
-                          ("↑↓", _("pick a model", "choisir un modèle")), ("g", _("budgets", "budgets")),
-                          (ESC, _("back", "retour"))], [TAB, ALL_KEYS]),
-        "themes": ([("↑↓", _("preview", "aperçu")), ("⏎", _("apply", "appliquer")), ("n", _("new from this", "nouveau depuis")),
-                    ("e", _("edit", "modifier")), ("/", _("search", "chercher")),
-                    (ESC, _("back", "retour"))], [TAB, ALL_KEYS]),
-        "themes-yours": ([("↑↓", _("preview", "aperçu")), ("⏎", _("apply", "appliquer")),
-                          ("e", _("edit", "modifier")), ("n", _("new from this", "nouveau depuis")),
-                          ("P", _("share", "partager")), ("/", _("search", "chercher")), ("d", _("delete", "supprimer")),
-                          (ESC, _("back", "retour"))], [ALL_KEYS]),  # tab: the header's tabs say it
-        "themes-gallery": ([("↑↓", _("preview", "aperçu")), ("⏎", _("install and apply", "installer et appliquer")),
-                            ("n", _("new from this", "nouveau depuis")), ("e", _("edit", "modifier")),
-                            ("/", _("search", "chercher")), (ESC, _("back", "retour"))], [TAB, ALL_KEYS]),
-        "theme-edit": ([("↑↓", _("color", "couleur")), ("←→", _("darker · lighter", "plus sombre · plus clair")),
-                        ("⏎", _("type a hex", "taper un hex")), ("r", _("reset", "défaut")), ("s", _("save", "sauver")),
-                        ("tab", _("next group", "groupe suivant")), (ESC, _("back", "retour"))], [ALL_KEYS]),
-        "theme-unsaved": ([("s", _("save", "sauver")), ("d", _("discard", "abandonner")),
-                           (ESC, _("keep editing", "continuer"))], []),
-        "themes-fetch": ([("↑↓", _("preview", "aperçu")), ("⏎", _("download the gallery", "télécharger la galerie")),
-                          ("/", _("search", "chercher")), (ESC, _("back", "retour"))], [TAB, ALL_KEYS]),
-        "themes-search": ([(TYPE, _("to filter", "pour filtrer")), ("↑↓", _("preview", "aperçu")),
-                           ("⏎", _("apply", "appliquer")), (ESC, _("clear · close", "effacer · fermer"))], [TAB]),
-        "help": ([("w", _("what's new", "nouveautés")), ESC_CLOSE], []),
-        "help-scroll": ([("↑↓", _("scroll", "défiler")), ("w", _("what's new", "nouveautés")), ESC_CLOSE], []),
-        "whats-new": ([("⏎/" + ESC, _("continue", "continuer"))], []),
-        "whats-new-scroll": ([("⏎/" + ESC, _("continue", "continuer")), ("↑↓", _("scroll", "défiler"))], []),
-        "welcome-layout": ([("↑↓", _("look", "regarder")), ("⏎", _("choose", "choisir")),
-                            (ESC, _("skip this step", "passer cette étape"))], [("q", _("skip all", "tout passer"))]),
-        "welcome-colors": ([("↑↓", _("look", "regarder")), ("⏎", _("choose", "choisir")),
-                            ("←", _("back to layouts", "retour aux dispositions")),
-                            (ESC, _("skip this step", "passer cette étape"))], [("q", _("skip all", "tout passer"))]),
-        "welcome-install": ([("↑↓", _("pick", "choisir")), ("⏎", _("choose", "valider")),
-                             ("←", _("back to colors", "retour aux couleurs")),
-                             (ESC, _("not now", "pas maintenant"))], [("q", _("skip all", "tout passer"))]),
-        "share-name": ([("⏎", _("next", "suivant")), ("↑↓", _("field", "champ")), (ESC, _("cancel", "annuler")),
-                        ("ctrl-u", _("clear", "effacer"))], []),
-        "share-description": ([("⏎", _("share", "partager")), ("↑↓", _("field", "champ")), (ESC, _("cancel", "annuler")),
-                               ("ctrl-u", _("clear", "effacer"))], []),
+        "presets-gallery": ([("↑↓", _("preview")), ("⏎", _("load")), ("s", _("keep")),
+                             ("/", _("search")), (ESC, _("back"))], [TAB, ALL_KEYS]),
+        "presets-save": ([("↑↓", _("preview")), ("⏎", _("save your layout as…")),
+                          ("P", _("share")), ("/", _("search")), (ESC, _("back"))], [TAB, ALL_KEYS]),
+        "presets-fetch": ([("↑↓", _("preview")), ("⏎", _("download the gallery")),
+                           ("/", _("search")), (ESC, _("back"))], [TAB, ALL_KEYS]),
+        "presets-search": ([(TYPE, _("to filter")), ("↑↓", _("preview")),
+                            ("⏎", _("load")), (ESC, _("clear · close"))], [TAB]),
+        "usage": ([("←→", _("days · projects · models")), ("↑↓", _("pick a day")),
+                   ("g", _("budgets")), (ESC, _("back"))], [TAB, ALL_KEYS]),
+        "usage-projects": ([("←→", _("days · projects · models")),
+                            ("↑↓", _("pick a project")), ("g", _("budgets")),
+                            (ESC, _("back"))], [TAB, ALL_KEYS]),
+        "usage-models": ([("←→", _("days · projects · models")),
+                          ("↑↓", _("pick a model")), ("g", _("budgets")),
+                          (ESC, _("back"))], [TAB, ALL_KEYS]),
+        "themes": ([("↑↓", _("preview")), ("⏎", _("apply")), ("n", _("new from this")),
+                    ("e", _("edit")), ("/", _("search")),
+                    (ESC, _("back"))], [TAB, ALL_KEYS]),
+        "themes-yours": ([("↑↓", _("preview")), ("⏎", _("apply")),
+                          ("e", _("edit")), ("n", _("new from this")),
+                          ("P", _("share")), ("/", _("search")), ("d", _("delete")),
+                          (ESC, _("back"))], [ALL_KEYS]),  # tab: the header's tabs say it
+        "themes-gallery": ([("↑↓", _("preview")), ("⏎", _("install and apply")),
+                            ("n", _("new from this")), ("e", _("edit")),
+                            ("/", _("search")), (ESC, _("back"))], [TAB, ALL_KEYS]),
+        "theme-edit": ([("↑↓", _("color")), ("←→", _("darker · lighter")),
+                        ("⏎", _("type a hex")), ("r", _("reset")), ("s", _("save")),
+                        ("tab", _("next group")), (ESC, _("back"))], [ALL_KEYS]),
+        "theme-unsaved": ([("s", _("save")), ("d", _("discard")),
+                           (ESC, _("keep editing"))], []),
+        "themes-fetch": ([("↑↓", _("preview")), ("⏎", _("download the gallery")),
+                          ("/", _("search")), (ESC, _("back"))], [TAB, ALL_KEYS]),
+        "themes-search": ([(TYPE, _("to filter")), ("↑↓", _("preview")),
+                           ("⏎", _("apply")), (ESC, _("clear · close"))], [TAB]),
+        "help": ([("w", _("what's new")), ESC_CLOSE], []),
+        "help-scroll": ([("↑↓", _("scroll")), ("w", _("what's new")), ESC_CLOSE], []),
+        "whats-new": ([("⏎/" + ESC, _("continue"))], []),
+        "whats-new-scroll": ([("⏎/" + ESC, _("continue")), ("↑↓", _("scroll"))], []),
+        "welcome-layout": ([("↑↓", _("look")), ("⏎", _("choose")),
+                            (ESC, _("skip this step"))], [("q", _("skip all"))]),
+        "welcome-colors": ([("↑↓", _("look")), ("⏎", _("choose")),
+                            ("←", _("back to layouts")),
+                            (ESC, _("skip this step"))], [("q", _("skip all"))]),
+        "welcome-install": ([("↑↓", _("pick")), ("⏎", _("choose", context="install")),
+                             ("←", _("back to colors")),
+                             (ESC, _("not now"))], [("q", _("skip all"))]),
+        "share-name": ([("⏎", _("next")), ("↑↓", _("field")), (ESC, _("cancel")),
+                        ("ctrl-u", _("clear"))], []),
+        "share-description": ([("⏎", _("share")), ("↑↓", _("field")), (ESC, _("cancel")),
+                               ("ctrl-u", _("clear"))], []),
         "share-problems": ([ESC_CLOSE], []),
-        "share-done": ([("⏎", _("close", "fermer"))], []),
-        "prompt": ([("⏎", _("confirm", "valider")), (ESC, _("cancel", "annuler")), ("ctrl-u", _("clear", "effacer"))],
+        "share-done": ([("⏎", _("close"))], []),
+        "prompt": ([("⏎", _("confirm")), (ESC, _("cancel")), ("ctrl-u", _("clear"))],
                    []),
-        "confirm": ([(_("y", "o"), _("yes", "oui")), ("n", _("no", "non"))], []),
-        "quit": ([("s", _("save and quit", "sauver et quitter")), ("q", _("quit without saving", "ne pas sauver")),
-                  (ESC, _("cancel", "annuler"))], []),
+        "confirm": ([(_("y"), _("yes")), ("n", _("no"))], []),
+        "quit": ([("s", _("save and quit")), ("q", _("quit without saving")),
+                  (ESC, _("cancel"))], []),
     }
     # Which keys of a context's footer stay when they do not all fit (60 columns, or French), the most useful
     # first: the main action and the way back, then the keys of what the context is for. The keys not listed go
@@ -150,16 +150,11 @@ class ChromeMixin:
         "welcome-install": ("⏎", ESC, "↑↓", "q", "←"),
     }
     TIPS = (
-        _("drag an element with the mouse to move it; double-click opens its options.",
-          "glisse un élément à la souris pour le déplacer ; un double-clic ouvre ses options."),
-        _("y duplicates an element: show its bar on one copy and its reset time on the other.",
-          "y duplique un élément : sa barre sur une copie, son heure de reset sur l'autre."),
-        _("w previews the line at Claude Code's width, and lists what it hides.",
-          "w montre la ligne à la largeur de Claude Code, et liste ce qu'elle masque."),
-        _("p shows your last real Claude Code session instead of the sample.",
-          "p montre ta dernière vraie session Claude Code au lieu de l'exemple."),
-        _("t tries the themes on your layout; ⏎ keeps one, u undoes it.",
-          "t essaie les thèmes sur ta disposition ; ⏎ en garde un, u l'annule."),
+        _("drag an element with the mouse to move it; double-click opens its options."),
+        _("y duplicates an element: show its bar on one copy and its reset time on the other."),
+        _("w previews the line at Claude Code's width, and lists what it hides."),
+        _("p shows your last real Claude Code session instead of the sample."),
+        _("t tries the themes on your layout; ⏎ keeps one, u undoes it."),
     )
 
     @contextlib.contextmanager
@@ -196,20 +191,20 @@ class ChromeMixin:
         if self.path:
             parts.append(("◆ " + clip(os.path.basename(self.path), 30), self.attr("claude")))
         elif name:
-            parts.append((f"◆ {name}" + (_(" (modified)", " (modifié)") if modified and not short else ""),
+            parts.append((f"◆ {name}" + (_(" (modified)") if modified and not short else ""),
                           self.attr("claude")))
         if self.dirty(cfg):
-            parts.append(("● " + _("unsaved", "non sauvé"), self.attr("yellow")))
-        data = "◉ " + (_("sample", "exemple") if sample else _("real", "réel"))
+            parts.append(("● " + _("unsaved"), self.attr("yellow")))
+        data = "◉ " + (_("sample") if sample else _("real"))
         if self.clean:
-            data += _(" · raw", " · brut")
+            data += _(" · raw")
         if self.preview_width:
             data += f" · {self.preview_width[1]} cols"
         parts.append((data, self.attr(None, "dim")))
         if self.installed():
-            parts.append(("✓ " + _("installed", "installé"), self.attr("green")))
+            parts.append(("✓ " + _("installed"), self.attr("green")))
         else:
-            parts.append(("✗ " + _("not installed", "pas installé"), self.attr(None, "dim")))
+            parts.append(("✗ " + _("not installed"), self.attr(None, "dim")))
         return parts
 
     def draw_header(self, w, sample):
@@ -270,11 +265,11 @@ class ChromeMixin:
         if self.moving and self.context == "normal":
             item = self.sel_item()
             name = MODULES.get(item.get("type"), {}).get("name", item.get("type")) if item else ""
-            self.put(h - 3, 1, fit(_("MOVING ", "DÉPLACEMENT ") + name, w - 2), self.attr("claude", "bold"))
+            self.put(h - 3, 1, fit(_("MOVING ") + name, w - 2), self.attr("claude", "bold"))
         elif self.msg:
             self.put(h - 3, 1, fit(self.keys_text(self.msg), w - 2), self.attr("claude", "bold"))
         elif self.context == "normal":
-            self.put(h - 3, 1, fit(_("Tip: ", "Astuce : ") + self.keys_text(self.TIPS[self.tip]), w - 2),
+            self.put(h - 3, 1, fit(_("Tip: ") + self.keys_text(self.TIPS[self.tip]), w - 2),
                      self.attr(None, "dim"))
         self.put(h - 2, 0, "─" * w, self.attr(None, "dim"))
         self.draw_keys(h - 1, w, *self.footer_keys())

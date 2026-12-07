@@ -77,8 +77,7 @@ def theme_arg(args):
         else:
             rest.append(a)
     if theme is not None and theme not in all_themes():
-        raise ValueError(_(f"no theme named '{theme}' (themes: {', '.join(all_themes())})",
-                           f"aucun thème nommé « {theme} » (thèmes : {', '.join(all_themes())})"))
+        raise ValueError(_("no theme named '{theme}' (themes: {themes})", theme=theme, themes=", ".join(all_themes())))
     return theme, rest
 
 
@@ -90,14 +89,14 @@ def preview_text(args, fetched=None):
     if names and is_remote(names[0]):
         layout = fetched if fetched is not None else fetch_layout(names[0])[1]
         if layout_commands(layout):
-            notes.append(_("(commands are not run in a preview)", "(les commandes ne sont pas lancées en aperçu)"))
+            notes.append(_("(commands are not run in a preview)"))
         cfg = apply_layout(load_config(), without_commands(layout))
     else:
         cfg = apply_layout(load_config(), read_preset(names[0])) if names else None
     if cfg is None:
         cfg, project = effective_config(os.getcwd())
         if project:
-            notes.append(_("(project config: ", "(config du projet : ") + project + ")")
+            notes.append(_("(project config: ") + project + ")")
     if theme is not None:
         cfg["theme"] = theme
     data, raw = (None, "") if ("-s" in args or "--sample" in args) else load_last_input()
@@ -107,7 +106,7 @@ def preview_text(args, fetched=None):
         raw = json.dumps(data)
     text = "".join(f"\033[2m{n}\033[0m\n" for n in notes) + render_text(data, cfg, raw, sample)
     if sample:
-        text += "\033[2m" + _("(sample data)", "(données d'exemple)") + "\033[0m\n"
+        text += "\033[2m" + _("(sample data)") + "\033[0m\n"
     return text
 
 
@@ -153,7 +152,7 @@ def watch_preview(args, out=None, sleep=time.sleep, interval=0.5):
                 except Exception as e:  # keep watching: the next save may fix it
                     body = f"\033[31m✗ {e}\033[0m\n"
                 stamp = time.strftime("%H:%M:%S")
-                footer = _(f"watching · updated {stamp} · Ctrl-C to stop", f"surveillance · mis à jour à {stamp} · Ctrl-C pour arrêter")
+                footer = _("watching · updated {stamp} · Ctrl-C to stop", stamp=stamp)
                 out.write("\033[H\033[2J" + body + f"\033[2m{footer}\033[0m\n")
                 out.flush()
             sleep(interval)
@@ -173,13 +172,10 @@ def cmd_preview(args):
 
 def cmd_install():
     cfg = install(load_config())
-    print("✓ " + _("ccbar installed in", "ccbar installé dans") + f" {SETTINGS}")
+    print("✓ " + _("ccbar installed in") + f" {SETTINGS}")
     if cfg.get("previous_statusline"):
-        print("  " + _("previous status line saved (ccbar uninstall restores it)",
-                       "ancienne status line sauvegardée (ccbar uninstall pour la restaurer)"))
-    print("\033[2m  " + _("Tab completion in your shell: ccbar completion bash|zsh|fish|powershell (see docs/commands.md)",
-                           "complétion avec Tab dans ton shell : ccbar completion bash|zsh|fish|powershell "
-                           "(voir docs/commands.md)")
+        print("  " + _("previous status line saved (ccbar uninstall restores it)"))
+    print("\033[2m  " + _("Tab completion in your shell: ccbar completion bash|zsh|fish|powershell (see docs/commands.md)")
           + "\033[0m")
 
 
@@ -187,14 +183,14 @@ def cmd_uninstall():
     cfg = load_config()
     settings = read_settings()
     if not is_ours(settings.get("statusLine")):
-        print(_("ccbar is not installed.", "ccbar n'est pas installé."))
+        print(_("ccbar is not installed."))
     else:
         if cfg.get("previous_statusline"):
             settings["statusLine"] = cfg["previous_statusline"]
-            print("✓ " + _("previous status line restored", "ancienne status line restaurée"))
+            print("✓ " + _("previous status line restored"))
         else:
             settings.pop("statusLine", None)
-            print("✓ " + _("status line removed", "status line retirée"))
+            print("✓ " + _("status line removed"))
         write_json(SETTINGS, settings)
     try:  # the block `ccbar completion powershell --install` wrote, if any
         uninstall_powershell_completion(quiet=True)
@@ -206,38 +202,38 @@ def cmd_presets():
     current, modified = preset_status(load_config())
     for name, kind in list_presets():
         mark = ("◐" if modified else "●") if name == current else " "
-        label = _("saved", "sauvé") if kind == "saved" else _("built-in", "fourni")
+        label = _("saved") if kind == "saved" else _("built-in")
         print(f"  {mark} \033[1m{name:<20}\033[0m \033[2m{label}\033[0m")
     if modified:
-        print("\033[2m  ◐ " + _("loaded, then modified", "chargé puis modifié") + "\033[0m")
-    print("\033[2m  " + _(f"saved presets live in {PRESETS_DIR}", f"les presets sauvés sont dans {PRESETS_DIR}")
+        print("\033[2m  ◐ " + _("loaded, then modified") + "\033[0m")
+    print("\033[2m  " + _("saved presets live in {folder}", folder=PRESETS_DIR)
           + "\033[0m")
 
 
 def cmd_save(args):
     if not args:
-        raise ValueError(_("usage: ccbar save NAME", "usage : ccbar save NOM"))
+        raise ValueError(_("usage: ccbar save NAME"))
     name = args[0]
     existed = os.path.exists(preset_path(check_preset_name(name)))
     cfg = load_config()
     write_preset(name, cfg)
     cfg["preset"] = name
     write_json(CONF_PATH, pruned(cfg))
-    print("✓ " + (_("preset updated:", "preset mis à jour :") if existed else _("preset saved:", "preset sauvé :"))
+    print("✓ " + (_("preset updated:") if existed else _("preset saved:"))
           + f" {name}  \033[2m{preset_path(name)}\033[0m")
 
 
 def cmd_load(args):
     refs = [a for a in args if not a.startswith("--")]
     if not refs:
-        raise ValueError(_("usage: ccbar load NAME|FILE|URL", "usage : ccbar load NOM|FICHIER|URL"))
+        raise ValueError(_("usage: ccbar load NAME|FILE|URL"))
     ref = refs[0]
     if is_remote(ref):
         # a download becomes a saved preset, then loads like one
         name, layout = fetch_layout(ref)
         confirm_commands(layout_commands(layout), "--allow-commands" in args)
         store_download(name, layout, "--force" in args)
-        print("✓ " + _("downloaded as preset", "téléchargé dans le preset") + f" {name}")
+        print("✓ " + _("downloaded as preset") + f" {name}")
         ref = name
     layout = read_preset(ref)
     cfg = load_config()
@@ -246,25 +242,24 @@ def cmd_load(args):
     new = apply_layout(cfg, layout, name)
     write_json(CONF_PATH, pruned(new))
     sync_if_installed(new)
-    print("✓ " + _("loaded", "chargé") + f" {ref}")
+    print("✓ " + _("loaded") + f" {ref}")
     if backup:
-        print("  " + _("the previous layout was kept as preset 'autosave' (ccbar load autosave)",
-                       "l'ancienne disposition est gardée dans le preset « autosave » (ccbar load autosave)"))
+        print("  " + _("the previous layout was kept as preset 'autosave' (ccbar load autosave)"))
 
 
 def cmd_delete(args):
     if not args:
-        raise ValueError(_("usage: ccbar delete NAME", "usage : ccbar delete NOM"))
+        raise ValueError(_("usage: ccbar delete NAME"))
     delete_preset(args[0])
-    print("✓ " + _("deleted", "supprimé") + f" {args[0]}")
+    print("✓ " + _("deleted") + f" {args[0]}")
 
 
 def cmd_export(args):
     if not args:
-        raise ValueError(_("usage: ccbar export FILE", "usage : ccbar export FICHIER"))
+        raise ValueError(_("usage: ccbar export FILE"))
     path = os.path.abspath(os.path.expanduser(args[0]))
     write_json(path, layout_of(load_config()))
-    print("✓ " + _("exported to", "exporté dans") + f" {path}")
+    print("✓ " + _("exported to") + f" {path}")
 
 
 def cmd_modules():

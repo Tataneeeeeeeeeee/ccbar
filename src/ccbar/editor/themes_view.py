@@ -14,8 +14,8 @@ from .options import wrap_words
 
 class ThemesMixin:
     # -- the themes view (t): the canvas shows the highlighted theme on your layout
-    THEME_GROUPS = (("built-in", _("Built-in", "Fournis")), ("yours", _("Yours", "Les tiens")),
-                    ("gallery", _("Gallery", "Galerie")))
+    THEME_GROUPS = (("built-in", _("Built-in")), ("yours", _("Yours")),
+                    ("gallery", _("Gallery")))
     PALETTE = ("claude", "red", "green", "yellow", "blue", "magenta", "cyan", "gray")
 
     def theme_swatches(self, y, x, theme):
@@ -40,11 +40,11 @@ class ThemesMixin:
         if picked is None:
             return
         if picked == (own.get("theme") or "none"):
-            self.msg = _(f"theme {picked}: already yours", f"thème {picked} : déjà le tien")
+            self.msg = _("theme {picked}: already yours", picked=picked)
             return
         self.checkpoint()
         self.cfg["theme"] = picked
-        self.msg = "✓ " + _(f"theme {picked} · s to save · u to undo", f"thème {picked} · s pour sauver · u pour annuler")
+        self.msg = "✓ " + _("theme {picked} · s to save · u to undo", picked=picked)
 
     def theme_entries(self, query=""):
         """The Themes view's rows, [{kind, name, group, desc, author}]: the built-in themes, yours, then the
@@ -64,7 +64,7 @@ class ThemesMixin:
 
     def fetch_theme_gallery(self):
         """The gallery's list of themes, then each theme, for its colors."""
-        self.msg = _("downloading the theme gallery…", "téléchargement de la galerie de thèmes…")
+        self.msg = _("downloading the theme gallery…")
         self.draw()
         self.scr.refresh()
         try:
@@ -118,8 +118,7 @@ class ThemesMixin:
                     same = json.load(f) == {"base": data.get("base", "none"), "colors": data.get("colors", {})}
             except (OSError, ValueError):
                 same = False
-            if not same and not self.confirm(_(f"Replace your theme '{name}' with the gallery's?",
-                                               f"Remplacer ton thème « {name} » par celui de la galerie ?")):
+            if not same and not self.confirm(_("Replace your theme '{name}' with the gallery's?", name=name)):
                 return False
         write_theme(name, data.get("base", "none"), data.get("colors", {}))
         return True
@@ -129,9 +128,9 @@ class ThemesMixin:
         copy: e on a theme that is not yours, which asks for a copy to edit. The row of the new theme, or None."""
         base = entry["name"]
         if copy:
-            question = _(f"{base} is not yours: edit a copy of it, named:", f"{base} n'est pas à toi : modifier une copie, nommée :")
+            question = _("{base} is not yours: edit a copy of it, named:", base=base)
         else:
-            question = _(f"A new theme of yours, from {base}, named:", f"Un nouveau thème à toi, depuis {base}, nommé :")
+            question = _("A new theme of yours, from {base}, named:", base=base)
         name = self.prompt(question, f"my-{base}")
         if not name:
             return None
@@ -140,19 +139,18 @@ class ThemesMixin:
         except ValueError as e:
             self.msg = "✗ " + str(e)
             return None
-        if name in custom_themes() and not self.confirm(_(f"Replace your theme '{name}'?", f"Remplacer ton thème « {name} » ?")):
+        if name in custom_themes() and not self.confirm(_("Replace your theme '{name}'?", name=name)):
             return None
         create_theme(name, base, palette if entry["kind"] == "gallery" else None, force=True)
-        self.msg = "✓ " + _(f"theme '{name}' made from {base} · e edits its colors · ⏎ applies it",
-                            f"thème « {name} » fait depuis {base} · e modifie ses couleurs · ⏎ l'applique")
+        self.msg = "✓ " + _("theme '{name}' made from {base} · e edits its colors · ⏎ applies it", name=name, base=base)
         return "yours", name
 
     def delete_theme(self, entry, current):
         if entry["kind"] != "yours":
-            self.msg = _("d deletes your own themes only", "d ne supprime que tes propres thèmes")
+            self.msg = _("d deletes your own themes only")
             return
         name = entry["name"]
-        if not self.confirm(_(f"Delete theme '{name}'?", f"Supprimer le thème « {name} » ?")):
+        if not self.confirm(_("Delete theme '{name}'?", name=name)):
             return
         try:
             os.remove(theme_path(name))
@@ -160,10 +158,9 @@ class ThemesMixin:
             self.msg = "✗ " + str(e)
             return
         _theme_cache.pop(theme_path(name), None)
-        self.msg = "✓ " + _(f"theme '{name}' deleted", f"thème « {name} » supprimé")
+        self.msg = "✓ " + _("theme '{name}' deleted", name=name)
         if name == current:
-            self.msg += _(" · your layout still names it: the terminal's colors until you pick another",
-                          " · ta disposition le nomme encore : couleurs du terminal tant que tu n'en choisis pas un autre")
+            self.msg += _(" · your layout still names it: the terminal's colors until you pick another")
 
     def _themes(self, own):
         current = own.get("theme") or "none"
@@ -244,7 +241,7 @@ class ThemesMixin:
                     return name
             elif k == "n":
                 if kind == "fetch" or palette is None:
-                    self.msg = _("n starts from a theme: highlight one first", "n part d'un thème : mets-en un en surbrillance")
+                    self.msg = _("n starts from a theme: highlight one first")
                 else:
                     want = self.new_theme(entry, palette) or want
             elif k == "e":
@@ -279,39 +276,36 @@ class ThemesMixin:
         st, dim, bold = self.tv, self.attr(None, "dim"), self.attr("claude", "bold")
         e = st["entry"]
         if e is None:
-            return [(_("No theme matches: this is your layout", "Aucun thème ne correspond : voici ta disposition"), dim)]
+            return [(_("No theme matches: this is your layout"), dim)]
         if e["kind"] == "fetch":
             if isinstance(self.theme_gallery, str):
-                return [("✗ " + _("gallery: ", "galerie : ") + self.theme_gallery, self.attr("red"))]
-            return [(_("Your layout", "Ta disposition"), bold),
-                    (_(" — ⏎ downloads the gallery: themes made by others",
-                       " — ⏎ télécharge la galerie : des thèmes faits par d'autres"), dim)]
+                return [("✗ " + _("gallery: ") + self.theme_gallery, self.attr("red"))]
+            return [(_("Your layout"), bold),
+                    (_(" — ⏎ downloads the gallery: themes made by others"), dim)]
         if st["palette"] is None:
-            return [("✗ " + str(st["error"] or ""), self.attr("red")), (_(" — this is your layout", " — voici ta disposition"), dim)]
-        out = [(_("Previewing ", "Aperçu de "), dim), (e["name"], bold)]
+            return [("✗ " + str(st["error"] or ""), self.attr("red")), (_(" — this is your layout"), dim)]
+        out = [(_("Previewing "), dim), (e["name"], bold)]
         if e["kind"] != "gallery" and e["name"] == st["current"]:
-            return out + [(_(", your current theme", ", ton thème actuel"), dim)]
-        return out + [(_(" on your layout — nothing changes until you apply it",
-                         " sur ta disposition — rien ne change tant que tu ne l'appliques pas"), dim)]
+            return out + [(_(", your current theme"), dim)]
+        return out + [(_(" on your layout — nothing changes until you apply it"), dim)]
 
     def draw_theme_list(self, top, bottom, lw, split):
         st = self.tv
         entries, sel = st["entries"], st["sel"]
         dim = self.attr(None, "dim")
         extra = ("/ " + st["query"] + ("▏" if st["searching"] else "")) if st["searching"] or st["query"] else ""
-        self.pane_title(top, 0, lw, _("Themes", "Thèmes"), extra, self.attr("claude", "bold"))
+        self.pane_title(top, 0, lw, _("Themes"), extra, self.attr("claude", "bold"))
         groups = dict(self.THEME_GROUPS)
         rows, group = [], None  # ("title", label), ("entry", index), ("none", text)
         for i, e in enumerate(entries):
             if e["group"] != group:
                 if group == "built-in" and e["group"] != "yours" and not st["query"]:  # none of yours yet: say how
-                    rows += [("title", groups["yours"]), ("none", _("none yet: n makes one from a theme",
-                                                                     "aucun : n en fait un depuis un thème"))]
+                    rows += [("title", groups["yours"]), ("none", _("none yet: n makes one from a theme"))]
                 group = e["group"]
                 rows.append(("title", groups[group]))
             rows.append(("entry", i))
         if not entries:
-            rows.append(("none", _(f"nothing matches '{st['query']}'", f"rien ne correspond à « {st['query']} »")))
+            rows.append(("none", _("nothing matches '{query}'", query=st["query"])))
         visible = max(1, bottom - top - 1)
         r = rows.index(("entry", sel)) if entries else 0
         off = st["off"]
@@ -337,9 +331,9 @@ class ThemesMixin:
             if on:
                 self.put(y, 2, "❯", self.attr("claude", "bold"))
             if e["kind"] == "fetch":
-                label, a = (_("↓ gallery: themes made by others", "↓ galerie : thèmes faits par d'autres"),
+                label, a = (_("↓ gallery: themes made by others"),
                             self.attr("claude")) if not isinstance(self.theme_gallery, str) else \
-                    ("✗ " + _("gallery: ", "galerie : ") + self.theme_gallery, self.attr("red"))
+                    ("✗ " + _("gallery: ") + self.theme_gallery, self.attr("red"))
                 if on:
                     self.put(y, 4, " " + fit(label, room - 7) + " ", a | self.c.A_REVERSE)
                 else:
@@ -368,9 +362,9 @@ class ThemesMixin:
             got = self.gallery_themes.get(e["name"])
             if isinstance(got, str):
                 return "✗ " + got, self.attr("red")
-            return (_("also yours", "aussi à toi"), dim) if e["name"] in custom_themes() else ("", 0)
+            return (_("also yours"), dim) if e["name"] in custom_themes() else ("", 0)
         if e["name"] == st["current"]:
-            return _("current", "actuel"), self.attr("claude")
+            return _("current"), self.attr("claude")
         if e["kind"] == "yours":
             problems = read_theme(e["name"])[1]
             return ("⚠ " + problems[0], self.attr("yellow")) if problems else ("", 0)
@@ -406,31 +400,30 @@ class ThemesMixin:
                 rows.append((5, row))
 
         if e is None:
-            title, extra = _("No match", "Aucun résultat"), ""
-            text(_(f"No theme has '{st['query']}' in its name.", f"Aucun thème n'a « {st['query']} » dans son nom."))
-            actions((self.ESC, _("clear the search", "effacer la recherche")))
+            title, extra = _("No match"), ""
+            text(_("No theme has '{query}' in its name.", query=st["query"]))
+            actions((self.ESC, _("clear the search")))
         elif e["kind"] == "fetch":
-            title, extra = _("Gallery", "Galerie"), _("· themes made by others", "· thèmes faits par d'autres")
+            title, extra = _("Gallery"), _("· themes made by others")
             rows.append((0, []))
-            text(_("Themes that people made with ccbar and shared, from the ccbar repository on GitHub.",
-                   "Des thèmes faits avec ccbar et partagés, depuis le dépôt de ccbar sur GitHub."), 0, 4, 3)
+            text(_("Themes that people made with ccbar and shared, from the ccbar repository on GitHub."), 0, 4, 3)
             if isinstance(self.theme_gallery, str):
                 text("✗ " + self.theme_gallery, self.attr("red"))
-            actions(("⏎", _("try again", "réessayer") if isinstance(self.theme_gallery, str)
-                     else _("download the list", "télécharger la liste")))
+            actions(("⏎", _("try again") if isinstance(self.theme_gallery, str)
+                     else _("download the list")))
         else:
             title = e["name"]
-            extra = {"gallery": _("· from the gallery", "· de la galerie"), "built-in": _("· built-in", "· fourni"),
-                     "yours": _("· yours", "· à toi")}[e["kind"]]
+            extra = {"gallery": _("· from the gallery"), "built-in": _("· built-in"),
+                     "yours": _("· yours")}[e["kind"]]
             if e.get("desc"):
                 text(e["desc"], 0, 3, 1)
             if e.get("author"):
-                text(_("by ", "par ") + e["author"], dim, 2, 1)
+                text(_("by ") + e["author"], dim, 2, 1)
             if palette is None:
                 text("✗ " + str(st["error"] or ""), self.attr("red"), 4)
             else:
                 rows.append((0, []))
-                rows.append((3, [(0, _("Palette", "Palette"), dim, None)]))
+                rows.append((3, [(0, _("Palette"), dim, None)]))
                 theme = palette if e["kind"] == "gallery" else e["name"]
                 colw = 27 if width >= 52 else max(14, width // 2)
                 for i in range(4):
@@ -445,34 +438,33 @@ class ThemesMixin:
                     rows.append((3, row))
                 rows.append((0, []))
                 if not palette:
-                    colors = _("none: your terminal's own colors", "aucune : celles de ton terminal")
+                    colors = _("none: your terminal's own colors")
                 else:
-                    colors = _(f"{len(palette)} named colors; your elements keep theirs",
-                               f"{len(palette)} couleurs nommées ; tes éléments gardent les leurs")
-                rows.append((3, [(0, _("Colors", "Couleurs"), dim, None), (12, fit(colors, width - 12), 0, None)]))
+                    colors = _("{n} named colors; your elements keep theirs", n=len(palette))
+                rows.append((3, [(0, _("Colors"), dim, None), (12, fit(colors, width - 12), 0, None)]))
                 if e["kind"] == "yours":
-                    rows.append((2, [(0, _("File", "Fichier"), dim, None),
+                    rows.append((2, [(0, _("File"), dim, None),
                                      (12, fit_start(short_home(theme_path(e["name"])), width - 12), dim, None)]))
                     if st["error"]:
                         text("⚠ " + st["error"], self.attr("yellow"), 3, 1)
             if e["kind"] == "gallery":
-                apply = ("⏎", _("install it, then apply it (one step to undo)", "l'installer, puis l'appliquer (un pas à annuler)"))
+                apply = ("⏎", _("install it, then apply it (one step to undo)"))
             elif e["name"] == st["current"]:
-                apply = ("⏎", _("keep it (it is your theme)", "le garder (c'est ton thème)"))
+                apply = ("⏎", _("keep it (it is your theme)"))
             else:
-                apply = ("⏎", _("apply it (one step to undo)", "l'appliquer (un pas à annuler)"))
-            new = ("n", _("a new theme of yours, starting from this one", "un nouveau thème à toi, à partir de celui-ci"))
-            search = ("/", _("search", "chercher"))
+                apply = ("⏎", _("apply it (one step to undo)"))
+            new = ("n", _("a new theme of yours, starting from this one"))
+            search = ("/", _("search"))
             if palette is None:
                 if e["kind"] == "gallery":
-                    actions(("⏎", _("try again", "réessayer")))
+                    actions(("⏎", _("try again")))
             elif e["kind"] == "yours":
-                actions(apply, ("e", _("edit its colors", "modifier ses couleurs")), new,
-                        ("P", _("share it to the gallery", "le proposer à la galerie")),
-                        [search, ("d", _("delete it", "le supprimer"))])
+                actions(apply, ("e", _("edit its colors")), new,
+                        ("P", _("share it to the gallery")),
+                        [search, ("d", _("delete it"))])
             else:
-                actions(apply, new, ("e", _("edit its colors in a copy of yours", "modifier ses couleurs dans une copie à toi")),
-                        [search, ("d", _("delete (yours only)", "supprimer (les tiens seulement)"))])
+                actions(apply, new, ("e", _("edit its colors in a copy of yours")),
+                        [search, ("d", _("delete (yours only)"))])
         avail = max(0, bottom - top - 1)
         while len(rows) > avail:  # what does not fit goes, the least important first, from the bottom
             low = min(p for p, _parts in rows)

@@ -84,48 +84,1408 @@ if __name__.endswith(".paths"):  # src/ccbar/ imported as a package, in developm
     SELF = os.path.dirname(SELF)  # python3 runs (__main__.py) and next to which the launcher can import it
 
 
-# --------------------------------------------------------------------------- src/ccbar/i18n.py
-# The UI language: English, or French with a French locale (CCBAR_LANG); dates in French.
+# --------------------------------------------------------------------------- src/ccbar/locales/en.py
+# English, the source language: the code is written in it, so it has no table. Its class holds what the other
+# languages inherit and may change: dates by the system's locale, the singular for 1 only, 1st 2nd 3rd.
 
 
-def _detect_lang():
-    for var in ("CCBAR_LANG", "LC_ALL", "LC_MESSAGES", "LANG"):
-        value = os.environ.get(var)
-        if value:
-            return "fr" if value.lower().startswith("fr") else "en"
-    return "en"
+class English:
+    name = "English"  # the language's own name, in the settings
+
+    # Day and month names for fmt_date (%a %A %b %B), as a locale of this language writes them: {"a": 7 short days
+    # from Monday, "A": 7 days, "b": 12 short months, "B": 12 months}. None: the system's locale writes them.
+    dates = None
+
+    @staticmethod
+    def singular(n):
+        """Whether a count of n takes the singular (_n): in English, 1 only (0 lines, 1 line, 2 lines)."""
+        return n == 1
+
+    @staticmethod
+    def ordinal(n):
+        """1st, 2nd, 3rd, 4th…: the inspector's "2nd of 4"."""
+        return f"{n}" + ("th" if 10 <= n % 100 <= 20 else {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th"))
+
+    @staticmethod
+    def strings():
+        """{English template: template in this language}, built only when ccbar runs in it: none for English."""
+        return {}
 
 
-LANG = _detect_lang()
+# --------------------------------------------------------------------------- src/ccbar/locales/fr.py
+# French (Français): ccbar's texts by their English template. See docs/development.md, "Translations".
 
 
-def _(en, fr=None):
-    """Pick the UI string for the current language (English unless the locale is French)."""
-    return fr if LANG == "fr" and fr else en
+class French(English):
+    name = "Français"  # the language's own name, in the settings
+
+    # Day and month names as a French locale writes them: when the UI is French, dates use them whatever locale the
+    # system has (often none in French), so they match the words around them.
+    dates = {
+        "a": ("lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."),
+        "A": ("lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"),
+        "b": ("janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."),
+        "B": ("janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre",
+              "novembre", "décembre"),
+    }
+
+    @staticmethod
+    def singular(n):
+        """Whether a count of n takes the singular (_n): 0 and 1 in French (0 ligne, 1 ligne, 2 lignes)."""
+        return n in (0, 1)
+
+    @staticmethod
+    def ordinal(n):
+        """1er, 2e, 3e…"""
+        return "1er" if n == 1 else f"{n}e"
+
+    @staticmethod
+    def strings():
+        """{English template: French template}, built only when ccbar runs in French."""
+        return {
+            # src/ccbar/alerts.py
+            "5h quota": "Quota 5h",
+            "Weekly quota": "Quota semaine",
+            "{name} at {pct}%": "{name} à {pct} %",
+            ", resets {when}": ", reset {when}",
+            "Today's budget": "Budget du jour",
+            "This week's budget": "Budget de la semaine",
+            "This month's budget": "Budget du mois",
+            "{name} passed: ${value} of {budget}": "{name} dépassé : ${value} sur {budget}",
+
+            # src/ccbar/backup.py
+            "cannot read {path}: {error}": "impossible de lire {path} : {error}",
+            "{path} is not a ccbar backup (ccbar backup makes one)":
+                "{path} n'est pas une sauvegarde ccbar (ccbar backup en fait une)",
+            "config: not a ccbar config": "config : pas une config ccbar",
+            "not an object": "pas un objet",
+            "preset '{name}': not a preset name": "preset « {name} » : nom invalide",
+            "preset '{name}': not a layout": "preset « {name} » : pas une disposition",
+            "theme '{name}': not a name for your own theme": "thème « {name} » : nom invalide",
+            "theme '{name}': ": "thème « {name} » : ",
+            "history: not a usage history": "historique : pas un historique d'usage",
+            "{path} cannot be restored:": "{path} ne peut pas être restauré :",
+            "usage: ccbar backup [FILE] [--history] [--force]": "usage : ccbar backup [FICHIER] [--history] [--force]",
+            "{path} already exists: add --force to replace it": "{path} existe déjà : ajoute --force pour le remplacer",
+            "config": "config",
+            "{presets} presets": "{presets} presets",
+            "{themes} themes": "{themes} thèmes",
+            "usage of {days} days": "usage de {days} jours",
+            "on the other machine: ccbar restore {file}": "sur l'autre machine : ccbar restore {file}",
+            "usage: ccbar restore FILE [--yes] [--allow-commands]":
+                "usage : ccbar restore FICHIER [--yes] [--allow-commands]",
+            "new": "nouveau",
+            "replaces yours (kept as .bak)": "remplace le tien (gardé en .bak)",
+            "already the same": "déjà identique",
+            "merged with yours": "fusionné avec le tien",
+            "Backup of ccbar {version}, {created}:": "Sauvegarde de ccbar {version}, {created} :",
+            "replaces yours (kept as .bak; your layout as the autosave preset unless it is one already)":
+                "remplace la tienne (gardée en .bak ; ta disposition dans le preset autosave si ce n'est pas déjà un "
+                "preset)",
+            "days": "jours",
+            "Nothing to change.": "Rien à changer.",
+            "these layouts run shell commands at every render:":
+                "ces dispositions exécutent des commandes shell à chaque rendu :",
+            "add --yes to restore it": "ajoute --yes pour la restaurer",
+            "Restore? [y/N] ": "Restaurer ? [o/N] ",
+            "cancelled": "annulé",
+            "add --allow-commands if you trust these commands":
+                "ajoute --allow-commands si tu fais confiance à ces commandes",
+            "restored: {n} changes": "restauré : {n} changements",
+
+            # src/ccbar/commands.py
+            "no theme named '{theme}' (themes: {themes})": "aucun thème nommé « {theme} » (thèmes : {themes})",
+            "(commands are not run in a preview)": "(les commandes ne sont pas lancées en aperçu)",
+            "(project config: ": "(config du projet : ",
+            "(sample data)": "(données d'exemple)",
+            "watching · updated {stamp} · Ctrl-C to stop": "surveillance · mis à jour à {stamp} · Ctrl-C pour arrêter",
+            "ccbar installed in": "ccbar installé dans",
+            "previous status line saved (ccbar uninstall restores it)":
+                "ancienne status line sauvegardée (ccbar uninstall pour la restaurer)",
+            "Tab completion in your shell: ccbar completion bash|zsh|fish|powershell (see docs/commands.md)":
+                "complétion avec Tab dans ton shell : ccbar completion bash|zsh|fish|powershell (voir "
+                "docs/commands.md)",
+            "ccbar is not installed.": "ccbar n'est pas installé.",
+            "previous status line restored": "ancienne status line restaurée",
+            "status line removed": "status line retirée",
+            "saved": "sauvé",
+            "built-in": "fourni",
+            "loaded, then modified": "chargé puis modifié",
+            "saved presets live in {folder}": "les presets sauvés sont dans {folder}",
+            "usage: ccbar save NAME": "usage : ccbar save NOM",
+            "preset updated:": "preset mis à jour :",
+            "preset saved:": "preset sauvé :",
+            "usage: ccbar load NAME|FILE|URL": "usage : ccbar load NOM|FICHIER|URL",
+            "downloaded as preset": "téléchargé dans le preset",
+            "loaded": "chargé",
+            "the previous layout was kept as preset 'autosave' (ccbar load autosave)":
+                "l'ancienne disposition est gardée dans le preset « autosave » (ccbar load autosave)",
+            "usage: ccbar delete NAME": "usage : ccbar delete NOM",
+            "deleted": "supprimé",
+            "usage: ccbar export FILE": "usage : ccbar export FICHIER",
+            "exported to": "exporté dans",
+
+            # src/ccbar/completion.py
+            "no PowerShell found (pwsh, or powershell on Windows). Or add this line to your PowerShell profile by "
+            "hand: ccbar completion powershell | Out-String | Invoke-Expression":
+                "aucun PowerShell trouvé (pwsh, ou powershell sous Windows). Ou ajoute cette ligne à ton profil "
+                "PowerShell à la main : ccbar completion powershell | Out-String | Invoke-Expression",
+            "PowerShell completion added to": "complétion PowerShell ajoutée à",
+            "PowerShell completion updated in": "complétion PowerShell mise à jour dans",
+            "PowerShell completion already in": "complétion PowerShell déjà dans",
+            "a line of yours loads the completion already in": "une ligne à toi charge déjà la complétion dans",
+            "Open a new PowerShell session to use it.": "Ouvre une nouvelle session PowerShell pour l'utiliser.",
+            "Your execution policy keeps PowerShell from running your profile; this allows it:":
+                "ta stratégie d'exécution empêche PowerShell de lancer ton profil ; ceci l'autorise :",
+            "PowerShell completion removed from": "complétion PowerShell retirée de",
+            "The PowerShell completion is not in your profile.": "La complétion PowerShell n'est pas dans ton profil.",
+            "usage: ccbar completion bash|zsh|fish|powershell (powershell --install|--uninstall)":
+                "usage : ccbar completion bash|zsh|fish|powershell (powershell --install|--uninstall)",
+
+            # src/ccbar/config.py
+            "Color": "Couleur",
+            "Background": "Fond",
+            "Prefix": "Préfixe",
+            "Frame": "Encadrer",
+            "Link to previous element": "Lien avec l'élément précédent",
+            "Left margin (spaces)": "Marge à gauche (espaces)",
+            "Right margin (spaces)": "Marge à droite (espaces)",
+            "Hide order if too narrow": "Ordre de masquage si étroit",
+            "Width (0 = none / full line)": "Largeur (0 = aucune / toute la ligne)",
+            "Bar style": "Style de barre",
+            "Show %": "Afficher le %",
+            "Show tokens": "Afficher les tokens",
+            "Reset time": "Heure de reset",
+            "Time left": "Temps restant",
+            "Forecast at the current pace": "Prévision au rythme actuel",
+            "Period": "Période",
+            "Sessions": "Sessions",
+            "Value": "Valeur",
+            "Points (characters)": "Points (caractères)",
+            "Show the name": "Afficher le nom",
+            "Show the current value": "Afficher la valeur actuelle",
+            "Show the command (ccbar update)": "Afficher la commande (ccbar update)",
+            "Show the period": "Afficher la période",
+            "Show from (0 = always)": "Afficher à partir de (0 = toujours)",
+            "Show only if (branch=main, model=*opus*…)": "Afficher seulement si (branch=main, model=*opus*…)",
+            "Yellow from": "Jaune à partir de",
+            "Red from": "Rouge à partir de",
+            "Changed files ●": "Fichiers modifiés ●",
+            "Ahead ↑ / behind ↓": "Avance ↑ / retard ↓",
+            "Stash ⚑": "Stash ⚑",
+            "Full path": "Chemin complet",
+            "Date format (strftime, empty = auto)": "Format de date (strftime, vide = auto)",
+            "Text": "Texte",
+            "Shell command": "Commande shell",
+            "Rule pattern": "Motif du trait",
+            "Title in the rule": "Titre dans le trait",
+            "Title position": "Position du titre",
+            "Title color": "Couleur du titre",
+            "Symbol (←→ pick · ⏎ type)": "Symbole (←→ choisir · ⏎ taper)",
+            "Repeat": "Répétitions",
+            "Spaces around": "Espaces autour",
+            "today": "aujourd'hui",
+            "this week (from Monday)": "cette semaine (depuis lundi)",
+            "last 7 days": "7 derniers jours",
+            "this month": "ce mois",
+            "all": "toutes",
+            "this project": "ce projet",
+            "this model": "ce modèle",
+            "context": "contexte",
+            "cost rate": "coût horaire",
+            ("5h quota", "metric"): "quota 5h",
+            "weekly quota": "quota semaine",
+            "separator": "séparateur",
+            "space": "espace",
+            "none": "aucun",
+            "left": "gauche",
+            "center": "centre",
+            "right": "droite",
+            "thin": "fin",
+            "thick": "épais",
+            "dotted": "pointillé",
+            "dashed": "tirets",
+            "dots": "points",
+            "bullets": "puces",
+            "hyphen": "tiret",
+            "equals": "égal",
+            "wave": "vague",
+            "block": "bloc",
+            "shade": "ombre",
+            "Separator (←→ pick · ⏎ type)": "Séparateur (←→ choisir · ⏎ taper)",
+            "Separator color": "Couleur du séparateur",
+            "Separator style": "Style du séparateur",
+            "Color theme": "Thème de couleurs",
+            "Yellow threshold (%)": "Seuil jaune (%)",
+            "Red threshold (%)": "Seuil rouge (%)",
+            "Total width (0 = auto)": "Largeur totale (0 = auto)",
+            "Auto refresh (s, 0 = off)": "Rafraîchissement (s, 0 = jamais)",
+            "Claude Code padding": "Padding Claude Code",
+            "Daily budget ($, 0 = none)": "Budget par jour ($, 0 = aucun)",
+            "Weekly budget ($, 0 = none)": "Budget par semaine ($, 0 = aucun)",
+            "Monthly budget ($, 0 = none)": "Budget par mois ($, 0 = aucun)",
+            "Desktop alerts (quotas, budgets)": "Alertes bureau (quotas, budgets)",
+            "Alert when a quota reaches (%)": "Alerte quand un quota atteint (%)",
+            "ASCII only (terminals without Unicode)": "ASCII seulement (terminaux sans Unicode)",
+            "Language (auto: the system's)": "Langue (auto : celle du système)",
+
+            # src/ccbar/doctor.py
+            "{seconds} s ago": "il y a {seconds} s",
+            "{minutes} min ago": "il y a {minutes} min",
+            "{hours} h ago": "il y a {hours} h",
+            "{days} days ago": "il y a {days} jours",
+            "{settings} is not valid JSON": "{settings} n'est pas du JSON valide",
+            "Claude Code ignores it: fix it ({error})": "Claude Code l'ignore : corrige-le ({error})",
+            "ccbar is not installed in Claude Code": "ccbar n'est pas installé dans Claude Code",
+            "no statusLine in {settings}: run ccbar install": "pas de statusLine dans {settings} : lance ccbar install",
+            "Claude Code runs another status line": "Claude Code lance une autre status line",
+            "the status line command points at a missing file: {missing}":
+                "la commande de la status line vise un fichier absent : {missing}",
+            "run ccbar install again from the copy you use": "relance ccbar install depuis la copie que tu utilises",
+            "installed in ": "installé dans ",
+            "Claude Code runs another copy of ccbar: {other}": "Claude Code lance une autre copie de ccbar : {other}",
+            "this one is {file}; ccbar install makes Claude Code use it":
+                "celle-ci est {file} ; ccbar install la fait utiliser par Claude Code",
+            "Claude Code runs ccbar.py directly: Python compiles it at every render":
+                "Claude Code lance ccbar.py directement : Python le compile à chaque rendu",
+            "ccbar install makes each render about 70 ms faster":
+                "ccbar install rend chaque rendu environ 70 ms plus rapide",
+            "disableAllHooks is on: Claude Code shows no custom status line":
+                "disableAllHooks est activé : Claude Code n'affiche aucune status line perso",
+            "remove it from {settings}": "retire-le de {settings}",
+            "this project sets its own status line: {path}": "ce projet définit sa propre status line : {path}",
+            "it replaces yours here: remove its statusLine to see ccbar":
+                "elle remplace la tienne ici : retire son statusLine pour voir ccbar",
+            "the status line command fails (exit {code})": "la commande de la status line échoue (code {code})",
+            "the status line command prints nothing": "la commande de la status line n'affiche rien",
+            "check your layout: ccbar preview -s": "vérifie ta disposition : ccbar preview -s",
+            "ccbar fails while rendering": "ccbar échoue pendant le rendu",
+            "the command works: {n} lines in {ms} ms": "la commande marche : {n} lignes en {ms} ms",
+            "the status line is slow": "la status line est lente",
+            "Claude Code waits for it at each update: see the slow elements below":
+                "Claude Code l'attend à chaque mise à jour : vois les éléments lents plus bas",
+            "the status line command takes more than 10 s": "la commande de la status line prend plus de 10 s",
+            "a cmd element probably hangs": "un élément cmd bloque sans doute",
+            "the status line command cannot start": "la commande de la status line ne démarre pas",
+            "{config} is not valid JSON: the default layout is shown":
+                "{config} n'est pas du JSON valide : la disposition par défaut s'affiche",
+            "no config yet: the default layout is shown (ccbar opens the editor)":
+                "pas encore de config : la disposition par défaut s'affiche (ccbar ouvre l'éditeur)",
+            "project config: ": "config du projet : ",
+            "its commands are not trusted, so they are not run":
+                "ses commandes ne sont pas approuvées, donc pas lancées",
+            "ccbar project to read them, ccbar trust to allow them":
+                "ccbar project pour les lire, ccbar trust pour les autoriser",
+            "{project} is ignored: {error}": "{project} est ignoré : {error}",
+            "unknown elements are skipped: ": "éléments inconnus ignorés : ",
+            "written by a newer ccbar? ccbar update": "écrits par un ccbar plus récent ? ccbar update",
+            "no theme named '{theme}': your terminal's colors are used":
+                "aucun thème nommé « {theme} » : les couleurs du terminal sont utilisées",
+            "ccbar themes lists them": "ccbar themes les liste",
+            "theme '{theme}': ": "thème « {theme} » : ",
+            "{element}: its condition '{condition}' is ignored": "{element} : sa condition « {condition} » est ignorée",
+            "the layout is empty": "la disposition est vide",
+            "ccbar to add elements": "ccbar pour ajouter des éléments",
+            "with sample data (no call from Claude Code yet)":
+                "avec les données d'exemple (pas encore d'appel de Claude Code)",
+            "with Claude Code's last input": "avec la dernière entrée de Claude Code",
+            "the render takes {ms} {with_what}": "le rendu prend {ms} {with_what}",
+            "Claude Code waits for it at each refresh; the heaviest: ":
+                "Claude Code l'attend à chaque rafraîchissement ; les plus lourds : ",
+            "render: {ms} {with_what}": "rendu : {ms} {with_what}",
+            "the heaviest: ": "les plus lourds : ",
+            "slow element: {element} ({ms} ms)": "élément lent : {element} ({ms} ms)",
+            "{cols} columns": "{cols} colonnes",
+            "last call from Claude Code ": "dernier appel de Claude Code ",
+            "Claude Code has not run ccbar yet": "Claude Code n'a pas encore lancé ccbar",
+            "restart Claude Code: it reads the status line setting when it starts":
+                "redémarre Claude Code : il lit le réglage de la status line au démarrage",
+            "NO_COLOR is set: no colors (a background shows as reverse video)":
+                "NO_COLOR est défini : pas de couleurs (un fond s'affiche en vidéo inverse)",
+            "unset NO_COLOR to see them": "retire NO_COLOR pour les voir",
+            "ASCII mode is on: no Unicode in the status line": "mode ASCII activé : pas d'Unicode dans la status line",
+            "settings (g) or CCBAR_ASCII=0 to turn it off": "réglages (g) ou CCBAR_ASCII=0 pour l'enlever",
+            "the locale is not UTF-8 ({encoding}): bars and symbols may show as '?'":
+                "la locale n'est pas en UTF-8 ({encoding}) : barres et symboles peuvent s'afficher en « ? »",
+            "export LANG=en_US.UTF-8, or turn on ASCII mode in the settings (g)":
+                "export LANG=fr_FR.UTF-8, ou active le mode ASCII dans les réglages (g)",
+            "hex colors or a theme are used, but this terminal does not say it shows 24-bit color":
+                "des couleurs hex ou un thème sont utilisés, mais ce terminal n'annonce pas les couleurs 24 bits",
+            "if colors look wrong, use theme none and named colors":
+                "si les couleurs sont fausses, prends le thème none et des couleurs nommées",
+            "{fails} problem(s) to fix": "{fails} problème(s) à corriger",
+            "everything looks fine": "tout a l'air bon",
+            " ({warns} warning(s))": " ({warns} avertissement(s))",
+
+            # src/ccbar/editor/add_dialog.py
+            "it goes at the start of line {line}, {where} zone": "il va au début de la ligne {line}, zone {where}",
+            "it goes after {name} on line {line}, {where} zone": "il va après {name} sur la ligne {line}, zone {where}",
+            "on line {line} marks where it goes · ⇧←→ moves it after adding":
+                "sur la ligne {line} marque où il va · ⇧←→ le déplace après l'ajout",
+            "Add an element": "Ajouter un élément",
+            "Search ": "Chercher ",
+            "type to search all {n} elements": "tape pour chercher parmi les {n} éléments",
+            "{n} match": "{n} résultat",
+            "{n} matches": "{n} résultats",
+            "no element matches": "aucun élément ne correspond",
+            "nothing here": "rien ici",
+            "Looks like": "Aperçu",
+            "On line {line}": "Ligne {line}",
+            "Options": "Options",
+            "Needs": "Requiert",
+            "what follows goes to the next line": "la suite passe à la ligne en dessous",
+            "(empty with this data)": "(vide avec ces données)",
+
+            # src/ccbar/editor/chrome.py
+            "Layout": "Disposition",
+            "Themes": "Thèmes",
+            "Presets": "Presets",
+            "Usage": "Usage",
+            "Settings": "Réglages",
+            "esc": "échap",
+            "all keys": "touches",
+            "quit": "quitter",
+            "views": "vues",
+            "close": "fermer",
+            "type": "tape",
+            "select": "choisir",
+            "move": "bouger",
+            "options": "options",
+            "add": "ajouter",
+            ("delete", "short"): "suppr.",
+            "undo": "annuler",
+            "save": "sauver",
+            "along the line and across zones": "dans la ligne et entre zones",
+            "to another line": "vers une autre ligne",
+            "done": "terminé",
+            "to search": "pour chercher",
+            "pick": "choisir",
+            "category": "catégorie",
+            "add here": "ajouter ici",
+            "cancel": "annuler",
+            "option": "option",
+            "change": "changer",
+            "type a value": "taper une valeur",
+            "reset": "défaut",
+            "next group": "groupe suivant",
+            "back to the line": "retour à la ligne",
+            "setting": "réglage",
+            "what's new": "nouveautés",
+            "back": "retour",
+            "preview": "aperçu",
+            "load": "charger",
+            "keep": "garder",
+            "search": "chercher",
+            "delete yours": "suppr. les tiens",
+            "share": "partager",
+            "delete": "supprimer",
+            "save your layout as…": "sauver sous…",
+            "download the gallery": "télécharger la galerie",
+            "to filter": "pour filtrer",
+            "clear · close": "effacer · fermer",
+            "days · projects · models": "jours · projets · modèles",
+            "pick a day": "choisir un jour",
+            "budgets": "budgets",
+            "pick a project": "choisir un projet",
+            "pick a model": "choisir un modèle",
+            "apply": "appliquer",
+            "new from this": "nouveau depuis",
+            "edit": "modifier",
+            "install and apply": "installer et appliquer",
+            "color": "couleur",
+            "darker · lighter": "plus sombre · plus clair",
+            "type a hex": "taper un hex",
+            "discard": "abandonner",
+            "keep editing": "continuer",
+            "scroll": "défiler",
+            "continue": "continuer",
+            "look": "regarder",
+            "choose": "choisir",
+            "skip this step": "passer cette étape",
+            "skip all": "tout passer",
+            "back to layouts": "retour aux dispositions",
+            ("choose", "install"): "valider",
+            "back to colors": "retour aux couleurs",
+            "not now": "pas maintenant",
+            "next": "suivant",
+            "field": "champ",
+            "clear": "effacer",
+            "confirm": "valider",
+            "y": "o",
+            "yes": "oui",
+            "no": "non",
+            "save and quit": "sauver et quitter",
+            "quit without saving": "ne pas sauver",
+            "drag an element with the mouse to move it; double-click opens its options.":
+                "glisse un élément à la souris pour le déplacer ; un double-clic ouvre ses options.",
+            "y duplicates an element: show its bar on one copy and its reset time on the other.":
+                "y duplique un élément : sa barre sur une copie, son heure de reset sur l'autre.",
+            "w previews the line at Claude Code's width, and lists what it hides.":
+                "w montre la ligne à la largeur de Claude Code, et liste ce qu'elle masque.",
+            "p shows your last real Claude Code session instead of the sample.":
+                "p montre ta dernière vraie session Claude Code au lieu de l'exemple.",
+            "t tries the themes on your layout; ⏎ keeps one, u undoes it.":
+                "t essaie les thèmes sur ta disposition ; ⏎ en garde un, u l'annule.",
+            " (modified)": " (modifié)",
+            "unsaved": "non sauvé",
+            "sample": "exemple",
+            "real": "réel",
+            " · raw": " · brut",
+            "installed": "installé",
+            "not installed": "pas installé",
+            "MOVING ": "DÉPLACEMENT ",
+            "Tip: ": "Astuce : ",
+
+            # src/ccbar/editor/core.py
+            "nothing to undo": "rien à annuler",
+            "undone · U to redo": "annulé · U pour rétablir",
+            "nothing to redo": "rien à rétablir",
+            "redone": "rétabli",
+            "preview at the editor's width": "aperçu à la largeur de l'éditeur",
+            "preview at": "aperçu à",
+            "elements are shrunk and hidden as in Claude Code": "éléments réduits et masqués comme dans Claude Code",
+            "Claude Code's width ({cols})": "la largeur de Claude Code ({cols})",
+            "Terminal too small for ccbar (min 60×16)": "Terminal trop petit pour ccbar (min 60×16)",
+            "(empty line · a to add an element)": "(ligne vide · a pour y ajouter un élément)",
+            "{cols} cols": "{cols} col.",
+            "… {n} rows (↑↓ to scroll)": "… {n} rangées (↑↓ pour défiler)",
+            "at {cols} columns, hidden: ": "à {cols} colonnes, masqués : ",
+            "line": "ligne",
+            "nothing": "rien",
+            " · wider than the editor: the end is cut here": " · plus large que l'éditeur : la fin est coupée ici",
+            " added · ⇧+arrows to place it · ⏎ for its options":
+                " ajouté · ⇧+flèches pour le placer · ⏎ pour ses options",
+            "duplicated · pick which parts each copy shows (⏎) and place them anywhere":
+                "dupliqué · règle les morceaux affichés de chaque copie (⏎) et place-les où tu veux",
+            "Delete line {line} and its {n} elements?": "Supprimer la ligne {line} et ses {n} éléments ?",
+            "saved to": "sauvegardé dans",
+            "no real data yet: install (i), then send a message in Claude Code":
+                "pas encore de données réelles : installe (i) puis envoie un message dans Claude Code",
+            "installed in settings.json · shows up at Claude Code's next refresh":
+                "installé dans settings.json · visible au prochain rafraîchissement de Claude Code",
+            "Reset to the default layout?": "Revenir à la configuration par défaut ?",
+            "Unsaved changes: save them before quitting?": "Modifications non sauvées : les sauver avant de quitter ?",
+
+            # src/ccbar/editor/editor.py
+            "{path} runs commands you have not trusted: check them with ccbar project, then ccbar trust":
+                "{path} lance des commandes non approuvées : vérifie-les avec ccbar project, puis ccbar trust",
+            "The editor needs curses, which Windows' Python lacks: pip install windows-curses (pipx and pip\n"
+            "installs of ccbar-statusline bring it). ccbar preview, load and the other commands work without it.":
+                "L'éditeur a besoin de curses, absent du Python de Windows : pip install windows-curses (les "
+                "installations\n"
+                "pipx et pip de ccbar-statusline l'apportent). ccbar preview, load et les autres commandes marchent "
+                "sans.",
+            "usage: ccbar edit FILE (no {project_file} here or in a parent folder)":
+                "usage : ccbar edit FICHIER (aucun {project_file} ici ni plus haut)",
+
+            # src/ccbar/editor/input.py
+            "{name} moved · u to undo": "{name} déplacé · u pour annuler",
+            " (y/n)": " (o/n)",
+
+            # src/ccbar/editor/inspector.py
+            "· line {line} · {zone} zone · {ordinal} of {n}": "· ligne {line} · zone {zone} · {ordinal} sur {n}",
+            "(not shown at this width)": "(pas affiché à cette largeur)",
+            "unknown element": "élément inconnu",
+            "Line {line}": "Ligne {line}",
+            "· empty": "· vide",
+            "Empty line · a adds an element · D deletes the line":
+                "Ligne vide · a y ajoute un élément · D supprime la ligne",
+            "default": "défaut",
+            "always": "toujours",
+            "global": "global",
+            "off": "non",
+            "Margins": "Marges",
+            "… {more} more: ⏎": "… {more} de plus : ⏎",
+            "all options": "toutes les options",
+            "background": "fond",
+            "{n} lines · {count} elements · ": "{n} lignes · {count} éléments · ",
+            "theme  ": "thème  ",
+            "none (terminal colors)": "aucun (couleurs du terminal)",
+            "render ": "rendu  ",
+            "· options · changes show above as you type": "· options · les changements s'affichent au-dessus",
+            "the canvas shows it with the sample": "le canevas le montre avec l'exemple",
+            "the canvas shows it with your last session": "le canevas le montre avec ta dernière session",
+            "{label}: ": "{label} : ",
+            "Color choices": "Couleurs",
+            "auto  #hex  … {more} more with ←→": "auto  #hex  … {more} de plus avec ←→",
+            "Color: a name or #rrggbb": "Couleur : un nom ou #rrvvbb",
+            "not a color: {color}": "pas une couleur : {color}",
+            "{label}: back to its default": "{label} : retour au défaut",
+
+            # src/ccbar/editor/key_list.py
+            "Select & move": "Choisir et bouger",
+            "select an element": "choisir un élément",
+            "the same": "pareil",
+            "⇧+arrows": "⇧+flèches",
+            "move it": "le déplacer",
+            "move mode": "mode déplacement",
+            "click": "clic",
+            "drag": "glisser",
+            "move with the mouse": "déplacer à la souris",
+            "double-click": "double-clic",
+            "its options": "ses options",
+            "wheel": "molette",
+            "line to line": "de ligne en ligne",
+            "In the views": "Dans les vues",
+            "Themes: new from it": "Thèmes : nouveau depuis",
+            "Themes: edit colors": "Thèmes : modif. couleurs",
+            "Themes: delete yours": "Thèmes : suppr. les tiens",
+            "share to the gallery": "partager à la galerie",
+            "Usage: budgets": "Usage : budgets",
+            "Home End": "Début Fin",
+            "first, last row": "1re, dernière ligne",
+            "Edit": "Modifier",
+            "add an element": "ajouter un élément",
+            "duplicate": "dupliquer",
+            "redo": "rétablir",
+            "Lines": "Lignes",
+            "new line below": "nouvelle ligne dessous",
+            "delete the line": "supprimer la ligne",
+            "Preview": "Aperçu",
+            "real session / sample": "vraie session / exemple",
+            "width": "largeur",
+            "raw, as Claude Code shows it": "brut, comme Claude Code",
+            "Views": "Vues",
+            "next view": "vue suivante",
+            "previous view": "vue précédente",
+            "presets": "presets",
+            "themes": "thèmes",
+            "usage": "usage",
+            "settings": "réglages",
+            "search a list": "chercher dans une liste",
+            "this list": "cette liste",
+            "save as a preset": "sauver comme preset",
+            "show it in Claude Code": "l'afficher dans Claude Code",
+            "back to the default": "revenir au défaut",
+            "New in 2.3:": "Nouveau en 2.3 :",
+            "P shares a preset or theme to the gallery; w shows what's new.":
+                "P partage un preset ou un thème dans la galerie ; w montre les nouveautés.",
+            "All keys": "Toutes les touches",
+            "· the line at the bottom shows the ones for what you are doing":
+                "· la ligne du bas montre celles de ce que tu fais",
+
+            # src/ccbar/editor/news_view.py
+            "Nothing new to tell for this version.": "Rien de neuf à dire pour cette version.",
+            "What's new in ccbar {version}": "Les nouveautés de ccbar {version}",
+            "· since your last update": "· depuis ta dernière mise à jour",
+            "· the last versions": "· les dernières versions",
+
+            # src/ccbar/editor/options.py
+            "(empty)": "(vide)",
+            "never": "jamais",
+            ("Frame", "short"): "Cadre",
+            "Join previous": "Lien au précédent",
+            "Left margin": "Marge gauche",
+            "Right margin": "Marge droite",
+            "Hide if narrow": "Masquer si étroit",
+            "Show only if": "Seulement si",
+            "Width": "Largeur",
+            "Forecast": "Prévision",
+            "Tokens": "Tokens",
+            "Points": "Points",
+            "Current value": "Valeur actuelle",
+            "Show the command": "Montrer la commande",
+            "Period name": "Nom de la période",
+            "Show from": "Afficher dès",
+            "Date format": "Format de date",
+            "Command": "Commande",
+            "Pattern": "Motif",
+            "Title": "Titre",
+            "Symbol": "Symbole",
+            "Ahead / behind": "Avance / retard",
+            ("Yellow from", "short"): "Jaune dès",
+            ("Red from", "short"): "Rouge dès",
+            "The text's color; auto follows the level: green, then yellow, then red.":
+                "La couleur du texte ; auto suit le niveau : vert, puis jaune, puis rouge.",
+            "A background behind the element; none keeps the terminal's.":
+                "Un fond derrière l'élément ; aucun garde celui du terminal.",
+            "Normal, bold or dim text.": "Texte normal, gras ou atténué.",
+            "Brackets around the element: [ ] ( ) ⟨ ⟩…": "Des crochets autour de l'élément : [ ] ( ) ⟨ ⟩…",
+            "A text shown before the value, like 5h before a quota.":
+                "Un texte affiché avant la valeur, comme 5h avant un quota.",
+            "What links it to the element before: the separator, a space or nothing.":
+                "Ce qui le lie à l'élément d'avant : le séparateur, une espace ou rien.",
+            "Spaces added on its left.": "Espaces ajoutées à sa gauche.",
+            "Spaces added on its right.": "Espaces ajoutées à sa droite.",
+            "When the line is too narrow, the highest numbers go first; never keeps it.":
+                "Quand la ligne est trop étroite, les plus grands numéros partent d'abord ; jamais le garde.",
+            "Show it only when this holds: branch=main, model=*opus*, !agent… Empty: always.":
+                "Ne l'afficher que si c'est vrai : branch=main, model=*opus*, !agent… Vide : toujours.",
+            "Its width in characters; 0: no bar (a rule: the whole line).":
+                "Sa largeur en caractères ; 0 : pas de barre (un trait : toute la ligne).",
+            "The look of the bar.": "L'allure de la barre.",
+            "Show the percentage.": "Afficher le pourcentage.",
+            "Show the tokens used, out of the window's size.":
+                "Afficher les tokens utilisés, sur la taille de la fenêtre.",
+            "Show when the window resets.": "Afficher l'heure de remise à zéro.",
+            "Show the time left until the reset.": "Afficher le temps restant avant la remise à zéro.",
+            "Where it will be at the end, at the current pace.": "Où il en sera à la fin, au rythme actuel.",
+            "Which days it adds up.": "Quels jours il additionne.",
+            "All the sessions, or only this project's or this model's.":
+                "Toutes les sessions, ou seulement celles de ce projet ou de ce modèle.",
+            "What the sparkline follows.": "Ce que suit le mini-graphe.",
+            "How many points the sparkline keeps, one character each.":
+                "Combien de points garde le mini-graphe, un caractère chacun.",
+            "Show what it follows before the sparkline.": "Afficher ce qu'il suit avant le mini-graphe.",
+            "Show the current value after the sparkline.": "Afficher la valeur actuelle après le mini-graphe.",
+            "Add the command that updates: ccbar update.": "Ajouter la commande qui met à jour : ccbar update.",
+            "Show the period's name before the amount.": "Afficher le nom de la période avant le montant.",
+            "Show the number of changed files ●.": "Afficher le nombre de fichiers modifiés ●.",
+            "Show the commits ahead ↑ and behind ↓ the remote.": "Afficher les commits d'avance ↑ et de retard ↓.",
+            "Show the stashes ⚑.": "Afficher les stashs ⚑.",
+            "The whole path instead of the folder's name.": "Le chemin entier au lieu du nom du dossier.",
+            "A strftime format like %H:%M or %a %d; empty picks one.":
+                "Un format strftime comme %H:%M ou %a %d ; vide en choisit un.",
+            "The text it shows.": "Le texte qu'il affiche.",
+            "A shell command; it gets the session's JSON on stdin, its first line shows.":
+                "Une commande shell ; elle reçoit le JSON de la session sur stdin, sa première ligne s'affiche.",
+            "The pattern the rule repeats.": "Le motif que le trait répète.",
+            "A title inside the rule; empty: none.": "Un titre dans le trait ; vide : aucun.",
+            "Where the title sits in the rule.": "Où le titre se place dans le trait.",
+            "The title's color.": "La couleur du titre.",
+            "←→ picks one, ⏎ types any.": "←→ en choisit un, ⏎ en tape un.",
+            "How many times the symbol repeats.": "Combien de fois le symbole se répète.",
+            "A space on each side of it.": "Une espace de chaque côté.",
+            "Appearance": "Apparence",
+            "Spacing": "Espacement",
+            "Visibility": "Visibilité",
+            "From {yellow} the {name} turns yellow, from {red} red. ":
+                "Dès {yellow} : {name} en jaune, dès {red} en rouge. ",
+            "From {yellow} the {name} turns yellow. ": "Dès {yellow} : {name} en jaune. ",
+            "From {red} the {name} turns red. ": "Dès {red} : {name} en rouge. ",
+            "0 uses the global thresholds.": "0 garde les seuils globaux.",
+            "0 turns that step off.": "0 désactive ce palier.",
+            "Hidden until the value reaches this ({unit}); 0 shows it always.":
+                "Masqué tant que la valeur n'atteint pas ce seuil ({unit}) ; 0 l'affiche toujours.",
+
+            # src/ccbar/editor/presets_view.py
+            "Save the layout as preset:": "Sauver la disposition comme preset :",
+            "Replace preset '{name}'?": "Remplacer le preset « {name} » ?",
+            "Yours": "Les tiens",
+            "Built-in": "Fournis",
+            "Gallery": "Galerie",
+            "preset '{name}' loaded · s to keep it · u to undo":
+                "preset « {name} » chargé · s pour le garder · u pour annuler",
+            "downloading the gallery…": "téléchargement de la galerie…",
+            "'{name}' runs commands: ccbar load gallery/{name} shows them first":
+                "« {name} » lance des commandes : ccbar load gallery/{name} les montre d'abord",
+            "Replace your preset '{name}' with the gallery's?":
+                "Remplacer ton preset « {name} » par celui de la galerie ?",
+            "d deletes your own presets only": "d ne supprime que tes propres presets",
+            "Delete preset '{name}'?": "Supprimer le preset « {name} » ?",
+            "preset '{name}' deleted": "preset « {name} » supprimé",
+            "'{name}' is one of yours already": "« {name} » est déjà à toi",
+            "'{name}' is one of your presets now · ⏎ loads it": "« {name} » fait partie de tes presets · ⏎ le charge",
+            "Keep a copy of '{name}' as:": "Garder une copie de « {name} » sous :",
+            "Replace preset '{new}'?": "Remplacer le preset « {new} » ?",
+            "kept as your preset '{new}' · ⏎ loads it": "gardé dans ton preset « {new} » · ⏎ le charge",
+            "saved just now": "sauvé à l'instant",
+            "saved ": "sauvé ",
+            "No preset matches: this is your layout": "Aucun preset ne correspond : voici ta disposition",
+            "Your layout as it is now": "Ta disposition telle qu'elle est",
+            " — ⏎ saves it as one of your presets": " — ⏎ la garde parmi tes presets",
+            "gallery: ": "galerie : ",
+            "Your layout": "Ta disposition",
+            " — ⏎ downloads the gallery: presets made by others":
+                " — ⏎ télécharge la galerie : des presets faits par d'autres",
+            " — this is your layout": " — voici ta disposition",
+            "Previewing ": "Aperçu de ",
+            ", your current layout": ", ta disposition actuelle",
+            " — as saved, without your unsaved changes": " — telle que sauvée, sans tes changements",
+            " with your session — nothing changes until you load it":
+                " avec ta session — rien ne change tant que tu ne le charges pas",
+            "also yours": "aussi à toi",
+            "current · unsaved changes": "actuel · changements non sauvés",
+            "current": "actuel",
+            "nothing matches '{query}'": "rien ne correspond à « {query} »",
+            "+ save the current layout as…": "+ sauver la disposition actuelle sous…",
+            "↓ gallery: presets made by others": "↓ galerie : presets faits par d'autres",
+            "No match": "Aucun résultat",
+            "No preset has '{query}' in its name or description.":
+                "Aucun preset n'a « {query} » dans son nom ou sa description.",
+            "clear the search": "effacer la recherche",
+            "· presets made by others": "· presets faits par d'autres",
+            "Status lines that people made with ccbar and shared, from the ccbar repository on GitHub.":
+                "Des lignes de statut faites avec ccbar et partagées, depuis le dépôt de ccbar sur GitHub.",
+            "try again": "réessayer",
+            "download the list": "télécharger la liste",
+            "· as it is now": "· telle qu'elle est",
+            "Keep it as a preset, to come back to it later or to share it.":
+                "Garde-la comme preset, pour y revenir plus tard ou la partager.",
+            "· from the gallery": "· de la galerie",
+            "· built-in": "· fourni",
+            "· yours": "· à toi",
+            "Your layout before the last preset you loaded": "Ta disposition d'avant le dernier preset chargé",
+            "by ": "par ",
+            "Your current layout, with unsaved changes": "Ta disposition actuelle, avec des changements non sauvés",
+            "Your current layout": "Ta disposition actuelle",
+            "Elements": "Éléments",
+            "Commands": "Commandes",
+            ("none", "commands"): "aucune",
+            "{n}, removed until you load it with ccbar load gallery/{name}":
+                "{n}, retirées tant que tu ne le charges pas avec ccbar load gallery/{name}",
+            "keeps yours": "garde le tien",
+            " · made with {made}": " · fait avec {made}",
+            "Theme": "Thème",
+            "save it as one of your presets": "la garder parmi tes presets",
+            ("share it to the gallery", "layout"): "la proposer à la galerie",
+            "load it (your layout goes to autosave)": "le charger (ta disposition va dans autosave)",
+            "share it to the gallery": "le proposer à la galerie",
+            "delete it": "le supprimer",
+            "keep a copy as one of your presets": "en garder une copie dans tes presets",
+            "keep it as one of your presets": "le garder dans tes presets",
+
+            # src/ccbar/editor/settings_view.py
+            "Look": "Apparence",
+            "Thresholds": "Seuils",
+            "Size": "Taille",
+            "Budgets": "Budgets",
+            "Alerts": "Alertes",
+            "Separator": "Séparateur",
+            ("Separator color", "short"): "Couleur sép.",
+            ("Separator style", "short"): "Style sép.",
+            "ASCII only": "ASCII seul",
+            "Language": "Langue",
+            "Total width": "Largeur totale",
+            "Padding": "Marge",
+            "Auto refresh": "Rafraîchir",
+            "Day": "Jour",
+            "Week": "Semaine",
+            "Month": "Mois",
+            "Desktop alerts": "Alertes bureau",
+            "Alert at": "Alerte à",
+            "Gives the named colors its own shades; hex colors stay as they are. t shows each theme on your layout "
+            "before you pick one.":
+                "Donne ses teintes aux couleurs nommées ; les couleurs hex restent telles quelles. t montre chaque "
+                "thème sur ta disposition avant de choisir.",
+            "Goes between the elements linked by the separator (an element's Link option). ⏎ types your own.":
+                "Se place entre les éléments liés par le séparateur (l'option Lien d'un élément). ⏎ pour taper le "
+                "tien.",
+            "The separator's color; default is the terminal's text color.":
+                "La couleur du séparateur ; défaut est celle du texte du terminal.",
+            "Normal, dim or bold: dim keeps the separators in the background.":
+                "Normal, atténué ou gras : atténué laisse les séparateurs en retrait.",
+            "Draws everything with ASCII stand-ins of the same width, for terminals and fonts without Unicode.":
+                "Dessine tout avec des équivalents ASCII de même largeur, pour les terminaux et polices sans Unicode.",
+            "The language of ccbar's texts; auto follows your system's (LANG), and CCBAR_LANG comes before both. It "
+            "applies the next time ccbar starts: the status line at its next refresh, the editor when you open it "
+            "again.":
+                "La langue des textes de ccbar ; auto suit celle du système (LANG), et CCBAR_LANG passe avant les "
+                "deux. Elle s'applique au prochain lancement de ccbar : la status line à son prochain "
+                "rafraîchissement, l'éditeur quand tu le rouvres.",
+            "Percentages (context, quotas, budgets) turn yellow from here. An element can have its own threshold.":
+                "Les pourcentages (contexte, quotas, budgets) passent en jaune dès ce seuil. Un élément peut avoir le "
+                "sien.",
+            "Percentages turn red from here. An element can have its own threshold.":
+                "Les pourcentages passent en rouge dès ce seuil. Un élément peut avoir le sien.",
+            "The width the status line fills, in columns; auto follows Claude Code's width.":
+                "La largeur que remplit la status line, en colonnes ; auto suit la largeur de Claude Code.",
+            "Blank columns Claude Code adds on the left of the status line; ccbar leaves room for them.":
+                "Les colonnes vides que Claude Code ajoute à gauche de la status line ; ccbar leur laisse la place.",
+            "Claude Code draws the status line again every so many seconds, so times and quotas stay current; off "
+            "draws it only as the session changes.":
+                "Claude Code redessine la status line toutes les tant de secondes, pour que les heures et les quotas "
+                "restent à jour ; non la redessine seulement quand la session change.",
+            "The spent element and the Usage view compare today's cost with it; 0 means no budget.\n"
+            "Alerts, when on, also warn you once a budget is passed.":
+                "L'élément dépensé et la vue Usage y comparent le coût du jour ; 0 veut dire aucun budget.\n"
+                "Les alertes, si elles sont activées, préviennent aussi quand un budget est dépassé.",
+            "The same for the week, from Monday (the last 7 days use it too); 0 means no budget.":
+                "Pareil pour la semaine, depuis lundi (les 7 derniers jours aussi) ; 0 veut dire aucun budget.",
+            "The same for the calendar month; 0 means no budget.":
+                "Pareil pour le mois civil ; 0 veut dire aucun budget.",
+            "A desktop notification when a quota reaches the alert level or a budget is passed, once per window, "
+            "whatever the number of sessions.":
+                "Une notification de bureau quand un quota atteint le seuil d'alerte ou qu'un budget est dépassé, une "
+                "fois par fenêtre, quel que soit le nombre de sessions.",
+            "The quota percentage that sends an alert, when the alerts are on.":
+                "Le pourcentage de quota qui déclenche une alerte, quand les alertes sont activées.",
+            "on": "oui",
+            "auto": "auto",
+            "{value} cols": "{value} col.",
+            "installed in Claude Code": "installé dans Claude Code",
+            "not installed in Claude Code": "pas installé dans Claude Code",
+            "not showing? ": "pas affiché ? ",
+            "Your layout — settings apply to every line and show here as you change them":
+                "Ta disposition — les réglages valent pour chaque ligne et s'affichent ici dès que tu les changes",
+            "About": "À propos",
+            "· for the whole status line": "· pour toute la status line",
+
+            # src/ccbar/editor/share_dialog.py
+            "your preset {name}": "ton preset {name}",
+            "your layout as it is now": "ta disposition telle qu'elle est",
+            "'{name}' comes with ccbar: s keeps a copy of yours, which P then shares":
+                "« {name} » est fourni avec ccbar : s en garde une copie à toi, que P partage ensuite",
+            "'{name}' is in the gallery already": "« {name} » est déjà dans la galerie",
+            "P shares one of your presets, or your layout (its row is under yours)":
+                "P partage un de tes presets, ou ta disposition (sa ligne est sous les tiens)",
+            "your theme {name}": "ton thème {name}",
+            "'{name}' comes with ccbar: n makes a theme of yours from it, which P then shares":
+                "« {name} » est fourni avec ccbar : n en fait un thème à toi, que P partage ensuite",
+            "P shares one of your themes: highlight one": "P partage un de tes thèmes : mets-en un en surbrillance",
+            "not shared": "pas partagé",
+            "checking the gallery's names…": "vérification des noms de la galerie…",
+            "no answer": "pas de réponse",
+            "opened in your browser: check it and press Submit":
+                "ouvert dans ton navigateur : relis et clique sur Submit",
+            "copy the link into a browser, then press Submit":
+                "copie le lien dans un navigateur, puis clique sur Submit",
+            "Sharing ": "Partage de ",
+            " — the gallery shows it on its default layout, with sample data":
+                " — la galerie l'affiche sur sa disposition par défaut, avec des données d'exemple",
+            " — the gallery shows it with sample data": " — la galerie l'affiche avec des données d'exemple",
+            "Shared": "Partagé",
+            "No browser opened: open this link in one, check it and press Submit:":
+                "Aucun navigateur ouvert : ouvre ce lien dans un navigateur, relis et clique sur Submit :",
+            "Opened in your browser: check it and press Submit.":
+                "Ouvert dans ton navigateur : relis et clique sur Submit.",
+            "No browser opened: open the link in one, check it and press Submit.":
+                "Aucun navigateur ouvert : ouvre le lien dans un navigateur, relis et clique sur Submit.",
+            "The link, too long to show here, is in:": "Le lien, trop long pour s'afficher ici, est dans :",
+            "Cannot share": "Partage impossible",
+            "This theme": "Ce thème",
+            "This layout": "Cette disposition",
+            "{what} cannot go into the gallery:": "{what} ne peut pas aller dans la galerie :",
+            "Change it, then P again. esc closes.": "Modifie-le, puis P à nouveau. échap ferme.",
+            "Share to the gallery": "Partager dans la galerie",
+            "Name": "Nom",
+            "Description": "Description",
+            "you can share anyway · ": "tu peux partager quand même · ",
+            "no such name in the gallery yet": "ce nom n'est pas encore dans la galerie",
+            "Only its colors are shared.": "Seules ses couleurs sont partagées.",
+            "Only the layout and its look are shared: not your theme, budgets or alerts.":
+                "Seuls la disposition et son apparence sont partagées : ni ton thème, ni tes budgets, ni tes alertes.",
+            "opens a prefilled GitHub issue in your browser; it becomes public once you submit it":
+                "ouvre une issue GitHub préremplie dans ton navigateur ; elle devient publique une fois envoyée",
+
+            # src/ccbar/editor/theme_editor.py
+            "Base": "Base",
+            "Colors": "Couleurs",
+            "Accents": "Accents",
+            "e edits a theme: highlight one first": "e modifie un thème : mets-en un en surbrillance",
+            "{made}: a copy of {name}, yours to edit": "{made} : une copie de {name}, à toi de la modifier",
+            "{name} saved · {n} of 19 colors its own": "{name} sauvé · {n} couleurs sur 19 à lui",
+            " · your status line follows": " · ta status line suit",
+            " · ⏎ in Themes applies it": " · ⏎ dans Thèmes l'applique",
+            "Unsaved colors: save them?": "Couleurs non sauvées : les sauver ?",
+            "colors of {theme} left as they were": "couleurs de {theme} laissées telles quelles",
+            "as light as it goes": "on ne peut pas plus clair",
+            "as dark as it goes": "on ne peut pas plus sombre",
+            "{name}: a hex color, #rgb or #rrggbb": "{name} : une couleur hex, #rvb ou #rrvvbb",
+            "not a hex color: {typed} (#rgb or #rrggbb, e.g. #d97757)":
+                "pas une couleur hex : {typed} (#rvb ou #rrvvbb, par ex. #d97757)",
+            "{name}: back to {base}'s {color}": "{name} : retour à celui de {base}, {color}",
+            "Editing ": "Modification de ",
+            ", your current theme — s saves it, and your status line follows":
+                ", ton thème actuel — s le sauve, et ta status line suit",
+            " on your layout — s saves it, ⏎ in Themes applies it":
+                " sur ta disposition — s le sauve, ⏎ dans Thèmes l'applique",
+            "· from {base}": "· depuis {base}",
+            "Colors of {theme}": "Couleurs de {theme}",
+            "from {base}": "de {base}",
+            "From none: the terminal's own {name}, shown here with its usual shade. ←→ makes it darker or lighter, ⏎ "
+            "types a hex.":
+                "De none : le {name} du terminal, montré ici dans sa teinte habituelle. ←→ l'assombrit ou "
+                "l'éclaircit, ⏎ pour taper un hex.",
+            "As in {base}. ←→ makes it darker or lighter keeping its hue, ⏎ types a hex.":
+                "Comme dans {base}. ←→ l'assombrit ou l'éclaircit en gardant sa teinte, ⏎ pour taper un hex.",
+            "Yours: {base} has {color}, r goes back to it.": "À toi : {base} a {color}, r y revient.",
+
+            # src/ccbar/editor/themes_view.py
+            "theme {picked}: already yours": "thème {picked} : déjà le tien",
+            "theme {picked} · s to save · u to undo": "thème {picked} · s pour sauver · u pour annuler",
+            "downloading the theme gallery…": "téléchargement de la galerie de thèmes…",
+            "Replace your theme '{name}' with the gallery's?":
+                "Remplacer ton thème « {name} » par celui de la galerie ?",
+            "{base} is not yours: edit a copy of it, named:": "{base} n'est pas à toi : modifier une copie, nommée :",
+            "A new theme of yours, from {base}, named:": "Un nouveau thème à toi, depuis {base}, nommé :",
+            "Replace your theme '{name}'?": "Remplacer ton thème « {name} » ?",
+            "theme '{name}' made from {base} · e edits its colors · ⏎ applies it":
+                "thème « {name} » fait depuis {base} · e modifie ses couleurs · ⏎ l'applique",
+            "d deletes your own themes only": "d ne supprime que tes propres thèmes",
+            "Delete theme '{name}'?": "Supprimer le thème « {name} » ?",
+            "theme '{name}' deleted": "thème « {name} » supprimé",
+            " · your layout still names it: the terminal's colors until you pick another":
+                " · ta disposition le nomme encore : couleurs du terminal tant que tu n'en choisis pas un autre",
+            "n starts from a theme: highlight one first": "n part d'un thème : mets-en un en surbrillance",
+            "No theme matches: this is your layout": "Aucun thème ne correspond : voici ta disposition",
+            " — ⏎ downloads the gallery: themes made by others":
+                " — ⏎ télécharge la galerie : des thèmes faits par d'autres",
+            ", your current theme": ", ton thème actuel",
+            " on your layout — nothing changes until you apply it":
+                " sur ta disposition — rien ne change tant que tu ne l'appliques pas",
+            "none yet: n makes one from a theme": "aucun : n en fait un depuis un thème",
+            "↓ gallery: themes made by others": "↓ galerie : thèmes faits par d'autres",
+            "No theme has '{query}' in its name.": "Aucun thème n'a « {query} » dans son nom.",
+            "· themes made by others": "· thèmes faits par d'autres",
+            "Themes that people made with ccbar and shared, from the ccbar repository on GitHub.":
+                "Des thèmes faits avec ccbar et partagés, depuis le dépôt de ccbar sur GitHub.",
+            "Palette": "Palette",
+            "none: your terminal's own colors": "aucune : celles de ton terminal",
+            "{n} named colors; your elements keep theirs": "{n} couleurs nommées ; tes éléments gardent les leurs",
+            "File": "Fichier",
+            "install it, then apply it (one step to undo)": "l'installer, puis l'appliquer (un pas à annuler)",
+            "keep it (it is your theme)": "le garder (c'est ton thème)",
+            "apply it (one step to undo)": "l'appliquer (un pas à annuler)",
+            "a new theme of yours, starting from this one": "un nouveau thème à toi, à partir de celui-ci",
+            "edit its colors": "modifier ses couleurs",
+            "edit its colors in a copy of yours": "modifier ses couleurs dans une copie à toi",
+            "delete (yours only)": "supprimer (les tiens seulement)",
+
+            # src/ccbar/editor/usage_view.py
+            "Today": "Aujourd'hui",
+            "This week": "Cette semaine",
+            "This month": "Ce mois",
+            " of {budget}": " sur {budget}",
+            "Days": "Jours",
+            "Projects": "Projets",
+            "Models": "Modèles",
+            "last {days} days · ${total}": "{days} derniers jours · ${total}",
+            " · ${per_day} a working day": " · ${per_day} par jour travaillé",
+            "No spending in the last 28 days.": "Aucune dépense ces 28 derniers jours.",
+            "No usage yet: ccbar notes what your sessions spend each time Claude Code renders the status line.":
+                "Pas encore d'usage : ccbar note ce que tes sessions dépensent à chaque rendu de la status line.",
+            "{first}-{last} of {n}": "{first}-{last} sur {n}",
+            "budget {budget}": "budget {budget}",
+            " · {pct}% of the day's budget": " · {pct} % du budget du jour",
+            " over {days} days · {pct}% of all": " en {days} jours · {pct} % du total",
+            "Nothing spent that day.": "Rien de dépensé ce jour-là.",
+            "No split by project or model recorded for that day.":
+                "Aucune répartition par projet ou modèle notée ce jour-là.",
+            "… {hidden} more": "… {hidden} de plus",
+            "set the budgets": "régler les budgets",
+            "exports it all": "exporte tout",
+
+            # src/ccbar/editor/welcome.py
+            "installed: Claude Code shows it at its next refresh":
+                "installé : Claude Code l'affiche à son prochain rafraîchissement",
+            "saved · i installs it in Claude Code": "sauvé · i l'installe dans Claude Code",
+            " · now change anything: ⏎ options, a add, ? all keys":
+                " · change ce que tu veux : ⏎ options, a ajout, ? touches",
+            ("default", "layout"): "par défaut",
+            "Pick a layout": "Choisis une disposition",
+            "· the line above shows the one you are on": "· la ligne au-dessus montre celle où tu es",
+            "Built-in layouts, or more from the gallery.": "Celles fournies, ou d'autres de la galerie.",
+            "Next": "Ensuite",
+            "Colors, then Claude Code.": "Les couleurs, puis Claude Code.",
+            "Everything can be changed in the editor.": "Tout se change ensuite dans l'éditeur.",
+            "↓ more in the gallery…": "↓ plus dans la galerie…",
+            "gallery · ": "galerie · ",
+            "your terminal's own colors": "les couleurs du terminal",
+            ("yours", "welcome"): "le tien",
+            "Pick colors": "Choisis les couleurs",
+            "· the line above follows the one you are on": "· la ligne au-dessus suit celle où tu es",
+            "Only the status line changes color:": "Seule la status line change de couleur :",
+            "your terminal and Claude Code keep theirs.": "le terminal et Claude Code gardent les leurs.",
+            "Show it in Claude Code now, or later with i.": "L'afficher maintenant, ou plus tard avec i.",
+            "Show it in Claude Code now": "L'afficher maintenant",
+            "Not now": "Pas maintenant",
+            "i installs it later": "i l'installe plus tard",
+            "Show it in Claude Code": "L'afficher dans Claude Code",
+            "· at its next refresh": "· à son prochain rafraîchissement",
+            "Install sets the statusLine in ~/.claude/settings.json.":
+                "Install règle le statusLine de ~/.claude/settings.json.",
+            "The one you had is kept: ccbar uninstall puts it back.": "L'ancien est gardé : ccbar uninstall le remet.",
+            "The editor: ⏎ options, a add, ? all keys.": "L'éditeur : ⏎ options, a ajout, ? touches.",
+            "Everything can be changed there.": "Tout s'y change.",
+            "Welcome — three steps, then the editor": "Bienvenue — trois étapes, puis l'éditeur",
+            "… {hidden} more rows": "… {hidden} rangées de plus",
+
+            # src/ccbar/elements.py
+            "full": "plein",
+            "warm": "chaud",
+            "cold": "froid",
+            "in": "dans",
+            "Model": "Modèle",
+            "Model name (Opus 5.5…)": "Nom du modèle (Opus 5.5…)",
+            "Effort": "Effort",
+            "Reasoning effort (low → max)": "Niveau d'effort (low → max)",
+            "Shown when extended thinking is on": "Affiché si la réflexion étendue est active",
+            "Shown when fast mode is on": "Affiché si le mode rapide est actif",
+            "Output style": "Style de sortie",
+            "Active output style (hidden when default)": "Output style actif (masqué si default)",
+            "Session name": "Nom de session",
+            "Name from /rename, else the generated title": "Nom donné par /rename, sinon titre auto",
+            "Active agent (--agent)": "Agent actif (--agent)",
+            "Vim mode": "Mode vim",
+            "Update": "Mise à jour",
+            "A newer ccbar exists (checked once a day)": "Un ccbar plus récent existe (vérifié une fois par jour)",
+            "Claude Code version": "Version de Claude Code",
+            "Context": "Contexte",
+            "Context window usage": "Remplissage de la fenêtre de contexte",
+            "200k warning": "Alerte 200k",
+            "Shown when the context exceeds 200k tokens": "Affiché si le contexte dépasse 200k tokens",
+            "Tokens in/out": "Tokens in/out",
+            "Session token totals": "Tokens consommés sur la session",
+            "Warm/cold, hit ratio, expiry": "Chaud/froid, hit ratio, expiration",
+            "Cost": "Coût",
+            "Estimated session cost": "Coût estimé de la session",
+            "Cost rate": "Coût horaire",
+            "Session cost per hour ($/h)": "Coût de la session par heure ($/h)",
+            "Spent": "Dépensé",
+            "All sessions, this project or this model: today, this week, 7 days or this month":
+                "Toutes les sessions, ce projet ou ce modèle : aujourd'hui, la semaine, 7 jours ou le mois",
+            "Trend": "Tendance",
+            "Sparkline ▁▂▅▇ of context, cost rate or a quota over the session":
+                "Mini-graphe ▁▂▅▇ du contexte, du coût horaire ou d'un quota sur la session",
+            "Duration": "Durée",
+            "Session duration": "Durée de la session",
+            "API time": "Durée API",
+            "Time spent waiting for the API": "Temps passé à attendre l'API",
+            "Lines +/-": "Lignes +/-",
+            "Lines added / removed": "Lignes ajoutées / supprimées",
+            "Folder": "Dossier",
+            "Current folder": "Dossier courant",
+            "Git branch": "Branche git",
+            "Current git branch": "Branche git courante",
+            "Git status": "Statut git",
+            "Changed files ●, ahead ↑ / behind ↓, stash ⚑": "Fichiers modifiés ●, avance ↑ / retard ↓, stash ⚑",
+            "Repository": "Dépôt",
+            "owner/name of the origin remote": "owner/nom du dépôt (remote origin)",
+            "Session worktree": "Worktree de la session",
+            "Open PR + review state (clickable)": "PR ouverte + état de review (cliquable)",
+            "5-hour window usage + reset": "Usage de la fenêtre de 5h + reset",
+            "Weekly usage + reset": "Usage hebdomadaire + reset",
+            "7d": "7j",
+            "Spend": "Budget",
+            "Spend vs limit (Claude apps gateway)": "Dépense vs limite (gateway Claude apps)",
+            "spend": "budget",
+            "Clock": "Heure",
+            "Current time": "Heure actuelle",
+            ("Text", "element"): "Texte libre",
+            "Any fixed text": "Un texte fixe de ton choix",
+            "Output of a shell command (gets the JSON on stdin)":
+                "Sortie d'une commande shell (reçoit le JSON sur stdin)",
+            "Spacer": "Espace",
+            "Blank of a given width": "Un blanc de la largeur voulue",
+            "Line break": "Saut de ligne",
+            "Breaks the line here · alone or doubled: blank line": "Coupe la ligne ici · seul ou doublé : ligne vide",
+            "Rule": "Trait",
+            "Horizontal line ─── filling the width, optional title":
+                "Ligne horizontale ─── qui remplit la largeur, titre possible",
+            "A separator you place yourself: │ ┃ · • / ❯ »…": "Un séparateur à placer à la main : │ ┃ · • / ❯ »…",
+            "Ornament": "Ornement",
+            "A decorative symbol: ✻ ✦ ◆ ● ▸ ★ ░▒▓…": "Un symbole décoratif : ✻ ✦ ◆ ● ▸ ★ ░▒▓…",
+            "Model & session": "Modèle et session",
+            "Context & tokens": "Contexte et tokens",
+            "Cost & time": "Coût et temps",
+            "Project & git": "Projet et git",
+            "Limits": "Limites",
+            "Text & layout": "Texte et décor",
+            "a git repository; hidden elsewhere": "un dépôt git ; masqué ailleurs",
+            "a session started with --agent": "une session lancée avec --agent",
+            "vim mode on in Claude Code": "le mode vim actif dans Claude Code",
+            "extended thinking on": "la réflexion étendue active",
+            "fast mode on": "le mode rapide actif",
+            "a ccbar installed by hand (not by a package manager or git)":
+                "un ccbar installé à la main (pas par un gestionnaire de paquets ni git)",
+            "a context over 200k tokens": "un contexte de plus de 200k tokens",
+            "a few refreshes of the session": "quelques rafraîchissements de la session",
+            "a git repository with a remote": "un dépôt git avec un remote",
+            "a session in a worktree": "une session dans un worktree",
+            "an open pull request for the branch": "une pull request ouverte pour la branche",
+            "a claude.ai subscription, from the first response": "un abonnement claude.ai, dès la 1re réponse",
+            "a gateway with a spend limit": "une gateway avec une limite de dépense",
+            "k tokens": "k tokens",
+            "lines": "lignes",
+            "cannot read '{part}'": "illisible : « {part} »",
+            "unknown field '{field}' (fields: {fields})": "champ inconnu « {field} » (champs : {fields})",
+            "one = is enough in '{part}'": "un seul = suffit dans « {part} »",
+            "empty value in '{part}'": "valeur vide dans « {part} »",
+
+            # src/ccbar/gallery.py
+            "not a web address: {url}": "pas une adresse web : {url}",
+            "cannot download {url}: {error}": "téléchargement impossible de {url} : {error}",
+            "{url} is too big": "{url} est trop gros",
+            "{url} is not text": "{url} n'est pas du texte",
+            "the gallery index is not JSON": "l'index de la galerie n'est pas du JSON",
+            "ccbar preview gallery/NAME -s to look · ccbar load gallery/NAME to use":
+                "ccbar preview gallery/NOM -s pour voir · ccbar load gallery/NOM pour l'utiliser",
+            "ccbar theme add gallery/NAME to install one": "ccbar theme add gallery/NOM pour en installer un",
+
+            # src/ccbar/helpers.py
+            "d": "j",
+
+            # src/ccbar/presets.py
+            "A line each for the session, the context, the spend and the two quotas":
+                "Une ligne chacun pour la session, le contexte, la dépense et les deux quotas",
+            "Everything in a frame, the quotas under a titled rule":
+                "Tout dans un cadre, les quotas sous une règle titrée",
+            "One calm line: model and folder, then context and the 5h quota":
+                "Une seule ligne calme : modèle et dossier, puis contexte et quota 5h",
+            "Titled rules split the session from the usage": "Des règles titrées séparent la session de l'usage",
+            "no preset or file named '{ref}'": "aucun preset ni fichier nommé « {ref} »",
+            '{source} is not a ccbar layout (no "lines")':
+                "{source} n'est pas une disposition ccbar (pas de \"lines\")",
+            "preset names use letters, digits, '.', '-' and '_'":
+                "un nom de preset contient des lettres, chiffres, « . », « - » et « _ »",
+            "no saved preset named '{name}'": "aucun preset sauvé nommé « {name} »",
+
+            # src/ccbar/project.py
+            "{path} is not a JSON object": "{path} n'est pas un objet JSON",
+            '{path}: "lines" must be a list': "{path} : « lines » doit être une liste",
+            "‹cmd: ccbar trust›": "‹cmd : ccbar trust›",
+            "No {project_file} here or in a parent folder: your config applies ({config}).":
+                "Aucun {project_file} ici ni plus haut : ta config s'applique ({config}).",
+            "ccbar project init [PRESET] creates one": "ccbar project init [PRESET] en crée un",
+            "Project config: ": "Config du projet : ",
+            "starts from preset ": "part du preset ",
+            "its own layout ({n} line)": "sa propre disposition ({n} ligne)",
+            "its own layout ({n} lines)": "sa propre disposition ({n} lignes)",
+            "settings: ": "réglages : ",
+            "trusted: they run": "approuvées : elles tournent",
+            "not trusted: shown as text (ccbar trust)": "non approuvées : affichées en texte (ccbar trust)",
+            "commands ({state}):": "commandes ({state}) :",
+            "{path} already exists (--force to replace it)": "{path} existe déjà (--force pour le remplacer)",
+            "created": "créé",
+            "ccbar edit .ccbar.json to change it; commit it to share it":
+                "ccbar edit .ccbar.json pour le modifier ; commite-le pour le partager",
+            "no {project_file} here or in a parent folder": "aucun {project_file} ici ni plus haut",
+            "trusted": "approuvé",
+            "a change to the file withdraws the trust": "une modification du fichier retire l'approbation",
+
+            # src/ccbar/render.py
+            "if": "si",
+
+            # src/ccbar/settings.py
+            "your AUR helper, e.g. yay -Syu ccbar": "ton assistant AUR, par ex. yay -Syu ccbar",
+
+            # src/ccbar/share.py
+            'it is not a ccbar layout (no "lines")': "ce n'est pas une disposition ccbar (pas de \"lines\")",
+            "it is empty": "elle est vide",
+            "it has Command elements: they run shell commands, which the gallery does not take":
+                "elle contient des éléments Commande : ils lancent des commandes shell, refusées par la galerie",
+            "unknown element: {type}": "élément inconnu : {type}",
+            "{element}: unknown options {unknown}": "{element} : options inconnues {unknown}",
+            "it is too big (over {max_kb} KB)": "elle est trop grosse (plus de {max_kb} Ko)",
+            "it does not render: {error}": "elle ne s'affiche pas : {error}",
+            "it shows nothing with sample data": "elle n'affiche rien avec les données d'exemple",
+            "you have no theme named '{name}' (ccbar themes)": "tu n'as pas de thème nommé « {name} » (ccbar themes)",
+            "the gallery already has a theme named '{name}': pick another name":
+                "la galerie a déjà un thème nommé « {name} » : choisis un autre nom",
+            "the gallery already has a preset named '{name}': pick another name":
+                "la galerie a déjà un preset nommé « {name} » : choisis un autre nom",
+            "could not check the gallery's names: {error}": "impossible de vérifier les noms de la galerie : {error}",
+            "the description takes one line of at most 100 characters, without < > ` [ ]":
+                "la description tient sur une ligne de 100 caractères au plus, sans < > ` [ ]",
+            "Opened in your browser: check it and press Submit. The link, in case:":
+                "Ouvert dans ton navigateur : relis et clique sur Submit. Le lien, au cas où :",
+            "Everything you shared is public once you submit the issue. A maintainer then adds it to the gallery.":
+                "Tout ce que tu partages devient public une fois l'issue envoyée. Un mainteneur l'ajoute ensuite à la "
+                "galerie.",
+            "It is too long for a link: paste the content of {path} into the issue's Theme field.":
+                "C'est trop long pour un lien : colle le contenu de {path} dans le champ Theme de l'issue.",
+            "It is too long for a link: paste the content of {path} into the issue's Layout field.":
+                "C'est trop long pour un lien : colle le contenu de {path} dans le champ Layout de l'issue.",
+            "-d needs a description": "-d attend une description",
+            "usage: ccbar share NAME [PRESET|FILE] [-d DESCRIPTION] [--print] · ccbar share --theme NAME":
+                "usage : ccbar share NOM [PRESET|FICHIER] [-d DESCRIPTION] [--print] · ccbar share --theme NOM",
+            "this theme": "ce thème",
+            "this layout": "cette disposition",
+            "(sample data: this is how the gallery will show it)":
+                "(données d'exemple : c'est ainsi que la galerie l'affichera)",
+            'add a description: -d "…"': 'ajoute une description : -d "…"',
+            "One-line description: ": "Description en une ligne : ",
+            "you already have a different preset named '{name}': add --force to replace it":
+                "tu as déjà un autre preset nommé « {name} » : ajoute --force pour le remplacer",
+            "{url} is not JSON": "{url} n'est pas du JSON",
+            "this preset runs shell commands at every render:\n{listing}":
+                "ce preset exécute des commandes shell à chaque rendu :\n{listing}",
+            "load it with --allow-commands if you trust them":
+                "charge-le avec --allow-commands si tu leur fais confiance",
+            "Load it anyway? [y/N] ": "Le charger quand même ? [o/N] ",
+
+            # src/ccbar/style.py
+            "a theme is a JSON object": "un thème est un objet JSON",
+            "unknown base '{base}' (bases: {themes})": "base inconnue « {base} » (bases : {themes})",
+            '"colors" is not an object': "\"colors\" n'est pas un objet",
+            "unknown color name '{key}'": "nom de couleur inconnu « {key} »",
+            "{key}: '{value}' is not a #rrggbb color": "{key} : « {value} » n'est pas une couleur #rrvvbb",
+            "no theme named '{name}'": "aucun thème nommé « {name} »",
+
+            # src/ccbar/themes.py
+            "yours": "à toi",
+            "ccbar theme use NAME · ccbar theme new NAME [BASE] · ccbar theme add FILE|URL [NAME]":
+                "ccbar theme use NOM · ccbar theme new NOM [BASE] · ccbar theme add FICHIER|URL [NOM]",
+            "'{name}' is a built-in theme: pick another name": "« {name} » est un thème intégré : choisis un autre nom",
+            "you already have a theme named '{name}': add --force to replace it":
+                "tu as déjà un thème nommé « {name} » : ajoute --force pour le remplacer",
+            "no theme named '{base}'": "aucun thème nommé « {base} »",
+            "theme '{name}' created: edit {path}, then ccbar theme use {name}":
+                "thème « {name} » créé : modifie {path}, puis ccbar theme use {name}",
+            "{src} is not JSON: {error}": "{src} n'est pas du JSON : {error}",
+            "{src} is not a ccbar theme:": "{src} n'est pas un thème ccbar :",
+            "theme '{name}' added: ccbar theme use {name}": "thème « {name} » ajouté : ccbar theme use {name}",
+            "no theme named '{name}' (themes: {themes})": "aucun thème nommé « {name} » (thèmes : {themes})",
+            "theme: {name}": "thème : {name}",
+            "you have no theme named '{name}'": "tu n'as pas de thème nommé « {name} »",
+            "  your config still names it: its colors are your terminal's until you pick another":
+                "  ta config le nomme encore : ses couleurs sont celles du terminal tant que tu n'en choisis pas un "
+                "autre",
+            "usage: ccbar theme [list | new NAME [BASE] | add FILE|URL|gallery/NAME [NAME] | use NAME | delete NAME]":
+                "usage : ccbar theme [list | new NOM [BASE] | add FICHIER|URL|gallery/NOM [NOM] | use NOM | delete "
+                "NOM]",
+
+            # src/ccbar/update.py
+            "no version in the latest release": "pas de version dans la dernière release",
+            "this ccbar was installed with {manager}: update it with {command}":
+                "ce ccbar a été installé avec {manager} : mets-le à jour avec {command}",
+            "{folder} is a git checkout: update it with git pull":
+                "{folder} est un dépôt git : mets-le à jour avec git pull",
+            "the downloaded file is not ccbar": "le fichier téléchargé n'est pas ccbar",
+            "the downloaded file does not compile: {error}": "le fichier téléchargé ne compile pas : {error}",
+            "ccbar {old} is up to date": "ccbar {old} est à jour",
+            "update available: {old} → {new}   (ccbar update)":
+                "mise à jour disponible : {old} → {new}   (ccbar update)",
+            "cannot write {file}: {error}": "impossible d'écrire {file} : {error}",
+            "ccbar {old} → {new}": "ccbar {old} → {new}",
+            "What's new in {version}:": "Nouveautés de la {version} :",
+            "Run ccbar to see what's new": "Lance ccbar pour voir les nouveautés",
+
+            # src/ccbar/usage.py
+            "this week": "cette semaine",
+            "7 days": "7 jours",
+            "project": "projet",
+            "budget": "budget",
+            "model": "modèle",
+            "No spending this month.": "Aucune dépense ce mois-ci.",
+            "week": "semaine",
+            "month": "mois",
+            "  … and {below} more": "  … et {below} autres",
+
+            # src/ccbar/whats_new.py
+            "P in Presets and Themes proposes one of your presets, your layout or one of your themes to the gallery: "
+            "a dialog checks it, then opens the GitHub issue for you.":
+                "P dans Presets et Thèmes propose un de tes presets, ta disposition ou un de tes thèmes à la galerie "
+                ": une fenêtre le vérifie, puis ouvre l'issue GitHub pour toi.",
+            "This screen: after an update, the editor shows what changed. w in Settings or in the key list (?) shows "
+            "it again.":
+                "Cet écran : après une mise à jour, l'éditeur montre ce qui a changé. w dans Réglages ou dans la "
+                "liste des touches (?) le remontre.",
+            "ccbar completion powershell --install turns on Tab completion in PowerShell in one command; --uninstall "
+            "takes it out.":
+                "ccbar completion powershell --install active la complétion Tab dans PowerShell en une commande ; "
+                "--uninstall la retire.",
+            "ccbar update tells what the version it installed brings.":
+                "ccbar update dit ce qu'apporte la version qu'il installe.",
+            "e in Themes edits a theme's colors, live on your layout: darker, lighter, or a hex code you type.":
+                "e dans Thèmes modifie les couleurs d'un thème, que ta disposition montre en direct : plus sombre, "
+                "plus clair, ou un code hex tapé.",
+            "Tab completion in PowerShell: ccbar completion powershell, like bash, zsh and fish.":
+                "La complétion Tab dans PowerShell : ccbar completion powershell, comme bash, zsh et fish.",
+            "Home and End go to the first and last row in the add dialog and the key list too.":
+                "Début et Fin vont à la première et à la dernière ligne dans l'ajout et la liste des touches aussi.",
+            "Themes, Usage and Settings are full views, like Presets: tab goes from one to the next.":
+                "Thèmes, Usage et Réglages sont des vues entières, comme Presets : tab passe de l'une à l'autre.",
+            "n in Themes makes a theme of yours from any theme, d deletes one of yours, and the gallery's themes "
+            "preview on your layout.":
+                "n dans Thèmes fait un thème à toi depuis n'importe quel thème, d en supprime un des tiens, et les "
+                "thèmes de la galerie s'essaient sur ta disposition.",
+            "g in Usage sets your budgets.": "g dans Usage règle tes budgets.",
+            "In ASCII mode ⏎ reads Enter, and in French the dates have French day names.":
+                "En mode ASCII ⏎ s'écrit Enter, et en français les dates ont des noms de jours français.",
+        }
 
 
-# Day and month names in French, as a French locale writes them: when the UI is French, dates use them whatever
-# locale the system has (often none in French), so they match the words around them.
-FRENCH_DATES = {
-    "a": ("lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."),
-    "A": ("lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"),
-    "b": ("janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."),
-    "B": ("janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre",
-          "décembre"),
+# --------------------------------------------------------------------------- src/ccbar/locales/__init__.py
+# The languages of ccbar's texts: one module per language, with a class that holds its table (strings()), its
+# name, dates, singular and ordinals. English is the source language: the code is written in it, and its class
+# (en.py) holds what the others inherit. To add a language, see docs/development.md, "Translations".
+
+
+# By code, as CCBAR_LANG, the locale (fr_FR.UTF-8) and the language setting name them
+LANGUAGES = {
+    "en": English,
+    "fr": French,
 }
 
 
+# --------------------------------------------------------------------------- src/ccbar/i18n.py
+# The UI language: English, the language of the code, or one of locales/ (CCBAR_LANG, the language setting, then
+# the locale). _() looks an English template up in that language's table, then fills in its {placeholders}.
+
+
+def configured_language():
+    """The language setting of the config file ("auto", or a code), read as ccbar starts: the texts are
+    translated as the modules load, before the config is."""
+    try:
+        with open(CONF_PATH, encoding="utf-8") as f:
+            value = json.load(f).get("language")
+    except (OSError, ValueError, AttributeError):  # no config yet, or not one ccbar can read
+        return "auto"
+    return value if isinstance(value, str) and value else "auto"
+
+
+def language_code(name):
+    """The code of the language a code or a locale names (fr, fr_FR.UTF-8, French), or "en" when no table has it
+    (es without a Spanish table, C.UTF-8)."""
+    name = name.lower()
+    return next((code for code in sorted(LANGUAGES, key=len, reverse=True) if name.startswith(code)), "en")
+
+
+def detect_language():
+    """CCBAR_LANG, then the language setting (unless auto), then the locale (LC_ALL, LC_MESSAGES, LANG): the first
+    one set decides; English when it names a language without a table."""
+    wanted = os.environ.get("CCBAR_LANG")
+    if not wanted:
+        setting = configured_language()
+        wanted = setting if setting != "auto" else (os.environ.get("LC_ALL") or os.environ.get("LC_MESSAGES")
+                                                    or os.environ.get("LANG"))
+    return language_code(wanted) if wanted else "en"
+
+
+LANG = detect_language()  # read once, as ccbar starts: a new language setting applies at the next start
+STRINGS = LANGUAGES[LANG].strings()  # only this language's table is built
+
+
+def language():
+    """The class of the UI's language (locales/): its name, dates, singular and ordinals."""
+    return LANGUAGES.get(LANG, LANGUAGES["en"])
+
+
+def language_name(code):
+    """A value of the language setting as the settings show it: auto, or the language under its own name
+    (English, Français); a code without a table as it is."""
+    if code == "auto":
+        return _("auto")
+    return LANGUAGES[code].name if code in LANGUAGES else str(code)
+
+
+def _(template, *, context=None, **values):
+    """The UI text for an English template, in the UI's language, with its {placeholders} filled from `values`:
+    _("you have no theme named '{name}'", name=name). Braces that are text are doubled ({{ }}). `context` tells
+    apart two places where the same English needs two translations ("delete" in full, or short in the footer):
+    the tables then have the entry ("template", "context"). A text a table lacks stays in English."""
+    text = STRINGS.get((template, context) if context else template, template)
+    try:
+        return text.format(**values)
+    except (KeyError, IndexError, ValueError):  # a translation with a broken placeholder: the English, then
+        return template.format(**values)
+
+
+def _n(one, other, n, **values):
+    """_() for a count n, which the template shows as {n}: `one` when the language puts n in the singular (1 in
+    English; 0 and 1 in French), else `other`: _n("{n} match", "{n} matches", len(shown))."""
+    return _(one if language().singular(n) else other, n=n, **values)
+
+
+def ordinal(n):
+    """1st, 2nd, 3rd… (1er, 2e… in French)."""
+    return language().ordinal(n)
+
+
 def fmt_date(when, fmt):
-    """when.strftime(fmt) (a datetime or a date), with French day and month names (%a %A %b %B) in French."""
-    if LANG == "fr":
+    """when.strftime(fmt) (a datetime or a date), with the language's day and month names (%a %A %b %B) when its
+    table has them (French does: they then match the words around them, whatever locale the system has)."""
+    dates = language().dates
+    if dates:
         def name(m):
             code = m.group(1)
-            if code not in FRENCH_DATES:
+            if code not in dates:
                 return m.group()
-            return FRENCH_DATES[code][when.weekday() if code in "aA" else when.month - 1].replace("%", "%%")
+            return dates[code][when.weekday() if code in "aA" else when.month - 1].replace("%", "%%")
         fmt = re.sub(r"%(.)", name, fmt)
     return when.strftime(fmt)
-
 
 
 def set_time_locale():
@@ -238,22 +1598,21 @@ def all_themes():
 def check_theme(data):
     """(palette, problems) of a theme's JSON: its base's shades with its own colors over them."""
     if not isinstance(data, dict):
-        return {}, [_("a theme is a JSON object", "un thème est un objet JSON")]
+        return {}, [_("a theme is a JSON object")]
     problems = []
     base = data.get("base", "none")
     if base not in THEMES:
-        problems.append(_(f"unknown base '{base}' (bases: {', '.join(THEMES)})",
-                          f"base inconnue « {base} » (bases : {', '.join(THEMES)})"))
+        problems.append(_("unknown base '{base}' (bases: {themes})", base=base, themes=", ".join(THEMES)))
         base = "none"
     palette = dict(THEMES[base])
     colors = data.get("colors", {})
     if not isinstance(colors, dict):
-        return palette, problems + [_("\"colors\" is not an object", "\"colors\" n'est pas un objet")]
+        return palette, problems + [_("\"colors\" is not an object")]
     for key, value in colors.items():
         if key not in THEMEABLE:
-            problems.append(_(f"unknown color name '{key}'", f"nom de couleur inconnu « {key} »"))
+            problems.append(_("unknown color name '{key}'", key=key))
         elif not isinstance(value, str) or not HEX.match(value):
-            problems.append(_(f"{key}: '{value}' is not a #rrggbb color", f"{key} : « {value} » n'est pas une couleur #rrvvbb"))
+            problems.append(_("{key}: '{value}' is not a #rrggbb color", key=key, value=value))
         else:
             palette[key] = value
     return palette, problems
@@ -268,7 +1627,7 @@ def read_theme(name):
     try:
         mtime = os.stat(path).st_mtime_ns
     except OSError:
-        return {}, [_(f"no theme named '{name}'", f"aucun thème nommé « {name} »")]
+        return {}, [_("no theme named '{name}'", name=name)]
     hit = _theme_cache.get(path)
     if hit and hit[0] == mtime:
         return hit[1]
@@ -276,7 +1635,7 @@ def read_theme(name):
         with open(path, encoding="utf-8") as f:
             result = check_theme(json.load(f))
     except (OSError, ValueError) as e:
-        result = ({}, [_(f"cannot read {path}: {e}", f"impossible de lire {path} : {e}")])
+        result = ({}, [_("cannot read {path}: {error}", path=path, error=e)])
     _theme_cache[path] = (mtime, result)
     return result
 
@@ -476,7 +1835,7 @@ def fmt_duration(sec):
 def fmt_remaining(epoch, now):
     d = max(0, int(float(epoch) - now))
     if d >= 86400:
-        return f"{d // 86400}{_('d', 'j')}{(d % 86400) // 3600}h"
+        return f"{d // 86400}{_('d')}{(d % 86400) // 3600}h"
     if d >= 3600:
         return f"{d // 3600}h{(d % 3600) // 60:02d}"
     return f"{d // 60}m"
@@ -848,9 +2207,9 @@ def m_spent(c, o):
         color = "yellow"
     parts = []
     if o.get("period_name", True):
-        word = {"today": _("today", "aujourd'hui"), "week": _("this week", "cette semaine"), "7d": _("7 days", "7 jours"),
-                "month": _("this month", "ce mois")}[period]
-        prefix = {"project": _("project", "projet"), "model": model_key(c.d) or ("Opus 5.5" if c.sample else "")}
+        word = {"today": _("today"), "week": _("this week"), "7d": _("7 days"),
+                "month": _("this month")}[period]
+        prefix = {"project": _("project"), "model": model_key(c.d) or ("Opus 5.5" if c.sample else "")}
         parts.append([seg(f"{prefix[scope]} {word}" if scope in prefix else word, None, "dim")])
     amount = [seg(f"${v:.2f}", color, o["style"])]
     if budget:
@@ -863,7 +2222,7 @@ def m_spent(c, o):
     f = spend_forecast(v, period, c.now, budget) if o.get("forecast") else None
     if f and f[0] == "full":
         when = fmt_date(datetime.datetime.fromtimestamp(f[1]), {"today": "%H:%M", "week": "%a %Hh"}.get(period, "%d/%m"))
-        parts.append([seg(f"⚠ {_('budget', 'budget')} {when}", "red")])
+        parts.append([seg(f"⚠ {_('budget')} {when}", "red")])
     elif f:
         parts.append([seg(f"→ {fmt_money(round(f[1]))}", None, "dim")])
     return join_spaced(parts)
@@ -962,7 +2321,7 @@ def m_trend(c, o):
         color = c.color("auto", last) if pct else "yellow"
     out = []
     if o.get("show_name", True):
-        name = {"context": "ctx", "burn": "$/h", "quota_5h": "5h", "quota_7d": _("7d", "7j")}[metric]
+        name = {"context": "ctx", "burn": "$/h", "quota_5h": "5h", "quota_7d": _("7d")}[metric]
         out.append(seg(name + " ", None, "dim"))
     out.append(seg(line, color, o["style"]))
     if o.get("show_value"):
@@ -994,13 +2353,12 @@ def cmd_usage(args):
     set_time_locale()
     now = time.time()
     if not h["days"]:
-        print(_("No usage yet: ccbar notes what your sessions spend each time Claude Code renders the status line.",
-                "Pas encore d'usage : ccbar note ce que tes sessions dépensent à chaque rendu de la status line."))
+        print(_("No usage yet: ccbar notes what your sessions spend each time Claude Code renders the status line."))
         return
     if any(a in ("--projects", "-p") for a in args):
         return usage_by_project(h, now)
     if any(a in ("--models", "-m") for a in args):
-        return usage_table(h, now, "models", _("model", "modèle"))
+        return usage_table(h, now, "models", _("model"))
     weeks = 4
     for a in args:
         if a.isdigit():
@@ -1014,8 +2372,8 @@ def cmd_usage(args):
         mark = "\033[1m" if d == today else ""
         print(f"  {mark}{fmt_date(d, '%a %d/%m')}\033[0m  \033[33m{bar:<30}\033[0m {'$%.2f' % v if v else '·'}")
     print()
-    for period, label in (("today", _("today", "aujourd'hui")), ("week", _("this week", "cette semaine")),
-                          ("month", _("this month", "ce mois"))):
+    for period, label in (("today", _("today")), ("week", _("this week")),
+                          ("month", _("this month"))):
         print(f"  {label:<14} \033[33m${spent(h, period, now):.2f}\033[0m")
 
 
@@ -1087,7 +2445,7 @@ def fit_start(s, width):
 
 def usage_by_project(h, now, top=20):
     """Today / this week / this month per project, the most expensive this month first."""
-    usage_table(h, now, "projects", _("project", "projet"), top)
+    usage_table(h, now, "projects", _("project"), top)
 
 
 def usage_table(h, now, group, heading, top=20):
@@ -1096,18 +2454,18 @@ def usage_table(h, now, group, heading, top=20):
     rows = [(k, [spent(h, period, now, **{key: k}) for period in ("today", "week", "month")]) for k in h[group]]
     rows = sorted((r for r in rows if r[1][2] > 0), key=lambda r: -r[1][2])
     if not rows:
-        print(_("No spending this month.", "Aucune dépense ce mois-ci."))
+        print(_("No spending this month."))
         return
     names = [short_home(p) if group == "projects" else p for p, _v in rows[:top]]
     w = min(50, max(text_width(n) for n in names + [heading]))
-    heads = [_("today", "aujourd'hui"), _("week", "semaine"), _("month", "mois")]
+    heads = [_("today"), _("week"), _("month")]
     print(f"  {heading:<{w}}  " + "  ".join(f"{t:>11}" for t in heads))
     for name, (_p, values) in zip(names, rows[:top]):
         name = name if text_width(name) <= w else "…" + name[-(w - 1):]
         print(f"  {name:<{w}}  " + "  ".join(f"\033[33m{'$%.2f' % v:>11}\033[0m" if v else f"{'·':>11}"
                                              for v in values))
     if len(rows) > top:
-        print(_(f"  … and {len(rows) - top} more", f"  … et {len(rows) - top} autres"))
+        print(_("  … and {below} more", below=len(rows) - top))
 
 
 # --------------------------------------------------------------------------- src/ccbar/alerts.py
@@ -1167,8 +2525,8 @@ def due_alerts(data, cfg, h, now):
         level = float(cfg.get("alert_at") or 0)
     except (TypeError, ValueError):
         level = 0
-    for key, path, name in (("quota_5h", "rate_limits.five_hour", _("5h quota", "Quota 5h")),
-                            ("quota_7d", "rate_limits.seven_day", _("Weekly quota", "Quota semaine"))):
+    for key, path, name in (("quota_5h", "rate_limits.five_hour", _("5h quota")),
+                            ("quota_7d", "rate_limits.seven_day", _("Weekly quota"))):
         try:
             pct = float(get(data, path + ".used_percentage"))
         except (TypeError, ValueError):
@@ -1181,20 +2539,20 @@ def due_alerts(data, cfg, h, now):
         except (TypeError, ValueError, OverflowError, OSError):
             window, when = day_key(now), None
         fmt = "%H:%M" if key == "quota_5h" else "%a %H:%M"
-        message = _(f"{name} at {pct:.0f}%", f"{name} à {pct:.0f} %")
+        message = _("{name} at {pct}%", name=name, pct=format(pct, ".0f"))
         if when:
-            message += _(f", resets {fmt_date(when, fmt)}", f", reset {fmt_date(when, fmt)}")
+            message += _(", resets {when}", when=fmt_date(when, fmt))
         out.append((key, window, message))
-    for period, name in (("today", _("Today's budget", "Budget du jour")),
-                         ("week", _("This week's budget", "Budget de la semaine")),
-                         ("month", _("This month's budget", "Budget du mois"))):
+    for period, name in (("today", _("Today's budget")),
+                         ("week", _("This week's budget")),
+                         ("month", _("This month's budget"))):
         budget = budget_for(cfg, period)
         value = spent(h, period, now) if budget else 0
         if budget and value >= budget:
             window = day_key(period_bounds(period, now)[0])
             out.append(("budget_" + period, window,
-                        _(f"{name} passed: ${value:.2f} of {fmt_money(budget)}",
-                          f"{name} dépassé : ${value:.2f} sur {fmt_money(budget)}")))
+                        _("{name} passed: ${value} of {budget}",
+                          name=name, value=format(value, ".2f"), budget=fmt_money(budget))))
     return out
 
 
@@ -1281,7 +2639,7 @@ def m_context(c, o):
         minutes = 38 if c.sample else context_forecast(session_points(c, live), c.now)
         if minutes is not None:
             warn = "red" if minutes < 10 else ("yellow" if minutes < 30 else None)
-            parts.append([seg(f"→ {_('full', 'plein')} ~{fmt_minutes(minutes)}", warn, "" if warn else "dim")])
+            parts.append([seg(f"→ {_('full')} ~{fmt_minutes(minutes)}", warn, "" if warn else "dim")])
     return join_spaced(parts)
 
 
@@ -1298,7 +2656,7 @@ def m_cache(c, o):
     if not isinstance(pc, dict):
         return None
     warm = bool(pc.get("warm"))
-    txt = "cache " + (_("warm", "chaud") if warm else _("cold", "froid"))
+    txt = "cache " + (_("warm") if warm else _("cold"))
     if pc.get("hit_ratio") is not None:
         txt += f" {float(pc['hit_ratio']) * 100:.0f}%"
     if warm and pc.get("expires_at"):
@@ -1444,12 +2802,12 @@ def quota(path, datefmt, window=None):
             when = fmt_date(datetime.datetime.fromtimestamp(float(resets)), o.get("format") or datefmt)
             parts.append([seg("↻ " + when, None, "dim")])
         if resets and o.get("remaining"):
-            txt = f"{_('in', 'dans')} {fmt_remaining(resets, c.now)}"
+            txt = f"{_('in')} {fmt_remaining(resets, c.now)}"
             parts.append([seg(f"({txt})" if o.get("reset") else txt, None, "dim")])
         f = forecast(p, resets, c.now, window) if (resets and window and o.get("forecast")) else None
         if f and f[0] == "full":
             when = fmt_date(datetime.datetime.fromtimestamp(f[1]), o.get("format") or datefmt)
-            parts.append([seg(f"⚠ {_('full', 'plein')} {when}", "red")])
+            parts.append([seg(f"⚠ {_('full')} {when}", "red")])
         elif f:
             end_color = c.color("auto", f[1]) if o["color"] == "auto" else None
             parts.append([seg(f"→ {f[1]:.0f}%", end_color, "" if end_color else "dim")])
@@ -1539,134 +2897,130 @@ WINDOW_OPTS = QUOTA_OPTS[:5] + ["forecast"] + QUOTA_OPTS[5:]
 
 MODULES = {
     # session
-    "model": module(_("Model", "Modèle"), _("Model name (Opus 5.5…)", "Nom du modèle (Opus 5.5…)"),
+    "model": module(_("Model"), _("Model name (Opus 5.5…)"),
                     field("model.display_name"), color="cyan"),
-    "effort": module(_("Effort", "Effort"), _("Reasoning effort (low → max)", "Niveau d'effort (low → max)"),
+    "effort": module(_("Effort"), _("Reasoning effort (low → max)"),
                      field("effort.level"), style="dim", join="space"),
-    "thinking": module("Thinking", _("Shown when extended thinking is on", "Affiché si la réflexion étendue est active"),
+    "thinking": module("Thinking", _("Shown when extended thinking is on"),
                        flag("thinking.enabled", "thinking"), color="purple"),
-    "fast": module("Fast mode", _("Shown when fast mode is on", "Affiché si le mode rapide est actif"),
+    "fast": module("Fast mode", _("Shown when fast mode is on"),
                    flag("fast_mode", "fast"), color="gold"),
-    "output_style": module(_("Output style", "Style de sortie"),
-                           _("Active output style (hidden when default)", "Output style actif (masqué si default)"),
+    "output_style": module(_("Output style"),
+                           _("Active output style (hidden when default)"),
                            m_output_style, style="dim"),
-    "session": module(_("Session name", "Nom de session"),
-                      _("Name from /rename, else the generated title", "Nom donné par /rename, sinon titre auto"),
+    "session": module(_("Session name"),
+                      _("Name from /rename, else the generated title"),
                       field("session_name"), color="white"),
-    "agent": module("Agent", _("Active agent (--agent)", "Agent actif (--agent)"), field("agent.name", "@{}"),
+    "agent": module("Agent", _("Active agent (--agent)"), field("agent.name", "@{}"),
                     color="pink"),
-    "vim": module(_("Vim mode", "Mode vim"), "NORMAL / INSERT / VISUAL", m_vim, color="auto"),
-    "update": module(_("Update", "Mise à jour"), _("A newer ccbar exists (checked once a day)",
-                                                     "Un ccbar plus récent existe (vérifié une fois par jour)"),
+    "vim": module(_("Vim mode"), "NORMAL / INSERT / VISUAL", m_vim, color="auto"),
+    "update": module(_("Update"), _("A newer ccbar exists (checked once a day)"),
                      m_update, ["how"], color="claude", how=False),
-    "version": module("Version", _("Claude Code version", "Version de Claude Code"), field("version", "v{}"),
+    "version": module("Version", _("Claude Code version"), field("version", "v{}"),
                       style="dim"),
     # context & cost
-    "context": module(_("Context", "Contexte"), _("Context window usage", "Remplissage de la fenêtre de contexte"),
+    "context": module(_("Context"), _("Context window usage"),
                       m_context, ["width", "bar", "pct", "show_tokens", "forecast"],
                       color="auto", width=5, bar="pills", pct=True, show_tokens=True, forecast=False),
-    "over200k": module(_("200k warning", "Alerte 200k"),
-                       _("Shown when the context exceeds 200k tokens", "Affiché si le contexte dépasse 200k tokens"),
+    "over200k": module(_("200k warning"),
+                       _("Shown when the context exceeds 200k tokens"),
                        flag("exceeds_200k_tokens", ">200k"), color="red", style="bold"),
-    "tokens": module(_("Tokens in/out", "Tokens in/out"), _("Session token totals", "Tokens consommés sur la session"),
+    "tokens": module(_("Tokens in/out"), _("Session token totals"),
                      m_tokens, color="blue"),
-    "cache": module("Prompt cache", _("Warm/cold, hit ratio, expiry", "Chaud/froid, hit ratio, expiration"),
+    "cache": module("Prompt cache", _("Warm/cold, hit ratio, expiry"),
                     m_cache, color="auto"),
-    "cost": module(_("Cost", "Coût"), _("Estimated session cost", "Coût estimé de la session"), m_cost,
+    "cost": module(_("Cost"), _("Estimated session cost"), m_cost,
                    color="yellow"),
-    "burn": module(_("Cost rate", "Coût horaire"), _("Session cost per hour ($/h)", "Coût de la session par heure ($/h)"),
+    "burn": module(_("Cost rate"), _("Session cost per hour ($/h)"),
                    m_burn, color="yellow", style="dim"),
-    "spent": module(_("Spent", "Dépensé"),
-                    _("All sessions, this project or this model: today, this week, 7 days or this month",
-                      "Toutes les sessions, ce projet ou ce modèle : aujourd'hui, la semaine, 7 jours ou le mois"),
+    "spent": module(_("Spent"),
+                    _("All sessions, this project or this model: today, this week, 7 days or this month"),
                     m_spent, ["period", "scope", "period_name", "width", "bar", "pct", "forecast"], color="auto",
                     period="today", scope="all", period_name=True, width=10, bar="blocks", pct=True, forecast=False),
-    "trend": module(_("Trend", "Tendance"), _("Sparkline ▁▂▅▇ of context, cost rate or a quota over the session",
-                                               "Mini-graphe ▁▂▅▇ du contexte, du coût horaire ou d'un quota sur la session"),
+    "trend": module(_("Trend"), _("Sparkline ▁▂▅▇ of context, cost rate or a quota over the session"),
                     m_trend, ["metric", "points", "show_name", "show_value"], color="auto", metric="context",
                     points=12, show_name=True, show_value=False),
-    "duration": module(_("Duration", "Durée"), _("Session duration", "Durée de la session"), m_duration,
+    "duration": module(_("Duration"), _("Session duration"), m_duration,
                        style="dim"),
-    "api_duration": module(_("API time", "Durée API"), _("Time spent waiting for the API", "Temps passé à attendre l'API"),
+    "api_duration": module(_("API time"), _("Time spent waiting for the API"),
                            m_api_duration, style="dim"),
-    "lines": module(_("Lines +/-", "Lignes +/-"), _("Lines added / removed", "Lignes ajoutées / supprimées"), m_lines),
+    "lines": module(_("Lines +/-"), _("Lines added / removed"), m_lines),
     # workspace
-    "dir": module(_("Folder", "Dossier"), _("Current folder", "Dossier courant"), m_dir, ["full"], color="magenta"),
-    "branch": module(_("Git branch", "Branche git"), _("Current git branch", "Branche git courante"), m_branch,
+    "dir": module(_("Folder"), _("Current folder"), m_dir, ["full"], color="magenta"),
+    "branch": module(_("Git branch"), _("Current git branch"), m_branch,
                      color="green", join="space"),
-    "git_status": module(_("Git status", "Statut git"),
-                         _("Changed files ●, ahead ↑ / behind ↓, stash ⚑", "Fichiers modifiés ●, avance ↑ / retard ↓, stash ⚑"),
+    "git_status": module(_("Git status"),
+                         _("Changed files ●, ahead ↑ / behind ↓, stash ⚑"),
                          m_git_status, ["changes", "sync", "stash"], join="space", changes=True, sync=True, stash=True),
-    "repo": module(_("Repository", "Dépôt"), _("owner/name of the origin remote", "owner/nom du dépôt (remote origin)"),
+    "repo": module(_("Repository"), _("owner/name of the origin remote"),
                    m_repo, style="dim"),
-    "worktree": module("Worktree", _("Session worktree", "Worktree de la session"), field("worktree.name", "⎇ {}"),
+    "worktree": module("Worktree", _("Session worktree"), field("worktree.name", "⎇ {}"),
                        color="teal"),
-    "pr": module("PR", _("Open PR + review state (clickable)", "PR ouverte + état de review (cliquable)"), m_pr,
+    "pr": module("PR", _("Open PR + review state (clickable)"), m_pr,
                  color="blue"),
     # limits
-    "quota_5h": module(_("5h quota", "Quota 5h"), _("5-hour window usage + reset", "Usage de la fenêtre de 5h + reset"),
+    "quota_5h": module(_("5h quota"), _("5-hour window usage + reset"),
                        quota("rate_limits.five_hour", "%H:%M", 5 * 3600), WINDOW_OPTS, color="auto", label="5h",
                        width=20, bar="blocks", pct=True, reset=True, remaining=True, forecast=False, format=""),
-    "quota_7d": module(_("Weekly quota", "Quota semaine"), _("Weekly usage + reset", "Usage hebdomadaire + reset"),
+    "quota_7d": module(_("Weekly quota"), _("Weekly usage + reset"),
                        quota("rate_limits.seven_day", "%a %Hh", 7 * 86400), WINDOW_OPTS, color="auto",
-                       label=_("7d", "7j"), width=20, bar="blocks", pct=True, reset=True, remaining=True,
+                       label=_("7d"), width=20, bar="blocks", pct=True, reset=True, remaining=True,
                        forecast=False, format=""),
-    "spend": module(_("Spend", "Budget"), _("Spend vs limit (Claude apps gateway)", "Dépense vs limite (gateway Claude apps)"),
-                    quota("rate_limits.spend_limit", "%d/%m"), QUOTA_OPTS, color="auto", label=_("spend", "budget"),
+    "spend": module(_("Spend"), _("Spend vs limit (Claude apps gateway)"),
+                    quota("rate_limits.spend_limit", "%d/%m"), QUOTA_OPTS, color="auto", label=_("spend"),
                     width=20, bar="blocks", pct=True, reset=True, remaining=False, format=""),
     # misc
-    "clock": module(_("Clock", "Heure"), _("Current time", "Heure actuelle"), m_clock, ["format"], style="dim",
+    "clock": module(_("Clock"), _("Current time"), m_clock, ["format"], style="dim",
                     format="%H:%M"),
-    "text": module(_("Text", "Texte libre"), _("Any fixed text", "Un texte fixe de ton choix"), m_text, ["text"],
+    "text": module(_("Text", context="element"), _("Any fixed text"), m_text, ["text"],
                    text="✻", color="claude"),
-    "cmd": module(_("Command", "Commande"),
-                  _("Output of a shell command (gets the JSON on stdin)", "Sortie d'une commande shell (reçoit le JSON sur stdin)"),
+    "cmd": module(_("Command"),
+                  _("Output of a shell command (gets the JSON on stdin)"),
                   m_cmd, ["command"], command="date +%A"),
     # layout & decoration
-    "spacer": module(_("Spacer", "Espace"), _("Blank of a given width", "Un blanc de la largeur voulue"), m_spacer,
+    "spacer": module(_("Spacer"), _("Blank of a given width"), m_spacer,
                      ["width"], width=4, join="none"),
-    "newline": module(_("Line break", "Saut de ligne"),
-                      _("Breaks the line here · alone or doubled: blank line", "Coupe la ligne ici · seul ou doublé : ligne vide"),
+    "newline": module(_("Line break"),
+                      _("Breaks the line here · alone or doubled: blank line"),
                       lambda c, o: None, join="space"),
-    "rule": module(_("Rule", "Trait"),
-                   _("Horizontal line ─── filling the width, optional title", "Ligne horizontale ─── qui remplit la largeur, titre possible"),
+    "rule": module(_("Rule"),
+                   _("Horizontal line ─── filling the width, optional title"),
                    m_rule, ["char", "width", "title", "title_pos", "title_color"],
                    color="gray", char="thin", width=0, title="", title_pos="left", title_color="default"),
-    "sep": module(_("Separator", "Séparateur"), _("A separator you place yourself: │ ┃ · • / ❯ »…", "Un séparateur à placer à la main : │ ┃ · • / ❯ »…"),
+    "sep": module(_("Separator"), _("A separator you place yourself: │ ┃ · • / ❯ »…"),
                   m_sep, ["symbol", "spaces"], choices={"symbol": SEP_CHARS}, color="gray", symbol="│", spaces=True),
-    "deco": module(_("Ornament", "Ornement"), _("A decorative symbol: ✻ ✦ ◆ ● ▸ ★ ░▒▓…", "Un symbole décoratif : ✻ ✦ ◆ ● ▸ ★ ░▒▓…"),
+    "deco": module(_("Ornament"), _("A decorative symbol: ✻ ✦ ◆ ● ▸ ★ ░▒▓…"),
                    m_deco, ["symbol", "count"], color="claude", symbol="✻", count=1),
 }
 
 # The categories of the add dialog (a), in order: every element of MODULES is in exactly one (a test checks it)
 CATEGORIES = [
-    (_("Model & session", "Modèle et session"),
+    (_("Model & session"),
      ["model", "effort", "thinking", "fast", "output_style", "session", "agent", "vim", "version", "update"]),
-    (_("Context & tokens", "Contexte et tokens"), ["context", "over200k", "tokens", "cache"]),
-    (_("Cost & time", "Coût et temps"), ["cost", "burn", "spent", "trend", "duration", "api_duration", "clock"]),
-    (_("Project & git", "Projet et git"), ["dir", "branch", "git_status", "repo", "worktree", "pr", "lines"]),
-    (_("Limits", "Limites"), ["quota_5h", "quota_7d", "spend"]),
-    (_("Text & layout", "Texte et décor"), ["text", "cmd", "spacer", "newline", "rule", "sep", "deco"]),
+    (_("Context & tokens"), ["context", "over200k", "tokens", "cache"]),
+    (_("Cost & time"), ["cost", "burn", "spent", "trend", "duration", "api_duration", "clock"]),
+    (_("Project & git"), ["dir", "branch", "git_status", "repo", "worktree", "pr", "lines"]),
+    (_("Limits"), ["quota_5h", "quota_7d", "spend"]),
+    (_("Text & layout"), ["text", "cmd", "spacer", "newline", "rule", "sep", "deco"]),
 ]
 
 # What an element needs to show anything, for the add dialog (the others always show)
-_GIT = _("a git repository; hidden elsewhere", "un dépôt git ; masqué ailleurs")
+_GIT = _("a git repository; hidden elsewhere")
 NEEDS = {
-    "agent": _("a session started with --agent", "une session lancée avec --agent"),
-    "vim": _("vim mode on in Claude Code", "le mode vim actif dans Claude Code"),
-    "thinking": _("extended thinking on", "la réflexion étendue active"),
-    "fast": _("fast mode on", "le mode rapide actif"),
-    "update": _("a ccbar installed by hand (not by a package manager or git)",
-                "un ccbar installé à la main (pas par un gestionnaire de paquets ni git)"),
-    "over200k": _("a context over 200k tokens", "un contexte de plus de 200k tokens"),
-    "trend": _("a few refreshes of the session", "quelques rafraîchissements de la session"),
+    "agent": _("a session started with --agent"),
+    "vim": _("vim mode on in Claude Code"),
+    "thinking": _("extended thinking on"),
+    "fast": _("fast mode on"),
+    "update": _("a ccbar installed by hand (not by a package manager or git)"),
+    "over200k": _("a context over 200k tokens"),
+    "trend": _("a few refreshes of the session"),
     "branch": _GIT, "git_status": _GIT,
-    "repo": _("a git repository with a remote", "un dépôt git avec un remote"),
-    "worktree": _("a session in a worktree", "une session dans un worktree"),
-    "pr": _("an open pull request for the branch", "une pull request ouverte pour la branche"),
-    "quota_5h": _("a claude.ai subscription, from the first response", "un abonnement claude.ai, dès la 1re réponse"),
-    "quota_7d": _("a claude.ai subscription, from the first response", "un abonnement claude.ai, dès la 1re réponse"),
-    "spend": _("a gateway with a spend limit", "une gateway avec une limite de dépense"),
+    "repo": _("a git repository with a remote"),
+    "worktree": _("a session in a worktree"),
+    "pr": _("an open pull request for the branch"),
+    "quota_5h": _("a claude.ai subscription, from the first response"),
+    "quota_7d": _("a claude.ai subscription, from the first response"),
+    "spend": _("a gateway with a spend limit"),
 }
 
 # The value of an element, for its "show from" condition: (function of the context, unit)
@@ -1699,8 +3053,8 @@ METRICS = {
     "duration": (_num("cost.total_duration_ms", scale=1 / 60_000), "min"),
     "api_duration": (_num("cost.total_api_duration_ms", scale=1 / 60_000), "min"),
     "tokens": (_num("context_window.total_input_tokens", "context_window.total_output_tokens", scale=1 / 1000),
-               _("k tokens", "k tokens")),
-    "lines": (_num("cost.total_lines_added", "cost.total_lines_removed"), _("lines", "lignes")),
+               _("k tokens")),
+    "lines": (_num("cost.total_lines_added", "cost.total_lines_removed"), _("lines")),
     "spent": (spent_value, "$"),
 }
 for _key in METRICS:
@@ -1767,19 +3121,18 @@ def parse_when(text):
             continue
         m = re.fullmatch(r"(!?)\s*([a-z_]+)\s*(?:(!?=)\s*(.*))?", part, re.I)
         if not m or (m.group(1) and m.group(3)):
-            raise ValueError(_(f"cannot read '{part}'", f"illisible : « {part} »"))
+            raise ValueError(_("cannot read '{part}'", part=part))
         field = m.group(2).lower()
         if field not in WHEN_FIELDS:
-            raise ValueError(_(f"unknown field '{field}' (fields: {', '.join(WHEN_FIELDS)})",
-                               f"champ inconnu « {field} » (champs : {', '.join(WHEN_FIELDS)})"))
+            raise ValueError(_("unknown field '{field}' (fields: {fields})", field=field, fields=", ".join(WHEN_FIELDS)))
         if m.group(3) is None:
             clauses.append((field, bool(m.group(1)), None))
             continue
         patterns = [p.strip() for p in m.group(4).split("|")]
         if patterns[0].startswith("="):
-            raise ValueError(_(f"one = is enough in '{part}'", f"un seul = suffit dans « {part} »"))
+            raise ValueError(_("one = is enough in '{part}'", part=part))
         if not all(patterns):
-            raise ValueError(_(f"empty value in '{part}'", f"valeur vide dans « {part} »"))
+            raise ValueError(_("empty value in '{part}'", part=part))
         clauses.append((field, m.group(3) == "!=", patterns))
     return clauses
 
@@ -1831,85 +3184,86 @@ def condition_met(ctx, item, o):
 
 # key -> (label, kind, choices); kinds: choice, combo (choice or free text), bool, int, text
 OPTS = {
-    "color": (_("Color", "Couleur"), "choice", COLOR_NAMES),
-    "bg": (_("Background", "Fond"), "choice", BG_NAMES),
+    "color": (_("Color"), "choice", COLOR_NAMES),
+    "bg": (_("Background"), "choice", BG_NAMES),
     "style": ("Style", "choice", STYLES),
-    "label": (_("Prefix", "Préfixe"), "text", None),
-    "wrap": (_("Frame", "Encadrer"), "choice", ["none"] + list(WRAPS)),
-    "join": (_("Link to previous element", "Lien avec l'élément précédent"), "choice", JOINS),
-    "pad_left": (_("Left margin (spaces)", "Marge à gauche (espaces)"), "int", None),
-    "pad_right": (_("Right margin (spaces)", "Marge à droite (espaces)"), "int", None),
-    "hide": (_("Hide order if too narrow", "Ordre de masquage si étroit"),
+    "label": (_("Prefix"), "text", None),
+    "wrap": (_("Frame"), "choice", ["none"] + list(WRAPS)),
+    "join": (_("Link to previous element"), "choice", JOINS),
+    "pad_left": (_("Left margin (spaces)"), "int", None),
+    "pad_right": (_("Right margin (spaces)"), "int", None),
+    "hide": (_("Hide order if too narrow"),
              "int", None),
-    "width": (_("Width (0 = none / full line)", "Largeur (0 = aucune / toute la ligne)"), "int", None),
-    "bar": (_("Bar style", "Style de barre"), "choice", list(BARS)),
-    "pct": (_("Show %", "Afficher le %"), "bool", None),
-    "show_tokens": (_("Show tokens", "Afficher les tokens"), "bool", None),
-    "reset": (_("Reset time", "Heure de reset"), "bool", None),
-    "remaining": (_("Time left", "Temps restant"), "bool", None),
-    "forecast": (_("Forecast at the current pace", "Prévision au rythme actuel"), "bool", None),
-    "period": (_("Period", "Période"), "choice", PERIODS),
-    "scope": (_("Sessions", "Sessions"), "choice", SCOPES),
-    "metric": (_("Value", "Valeur"), "choice", TREND_METRICS),
-    "points": (_("Points (characters)", "Points (caractères)"), "int", None),
-    "show_name": (_("Show the name", "Afficher le nom"), "bool", None),
-    "show_value": (_("Show the current value", "Afficher la valeur actuelle"), "bool", None),
-    "how": (_("Show the command (ccbar update)", "Afficher la commande (ccbar update)"), "bool", None),
-    "period_name": (_("Show the period", "Afficher la période"), "bool", None),
-    "show_from": (_("Show from (0 = always)", "Afficher à partir de (0 = toujours)"), "num", None),
-    "when": (_("Show only if (branch=main, model=*opus*…)", "Afficher seulement si (branch=main, model=*opus*…)"),
+    "width": (_("Width (0 = none / full line)"), "int", None),
+    "bar": (_("Bar style"), "choice", list(BARS)),
+    "pct": (_("Show %"), "bool", None),
+    "show_tokens": (_("Show tokens"), "bool", None),
+    "reset": (_("Reset time"), "bool", None),
+    "remaining": (_("Time left"), "bool", None),
+    "forecast": (_("Forecast at the current pace"), "bool", None),
+    "period": (_("Period"), "choice", PERIODS),
+    "scope": (_("Sessions"), "choice", SCOPES),
+    "metric": (_("Value"), "choice", TREND_METRICS),
+    "points": (_("Points (characters)"), "int", None),
+    "show_name": (_("Show the name"), "bool", None),
+    "show_value": (_("Show the current value"), "bool", None),
+    "how": (_("Show the command (ccbar update)"), "bool", None),
+    "period_name": (_("Show the period"), "bool", None),
+    "show_from": (_("Show from (0 = always)"), "num", None),
+    "when": (_("Show only if (branch=main, model=*opus*…)"),
              "text", None),
-    "warn_at": (_("Yellow from", "Jaune à partir de"), "num", None),
-    "crit_at": (_("Red from", "Rouge à partir de"), "num", None),
-    "changes": (_("Changed files ●", "Fichiers modifiés ●"), "bool", None),
-    "sync": (_("Ahead ↑ / behind ↓", "Avance ↑ / retard ↓"), "bool", None),
-    "stash": (_("Stash ⚑", "Stash ⚑"), "bool", None),
-    "full": (_("Full path", "Chemin complet"), "bool", None),
-    "format": (_("Date format (strftime, empty = auto)", "Format de date (strftime, vide = auto)"), "text", None),
-    "text": (_("Text", "Texte"), "text", None),
-    "command": (_("Shell command", "Commande shell"), "text", None),
-    "char": (_("Rule pattern", "Motif du trait"), "choice", list(RULE_CHARS)),
-    "title": (_("Title in the rule", "Titre dans le trait"), "text", None),
-    "title_pos": (_("Title position", "Position du titre"), "choice", ZONES),
-    "title_color": (_("Title color", "Couleur du titre"), "choice", COLOR_NAMES),
-    "symbol": (_("Symbol (←→ pick · ⏎ type)", "Symbole (←→ choisir · ⏎ taper)"), "combo", DECO_CHARS),
-    "count": (_("Repeat", "Répétitions"), "int", None),
-    "spaces": (_("Spaces around", "Espaces autour"), "bool", None),
+    "warn_at": (_("Yellow from"), "num", None),
+    "crit_at": (_("Red from"), "num", None),
+    "changes": (_("Changed files ●"), "bool", None),
+    "sync": (_("Ahead ↑ / behind ↓"), "bool", None),
+    "stash": (_("Stash ⚑"), "bool", None),
+    "full": (_("Full path"), "bool", None),
+    "format": (_("Date format (strftime, empty = auto)"), "text", None),
+    "text": (_("Text"), "text", None),
+    "command": (_("Shell command"), "text", None),
+    "char": (_("Rule pattern"), "choice", list(RULE_CHARS)),
+    "title": (_("Title in the rule"), "text", None),
+    "title_pos": (_("Title position"), "choice", ZONES),
+    "title_color": (_("Title color"), "choice", COLOR_NAMES),
+    "symbol": (_("Symbol (←→ pick · ⏎ type)"), "combo", DECO_CHARS),
+    "count": (_("Repeat"), "int", None),
+    "spaces": (_("Spaces around"), "bool", None),
 }
 COMMON = ["color", "bg", "style", "label", "wrap", "join", "pad_left", "pad_right", "hide", "when"]
 COMMON_DEFAULTS = {"color": "default", "bg": "default", "style": "normal", "label": "", "wrap": "none",
                    "join": "sep", "pad_left": 0, "pad_right": 0, "hide": 0, "when": ""}
 
 VALUE_LABELS = {
-    "today": _("today", "aujourd'hui"), "week": _("this week (from Monday)", "cette semaine (depuis lundi)"),
-    "7d": _("last 7 days", "7 derniers jours"), "month": _("this month", "ce mois"),
-    "all": _("all", "toutes"), "project": _("this project", "ce projet"), "model": _("this model", "ce modèle"),
-    "context": _("context", "contexte"), "burn": _("cost rate", "coût horaire"), "quota_5h": _("5h quota", "quota 5h"),
-    "quota_7d": _("weekly quota", "quota semaine"),
-    "sep": _("separator", "séparateur"), "space": _("space", "espace"), "none": _("none", "aucun"),
-    "left": _("left", "gauche"), "center": _("center", "centre"), "right": _("right", "droite"),
-    "thin": _("thin", "fin"), "thick": _("thick", "épais"), "double": "double", "dotted": _("dotted", "pointillé"),
-    "dashed": _("dashed", "tirets"), "dots": _("dots", "points"), "bullets": _("bullets", "puces"),
-    "hyphen": _("hyphen", "tiret"), "equals": _("equals", "égal"), "wave": _("wave", "vague"),
-    "block": _("block", "bloc"), "shade": _("shade", "ombre"),
+    "today": _("today"), "week": _("this week (from Monday)"),
+    "7d": _("last 7 days"), "month": _("this month"),
+    "all": _("all"), "project": _("this project"), "model": _("this model"),
+    "context": _("context"), "burn": _("cost rate"), "quota_5h": _("5h quota", context="metric"),
+    "quota_7d": _("weekly quota"),
+    "sep": _("separator"), "space": _("space"), "none": _("none"),
+    "left": _("left"), "center": _("center"), "right": _("right"),
+    "thin": _("thin"), "thick": _("thick"), "double": "double", "dotted": _("dotted"),
+    "dashed": _("dashed"), "dots": _("dots"), "bullets": _("bullets"),
+    "hyphen": _("hyphen"), "equals": _("equals"), "wave": _("wave"),
+    "block": _("block"), "shade": _("shade"),
 }
 
 GLOBAL_FIELDS = [
-    ("separator", (_("Separator (←→ pick · ⏎ type)", "Séparateur (←→ choisir · ⏎ taper)"), "combo", SEPARATORS)),
-    ("separator_color", (_("Separator color", "Couleur du séparateur"), "choice", COLOR_NAMES)),
-    ("separator_style", (_("Separator style", "Style du séparateur"), "choice", STYLES)),
-    ("theme", (_("Color theme", "Thème de couleurs"), "choice", list(THEMES))),
-    ("warn", (_("Yellow threshold (%)", "Seuil jaune (%)"), "int", None)),
-    ("crit", (_("Red threshold (%)", "Seuil rouge (%)"), "int", None)),
-    ("width", (_("Total width (0 = auto)", "Largeur totale (0 = auto)"), "int", None)),
-    ("refresh", (_("Auto refresh (s, 0 = off)", "Rafraîchissement (s, 0 = jamais)"), "int", None)),
-    ("padding", (_("Claude Code padding", "Padding Claude Code"), "int", None)),
-    ("budget_day", (_("Daily budget ($, 0 = none)", "Budget par jour ($, 0 = aucun)"), "num", None)),
-    ("budget_week", (_("Weekly budget ($, 0 = none)", "Budget par semaine ($, 0 = aucun)"), "num", None)),
-    ("budget_month", (_("Monthly budget ($, 0 = none)", "Budget par mois ($, 0 = aucun)"), "num", None)),
-    ("alerts", (_("Desktop alerts (quotas, budgets)", "Alertes bureau (quotas, budgets)"), "bool", None)),
-    ("alert_at", (_("Alert when a quota reaches (%)", "Alerte quand un quota atteint (%)"), "int", None)),
-    ("ascii", (_("ASCII only (terminals without Unicode)", "ASCII seulement (terminaux sans Unicode)"), "bool", None)),
+    ("separator", (_("Separator (←→ pick · ⏎ type)"), "combo", SEPARATORS)),
+    ("separator_color", (_("Separator color"), "choice", COLOR_NAMES)),
+    ("separator_style", (_("Separator style"), "choice", STYLES)),
+    ("theme", (_("Color theme"), "choice", list(THEMES))),
+    ("warn", (_("Yellow threshold (%)"), "int", None)),
+    ("crit", (_("Red threshold (%)"), "int", None)),
+    ("width", (_("Total width (0 = auto)"), "int", None)),
+    ("refresh", (_("Auto refresh (s, 0 = off)"), "int", None)),
+    ("padding", (_("Claude Code padding"), "int", None)),
+    ("budget_day", (_("Daily budget ($, 0 = none)"), "num", None)),
+    ("budget_week", (_("Weekly budget ($, 0 = none)"), "num", None)),
+    ("budget_month", (_("Monthly budget ($, 0 = none)"), "num", None)),
+    ("alerts", (_("Desktop alerts (quotas, budgets)"), "bool", None)),
+    ("alert_at", (_("Alert when a quota reaches (%)"), "int", None)),
+    ("ascii", (_("ASCII only (terminals without Unicode)"), "bool", None)),
+    ("language", (_("Language (auto: the system's)"), "choice", ["auto", *LANGUAGES])),
 ]
 
 
@@ -1926,6 +3280,7 @@ DEFAULT_CONFIG = {
     "separator": " | ", "separator_color": "default", "separator_style": "dim",
     "warn": 50, "crit": 80, "width": 0, "refresh": 60, "padding": 0, "theme": "none",
     "budget_day": 0, "budget_week": 0, "budget_month": 0, "alerts": False, "alert_at": 90, "ascii": False,
+    "language": "auto",
     "lines": [
         make_line([{"type": "model"}, {"type": "effort", "hide": 3}, {"type": "dir"}, {"type": "branch"},
                    {"type": "git_status", "hide": 2}, {"type": "pr", "hide": 2}]),
@@ -2059,16 +3414,13 @@ BUILTIN_PRESETS = {
 }
 # What the built-in presets look like, for the editor's Presets view
 PRESET_DESCRIPTIONS = {
-    "default": _("A line each for the session, the context, the spend and the two quotas",
-                 "Une ligne chacun pour la session, le contexte, la dépense et les deux quotas"),
-    "framed": _("Everything in a frame, the quotas under a titled rule",
-                "Tout dans un cadre, les quotas sous une règle titrée"),
-    "minimal": _("One calm line: model and folder, then context and the 5h quota",
-                 "Une seule ligne calme : modèle et dossier, puis contexte et quota 5h"),
-    "sections": _("Titled rules split the session from the usage",
-                  "Des règles titrées séparent la session de l'usage"),
+    "default": _("A line each for the session, the context, the spend and the two quotas"),
+    "framed": _("Everything in a frame, the quotas under a titled rule"),
+    "minimal": _("One calm line: model and folder, then context and the 5h quota"),
+    "sections": _("Titled rules split the session from the usage"),
 }
-PERSONAL = ("budget_day", "budget_week", "budget_month", "alerts", "alert_at", "ascii")  # yours, whatever the layout
+# yours, whatever the layout
+PERSONAL = ("budget_day", "budget_week", "budget_month", "alerts", "alert_at", "ascii", "language")
 LAYOUT_ONLY = ("previous_statusline", "preset", "theme") + PERSONAL  # config keys that are not part of a layout
 KEPT_ON_LOAD = ("previous_statusline", "theme") + PERSONAL  # ...and those of them that a new layout keeps
 PRESET_NAME = re.compile(r"^[\w][\w.-]{0,63}$")
@@ -2122,17 +3474,16 @@ def read_preset(ref):
             with open(path, encoding="utf-8") as f:
                 layout = json.load(f)
         except (OSError, ValueError) as e:
-            raise ValueError(_(f"cannot read {path}: {e}", f"impossible de lire {path} : {e}"))
+            raise ValueError(_("cannot read {path}: {error}", path=path, error=e))
         return check_layout(layout, path)
     if not is_file and ref in BUILTIN_PRESETS:
         return copy.deepcopy(BUILTIN_PRESETS[ref])
-    raise ValueError(_(f"no preset or file named '{ref}'", f"aucun preset ni fichier nommé « {ref} »"))
+    raise ValueError(_("no preset or file named '{ref}'", ref=ref))
 
 
 def check_layout(layout, source):
     if not isinstance(layout, dict) or not isinstance(layout.get("lines"), list):
-        raise ValueError(_(f"{source} is not a ccbar layout (no \"lines\")",
-                           f"{source} n'est pas une disposition ccbar (pas de \"lines\")"))
+        raise ValueError(_('{source} is not a ccbar layout (no "lines")', source=source))
     return layout
 
 
@@ -2150,8 +3501,7 @@ def layout_commands(layout):
 
 def check_preset_name(name):
     if not PRESET_NAME.match(name or ""):
-        raise ValueError(_("preset names use letters, digits, '.', '-' and '_'",
-                           "un nom de preset contient des lettres, chiffres, « . », « - » et « _ »"))
+        raise ValueError(_("preset names use letters, digits, '.', '-' and '_'"))
     return name
 
 
@@ -2162,7 +3512,7 @@ def write_preset(name, cfg):
 def delete_preset(name):
     path = preset_path(check_preset_name(name))
     if not os.path.exists(path):
-        raise ValueError(_(f"no saved preset named '{name}'", f"aucun preset sauvé nommé « {name} »"))
+        raise ValueError(_("no saved preset named '{name}'", name=name))
     os.remove(path)
 
 
@@ -2298,7 +3648,7 @@ def placeholder_name(item):
         threshold = 0
     name = f"{name} ≥ {fmt_num(threshold)} {metric[1]}" if metric and threshold > 0 else name
     when = str(item.get("when") or "").strip()
-    return f"{name} · {_('if', 'si')} {when}" if when else name
+    return f"{name} · {_('if')} {when}" if when else name
 
 
 def _zone_pieces(ctx, cfg, pairs, zone, placeholders, cache):
@@ -2660,7 +4010,7 @@ def managed_by(path=None):
 
 
 UPGRADE = {"pipx": "pipx upgrade ccbar-statusline", "brew": "brew upgrade ccbar",
-           "pacman": _("your AUR helper, e.g. yay -Syu ccbar", "ton assistant AUR, par ex. yay -Syu ccbar"),
+           "pacman": _("your AUR helper, e.g. yay -Syu ccbar"),
            "pip": "pip install -U ccbar-statusline"}
 
 
@@ -2804,11 +4154,11 @@ def read_project(path):
         with open(path, encoding="utf-8") as f:
             proj = json.load(f)
     except (OSError, ValueError) as e:
-        raise ValueError(_(f"cannot read {path}: {e}", f"impossible de lire {path} : {e}"))
+        raise ValueError(_("cannot read {path}: {error}", path=path, error=e))
     if not isinstance(proj, dict):
-        raise ValueError(_(f"{path} is not a JSON object", f"{path} n'est pas un objet JSON"))
+        raise ValueError(_("{path} is not a JSON object", path=path))
     if "lines" in proj and not isinstance(proj["lines"], list):
-        raise ValueError(_(f"{path}: \"lines\" must be a list", f"{path} : « lines » doit être une liste"))
+        raise ValueError(_('{path}: "lines" must be a list', path=path))
     return proj
 
 
@@ -2833,7 +4183,7 @@ def project_config(cfg, path):
     commands = layout_commands({"lines": proj.get("lines", [])})
     trusted = not commands or is_trusted(path)
     if not trusted:
-        new = without_commands(new, _("‹cmd: ccbar trust›", "‹cmd : ccbar trust›"))
+        new = without_commands(new, _("‹cmd: ccbar trust›"))
     return new, commands, trusted
 
 
@@ -2858,26 +4208,26 @@ def cmd_project(args):
         return cmd_project_init(args[1:])
     path = find_project(os.getcwd())
     if not path:
-        print(_(f"No {PROJECT_FILE} here or in a parent folder: your config applies ({CONF_PATH}).",
-                f"Aucun {PROJECT_FILE} ici ni plus haut : ta config s'applique ({CONF_PATH})."))
-        print("\033[2m  " + _("ccbar project init [PRESET] creates one", "ccbar project init [PRESET] en crée un")
+        print(_("No {project_file} here or in a parent folder: your config applies ({config}).",
+                project_file=PROJECT_FILE, config=CONF_PATH))
+        print("\033[2m  " + _("ccbar project init [PRESET] creates one")
               + "\033[0m")
         return
     proj = read_project(path)
-    print(_("Project config: ", "Config du projet : ") + path)
+    print(_("Project config: ") + path)
     if proj.get("preset"):
-        print("  " + _("starts from preset ", "part du preset ") + str(proj["preset"]))
+        print("  " + _("starts from preset ") + str(proj["preset"]))
     if "lines" in proj:
         n = len(proj["lines"])
-        print("  " + _(f"its own layout ({n} line{'s' * (n != 1)})", f"sa propre disposition ({n} ligne{'s' * (n > 1)})"))
+        print("  " + _n("its own layout ({n} line)", "its own layout ({n} lines)", n))
     settings = [k for k in proj if k in GLOBAL_DEFAULTS]
     if settings:
-        print("  " + _("settings: ", "réglages : ") + ", ".join(f"{k}={proj[k]}" for k in settings))
+        print("  " + _("settings: ") + ", ".join(f"{k}={proj[k]}" for k in settings))
     _cfg, commands, trusted = project_config(load_config(), path)
     if commands:
-        state = _("trusted: they run", "approuvées : elles tournent") if trusted else \
-            _("not trusted: shown as text (ccbar trust)", "non approuvées : affichées en texte (ccbar trust)")
-        print("  " + _(f"commands ({state}):", f"commandes ({state}) :"))
+        state = _("trusted: they run") if trusted else \
+            _("not trusted: shown as text (ccbar trust)")
+        print("  " + _("commands ({state}):", state=state))
         for c in commands:
             print(f"    $ {c}")
 
@@ -2886,7 +4236,7 @@ def cmd_project_init(args):
     names = [a for a in args if not a.startswith("--")]
     path = os.path.abspath(PROJECT_FILE)
     if os.path.exists(path) and "--force" not in args:
-        raise ValueError(_(f"{path} already exists (--force to replace it)", f"{path} existe déjà (--force pour le remplacer)"))
+        raise ValueError(_("{path} already exists (--force to replace it)", path=path))
     if names:
         check_preset_name(names[0])
         read_preset(names[0])  # must exist
@@ -2896,21 +4246,20 @@ def cmd_project_init(args):
     write_json(path, proj)
     if layout_commands(proj):
         trust(path)  # you wrote it
-    print("✓ " + _("created", "créé") + f" {path}")
-    print("\033[2m  " + _("ccbar edit .ccbar.json to change it; commit it to share it",
-                           "ccbar edit .ccbar.json pour le modifier ; commite-le pour le partager") + "\033[0m")
+    print("✓ " + _("created") + f" {path}")
+    print("\033[2m  " + _("ccbar edit .ccbar.json to change it; commit it to share it") + "\033[0m")
 
 
 def cmd_trust(args):
     path = os.path.abspath(args[0]) if args else find_project(os.getcwd())
     if not path or not os.path.isfile(path):
-        raise ValueError(_(f"no {PROJECT_FILE} here or in a parent folder", f"aucun {PROJECT_FILE} ici ni plus haut"))
+        raise ValueError(_("no {project_file} here or in a parent folder", project_file=PROJECT_FILE))
     commands = layout_commands({"lines": read_project(path).get("lines", [])})
     trust(path)
-    print("✓ " + _("trusted", "approuvé") + f" {path}")
+    print("✓ " + _("trusted") + f" {path}")
     for c in commands:
         print(f"    $ {c}")
-    print("\033[2m  " + _("a change to the file withdraws the trust", "une modification du fichier retire l'approbation")
+    print("\033[2m  " + _("a change to the file withdraws the trust")
           + "\033[0m")
 
 
@@ -2972,8 +4321,7 @@ def theme_arg(args):
         else:
             rest.append(a)
     if theme is not None and theme not in all_themes():
-        raise ValueError(_(f"no theme named '{theme}' (themes: {', '.join(all_themes())})",
-                           f"aucun thème nommé « {theme} » (thèmes : {', '.join(all_themes())})"))
+        raise ValueError(_("no theme named '{theme}' (themes: {themes})", theme=theme, themes=", ".join(all_themes())))
     return theme, rest
 
 
@@ -2985,14 +4333,14 @@ def preview_text(args, fetched=None):
     if names and is_remote(names[0]):
         layout = fetched if fetched is not None else fetch_layout(names[0])[1]
         if layout_commands(layout):
-            notes.append(_("(commands are not run in a preview)", "(les commandes ne sont pas lancées en aperçu)"))
+            notes.append(_("(commands are not run in a preview)"))
         cfg = apply_layout(load_config(), without_commands(layout))
     else:
         cfg = apply_layout(load_config(), read_preset(names[0])) if names else None
     if cfg is None:
         cfg, project = effective_config(os.getcwd())
         if project:
-            notes.append(_("(project config: ", "(config du projet : ") + project + ")")
+            notes.append(_("(project config: ") + project + ")")
     if theme is not None:
         cfg["theme"] = theme
     data, raw = (None, "") if ("-s" in args or "--sample" in args) else load_last_input()
@@ -3002,7 +4350,7 @@ def preview_text(args, fetched=None):
         raw = json.dumps(data)
     text = "".join(f"\033[2m{n}\033[0m\n" for n in notes) + render_text(data, cfg, raw, sample)
     if sample:
-        text += "\033[2m" + _("(sample data)", "(données d'exemple)") + "\033[0m\n"
+        text += "\033[2m" + _("(sample data)") + "\033[0m\n"
     return text
 
 
@@ -3048,7 +4396,7 @@ def watch_preview(args, out=None, sleep=time.sleep, interval=0.5):
                 except Exception as e:  # keep watching: the next save may fix it
                     body = f"\033[31m✗ {e}\033[0m\n"
                 stamp = time.strftime("%H:%M:%S")
-                footer = _(f"watching · updated {stamp} · Ctrl-C to stop", f"surveillance · mis à jour à {stamp} · Ctrl-C pour arrêter")
+                footer = _("watching · updated {stamp} · Ctrl-C to stop", stamp=stamp)
                 out.write("\033[H\033[2J" + body + f"\033[2m{footer}\033[0m\n")
                 out.flush()
             sleep(interval)
@@ -3068,13 +4416,10 @@ def cmd_preview(args):
 
 def cmd_install():
     cfg = install(load_config())
-    print("✓ " + _("ccbar installed in", "ccbar installé dans") + f" {SETTINGS}")
+    print("✓ " + _("ccbar installed in") + f" {SETTINGS}")
     if cfg.get("previous_statusline"):
-        print("  " + _("previous status line saved (ccbar uninstall restores it)",
-                       "ancienne status line sauvegardée (ccbar uninstall pour la restaurer)"))
-    print("\033[2m  " + _("Tab completion in your shell: ccbar completion bash|zsh|fish|powershell (see docs/commands.md)",
-                           "complétion avec Tab dans ton shell : ccbar completion bash|zsh|fish|powershell "
-                           "(voir docs/commands.md)")
+        print("  " + _("previous status line saved (ccbar uninstall restores it)"))
+    print("\033[2m  " + _("Tab completion in your shell: ccbar completion bash|zsh|fish|powershell (see docs/commands.md)")
           + "\033[0m")
 
 
@@ -3082,14 +4427,14 @@ def cmd_uninstall():
     cfg = load_config()
     settings = read_settings()
     if not is_ours(settings.get("statusLine")):
-        print(_("ccbar is not installed.", "ccbar n'est pas installé."))
+        print(_("ccbar is not installed."))
     else:
         if cfg.get("previous_statusline"):
             settings["statusLine"] = cfg["previous_statusline"]
-            print("✓ " + _("previous status line restored", "ancienne status line restaurée"))
+            print("✓ " + _("previous status line restored"))
         else:
             settings.pop("statusLine", None)
-            print("✓ " + _("status line removed", "status line retirée"))
+            print("✓ " + _("status line removed"))
         write_json(SETTINGS, settings)
     try:  # the block `ccbar completion powershell --install` wrote, if any
         uninstall_powershell_completion(quiet=True)
@@ -3101,38 +4446,38 @@ def cmd_presets():
     current, modified = preset_status(load_config())
     for name, kind in list_presets():
         mark = ("◐" if modified else "●") if name == current else " "
-        label = _("saved", "sauvé") if kind == "saved" else _("built-in", "fourni")
+        label = _("saved") if kind == "saved" else _("built-in")
         print(f"  {mark} \033[1m{name:<20}\033[0m \033[2m{label}\033[0m")
     if modified:
-        print("\033[2m  ◐ " + _("loaded, then modified", "chargé puis modifié") + "\033[0m")
-    print("\033[2m  " + _(f"saved presets live in {PRESETS_DIR}", f"les presets sauvés sont dans {PRESETS_DIR}")
+        print("\033[2m  ◐ " + _("loaded, then modified") + "\033[0m")
+    print("\033[2m  " + _("saved presets live in {folder}", folder=PRESETS_DIR)
           + "\033[0m")
 
 
 def cmd_save(args):
     if not args:
-        raise ValueError(_("usage: ccbar save NAME", "usage : ccbar save NOM"))
+        raise ValueError(_("usage: ccbar save NAME"))
     name = args[0]
     existed = os.path.exists(preset_path(check_preset_name(name)))
     cfg = load_config()
     write_preset(name, cfg)
     cfg["preset"] = name
     write_json(CONF_PATH, pruned(cfg))
-    print("✓ " + (_("preset updated:", "preset mis à jour :") if existed else _("preset saved:", "preset sauvé :"))
+    print("✓ " + (_("preset updated:") if existed else _("preset saved:"))
           + f" {name}  \033[2m{preset_path(name)}\033[0m")
 
 
 def cmd_load(args):
     refs = [a for a in args if not a.startswith("--")]
     if not refs:
-        raise ValueError(_("usage: ccbar load NAME|FILE|URL", "usage : ccbar load NOM|FICHIER|URL"))
+        raise ValueError(_("usage: ccbar load NAME|FILE|URL"))
     ref = refs[0]
     if is_remote(ref):
         # a download becomes a saved preset, then loads like one
         name, layout = fetch_layout(ref)
         confirm_commands(layout_commands(layout), "--allow-commands" in args)
         store_download(name, layout, "--force" in args)
-        print("✓ " + _("downloaded as preset", "téléchargé dans le preset") + f" {name}")
+        print("✓ " + _("downloaded as preset") + f" {name}")
         ref = name
     layout = read_preset(ref)
     cfg = load_config()
@@ -3141,25 +4486,24 @@ def cmd_load(args):
     new = apply_layout(cfg, layout, name)
     write_json(CONF_PATH, pruned(new))
     sync_if_installed(new)
-    print("✓ " + _("loaded", "chargé") + f" {ref}")
+    print("✓ " + _("loaded") + f" {ref}")
     if backup:
-        print("  " + _("the previous layout was kept as preset 'autosave' (ccbar load autosave)",
-                       "l'ancienne disposition est gardée dans le preset « autosave » (ccbar load autosave)"))
+        print("  " + _("the previous layout was kept as preset 'autosave' (ccbar load autosave)"))
 
 
 def cmd_delete(args):
     if not args:
-        raise ValueError(_("usage: ccbar delete NAME", "usage : ccbar delete NOM"))
+        raise ValueError(_("usage: ccbar delete NAME"))
     delete_preset(args[0])
-    print("✓ " + _("deleted", "supprimé") + f" {args[0]}")
+    print("✓ " + _("deleted") + f" {args[0]}")
 
 
 def cmd_export(args):
     if not args:
-        raise ValueError(_("usage: ccbar export FILE", "usage : ccbar export FICHIER"))
+        raise ValueError(_("usage: ccbar export FILE"))
     path = os.path.abspath(os.path.expanduser(args[0]))
     write_json(path, layout_of(load_config()))
-    print("✓ " + _("exported to", "exporté dans") + f" {path}")
+    print("✓ " + _("exported to") + f" {path}")
 
 
 def cmd_modules():
@@ -3187,7 +4531,7 @@ def latest_release(timeout=10):
     data = json.loads(http_get(f"https://api.github.com/repos/{REPO}/releases/latest", limit=500_000, timeout=timeout))
     version = str(data.get("tag_name") or "").lstrip("v") if isinstance(data, dict) else ""
     if not re.fullmatch(r"\d+\.\d+(\.\d+)?", version):
-        raise ValueError(_("no version in the latest release", "pas de version dans la dernière release"))
+        raise ValueError(_("no version in the latest release"))
     return version
 
 
@@ -3241,26 +4585,25 @@ def cmd_update(args):
             ref = args[i + 1]
     manager = managed_by()
     if manager and not force:
-        raise ValueError(_(f"this ccbar was installed with {manager}: update it with {UPGRADE[manager]}",
-                           f"ce ccbar a été installé avec {manager} : mets-le à jour avec {UPGRADE[manager]}"))
+        raise ValueError(_("this ccbar was installed with {manager}: update it with {command}",
+                           manager=manager, command=UPGRADE[manager]))
     if is_git_checkout(SELF) and not force:
-        raise ValueError(_(f"{os.path.dirname(SELF)} is a git checkout: update it with git pull",
-                           f"{os.path.dirname(SELF)} est un dépôt git : mets-le à jour avec git pull"))
+        raise ValueError(_("{folder} is a git checkout: update it with git pull", folder=os.path.dirname(SELF)))
     src = fetch_source(ref or "main")
     m = re.search(r'^__version__ = "([^"]+)"', src, re.M)
     if not m:
-        raise ValueError(_("the downloaded file is not ccbar", "le fichier téléchargé n'est pas ccbar"))
+        raise ValueError(_("the downloaded file is not ccbar"))
     try:
         compile(src, "ccbar.py", "exec")
     except SyntaxError as e:
-        raise ValueError(_(f"the downloaded file does not compile: {e}", f"le fichier téléchargé ne compile pas : {e}"))
+        raise ValueError(_("the downloaded file does not compile: {error}", error=e))
     new, old = m.group(1), __version__
     newer = parse_version(new) > parse_version(old)
     if not force and (new == old or (not ref and not newer)):
-        print("✓ " + _(f"ccbar {old} is up to date", f"ccbar {old} est à jour"))
+        print("✓ " + _("ccbar {old} is up to date", old=old))
         return
     if check:
-        print(_(f"update available: {old} → {new}   (ccbar update)", f"mise à jour disponible : {old} → {new}   (ccbar update)"))
+        print(_("update available: {old} → {new}   (ccbar update)", old=old, new=new))
         return
     tmp = f"{SELF}.download"
     try:
@@ -3269,13 +4612,13 @@ def cmd_update(args):
         os.chmod(tmp, os.stat(SELF).st_mode)
         os.replace(tmp, SELF)
     except OSError as e:
-        raise ValueError(_(f"cannot write {SELF}: {e}", f"impossible d'écrire {SELF} : {e}"))
-    print("✓ " + _(f"ccbar {old} → {new}", f"ccbar {old} → {new}"))
+        raise ValueError(_("cannot write {file}: {error}", file=SELF, error=e))
+    print("✓ " + _("ccbar {old} → {new}", old=old, new=new))
     for version, lines in news_of_new_copy(old):
-        print("  " + _(f"What's new in {version}:", f"Nouveautés de la {version} :"))
+        print("  " + _("What's new in {version}:", version=version))
         for line in lines:
             print("    • " + line)
-    print("  " + _("Run ccbar to see what's new", "Lance ccbar pour voir les nouveautés") + f" · https://github.com/{REPO}/releases")
+    print("  " + _("Run ccbar to see what's new") + f" · https://github.com/{REPO}/releases")
     refresh_command()
 
 
@@ -3286,7 +4629,7 @@ def news_of_new_copy(old):
         out = subprocess.run([sys.executable, SELF, "whats-new", old, "--json"], capture_output=True, timeout=30,
                              stdin=subprocess.DEVNULL)
         news = json.loads(out.stdout.decode("utf-8")) if out.returncode == 0 else []
-        return [(str(v), [_(str(en), str(fr)) for en, fr in lines]) for v, lines in news[:10]]
+        return [(str(v), [str(shown) for _en, shown in lines]) for v, lines in news[:10]]  # in the UI's language
     except Exception:  # not JSON, not that shape, did not run: no news then
         return []
 
@@ -3322,44 +4665,29 @@ def refresh_command():
 # the changelog is not), and the last version whose news you saw.
 
 
-# A few lines per version, written for the people who use ccbar, in English and French: the newest first. A test
-# checks that the version being released has its lines.
+# A few lines per version, written for the people who use ccbar, in English (each language's table translates them,
+# _(line) shows them): the newest first. A test checks that the version being released has its lines.
 WHATS_NEW = {
     "2.3.0": [
-        ("P in Presets and Themes proposes one of your presets, your layout or one of your themes to the gallery: "
-         "a dialog checks it, then opens the GitHub issue for you.",
-         "P dans Presets et Thèmes propose un de tes presets, ta disposition ou un de tes thèmes à la galerie : une "
-         "fenêtre le vérifie, puis ouvre l'issue GitHub pour toi."),
-        ("This screen: after an update, the editor shows what changed. w in Settings or in the key list (?) shows "
-         "it again.",
-         "Cet écran : après une mise à jour, l'éditeur montre ce qui a changé. w dans Réglages ou dans la liste des "
-         "touches (?) le remontre."),
-        ("ccbar completion powershell --install turns on Tab completion in PowerShell in one command; --uninstall "
-         "takes it out.",
-         "ccbar completion powershell --install active la complétion Tab dans PowerShell en une commande ; "
-         "--uninstall la retire."),
-        ("ccbar update tells what the version it installed brings.",
-         "ccbar update dit ce qu'apporte la version qu'il installe."),
+        "P in Presets and Themes proposes one of your presets, your layout or one of your themes to the gallery: "
+        "a dialog checks it, then opens the GitHub issue for you.",
+        "This screen: after an update, the editor shows what changed. w in Settings or in the key list (?) shows "
+        "it again.",
+        "ccbar completion powershell --install turns on Tab completion in PowerShell in one command; --uninstall "
+        "takes it out.",
+        "ccbar update tells what the version it installed brings.",
     ],
     "2.2.0": [
-        ("e in Themes edits a theme's colors, live on your layout: darker, lighter, or a hex code you type.",
-         "e dans Thèmes modifie les couleurs d'un thème, que ta disposition montre en direct : plus sombre, plus "
-         "clair, ou un code hex tapé."),
-        ("Tab completion in PowerShell: ccbar completion powershell, like bash, zsh and fish.",
-         "La complétion Tab dans PowerShell : ccbar completion powershell, comme bash, zsh et fish."),
-        ("Home and End go to the first and last row in the add dialog and the key list too.",
-         "Début et Fin vont à la première et à la dernière ligne dans l'ajout et la liste des touches aussi."),
+        "e in Themes edits a theme's colors, live on your layout: darker, lighter, or a hex code you type.",
+        "Tab completion in PowerShell: ccbar completion powershell, like bash, zsh and fish.",
+        "Home and End go to the first and last row in the add dialog and the key list too.",
     ],
     "2.1.0": [
-        ("Themes, Usage and Settings are full views, like Presets: tab goes from one to the next.",
-         "Thèmes, Usage et Réglages sont des vues entières, comme Presets : tab passe de l'une à l'autre."),
-        ("n in Themes makes a theme of yours from any theme, d deletes one of yours, and the gallery's themes "
-         "preview on your layout.",
-         "n dans Thèmes fait un thème à toi depuis n'importe quel thème, d en supprime un des tiens, et les thèmes "
-         "de la galerie s'essaient sur ta disposition."),
-        ("g in Usage sets your budgets.", "g dans Usage règle tes budgets."),
-        ("In ASCII mode ⏎ reads Enter, and in French the dates have French day names.",
-         "En mode ASCII ⏎ s'écrit Enter, et en français les dates ont des noms de jours français."),
+        "Themes, Usage and Settings are full views, like Presets: tab goes from one to the next.",
+        "n in Themes makes a theme of yours from any theme, d deletes one of yours, and the gallery's themes "
+        "preview on your layout.",
+        "g in Usage sets your budgets.",
+        "In ASCII mode ⏎ reads Enter, and in French the dates have French day names.",
     ],
 }
 
@@ -3427,13 +4755,14 @@ def cmd_whats_new(args):
     args = [a for a in args if a != "--json"]
     news = news_since(args[0]) if args and parse_version(args[0]) else news_since()[:1]
     if as_json:
-        json.dump([[v, [list(pair) for pair in lines]] for v, lines in news], sys.stdout)  # ASCII: any console
+        # [English, in the UI's language] per line, which a copy older than tables reads as [English, French]
+        json.dump([[v, [[line, _(line)] for line in lines]] for v, lines in news], sys.stdout)  # ASCII: any console
         print()
         return
     for version, lines in news:
-        print(_(f"What's new in {version}:", f"Nouveautés de la {version} :"))
+        print(_("What's new in {version}:", version=version))
         for line in lines:
-            print("  • " + _(*line))
+            print("  • " + _(line))
 
 
 # --------------------------------------------------------------------------- src/ccbar/gallery.py
@@ -3445,19 +4774,19 @@ def http_get(url, limit=2_000_000, timeout=20):
     import urllib.error
     import urllib.request
     if not url.startswith(("https://", "http://")):
-        raise ValueError(_(f"not a web address: {url}", f"pas une adresse web : {url}"))
+        raise ValueError(_("not a web address: {url}", url=url))
     req = urllib.request.Request(url, headers={"User-Agent": f"ccbar/{__version__}"})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
             body = r.read(limit + 1)
     except (urllib.error.URLError, OSError, ValueError) as e:
-        raise ValueError(_(f"cannot download {url}: {e}", f"téléchargement impossible de {url} : {e}"))
+        raise ValueError(_("cannot download {url}: {error}", url=url, error=e))
     if len(body) > limit:
-        raise ValueError(_(f"{url} is too big", f"{url} est trop gros"))
+        raise ValueError(_("{url} is too big", url=url))
     try:
         return body.decode("utf-8")
     except UnicodeDecodeError:
-        raise ValueError(_(f"{url} is not text", f"{url} n'est pas du texte"))
+        raise ValueError(_("{url} is not text", url=url))
 
 
 def fetch_source(ref):
@@ -3480,7 +4809,7 @@ def fetch_gallery(timeout=20, url=None, full=False):
     try:
         index = json.loads(http_get(f"{url or GALLERY}/index.json", timeout=timeout))
     except json.JSONDecodeError:
-        raise ValueError(_("the gallery index is not JSON", "l'index de la galerie n'est pas du JSON"))
+        raise ValueError(_("the gallery index is not JSON"))
     return [(str(e["name"]), str(e.get("description", ""))) + ((str(e.get("author", "")),) if full else ())
             for e in (index if isinstance(index, list) else [])
             if isinstance(e, dict) and PRESET_NAME.match(str(e.get("name", "")))]
@@ -3489,18 +4818,17 @@ def fetch_gallery(timeout=20, url=None, full=False):
 def cmd_gallery():
     for name, description in fetch_gallery():
         print(f"  \033[1m{name:<14}\033[0m {description}")
-    print("\033[2m  " + _("ccbar preview gallery/NAME -s to look · ccbar load gallery/NAME to use",
-                           "ccbar preview gallery/NOM -s pour voir · ccbar load gallery/NOM pour l'utiliser"))
+    print("\033[2m  " + _("ccbar preview gallery/NAME -s to look · ccbar load gallery/NAME to use"))
     print(f"  https://github.com/{REPO}/tree/main/presets\033[0m")
     try:
         themes = fetch_gallery(url=GALLERY_THEMES)
     except ValueError:
         themes = []
     if themes:
-        print("\n" + _("Themes", "Thèmes"))
+        print("\n" + _("Themes"))
         for name, description in themes:
             print(f"  \033[1m{name:<14}\033[0m {description}")
-        print("\033[2m  " + _("ccbar theme add gallery/NAME to install one", "ccbar theme add gallery/NOM pour en installer un"))
+        print("\033[2m  " + _("ccbar theme add gallery/NAME to install one"))
         print(f"  https://github.com/{REPO}/tree/main/presets/themes\033[0m")
 
 
@@ -3520,23 +4848,20 @@ def cmd_themes(args=()):
     current = load_config().get("theme", "none")
     for name in all_themes():
         mark = "●" if name == current else " "
-        kind = "" if name in THEMES else "\033[2m" + _("yours", "à toi") + "\033[0m"
+        kind = "" if name in THEMES else "\033[2m" + _("yours") + "\033[0m"
         problems = [] if name in THEMES else read_theme(name)[1]
         warn = f" \033[33m⚠ {problems[0]}\033[0m" if problems else ""
         print(f"  {mark} {name:<16} {swatch(name)}  {kind}{warn}")
-    print("\033[2m  " + _("ccbar theme use NAME · ccbar theme new NAME [BASE] · ccbar theme add FILE|URL [NAME]",
-                           "ccbar theme use NOM · ccbar theme new NOM [BASE] · ccbar theme add FICHIER|URL [NOM]")
+    print("\033[2m  " + _("ccbar theme use NAME · ccbar theme new NAME [BASE] · ccbar theme add FILE|URL [NAME]")
           + "\033[0m")
 
 
 def check_theme_name(name, force=False):
     check_preset_name(name)
     if name in THEMES:
-        raise ValueError(_(f"'{name}' is a built-in theme: pick another name",
-                           f"« {name} » est un thème intégré : choisis un autre nom"))
+        raise ValueError(_("'{name}' is a built-in theme: pick another name", name=name))
     if os.path.exists(theme_path(name)) and not force:
-        raise ValueError(_(f"you already have a theme named '{name}': add --force to replace it",
-                           f"tu as déjà un thème nommé « {name} » : ajoute --force pour le remplacer"))
+        raise ValueError(_("you already have a theme named '{name}': add --force to replace it", name=name))
 
 
 def write_theme(name, base, colors):
@@ -3550,7 +4875,7 @@ def create_theme(name, base, palette=None, force=False):
     check_theme_name(name, force)
     if palette is None:
         if base not in all_themes():
-            raise ValueError(_(f"no theme named '{base}'", f"aucun thème nommé « {base} »"))
+            raise ValueError(_("no theme named '{base}'", base=base))
         palette = theme_palette(base)
     colors = {c: palette.get(c) or xterm_hex(COLORS[c]) for c in THEMEABLE}
     write_theme(name, base if base in THEMES else "none", colors)
@@ -3590,8 +4915,8 @@ def cmd_theme(args):
     if sub == "new" and 1 <= len(rest) <= 2:
         name, base = rest[0], rest[1] if len(rest) > 1 else "none"
         create_theme(name, base, force=force)
-        print("✓ " + _(f"theme '{name}' created: edit {theme_path(name)}, then ccbar theme use {name}",
-                       f"thème « {name} » créé : modifie {theme_path(name)}, puis ccbar theme use {name}"))
+        print("✓ " + _("theme '{name}' created: edit {path}, then ccbar theme use {name}",
+                       name=name, path=theme_path(name)))
         return
     if sub == "add" and 1 <= len(rest) <= 2:
         src = rest[0]
@@ -3614,37 +4939,34 @@ def cmd_theme(args):
         try:
             data = json.loads(text)
         except ValueError as e:
-            raise ValueError(_(f"{src} is not JSON: {e}", f"{src} n'est pas du JSON : {e}"))
+            raise ValueError(_("{src} is not JSON: {error}", src=src, error=e))
         _palette, problems = check_theme(data)
         if problems:
-            raise ValueError(_(f"{src} is not a ccbar theme:", f"{src} n'est pas un thème ccbar :")
+            raise ValueError(_("{src} is not a ccbar theme:", src=src)
                              + "".join("\n  ✗ " + p for p in problems))
         write_theme(name, data.get("base", "none"), data.get("colors", {}))
-        print("✓ " + _(f"theme '{name}' added: ccbar theme use {name}", f"thème « {name} » ajouté : ccbar theme use {name}"))
+        print("✓ " + _("theme '{name}' added: ccbar theme use {name}", name=name))
         print(f"  {swatch(name)}")
         return
     if sub == "use" and len(rest) == 1:
         name = rest[0]
         if name not in all_themes():
-            raise ValueError(_(f"no theme named '{name}' (themes: {', '.join(all_themes())})",
-                               f"aucun thème nommé « {name} » (thèmes : {', '.join(all_themes())})"))
+            raise ValueError(_("no theme named '{name}' (themes: {themes})", name=name, themes=", ".join(all_themes())))
         cfg = load_config()
         cfg["theme"] = name
         write_json(CONF_PATH, pruned(cfg))
-        print("✓ " + _(f"theme: {name}", f"thème : {name}") + f"  {swatch(name)}")
+        print("✓ " + _("theme: {name}", name=name) + f"  {swatch(name)}")
         return
     if sub == "delete" and len(rest) == 1:
         name = rest[0]
         if name in THEMES or not PRESET_NAME.match(name) or not os.path.exists(theme_path(name)):
-            raise ValueError(_(f"you have no theme named '{name}'", f"tu n'as pas de thème nommé « {name} »"))
+            raise ValueError(_("you have no theme named '{name}'", name=name))
         os.remove(theme_path(name))
-        print("✓ " + _(f"theme '{name}' deleted", f"thème « {name} » supprimé"))
+        print("✓ " + _("theme '{name}' deleted", name=name))
         if load_config().get("theme") == name:
-            print(_("  your config still names it: its colors are your terminal's until you pick another",
-                    "  ta config le nomme encore : ses couleurs sont celles du terminal tant que tu n'en choisis pas un autre"))
+            print(_("  your config still names it: its colors are your terminal's until you pick another"))
         return
-    raise ValueError(_("usage: ccbar theme [list | new NAME [BASE] | add FILE|URL|gallery/NAME [NAME] | use NAME | delete NAME]",
-                       "usage : ccbar theme [list | new NOM [BASE] | add FICHIER|URL|gallery/NOM [NOM] | use NOM | delete NOM]"))
+    raise ValueError(_("usage: ccbar theme [list | new NAME [BASE] | add FILE|URL|gallery/NAME [NAME] | use NAME | delete NAME]"))
 
 
 # --------------------------------------------------------------------------- src/ccbar/share.py
@@ -3670,33 +4992,31 @@ def share_layout(layout):
 def gallery_problems(layout):
     """Why a layout cannot go into the gallery ([] when it can)."""
     if not isinstance(layout, dict) or not isinstance(layout.get("lines"), list):
-        return [_("it is not a ccbar layout (no \"lines\")", "ce n'est pas une disposition ccbar (pas de \"lines\")")]
+        return [_("it is not a ccbar layout (no \"lines\")")]
     out = []
     cfg = normalize_config(copy.deepcopy(layout))
     items = [it for line in cfg["lines"] for z in ZONES for it in line[z]]
     if not items:
-        out.append(_("it is empty", "elle est vide"))
+        out.append(_("it is empty"))
     if layout_commands(cfg):
-        out.append(_("it has Command elements: they run shell commands, which the gallery does not take",
-                     "elle contient des éléments Commande : ils lancent des commandes shell, refusées par la galerie"))
+        out.append(_("it has Command elements: they run shell commands, which the gallery does not take"))
     for it in items:
         mod = MODULES.get(it.get("type"))
         if not mod:
-            out.append(_(f"unknown element: {it.get('type')}", f"élément inconnu : {it.get('type')}"))
+            out.append(_("unknown element: {type}", type=it.get("type")))
             continue
         unknown = sorted(set(it) - {"type"} - set(COMMON) - set(mod["opts"]))
         if unknown:
-            out.append(_(f"{item_name(it)}: unknown options {', '.join(unknown)}",
-                         f"{item_name(it)} : options inconnues {', '.join(unknown)}"))
+            out.append(_("{element}: unknown options {unknown}", element=item_name(it), unknown=", ".join(unknown)))
     if len(json.dumps(layout, ensure_ascii=False).encode()) > SHARE_MAX:
-        out.append(_(f"it is too big (over {SHARE_MAX // 1000} KB)", f"elle est trop grosse (plus de {SHARE_MAX // 1000} Ko)"))
+        out.append(_("it is too big (over {max_kb} KB)", max_kb=SHARE_MAX // 1000))
     if not out:
         try:
             shown = re.sub(r"\x1b\[[0-9;]*m|\x1b\]8;;[^\x07]*\x07", "", share_preview(layout)).strip()
         except Exception as e:
-            shown, out = "", [_(f"it does not render: {e}", f"elle ne s'affiche pas : {e}")]
+            shown, out = "", [_("it does not render: {error}", error=e)]
         if not shown and not out:
-            out.append(_("it shows nothing with sample data", "elle n'affiche rien avec les données d'exemple"))
+            out.append(_("it shows nothing with sample data"))
     return out
 
 
@@ -3733,7 +5053,7 @@ def share_url(name, description, layout, kind="preset", limit=SHARE_URL_MAX):
 def share_theme(name):
     """What the gallery takes of one of your themes: its base and its colors."""
     if name in THEMES or name not in custom_themes():
-        raise ValueError(_(f"you have no theme named '{name}' (ccbar themes)", f"tu n'as pas de thème nommé « {name} » (ccbar themes)"))
+        raise ValueError(_("you have no theme named '{name}' (ccbar themes)", name=name))
     with open(theme_path(name), encoding="utf-8") as f:
         data = json.load(f)
     return {"base": data.get("base", "none"), "colors": data.get("colors", {})}
@@ -3755,20 +5075,18 @@ def gallery_names(kind="preset", timeout=10):
 
 
 def name_taken(name, kind="preset"):
-    return _(f"the gallery already has a {kind} named '{name}': pick another name",
-             f"la galerie a déjà un {'thème' if kind == 'theme' else 'preset'} nommé « {name} » : choisis un autre nom")
+    if kind == "theme":
+        return _("the gallery already has a theme named '{name}': pick another name", name=name)
+    return _("the gallery already has a preset named '{name}': pick another name", name=name)
 
 
 def names_unchecked(error):
-    return _(f"could not check the gallery's names: {error}", f"impossible de vérifier les noms de la galerie : {error}")
+    return _("could not check the gallery's names: {error}", error=error)
 
 
-DESCRIPTION_RULE = _("the description takes one line of at most 100 characters, without < > ` [ ]",
-                     "la description tient sur une ligne de 100 caractères au plus, sans < > ` [ ]")
-SHARE_OPENED = _("Opened in your browser: check it and press Submit. The link, in case:",
-                 "Ouvert dans ton navigateur : relis et clique sur Submit. Le lien, au cas où :")
-SHARE_PUBLIC = _("Everything you shared is public once you submit the issue. A maintainer then adds it to the gallery.",
-                 "Tout ce que tu partages devient public une fois l'issue envoyée. Un mainteneur l'ajoute ensuite à la galerie.")
+DESCRIPTION_RULE = _("the description takes one line of at most 100 characters, without < > ` [ ]")
+SHARE_OPENED = _("Opened in your browser: check it and press Submit. The link, in case:")
+SHARE_PUBLIC = _("Everything you shared is public once you submit the issue. A maintainer then adds it to the gallery.")
 
 
 def check_description(description):
@@ -3803,10 +5121,8 @@ def save_link(name, url):
 def paste_file(path, kind="preset"):
     """What to do with the file share_link() wrote; the field keeps its name, the issue's form's."""
     if kind == "theme":
-        return _(f"It is too long for a link: paste the content of {path} into the issue's Theme field.",
-                 f"C'est trop long pour un lien : colle le contenu de {path} dans le champ Theme de l'issue.")
-    return _(f"It is too long for a link: paste the content of {path} into the issue's Layout field.",
-             f"C'est trop long pour un lien : colle le contenu de {path} dans le champ Layout de l'issue.")
+        return _("It is too long for a link: paste the content of {path} into the issue's Theme field.", path=path)
+    return _("It is too long for a link: paste the content of {path} into the issue's Layout field.", path=path)
 
 
 def cmd_share(args):
@@ -3817,15 +5133,14 @@ def cmd_share(args):
     if "-d" in args:
         i = args.index("-d")
         if i + 1 >= len(args):
-            raise ValueError(_("-d needs a description", "-d attend une description"))
+            raise ValueError(_("-d needs a description"))
         description = args.pop(i + 1)
         args.pop(i)
     if "--print" in args:
         args.remove("--print")
         open_it = False
     if not args or len(args) > (1 if kind == "theme" else 2):
-        raise ValueError(_("usage: ccbar share NAME [PRESET|FILE] [-d DESCRIPTION] [--print] · ccbar share --theme NAME",
-                           "usage : ccbar share NOM [PRESET|FICHIER] [-d DESCRIPTION] [--print] · ccbar share --theme NOM"))
+        raise ValueError(_("usage: ccbar share NAME [PRESET|FILE] [-d DESCRIPTION] [--print] · ccbar share --theme NAME"))
     name = args[0]
     check_preset_name(name)
     width = min(shutil.get_terminal_size((90, 24)).columns, 100)
@@ -3842,16 +5157,15 @@ def cmd_share(args):
     except ValueError as e:
         print("(" + names_unchecked(e) + ")")
     if problems:
-        what = _("this theme", "ce thème") if kind == "theme" else _("this layout", "cette disposition")
-        raise ValueError(_(f"{what} cannot go into the gallery:", f"{what} ne peut pas aller dans la galerie :")
+        what = _("this theme") if kind == "theme" else _("this layout")
+        raise ValueError(_("{what} cannot go into the gallery:", what=what)
                          + "".join("\n  ✗ " + p for p in problems))
     print((preview or share_preview(layout, width)).rstrip("\n"))
-    print("\033[2m" + _("(sample data: this is how the gallery will show it)",
-                        "(données d'exemple : c'est ainsi que la galerie l'affichera)") + "\033[0m")
+    print("\033[2m" + _("(sample data: this is how the gallery will show it)") + "\033[0m")
     if description is None:
         if not sys.stdin.isatty():
-            raise ValueError(_("add a description: -d \"…\"", "ajoute une description : -d \"…\""))
-        description = input(_("One-line description: ", "Description en une ligne : "))
+            raise ValueError(_("add a description: -d \"…\""))
+        description = input(_("One-line description: "))
     description = check_description(description)
     url, path = share_link(name, description, layout, kind)
     if path:
@@ -3872,8 +5186,7 @@ def store_download(name, layout, force=False):
     """Save a downloaded layout as preset `name`; PresetExists if you have a different one by that name."""
     layout = layout_of(normalize_config(copy.deepcopy(layout)))
     if name in saved_presets() and not force and layout_of(normalize_config(read_preset(name))) != layout:
-        raise PresetExists(_(f"you already have a different preset named '{name}': add --force to replace it",
-                             f"tu as déjà un autre preset nommé « {name} » : ajoute --force pour le remplacer"))
+        raise PresetExists(_("you already have a different preset named '{name}': add --force to replace it", name=name))
     write_json(preset_path(name), layout)
     return layout
 
@@ -3893,7 +5206,7 @@ def fetch_layout(ref, timeout=20):
         layout = json.loads(http_get(url, timeout=timeout))
     except ValueError as e:
         if isinstance(e, json.JSONDecodeError):
-            raise ValueError(_(f"{url} is not JSON", f"{url} n'est pas du JSON"))
+            raise ValueError(_("{url} is not JSON", url=url))
         raise
     return name, check_layout(layout, url)
 
@@ -3913,14 +5226,12 @@ def confirm_commands(commands, allowed):
     if not commands or allowed:
         return
     listing = "\n".join(f"    $ {c}" for c in commands)
-    warning = _(f"this preset runs shell commands at every render:\n{listing}",
-                f"ce preset exécute des commandes shell à chaque rendu :\n{listing}")
+    warning = _("this preset runs shell commands at every render:\n{listing}", listing=listing)
     if not sys.stdin.isatty():
-        raise ValueError(warning + "\n" + _("load it with --allow-commands if you trust them",
-                                             "charge-le avec --allow-commands si tu leur fais confiance"))
+        raise ValueError(warning + "\n" + _("load it with --allow-commands if you trust them"))
     print("⚠ " + warning)
-    if input(_("Load it anyway? [y/N] ", "Le charger quand même ? [o/N] ")).strip().lower() not in ("y", "yes", "o", "oui"):
-        raise ValueError(_("cancelled", "annulé"))
+    if input(_("Load it anyway? [y/N] ")).strip().lower() not in ("y", "yes", "o", "oui"):
+        raise ValueError(_("cancelled"))
 
 
 # --------------------------------------------------------------------------- src/ccbar/backup.py
@@ -3965,32 +5276,31 @@ def read_backup(path):
         with open(os.path.expanduser(path), encoding="utf-8") as f:
             data = json.load(f)
     except (OSError, ValueError) as e:
-        raise ValueError(_(f"cannot read {path}: {e}", f"impossible de lire {path} : {e}"))
+        raise ValueError(_("cannot read {path}: {error}", path=path, error=e))
     if not isinstance(data, dict) or data.get("kind") != BACKUP_KIND:
-        raise ValueError(_(f"{path} is not a ccbar backup (ccbar backup makes one)",
-                           f"{path} n'est pas une sauvegarde ccbar (ccbar backup en fait une)"))
+        raise ValueError(_("{path} is not a ccbar backup (ccbar backup makes one)", path=path))
     problems = []
     if data.get("config") is not None and not (isinstance(data["config"], dict) and isinstance(data["config"].get("lines"), list)):
-        problems.append(_("config: not a ccbar config", "config : pas une config ccbar"))
+        problems.append(_("config: not a ccbar config"))
     for group in ("presets", "themes"):
         if not isinstance(data.get(group, {}), dict):
-            problems.append(f"{group}: " + _("not an object", "pas un objet"))
+            problems.append(f"{group}: " + _("not an object"))
             data[group] = {}
     for name, layout in (data.get("presets") or {}).items():
         if not PRESET_NAME.match(str(name)):
-            problems.append(_(f"preset '{name}': not a preset name", f"preset « {name} » : nom invalide"))
+            problems.append(_("preset '{name}': not a preset name", name=name))
         elif not (isinstance(layout, dict) and isinstance(layout.get("lines"), list)):
-            problems.append(_(f"preset '{name}': not a layout", f"preset « {name} » : pas une disposition"))
+            problems.append(_("preset '{name}': not a layout", name=name))
     for name, theme in (data.get("themes") or {}).items():
         if not PRESET_NAME.match(str(name)) or name in THEMES:
-            problems.append(_(f"theme '{name}': not a name for your own theme", f"thème « {name} » : nom invalide"))
+            problems.append(_("theme '{name}': not a name for your own theme", name=name))
         else:
-            problems += [_(f"theme '{name}': ", f"thème « {name} » : ") + p for p in check_theme(theme)[1]]
+            problems += [_("theme '{name}': ", name=name) + p for p in check_theme(theme)[1]]
     hist = data.get("history")
     if hist is not None and not (isinstance(hist, dict) and all(isinstance(hist.get(k, {}), dict) for k in HISTORY_KEYS)):
-        problems.append(_("history: not a usage history", "historique : pas un historique d'usage"))
+        problems.append(_("history: not a usage history"))
     if problems:
-        raise ValueError(_(f"{path} cannot be restored:", f"{path} ne peut pas être restauré :")
+        raise ValueError(_("{path} cannot be restored:", path=path)
                          + "".join("\n  ✗ " + p for p in problems))
     return data
 
@@ -4088,8 +5398,7 @@ def cmd_backup(args):
     history, force = "--history" in args, "--force" in args
     rest = [a for a in args if a not in ("--history", "--force")]
     if len(rest) > 1:
-        raise ValueError(_("usage: ccbar backup [FILE] [--history] [--force]",
-                           "usage : ccbar backup [FICHIER] [--history] [--force]"))
+        raise ValueError(_("usage: ccbar backup [FILE] [--history] [--force]"))
     path = rest[0] if rest else f"ccbar-backup-{datetime.date.today().isoformat()}.json"
     data = make_backup(history)
     text = json.dumps(data, indent=2, ensure_ascii=False) + "\n"
@@ -4098,17 +5407,16 @@ def cmd_backup(args):
         return
     path = os.path.expanduser(path)
     if os.path.exists(path) and not force:
-        raise ValueError(_(f"{path} already exists: add --force to replace it", f"{path} existe déjà : ajoute --force pour le remplacer"))
+        raise ValueError(_("{path} already exists: add --force to replace it", path=path))
     with open(path, "w", encoding="utf-8") as f:
         f.write(text)
-    parts = [_("config", "config")] if data["config"] else []
-    parts.append(_(f"{len(data['presets'])} presets", f"{len(data['presets'])} presets"))
-    parts.append(_(f"{len(data['themes'])} themes", f"{len(data['themes'])} thèmes"))
+    parts = [_("config")] if data["config"] else []
+    parts.append(_("{presets} presets", presets=len(data["presets"])))
+    parts.append(_("{themes} themes", themes=len(data["themes"])))
     if history:
-        parts.append(_(f"usage of {len(data['history']['days'])} days", f"usage de {len(data['history']['days'])} jours"))
+        parts.append(_("usage of {days} days", days=len(data["history"]["days"])))
     print("✓ " + ", ".join(parts) + f" → {path}")
-    print("  " + _(f"on the other machine: ccbar restore {os.path.basename(path)}",
-                   f"sur l'autre machine : ccbar restore {os.path.basename(path)}"))
+    print("  " + _("on the other machine: ccbar restore {file}", file=os.path.basename(path)))
 
 
 def cmd_restore(args):
@@ -4117,42 +5425,38 @@ def cmd_restore(args):
     yes, allow = "--yes" in args or "-y" in args, "--allow-commands" in args
     rest = [a for a in args if a not in ("--yes", "-y", "--allow-commands")]
     if len(rest) != 1:
-        raise ValueError(_("usage: ccbar restore FILE [--yes] [--allow-commands]",
-                           "usage : ccbar restore FICHIER [--yes] [--allow-commands]"))
+        raise ValueError(_("usage: ccbar restore FILE [--yes] [--allow-commands]"))
     data = read_backup(rest[0])
     plan = restore_plan(data)
-    labels = {"new": _("new", "nouveau"), "replace": _("replaces yours (kept as .bak)", "remplace le tien (gardé en .bak)"),
-              "same": _("already the same", "déjà identique"), "merge": _("merged with yours", "fusionné avec le tien")}
-    print(_(f"Backup of ccbar {data.get('version', '?')}, {data.get('created', '?')}:",
-            f"Sauvegarde de ccbar {data.get('version', '?')}, {data.get('created', '?')} :"))
+    labels = {"new": _("new"), "replace": _("replaces yours (kept as .bak)"),
+              "same": _("already the same"), "merge": _("merged with yours")}
+    print(_("Backup of ccbar {version}, {created}:", version=data.get("version", "?"), created=data.get("created", "?")))
     for what, name, action in plan:
         label = labels[action]
         if what == "config" and action == "replace":
-            label = _("replaces yours (kept as .bak; your layout as the autosave preset unless it is one already)",
-                      "remplace la tienne (gardée en .bak ; ta disposition dans le preset autosave si ce n'est pas déjà un preset)")
+            label = _("replaces yours (kept as .bak; your layout as the autosave preset unless it is one already)")
         if what == "history":
-            label += f" ({len((data['history'].get('days') or {}))} " + _("days", "jours") + ")"
+            label += f" ({len((data['history'].get('days') or {}))} " + _("days") + ")"
         print(f"  {what:<8} {name:<16} {label}")
     changes = [p for p in plan if p[2] != "same"]
     if not changes:
-        print(_("Nothing to change.", "Rien à changer."))
+        print(_("Nothing to change."))
         return
     layouts = ([data["config"]] if data.get("config") is not None else []) + list((data.get("presets") or {}).values())
     commands = sorted({c for layout in layouts for c in layout_commands(layout)})
     if commands:
-        print("⚠ " + _("these layouts run shell commands at every render:", "ces dispositions exécutent des commandes shell à chaque rendu :"))
+        print("⚠ " + _("these layouts run shell commands at every render:"))
         for c in commands:
             print(f"    $ {c}")
     if not yes:
         if not sys.stdin.isatty():
-            raise ValueError(_("add --yes to restore it", "ajoute --yes pour la restaurer"))
-        if input(_("Restore? [y/N] ", "Restaurer ? [o/N] ")).strip().lower() not in ("y", "yes", "o", "oui"):
-            raise ValueError(_("cancelled", "annulé"))
+            raise ValueError(_("add --yes to restore it"))
+        if input(_("Restore? [y/N] ")).strip().lower() not in ("y", "yes", "o", "oui"):
+            raise ValueError(_("cancelled"))
     elif commands and not allow and not sys.stdin.isatty():
-        raise ValueError(_("add --allow-commands if you trust these commands",
-                           "ajoute --allow-commands si tu fais confiance à ces commandes"))
+        raise ValueError(_("add --allow-commands if you trust these commands"))
     apply_backup(data, changes)
-    print("✓ " + _(f"restored: {len(changes)} changes", f"restauré : {len(changes)} changements"))
+    print("✓ " + _("restored: {n} changes", n=len(changes)))
 
 
 # --------------------------------------------------------------------------- src/ccbar/completion.py
@@ -4461,9 +5765,7 @@ def remove_from_profile(path):
 
 def no_powershell():
     return ValueError(_("no PowerShell found (pwsh, or powershell on Windows). Or add this line to your PowerShell "
-                        "profile by hand: ccbar completion powershell | Out-String | Invoke-Expression",
-                        "aucun PowerShell trouvé (pwsh, ou powershell sous Windows). Ou ajoute cette ligne à ton "
-                        "profil PowerShell à la main : ccbar completion powershell | Out-String | Invoke-Expression"))
+                        "profile by hand: ccbar completion powershell | Out-String | Invoke-Expression"))
 
 
 def install_powershell_completion():
@@ -4477,18 +5779,15 @@ def install_powershell_completion():
         except OSError as e:
             raise ValueError(f"{p.path}: {e.strerror or e}")
         changed = changed or state in ("added", "updated")
-        print({"added": "✓ " + _("PowerShell completion added to", "complétion PowerShell ajoutée à"),
-               "updated": "✓ " + _("PowerShell completion updated in", "complétion PowerShell mise à jour dans"),
-               "present": "✓ " + _("PowerShell completion already in", "complétion PowerShell déjà dans"),
-               "own": "✓ " + _("a line of yours loads the completion already in",
-                               "une ligne à toi charge déjà la complétion dans")}[state]
+        print({"added": "✓ " + _("PowerShell completion added to"),
+               "updated": "✓ " + _("PowerShell completion updated in"),
+               "present": "✓ " + _("PowerShell completion already in"),
+               "own": "✓ " + _("a line of yours loads the completion already in")}[state]
               + f" {p.path} ({p.shell})")
     if changed:
-        print("  " + _("Open a new PowerShell session to use it.",
-                       "Ouvre une nouvelle session PowerShell pour l'utiliser."))
+        print("  " + _("Open a new PowerShell session to use it."))
     if any(p.policy in ("Restricted", "AllSigned") for p in profiles):
-        print("  " + _("Your execution policy keeps PowerShell from running your profile; this allows it:",
-                       "ta stratégie d'exécution empêche PowerShell de lancer ton profil ; ceci l'autorise :")
+        print("  " + _("Your execution policy keeps PowerShell from running your profile; this allows it:")
               + " Set-ExecutionPolicy -Scope CurrentUser RemoteSigned")
 
 
@@ -4502,10 +5801,9 @@ def uninstall_powershell_completion(quiet=False):
     except OSError as e:
         raise ValueError(f"{e.filename}: {e.strerror or e}")
     for p in removed:
-        print("✓ " + _("PowerShell completion removed from", "complétion PowerShell retirée de") + f" {p.path}")
+        print("✓ " + _("PowerShell completion removed from") + f" {p.path}")
     if not removed and not quiet:
-        print(_("The PowerShell completion is not in your profile.",
-                "La complétion PowerShell n'est pas dans ton profil."))
+        print(_("The PowerShell completion is not in your profile."))
     return removed
 
 
@@ -4515,8 +5813,7 @@ def cmd_completion(args):
     shell = {"pwsh": "powershell"}.get(names[0], names[0]) if len(names) == 1 else None
     if shell not in COMPLETION_SCRIPTS or len(options) > 1 or options and (
             options[0] not in PROFILE_OPTIONS or shell != "powershell"):
-        raise ValueError(_("usage: ccbar completion bash|zsh|fish|powershell (powershell --install|--uninstall)",
-                           "usage : ccbar completion bash|zsh|fish|powershell (powershell --install|--uninstall)"))
+        raise ValueError(_("usage: ccbar completion bash|zsh|fish|powershell (powershell --install|--uninstall)"))
     if options == ["--install"]:
         install_powershell_completion()
     elif options == ["--uninstall"]:
@@ -4534,29 +5831,22 @@ TRANSLATED_CHOICES = ("join", "wrap", "title_pos", "char", "period", "metric", "
 
 def fmt_value(key, kind, value):
     if kind == "bool":
-        return _("yes", "oui") if value else _("no", "non")
+        return _("yes") if value else _("no")
     if kind in ("text", "combo"):
-        return f'"{value}"' if value else _("(empty)", "(vide)")
+        return f'"{value}"' if value else _("(empty)")
     if key == "hide" and not value:
-        return _("never", "jamais")
+        return _("never")
     if kind == "num" and key in ("warn_at", "crit_at"):
-        return _("off", "non") if not value else fmt_num(value)
+        return _("off") if not value else fmt_num(value)
     if kind == "num" and key.startswith("budget_"):
-        return _("none", "aucun") if not value else "$" + fmt_num(value)
+        return _("none") if not value else "$" + fmt_num(value)
     if kind == "num":
-        return _("always", "toujours") if not value else fmt_num(value)
+        return _("always") if not value else fmt_num(value)
     if key == "char" and value in RULE_CHARS:
         return f"{VALUE_LABELS.get(value, value)}  {RULE_CHARS[value] * 3}"
     if key in TRANSLATED_CHOICES:
         return VALUE_LABELS.get(value, str(value))
     return str(value)
-
-
-def ordinal(n):
-    """1st, 2nd, 3rd, 4th… (1er, 2e… in French)."""
-    if LANG == "fr":
-        return "1er" if n == 1 else f"{n}e"
-    return f"{n}" + ("th" if 10 <= n % 100 <= 20 else {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th"))
 
 
 def fmt_amount(value, unit):
@@ -4576,70 +5866,59 @@ def fmt_amount(value, unit):
 
 # The options in place (⏎ in the editor): short labels for the columns, and a sentence of help per option
 OPT_SHORT = {
-    "label": _("Prefix", "Préfixe"), "wrap": _("Frame", "Cadre"), "join": _("Join previous", "Lien au précédent"),
-    "pad_left": _("Left margin", "Marge gauche"), "pad_right": _("Right margin", "Marge droite"),
-    "hide": _("Hide if narrow", "Masquer si étroit"), "when": _("Show only if", "Seulement si"),
-    "width": _("Width", "Largeur"), "forecast": _("Forecast", "Prévision"), "show_tokens": _("Tokens", "Tokens"),
-    "points": _("Points", "Points"), "show_value": _("Current value", "Valeur actuelle"),
-    "how": _("Show the command", "Montrer la commande"), "period_name": _("Period name", "Nom de la période"),
-    "show_from": _("Show from", "Afficher dès"), "format": _("Date format", "Format de date"),
-    "command": _("Command", "Commande"), "char": _("Pattern", "Motif"), "title": _("Title", "Titre"),
-    "title_pos": _("Title position", "Position du titre"), "title_color": _("Title color", "Couleur du titre"),
-    "symbol": _("Symbol", "Symbole"), "sync": _("Ahead / behind", "Avance / retard"),
-    "warn_at": _("Yellow from", "Jaune dès"), "crit_at": _("Red from", "Rouge dès"),
+    "label": _("Prefix"), "wrap": _("Frame", context="short"), "join": _("Join previous"),
+    "pad_left": _("Left margin"), "pad_right": _("Right margin"),
+    "hide": _("Hide if narrow"), "when": _("Show only if"),
+    "width": _("Width"), "forecast": _("Forecast"), "show_tokens": _("Tokens"),
+    "points": _("Points"), "show_value": _("Current value"),
+    "how": _("Show the command"), "period_name": _("Period name"),
+    "show_from": _("Show from"), "format": _("Date format"),
+    "command": _("Command"), "char": _("Pattern"), "title": _("Title"),
+    "title_pos": _("Title position"), "title_color": _("Title color"),
+    "symbol": _("Symbol"), "sync": _("Ahead / behind"),
+    "warn_at": _("Yellow from", context="short"), "crit_at": _("Red from", context="short"),
 }
 
 OPT_HELP = {
-    "color": _("The text's color; auto follows the level: green, then yellow, then red.",
-               "La couleur du texte ; auto suit le niveau : vert, puis jaune, puis rouge."),
-    "bg": _("A background behind the element; none keeps the terminal's.",
-            "Un fond derrière l'élément ; aucun garde celui du terminal."),
-    "style": _("Normal, bold or dim text.", "Texte normal, gras ou atténué."),
-    "wrap": _("Brackets around the element: [ ] ( ) ⟨ ⟩…", "Des crochets autour de l'élément : [ ] ( ) ⟨ ⟩…"),
-    "label": _("A text shown before the value, like 5h before a quota.",
-               "Un texte affiché avant la valeur, comme 5h avant un quota."),
-    "join": _("What links it to the element before: the separator, a space or nothing.",
-              "Ce qui le lie à l'élément d'avant : le séparateur, une espace ou rien."),
-    "pad_left": _("Spaces added on its left.", "Espaces ajoutées à sa gauche."),
-    "pad_right": _("Spaces added on its right.", "Espaces ajoutées à sa droite."),
-    "hide": _("When the line is too narrow, the highest numbers go first; never keeps it.",
-              "Quand la ligne est trop étroite, les plus grands numéros partent d'abord ; jamais le garde."),
-    "when": _("Show it only when this holds: branch=main, model=*opus*, !agent… Empty: always.",
-              "Ne l'afficher que si c'est vrai : branch=main, model=*opus*, !agent… Vide : toujours."),
-    "width": _("Its width in characters; 0: no bar (a rule: the whole line).",
-               "Sa largeur en caractères ; 0 : pas de barre (un trait : toute la ligne)."),
-    "bar": _("The look of the bar.", "L'allure de la barre."),
-    "pct": _("Show the percentage.", "Afficher le pourcentage."),
-    "show_tokens": _("Show the tokens used, out of the window's size.", "Afficher les tokens utilisés, sur la taille de la fenêtre."),
-    "reset": _("Show when the window resets.", "Afficher l'heure de remise à zéro."),
-    "remaining": _("Show the time left until the reset.", "Afficher le temps restant avant la remise à zéro."),
-    "forecast": _("Where it will be at the end, at the current pace.", "Où il en sera à la fin, au rythme actuel."),
-    "period": _("Which days it adds up.", "Quels jours il additionne."),
-    "scope": _("All the sessions, or only this project's or this model's.",
-               "Toutes les sessions, ou seulement celles de ce projet ou de ce modèle."),
-    "metric": _("What the sparkline follows.", "Ce que suit le mini-graphe."),
-    "points": _("How many points the sparkline keeps, one character each.",
-                "Combien de points garde le mini-graphe, un caractère chacun."),
-    "show_name": _("Show what it follows before the sparkline.", "Afficher ce qu'il suit avant le mini-graphe."),
-    "show_value": _("Show the current value after the sparkline.", "Afficher la valeur actuelle après le mini-graphe."),
-    "how": _("Add the command that updates: ccbar update.", "Ajouter la commande qui met à jour : ccbar update."),
-    "period_name": _("Show the period's name before the amount.", "Afficher le nom de la période avant le montant."),
-    "changes": _("Show the number of changed files ●.", "Afficher le nombre de fichiers modifiés ●."),
-    "sync": _("Show the commits ahead ↑ and behind ↓ the remote.", "Afficher les commits d'avance ↑ et de retard ↓."),
-    "stash": _("Show the stashes ⚑.", "Afficher les stashs ⚑."),
-    "full": _("The whole path instead of the folder's name.", "Le chemin entier au lieu du nom du dossier."),
-    "format": _("A strftime format like %H:%M or %a %d; empty picks one.",
-                "Un format strftime comme %H:%M ou %a %d ; vide en choisit un."),
-    "text": _("The text it shows.", "Le texte qu'il affiche."),
-    "command": _("A shell command; it gets the session's JSON on stdin, its first line shows.",
-                 "Une commande shell ; elle reçoit le JSON de la session sur stdin, sa première ligne s'affiche."),
-    "char": _("The pattern the rule repeats.", "Le motif que le trait répète."),
-    "title": _("A title inside the rule; empty: none.", "Un titre dans le trait ; vide : aucun."),
-    "title_pos": _("Where the title sits in the rule.", "Où le titre se place dans le trait."),
-    "title_color": _("The title's color.", "La couleur du titre."),
-    "symbol": _("←→ picks one, ⏎ types any.", "←→ en choisit un, ⏎ en tape un."),
-    "count": _("How many times the symbol repeats.", "Combien de fois le symbole se répète."),
-    "spaces": _("A space on each side of it.", "Une espace de chaque côté."),
+    "color": _("The text's color; auto follows the level: green, then yellow, then red."),
+    "bg": _("A background behind the element; none keeps the terminal's."),
+    "style": _("Normal, bold or dim text."),
+    "wrap": _("Brackets around the element: [ ] ( ) ⟨ ⟩…"),
+    "label": _("A text shown before the value, like 5h before a quota."),
+    "join": _("What links it to the element before: the separator, a space or nothing."),
+    "pad_left": _("Spaces added on its left."),
+    "pad_right": _("Spaces added on its right."),
+    "hide": _("When the line is too narrow, the highest numbers go first; never keeps it."),
+    "when": _("Show it only when this holds: branch=main, model=*opus*, !agent… Empty: always."),
+    "width": _("Its width in characters; 0: no bar (a rule: the whole line)."),
+    "bar": _("The look of the bar."),
+    "pct": _("Show the percentage."),
+    "show_tokens": _("Show the tokens used, out of the window's size."),
+    "reset": _("Show when the window resets."),
+    "remaining": _("Show the time left until the reset."),
+    "forecast": _("Where it will be at the end, at the current pace."),
+    "period": _("Which days it adds up."),
+    "scope": _("All the sessions, or only this project's or this model's."),
+    "metric": _("What the sparkline follows."),
+    "points": _("How many points the sparkline keeps, one character each."),
+    "show_name": _("Show what it follows before the sparkline."),
+    "show_value": _("Show the current value after the sparkline."),
+    "how": _("Add the command that updates: ccbar update."),
+    "period_name": _("Show the period's name before the amount."),
+    "changes": _("Show the number of changed files ●."),
+    "sync": _("Show the commits ahead ↑ and behind ↓ the remote."),
+    "stash": _("Show the stashes ⚑."),
+    "full": _("The whole path instead of the folder's name."),
+    "format": _("A strftime format like %H:%M or %a %d; empty picks one."),
+    "text": _("The text it shows."),
+    "command": _("A shell command; it gets the session's JSON on stdin, its first line shows."),
+    "char": _("The pattern the rule repeats."),
+    "title": _("A title inside the rule; empty: none."),
+    "title_pos": _("Where the title sits in the rule."),
+    "title_color": _("The title's color."),
+    "symbol": _("←→ picks one, ⏎ types any."),
+    "count": _("How many times the symbol repeats."),
+    "spaces": _("A space on each side of it."),
 }
 SWATCHES = ("default", "claude", "red", "green", "yellow", "blue", "magenta", "cyan")
 
@@ -4661,11 +5940,11 @@ def wrap_words(words, width):
 def option_groups(item):
     """The element's options as the options panel groups them: [(title, [keys])], empty groups left out."""
     mod = MODULES[item["type"]]
-    text = _("Text", "Texte")
-    groups = [(_("Appearance", "Apparence"), ["color", "bg", "style", "wrap"]), (text, ["label"]),
+    text = _("Text")
+    groups = [(_("Appearance"), ["color", "bg", "style", "wrap"]), (text, ["label"]),
               (mod["name"], list(mod["opts"])),
-              (_("Spacing", "Espacement"), ["pad_left", "pad_right", "join"]),
-              (_("Visibility", "Visibilité"), ["hide", "when"])]
+              (_("Spacing"), ["pad_left", "pad_right", "join"]),
+              (_("Visibility"), ["hide", "when"])]
     if mod["name"] == text:  # the Text element: its text goes with its prefix
         groups[1] = (text, mod["opts"] + ["label"])
         del groups[2]
@@ -4676,8 +5955,8 @@ def item_fields(item):
     """{key: (label, kind, choices)} of an element's options, thresholds labeled with their unit."""
     mod = MODULES[item["type"]]
     unit = METRICS.get(item["type"], (None, ""))[1]
-    zero = {"show_from": _("always", "toujours"),
-            "warn_at": _("global", "global") if unit == "%" else _("never", "jamais")}
+    zero = {"show_from": _("always"),
+            "warn_at": _("global") if unit == "%" else _("never")}
     zero["crit_at"] = zero["warn_at"]
     out = {}
     for f in COMMON + mod["opts"]:
@@ -4701,17 +5980,16 @@ def option_help(item, key):
         w, c = item.get("warn_at") or 0, item.get("crit_at") or 0
         first = ""
         if w and c:
-            first = _(f"From {fmt_amount(w, unit)} the {name} turns yellow, from {fmt_amount(c, unit)} red. ",
-                      f"Dès {fmt_amount(w, unit)} : {name} en jaune, dès {fmt_amount(c, unit)} en rouge. ")
+            first = _("From {yellow} the {name} turns yellow, from {red} red. ",
+                      yellow=fmt_amount(w, unit), name=name, red=fmt_amount(c, unit))
         elif w or c:
-            first = _(f"From {fmt_amount(w or c, unit)} the {name} turns {'yellow' if w else 'red'}. ",
-                      f"Dès {fmt_amount(w or c, unit)} : {name} en {'jaune' if w else 'rouge'}. ")
-        off = _("0 uses the global thresholds.", "0 garde les seuils globaux.") if unit == "%" else \
-            _("0 turns that step off.", "0 désactive ce palier.")
+            first = _("From {yellow} the {name} turns yellow. ", yellow=fmt_amount(w, unit), name=name) if w else \
+                _("From {red} the {name} turns red. ", red=fmt_amount(c, unit), name=name)
+        off = _("0 uses the global thresholds.") if unit == "%" else \
+            _("0 turns that step off.")
         return first + off
     if key == "show_from":
-        return _(f"Hidden until the value reaches this ({unit}); 0 shows it always.",
-                 f"Masqué tant que la valeur n'atteint pas ce seuil ({unit}) ; 0 l'affiche toujours.")
+        return _("Hidden until the value reaches this ({unit}); 0 shows it always.", unit=unit)
     return OPT_HELP.get(key) or OPTS[key][0]
 
 
@@ -4817,24 +6095,24 @@ class CoreMixin:
         while self.history and json.dumps(pruned(self.history[-1][0]), sort_keys=True) == now:
             self.history.pop()  # a step that changed nothing (options opened and closed)
         if not self.history:
-            self.msg = _("nothing to undo", "rien à annuler")
+            self.msg = _("nothing to undo")
             return
         self.future.append((copy.deepcopy(self.cfg), list(self.sel)))
         self.cfg, self.sel = self.history.pop()
         self.redo_from = self.snapshot()
         self.fix_sel()
-        self.msg = "↶ " + _("undone · U to redo", "annulé · U pour rétablir")
+        self.msg = "↶ " + _("undone · U to redo")
 
     def redo(self):
         if not self.future or self.snapshot() != self.redo_from:  # changed since: what was undone is gone
             self.future = []
-            self.msg = _("nothing to redo", "rien à rétablir")
+            self.msg = _("nothing to redo")
             return
         self.history.append((copy.deepcopy(self.cfg), list(self.sel)))
         self.cfg, self.sel = self.future.pop()
         self.redo_from = self.snapshot()
         self.fix_sel()
-        self.msg = "↷ " + _("redone", "rétabli")
+        self.msg = "↷ " + _("redone")
 
     def preset_status(self, cfg=None):
         cfg = self.cfg if cfg is None else cfg
@@ -4966,15 +6244,14 @@ class CoreMixin:
         i = steps.index(self.preview_width) if self.preview_width in steps else 0
         self.preview_width = steps[(i + 1) % len(steps)]
         if self.preview_width is None:
-            self.msg = _("preview at the editor's width", "aperçu à la largeur de l'éditeur")
+            self.msg = _("preview at the editor's width")
         else:
-            self.msg = _("preview at", "aperçu à") + " " + self.width_label() + " · " + _(
-                "elements are shrunk and hidden as in Claude Code", "éléments réduits et masqués comme dans Claude Code")
+            self.msg = _("preview at") + " " + self.width_label() + " · " + _("elements are shrunk and hidden as in Claude Code")
 
     def width_label(self):
         kind, w = self.preview_width
-        cols = _(f"{w} columns", f"{w} colonnes")
-        return _(f"Claude Code's width ({cols})", f"la largeur de Claude Code ({cols})") if kind == "claude" else cols
+        cols = _("{cols} columns", cols=w)
+        return _("Claude Code's width ({cols})", cols=cols) if kind == "claude" else cols
 
     def hidden_at_width(self, ctx, width):
         """[(line index, element name)] shown at full width but hidden at `width`."""
@@ -4996,7 +6273,7 @@ class CoreMixin:
         s.erase()
         h, w = s.getmaxyx()
         if h < 16 or w < 60:
-            self.put(0, 0, _("Terminal too small for ccbar (min 60×16)", "Terminal trop petit pour ccbar (min 60×16)"))
+            self.put(0, 0, _("Terminal too small for ccbar (min 60×16)"))
             s.refresh()
             return
         G = self.GUTTER
@@ -5017,8 +6294,8 @@ class CoreMixin:
 
         # zone ruler: the selection's zone in the accent color
         active = self.sel[1] if not (self.clean or self.previewing) else None
-        for zone, x, label in (("left", G, "◂ " + _("left", "gauche")), ("center", G + cw // 2 - 3, _("center", "centre")),
-                               ("right", G + cw - 8, _("right", "droite") + " ▸")):
+        for zone, x, label in (("left", G, "◂ " + _("left")), ("center", G + cw // 2 - 3, _("center")),
+                               ("right", G + cw - 8, _("right") + " ▸")):
             self.put(2, x, label, self.attr("claude", "bold") if zone == active else dim)
 
         # canvas: one row per piece of line (line breaks split lines)
@@ -5066,7 +6343,7 @@ class CoreMixin:
             if r == self.sel_row and not self.clean and not self.previewing:
                 self.put(y, 3, "▸", self.attr("claude", "bold"))
             if not placed and not self.clean:
-                self.put(y, G, _("(empty line · a to add an element)", "(ligne vide · a pour y ajouter un élément)"), dim)
+                self.put(y, G, _("(empty line · a to add an element)"), dim)
             for p in placed:
                 selected = on_line and p["ref"] == sel_ref and not self.adding  # adding: a caret instead
                 extra = self.c.A_REVERSE if selected else 0
@@ -5079,20 +6356,20 @@ class CoreMixin:
             y += 1
 
         # under the canvas: the rows not shown, and its width against its right edge
-        label = _(f"{lw} cols", f"{lw} col.")
+        label = _("{cols} cols", cols=lw)
         self.put(y, G + edge - text_width(label), label, dim)
         if len(rows) > max_rows:
-            self.put(y, G, clip(_(f"… {len(rows)} rows (↑↓ to scroll)", f"… {len(rows)} rangées (↑↓ pour défiler)"),
+            self.put(y, G, clip(_("… {n} rows (↑↓ to scroll)", n=len(rows)),
                                 max(0, edge - text_width(label) - 2)), dim)
         y += 1
 
         hidden = self.hidden_at_width(ctx, lw) if self.preview_width else []
         if self.preview_width:
-            note = _(f"at {lw} columns, hidden: ", f"à {lw} colonnes, masqués : ") + (
-                ", ".join(f"{name} ({_('line', 'ligne')} {li + 1})" for li, name in hidden) if hidden
-                else _("nothing", "rien"))
+            note = _("at {cols} columns, hidden: ", cols=lw) + (
+                ", ".join(f"{name} ({_('line')} {li + 1})" for li, name in hidden) if hidden
+                else _("nothing"))
             if lw > cw:
-                note += _(" · wider than the editor: the end is cut here", " · plus large que l'éditeur : la fin est coupée ici")
+                note += _(" · wider than the editor: the end is cut here")
             self.put(y, G, clip(note, w - G - 1), self.attr("claude"))
             y += 1
 
@@ -5172,8 +6449,7 @@ class CoreMixin:
         li, zone, i = self.insertion()
         self.lines()[li][zone].insert(i, {"type": t})
         self.sel = [li, zone, i]
-        self.msg = MODULES[t]["name"] + _(" added · ⇧+arrows to place it · ⏎ for its options",
-                                          " ajouté · ⇧+flèches pour le placer · ⏎ pour ses options")
+        self.msg = MODULES[t]["name"] + _(" added · ⇧+arrows to place it · ⏎ for its options")
 
     def duplicate(self):
         item = self.sel_item()
@@ -5183,8 +6459,7 @@ class CoreMixin:
         li, zone, i = self.sel
         self.lines()[li][zone].insert(i + 1, copy.deepcopy(item))
         self.sel = [li, zone, i + 1]
-        self.msg = _("duplicated · pick which parts each copy shows (⏎) and place them anywhere",
-                     "dupliqué · règle les morceaux affichés de chaque copie (⏎) et place-les où tu veux")
+        self.msg = _("duplicated · pick which parts each copy shows (⏎) and place them anywhere")
 
     def delete(self):
         li, zone, i = self.sel
@@ -5204,8 +6479,7 @@ class CoreMixin:
     def delete_line(self):
         li = self.sel[0]
         n = len(self.flat(li))
-        if n and not self.confirm(_(f"Delete line {li + 1} and its {n} elements?",
-                                    f"Supprimer la ligne {li + 1} et ses {n} éléments ?")):
+        if n and not self.confirm(_("Delete line {line} and its {n} elements?", line=li + 1, n=n)):
             return
         self.checkpoint()
         self.lines().pop(li)
@@ -5230,12 +6504,12 @@ class CoreMixin:
         if self.path:
             write_layout_file(self.path, self.cfg)
             self.saved = self.snapshot()
-            self.msg = "✓ " + _("saved to", "sauvegardé dans") + f" {self.path}"
+            self.msg = "✓ " + _("saved to") + f" {self.path}"
             return
         write_json(CONF_PATH, pruned(self.cfg))
         self.saved = self.snapshot()
         sync_if_installed(self.cfg)
-        self.msg = "✓ " + _("saved to", "sauvegardé dans") + f" {CONF_PATH}"
+        self.msg = "✓ " + _("saved to") + f" {CONF_PATH}"
 
     def handle(self, k):
         c = self.c
@@ -5301,8 +6575,7 @@ class CoreMixin:
             self.real = not self.real
             if self.real and not os.path.exists(LAST_INPUT):
                 self.real = False
-                self.msg = _("no real data yet: install (i), then send a message in Claude Code",
-                             "pas encore de données réelles : installe (i) puis envoie un message dans Claude Code")
+                self.msg = _("no real data yet: install (i), then send a message in Claude Code")
         elif k == "s":
             self.save()
         elif k == "S":
@@ -5311,9 +6584,8 @@ class CoreMixin:
             install(self.cfg)
             self.saved = self.snapshot()
             self._installed = (None, False)
-            self.msg = "✓ " + _("installed in settings.json · shows up at Claude Code's next refresh",
-                                "installé dans settings.json · visible au prochain rafraîchissement de Claude Code")
-        elif k == "R" and self.confirm(_("Reset to the default layout?", "Revenir à la configuration par défaut ?")):
+            self.msg = "✓ " + _("installed in settings.json · shows up at Claude Code's next refresh")
+        elif k == "R" and self.confirm(_("Reset to the default layout?")):
             self.checkpoint()
             previous = self.cfg.get("previous_statusline")
             self.cfg = copy.deepcopy(DEFAULT_CONFIG)
@@ -5324,8 +6596,7 @@ class CoreMixin:
         elif k in ("q", "\x1b"):
             if not self.dirty():
                 return False
-            self.msg = _("Unsaved changes: save them before quitting?",
-                         "Modifications non sauvées : les sauver avant de quitter ?")
+            self.msg = _("Unsaved changes: save them before quitting?")
             with self.in_context("quit"):
                 self.draw()
                 k2 = self.key()
@@ -5510,7 +6781,7 @@ class InputMixin:
         self.sel = [li, zone, i]
         self.fix_sel()
         name = MODULES.get(item.get("type"), {}).get("name", item.get("type"))
-        self.msg = _(f"{name} moved · u to undo", f"{name} déplacé · u pour annuler")
+        self.msg = _("{name} moved · u to undo", name=name)
 
     @staticmethod
     def is_enter(k):
@@ -5553,7 +6824,7 @@ class InputMixin:
             self.c.curs_set(0)
 
     def confirm(self, question):
-        self.msg = question + _(" (y/n)", " (o/n)")
+        self.msg = question + _(" (y/n)")
         with self.in_context("confirm"):
             self.draw()
             k = self.key()
@@ -5574,104 +6845,104 @@ class ChromeMixin:
     # view a screen of its own instead of a dialog over the layout, give it a method that draws it: draw_header()
     # and draw_footer() frame any screen, and self.context picks the footer's keys (FOOTER).
     VIEWS = (
-        ("layout", _("Layout", "Disposition"), None, None),
-        ("themes", _("Themes", "Thèmes"), "themes", "t"),
-        ("presets", _("Presets", "Presets"), "presets", "o"),
-        ("usage", _("Usage", "Usage"), "usage", "$"),
-        ("settings", _("Settings", "Réglages"), "settings", "g"),
+        ("layout", _("Layout"), None, None),
+        ("themes", _("Themes"), "themes", "t"),
+        ("presets", _("Presets"), "presets", "o"),
+        ("usage", _("Usage"), "usage", "$"),
+        ("settings", _("Settings"), "settings", "g"),
     )
     VIEW_KEYS = {key: name for name, _label, _method, key in VIEWS if key}
 
     # The footer: the keys of what you are doing, per context (self.context), as (left, right) lists of
     # (key, label). Register a context with Editor.FOOTER["name"] = (keys, right), then draw with
     # `with self.in_context("name"):` around the loop of a dialog or view.
-    ESC = _("esc", "échap")
-    ALL_KEYS = ("?", _("all keys", "touches"))
-    QUIT = ("q", _("quit", "quitter"))
-    TAB = ("tab", _("views", "vues"))
-    ESC_CLOSE = (ESC, _("close", "fermer"))
-    TYPE = _("type", "tape")
+    ESC = _("esc")
+    ALL_KEYS = ("?", _("all keys"))
+    QUIT = ("q", _("quit"))
+    TAB = ("tab", _("views"))
+    ESC_CLOSE = (ESC, _("close"))
+    TYPE = _("type")
     FOOTER = {
-        "normal": ([("←→↑↓", _("select", "choisir")), ("⇧←→", _("move", "bouger")), ("⏎", _("options", "options")),
-                    ("a", _("add", "ajouter")), ("d", _("delete", "suppr.")), ("u", _("undo", "annuler")),
-                    ("s", _("save", "sauver")), TAB], [ALL_KEYS, QUIT]),
-        "moving": ([("←→", _("along the line and across zones", "dans la ligne et entre zones")),
-                    ("↑↓", _("to another line", "vers une autre ligne")), ("⏎", _("done", "terminé"))], []),
-        "add": ([(TYPE, _("to search", "pour chercher")), ("↑↓", _("pick", "choisir")),
-                 ("←→", _("category", "catégorie")), ("⏎", _("add here", "ajouter ici")),
-                 (ESC, _("cancel", "annuler"))], []),
-        "options": ([("↑↓", _("option", "option")), ("←→", _("change", "changer")),
-                     ("⏎", _("type a value", "taper une valeur")), ("r", _("reset", "défaut")),
-                     ("tab", _("next group", "groupe suivant")), (ESC, _("back to the line", "retour à la ligne"))],
+        "normal": ([("←→↑↓", _("select")), ("⇧←→", _("move")), ("⏎", _("options")),
+                    ("a", _("add")), ("d", _("delete", context="short")), ("u", _("undo")),
+                    ("s", _("save")), TAB], [ALL_KEYS, QUIT]),
+        "moving": ([("←→", _("along the line and across zones")),
+                    ("↑↓", _("to another line")), ("⏎", _("done"))], []),
+        "add": ([(TYPE, _("to search")), ("↑↓", _("pick")),
+                 ("←→", _("category")), ("⏎", _("add here")),
+                 (ESC, _("cancel"))], []),
+        "options": ([("↑↓", _("option")), ("←→", _("change")),
+                     ("⏎", _("type a value")), ("r", _("reset")),
+                     ("tab", _("next group")), (ESC, _("back to the line"))],
                     [ALL_KEYS]),
-        "settings": ([("↑↓", _("setting", "réglage")), ("←→", _("change", "changer")),
-                      ("⏎", _("type a value", "taper une valeur")), ("r", _("reset", "défaut")),
-                      ("tab", _("next group", "groupe suivant")), ("w", _("what's new", "nouveautés")),
-                      (ESC, _("back", "retour"))], [ALL_KEYS]),
-        "presets": ([("↑↓", _("preview", "aperçu")), ("⏎", _("load", "charger")), ("s", _("keep", "garder")),
-                     ("/", _("search", "chercher")), ("d", _("delete yours", "suppr. les tiens")),
-                     (ESC, _("back", "retour"))], [TAB, ALL_KEYS]),
-        "presets-yours": ([("↑↓", _("preview", "aperçu")), ("⏎", _("load", "charger")), ("P", _("share", "partager")),
-                           ("/", _("search", "chercher")), ("d", _("delete", "supprimer")), (ESC, _("back", "retour"))],
+        "settings": ([("↑↓", _("setting")), ("←→", _("change")),
+                      ("⏎", _("type a value")), ("r", _("reset")),
+                      ("tab", _("next group")), ("w", _("what's new")),
+                      (ESC, _("back"))], [ALL_KEYS]),
+        "presets": ([("↑↓", _("preview")), ("⏎", _("load")), ("s", _("keep")),
+                     ("/", _("search")), ("d", _("delete yours")),
+                     (ESC, _("back"))], [TAB, ALL_KEYS]),
+        "presets-yours": ([("↑↓", _("preview")), ("⏎", _("load")), ("P", _("share")),
+                           ("/", _("search")), ("d", _("delete")), (ESC, _("back"))],
                           [TAB, ALL_KEYS]),
-        "presets-gallery": ([("↑↓", _("preview", "aperçu")), ("⏎", _("load", "charger")), ("s", _("keep", "garder")),
-                             ("/", _("search", "chercher")), (ESC, _("back", "retour"))], [TAB, ALL_KEYS]),
-        "presets-save": ([("↑↓", _("preview", "aperçu")), ("⏎", _("save your layout as…", "sauver sous…")),
-                          ("P", _("share", "partager")), ("/", _("search", "chercher")), (ESC, _("back", "retour"))], [TAB, ALL_KEYS]),
-        "presets-fetch": ([("↑↓", _("preview", "aperçu")), ("⏎", _("download the gallery", "télécharger la galerie")),
-                           ("/", _("search", "chercher")), (ESC, _("back", "retour"))], [TAB, ALL_KEYS]),
-        "presets-search": ([(TYPE, _("to filter", "pour filtrer")), ("↑↓", _("preview", "aperçu")),
-                            ("⏎", _("load", "charger")), (ESC, _("clear · close", "effacer · fermer"))], [TAB]),
-        "usage": ([("←→", _("days · projects · models", "jours · projets · modèles")), ("↑↓", _("pick a day", "choisir un jour")),
-                   ("g", _("budgets", "budgets")), (ESC, _("back", "retour"))], [TAB, ALL_KEYS]),
-        "usage-projects": ([("←→", _("days · projects · models", "jours · projets · modèles")),
-                            ("↑↓", _("pick a project", "choisir un projet")), ("g", _("budgets", "budgets")),
-                            (ESC, _("back", "retour"))], [TAB, ALL_KEYS]),
-        "usage-models": ([("←→", _("days · projects · models", "jours · projets · modèles")),
-                          ("↑↓", _("pick a model", "choisir un modèle")), ("g", _("budgets", "budgets")),
-                          (ESC, _("back", "retour"))], [TAB, ALL_KEYS]),
-        "themes": ([("↑↓", _("preview", "aperçu")), ("⏎", _("apply", "appliquer")), ("n", _("new from this", "nouveau depuis")),
-                    ("e", _("edit", "modifier")), ("/", _("search", "chercher")),
-                    (ESC, _("back", "retour"))], [TAB, ALL_KEYS]),
-        "themes-yours": ([("↑↓", _("preview", "aperçu")), ("⏎", _("apply", "appliquer")),
-                          ("e", _("edit", "modifier")), ("n", _("new from this", "nouveau depuis")),
-                          ("P", _("share", "partager")), ("/", _("search", "chercher")), ("d", _("delete", "supprimer")),
-                          (ESC, _("back", "retour"))], [ALL_KEYS]),  # tab: the header's tabs say it
-        "themes-gallery": ([("↑↓", _("preview", "aperçu")), ("⏎", _("install and apply", "installer et appliquer")),
-                            ("n", _("new from this", "nouveau depuis")), ("e", _("edit", "modifier")),
-                            ("/", _("search", "chercher")), (ESC, _("back", "retour"))], [TAB, ALL_KEYS]),
-        "theme-edit": ([("↑↓", _("color", "couleur")), ("←→", _("darker · lighter", "plus sombre · plus clair")),
-                        ("⏎", _("type a hex", "taper un hex")), ("r", _("reset", "défaut")), ("s", _("save", "sauver")),
-                        ("tab", _("next group", "groupe suivant")), (ESC, _("back", "retour"))], [ALL_KEYS]),
-        "theme-unsaved": ([("s", _("save", "sauver")), ("d", _("discard", "abandonner")),
-                           (ESC, _("keep editing", "continuer"))], []),
-        "themes-fetch": ([("↑↓", _("preview", "aperçu")), ("⏎", _("download the gallery", "télécharger la galerie")),
-                          ("/", _("search", "chercher")), (ESC, _("back", "retour"))], [TAB, ALL_KEYS]),
-        "themes-search": ([(TYPE, _("to filter", "pour filtrer")), ("↑↓", _("preview", "aperçu")),
-                           ("⏎", _("apply", "appliquer")), (ESC, _("clear · close", "effacer · fermer"))], [TAB]),
-        "help": ([("w", _("what's new", "nouveautés")), ESC_CLOSE], []),
-        "help-scroll": ([("↑↓", _("scroll", "défiler")), ("w", _("what's new", "nouveautés")), ESC_CLOSE], []),
-        "whats-new": ([("⏎/" + ESC, _("continue", "continuer"))], []),
-        "whats-new-scroll": ([("⏎/" + ESC, _("continue", "continuer")), ("↑↓", _("scroll", "défiler"))], []),
-        "welcome-layout": ([("↑↓", _("look", "regarder")), ("⏎", _("choose", "choisir")),
-                            (ESC, _("skip this step", "passer cette étape"))], [("q", _("skip all", "tout passer"))]),
-        "welcome-colors": ([("↑↓", _("look", "regarder")), ("⏎", _("choose", "choisir")),
-                            ("←", _("back to layouts", "retour aux dispositions")),
-                            (ESC, _("skip this step", "passer cette étape"))], [("q", _("skip all", "tout passer"))]),
-        "welcome-install": ([("↑↓", _("pick", "choisir")), ("⏎", _("choose", "valider")),
-                             ("←", _("back to colors", "retour aux couleurs")),
-                             (ESC, _("not now", "pas maintenant"))], [("q", _("skip all", "tout passer"))]),
-        "share-name": ([("⏎", _("next", "suivant")), ("↑↓", _("field", "champ")), (ESC, _("cancel", "annuler")),
-                        ("ctrl-u", _("clear", "effacer"))], []),
-        "share-description": ([("⏎", _("share", "partager")), ("↑↓", _("field", "champ")), (ESC, _("cancel", "annuler")),
-                               ("ctrl-u", _("clear", "effacer"))], []),
+        "presets-gallery": ([("↑↓", _("preview")), ("⏎", _("load")), ("s", _("keep")),
+                             ("/", _("search")), (ESC, _("back"))], [TAB, ALL_KEYS]),
+        "presets-save": ([("↑↓", _("preview")), ("⏎", _("save your layout as…")),
+                          ("P", _("share")), ("/", _("search")), (ESC, _("back"))], [TAB, ALL_KEYS]),
+        "presets-fetch": ([("↑↓", _("preview")), ("⏎", _("download the gallery")),
+                           ("/", _("search")), (ESC, _("back"))], [TAB, ALL_KEYS]),
+        "presets-search": ([(TYPE, _("to filter")), ("↑↓", _("preview")),
+                            ("⏎", _("load")), (ESC, _("clear · close"))], [TAB]),
+        "usage": ([("←→", _("days · projects · models")), ("↑↓", _("pick a day")),
+                   ("g", _("budgets")), (ESC, _("back"))], [TAB, ALL_KEYS]),
+        "usage-projects": ([("←→", _("days · projects · models")),
+                            ("↑↓", _("pick a project")), ("g", _("budgets")),
+                            (ESC, _("back"))], [TAB, ALL_KEYS]),
+        "usage-models": ([("←→", _("days · projects · models")),
+                          ("↑↓", _("pick a model")), ("g", _("budgets")),
+                          (ESC, _("back"))], [TAB, ALL_KEYS]),
+        "themes": ([("↑↓", _("preview")), ("⏎", _("apply")), ("n", _("new from this")),
+                    ("e", _("edit")), ("/", _("search")),
+                    (ESC, _("back"))], [TAB, ALL_KEYS]),
+        "themes-yours": ([("↑↓", _("preview")), ("⏎", _("apply")),
+                          ("e", _("edit")), ("n", _("new from this")),
+                          ("P", _("share")), ("/", _("search")), ("d", _("delete")),
+                          (ESC, _("back"))], [ALL_KEYS]),  # tab: the header's tabs say it
+        "themes-gallery": ([("↑↓", _("preview")), ("⏎", _("install and apply")),
+                            ("n", _("new from this")), ("e", _("edit")),
+                            ("/", _("search")), (ESC, _("back"))], [TAB, ALL_KEYS]),
+        "theme-edit": ([("↑↓", _("color")), ("←→", _("darker · lighter")),
+                        ("⏎", _("type a hex")), ("r", _("reset")), ("s", _("save")),
+                        ("tab", _("next group")), (ESC, _("back"))], [ALL_KEYS]),
+        "theme-unsaved": ([("s", _("save")), ("d", _("discard")),
+                           (ESC, _("keep editing"))], []),
+        "themes-fetch": ([("↑↓", _("preview")), ("⏎", _("download the gallery")),
+                          ("/", _("search")), (ESC, _("back"))], [TAB, ALL_KEYS]),
+        "themes-search": ([(TYPE, _("to filter")), ("↑↓", _("preview")),
+                           ("⏎", _("apply")), (ESC, _("clear · close"))], [TAB]),
+        "help": ([("w", _("what's new")), ESC_CLOSE], []),
+        "help-scroll": ([("↑↓", _("scroll")), ("w", _("what's new")), ESC_CLOSE], []),
+        "whats-new": ([("⏎/" + ESC, _("continue"))], []),
+        "whats-new-scroll": ([("⏎/" + ESC, _("continue")), ("↑↓", _("scroll"))], []),
+        "welcome-layout": ([("↑↓", _("look")), ("⏎", _("choose")),
+                            (ESC, _("skip this step"))], [("q", _("skip all"))]),
+        "welcome-colors": ([("↑↓", _("look")), ("⏎", _("choose")),
+                            ("←", _("back to layouts")),
+                            (ESC, _("skip this step"))], [("q", _("skip all"))]),
+        "welcome-install": ([("↑↓", _("pick")), ("⏎", _("choose", context="install")),
+                             ("←", _("back to colors")),
+                             (ESC, _("not now"))], [("q", _("skip all"))]),
+        "share-name": ([("⏎", _("next")), ("↑↓", _("field")), (ESC, _("cancel")),
+                        ("ctrl-u", _("clear"))], []),
+        "share-description": ([("⏎", _("share")), ("↑↓", _("field")), (ESC, _("cancel")),
+                               ("ctrl-u", _("clear"))], []),
         "share-problems": ([ESC_CLOSE], []),
-        "share-done": ([("⏎", _("close", "fermer"))], []),
-        "prompt": ([("⏎", _("confirm", "valider")), (ESC, _("cancel", "annuler")), ("ctrl-u", _("clear", "effacer"))],
+        "share-done": ([("⏎", _("close"))], []),
+        "prompt": ([("⏎", _("confirm")), (ESC, _("cancel")), ("ctrl-u", _("clear"))],
                    []),
-        "confirm": ([(_("y", "o"), _("yes", "oui")), ("n", _("no", "non"))], []),
-        "quit": ([("s", _("save and quit", "sauver et quitter")), ("q", _("quit without saving", "ne pas sauver")),
-                  (ESC, _("cancel", "annuler"))], []),
+        "confirm": ([(_("y"), _("yes")), ("n", _("no"))], []),
+        "quit": ([("s", _("save and quit")), ("q", _("quit without saving")),
+                  (ESC, _("cancel"))], []),
     }
     # Which keys of a context's footer stay when they do not all fit (60 columns, or French), the most useful
     # first: the main action and the way back, then the keys of what the context is for. The keys not listed go
@@ -5705,16 +6976,11 @@ class ChromeMixin:
         "welcome-install": ("⏎", ESC, "↑↓", "q", "←"),
     }
     TIPS = (
-        _("drag an element with the mouse to move it; double-click opens its options.",
-          "glisse un élément à la souris pour le déplacer ; un double-clic ouvre ses options."),
-        _("y duplicates an element: show its bar on one copy and its reset time on the other.",
-          "y duplique un élément : sa barre sur une copie, son heure de reset sur l'autre."),
-        _("w previews the line at Claude Code's width, and lists what it hides.",
-          "w montre la ligne à la largeur de Claude Code, et liste ce qu'elle masque."),
-        _("p shows your last real Claude Code session instead of the sample.",
-          "p montre ta dernière vraie session Claude Code au lieu de l'exemple."),
-        _("t tries the themes on your layout; ⏎ keeps one, u undoes it.",
-          "t essaie les thèmes sur ta disposition ; ⏎ en garde un, u l'annule."),
+        _("drag an element with the mouse to move it; double-click opens its options."),
+        _("y duplicates an element: show its bar on one copy and its reset time on the other."),
+        _("w previews the line at Claude Code's width, and lists what it hides."),
+        _("p shows your last real Claude Code session instead of the sample."),
+        _("t tries the themes on your layout; ⏎ keeps one, u undoes it."),
     )
 
     @contextlib.contextmanager
@@ -5751,20 +7017,20 @@ class ChromeMixin:
         if self.path:
             parts.append(("◆ " + clip(os.path.basename(self.path), 30), self.attr("claude")))
         elif name:
-            parts.append((f"◆ {name}" + (_(" (modified)", " (modifié)") if modified and not short else ""),
+            parts.append((f"◆ {name}" + (_(" (modified)") if modified and not short else ""),
                           self.attr("claude")))
         if self.dirty(cfg):
-            parts.append(("● " + _("unsaved", "non sauvé"), self.attr("yellow")))
-        data = "◉ " + (_("sample", "exemple") if sample else _("real", "réel"))
+            parts.append(("● " + _("unsaved"), self.attr("yellow")))
+        data = "◉ " + (_("sample") if sample else _("real"))
         if self.clean:
-            data += _(" · raw", " · brut")
+            data += _(" · raw")
         if self.preview_width:
             data += f" · {self.preview_width[1]} cols"
         parts.append((data, self.attr(None, "dim")))
         if self.installed():
-            parts.append(("✓ " + _("installed", "installé"), self.attr("green")))
+            parts.append(("✓ " + _("installed"), self.attr("green")))
         else:
-            parts.append(("✗ " + _("not installed", "pas installé"), self.attr(None, "dim")))
+            parts.append(("✗ " + _("not installed"), self.attr(None, "dim")))
         return parts
 
     def draw_header(self, w, sample):
@@ -5825,11 +7091,11 @@ class ChromeMixin:
         if self.moving and self.context == "normal":
             item = self.sel_item()
             name = MODULES.get(item.get("type"), {}).get("name", item.get("type")) if item else ""
-            self.put(h - 3, 1, fit(_("MOVING ", "DÉPLACEMENT ") + name, w - 2), self.attr("claude", "bold"))
+            self.put(h - 3, 1, fit(_("MOVING ") + name, w - 2), self.attr("claude", "bold"))
         elif self.msg:
             self.put(h - 3, 1, fit(self.keys_text(self.msg), w - 2), self.attr("claude", "bold"))
         elif self.context == "normal":
-            self.put(h - 3, 1, fit(_("Tip: ", "Astuce : ") + self.keys_text(self.TIPS[self.tip]), w - 2),
+            self.put(h - 3, 1, fit(_("Tip: ") + self.keys_text(self.TIPS[self.tip]), w - 2),
                      self.attr(None, "dim"))
         self.put(h - 2, 0, "─" * w, self.attr(None, "dim"))
         self.draw_keys(h - 1, w, *self.footer_keys())
@@ -5933,21 +7199,20 @@ class InspectorMixin:
             mod = MODULES.get(item.get("type"))
             n = len(self.lines()[li][zone])
             self.section(top, 0, split, item_name(item),
-                         _(f"· line {li + 1} · {VALUE_LABELS[zone]} zone · {ordinal(i + 1)} of {n}",
-                           f"· ligne {li + 1} · zone {VALUE_LABELS[zone]} · {ordinal(i + 1)} sur {n}"))
+                         _("· line {line} · {zone} zone · {ordinal} of {n}",
+                           line=li + 1, zone=VALUE_LABELS[zone], ordinal=ordinal(i + 1), n=n))
             x = 4
             if self.preview_width and not any(ref == (zone, i) for _li, refs in self.rowpos if _li == li
                                               for ref, _x in refs):
-                x += 2 + self.put(top + 1, x, _("(not shown at this width)", "(pas affiché à cette largeur)"),
+                x += 2 + self.put(top + 1, x, _("(not shown at this width)"),
                                   self.attr("yellow"))
-            self.put(top + 1, x, clip(mod["desc"] if mod else _("unknown element", "élément inconnu"),
+            self.put(top + 1, x, clip(mod["desc"] if mod else _("unknown element"),
                                       max(0, split - x - 2)), dim)
             if mod:
                 self.draw_quick_options(item, top + 3, bottom, split)
         else:
-            self.section(top, 0, split, _(f"Line {li + 1}", f"Ligne {li + 1}"), _("· empty", "· vide"))
-            self.put(top + 1, 4, clip(_("Empty line · a adds an element · D deletes the line",
-                                        "Ligne vide · a y ajoute un élément · D supprime la ligne"), split - 6), dim)
+            self.section(top, 0, split, _("Line {line}", line=li + 1), _("· empty"))
+            self.put(top + 1, 4, clip(_("Empty line · a adds an element · D deletes the line"), split - 6), dim)
         if right:
             self.draw_outline(ctx, top, bottom, rx, w)
 
@@ -5964,15 +7229,15 @@ class InspectorMixin:
     def value_text(self, key, kind, value, unit=""):
         """An option's value as the inspector and the options panel write it."""
         if key in COLOR_KEYS and value in (None, "default"):
-            return _("none", "aucun") if key == "bg" else _("default", "défaut")
+            return _("none") if key == "bg" else _("default")
         if kind in ("text", "combo") and not value:
-            return _("always", "toujours") if key == "when" else _("none", "aucun")
+            return _("always") if key == "when" else _("none")
         if key == "when":
             return str(value)
         if kind == "num" and key in ("warn_at", "crit_at", "show_from"):
             if not value:
-                return _("always", "toujours") if key == "show_from" else \
-                    _("global", "global") if unit == "%" else _("off", "non")
+                return _("always") if key == "show_from" else \
+                    _("global") if unit == "%" else _("off")
             return fmt_amount(value, unit)
         return fmt_value(key, kind, value)
 
@@ -6035,7 +7300,7 @@ class InspectorMixin:
             label, kind, choices = fields[key]
             return short_label(key), self.value_segs(key, kind, item.get(key, defaults.get(key)), unit)
 
-        margins = (_("Margins", "Marges"), [(f"{item.get('pad_left', 0)} · {item.get('pad_right', 0)}", 0)])
+        margins = (_("Margins"), [(f"{item.get('pad_left', 0)} · {item.get('pad_right', 0)}", 0)])
         left = [cell("color"), cell("bg"), cell("style"), cell("label"), margins]
         right = [cell(k) for k in mod["opts"]]
         tail = [cell("when"), cell("hide")]
@@ -6055,7 +7320,7 @@ class InspectorMixin:
             more = sum(max(0, len(col) - (room - 1)) for col in (left, right))
             left, right = left[:room - 1], right[:room - 1]
             rows = room
-            self.put(top + room - 1, 4, self.keys_text(_(f"… {more} more: ⏎", f"… {more} de plus : ⏎")),
+            self.put(top + room - 1, 4, self.keys_text(_("… {more} more: ⏎", more=more)),
                      self.attr(None, "dim"))
         for col, x, maxx in ((left, 4, x2 - 2), (right, x2, split - 1)):
             lw = min(max([text_width(label) for label, _s in col] + [8]) + 2, 18)
@@ -6063,8 +7328,8 @@ class InspectorMixin:
                 self.put_option(top + r, x, lw, maxx, label, segs)
         y = top + rows + gap
         x = 4
-        for k, label in (("⏎", _("all options", "toutes les options")), ("c", _("color", "couleur")),
-                         ("b", _("background", "fond"))):
+        for k, label in (("⏎", _("all options")), ("c", _("color")),
+                         ("b", _("background"))):
             x += self.put(y, x, self.keys_text(k), self.attr("claude", "bold"))
             x += 1 + self.put(y, x + 1, label, self.attr(None, "dim")) + 4
 
@@ -6086,7 +7351,7 @@ class InspectorMixin:
         dim = self.attr(None, "dim")
         li, zone, i = self.sel
         line = self.lines()[li]
-        self.section(top, x0, w, _(f"Line {li + 1}", f"Ligne {li + 1}"))
+        self.section(top, x0, w, _("Line {line}", line=li + 1))
         for r, z in enumerate(ZONES):
             y = top + 2 + r
             if y >= bottom:
@@ -6113,17 +7378,17 @@ class InspectorMixin:
         y = top + 6
         if y + 1 >= bottom:  # no room for the summary under its title
             return
-        self.section(y, x0, w, _("Layout", "Disposition"))
+        self.section(y, x0, w, _("Layout"))
         lines = self.lines()
         count = sum(len(ln[z]) for ln in lines for z in ZONES)
-        cols = _(f"{self.layout_cols} cols", f"{self.layout_cols} col.")
-        rows = [[(_(f"{len(lines)} lines · {count} elements · ", f"{len(lines)} lignes · {count} éléments · ") + cols,
+        cols = _("{cols} cols", cols=self.layout_cols)
+        rows = [[(_("{n} lines · {count} elements · ", n=len(lines), count=count) + cols,
                   dim)]]
         theme = self.cfg.get("theme") or "none"
-        rows.append([(_("theme  ", "thème  "), dim),
-                     (_("none (terminal colors)", "aucun (couleurs du terminal)") if theme == "none" else theme, 0)])
+        rows.append([(_("theme  "), dim),
+                     (_("none (terminal colors)") if theme == "none" else theme, 0)])
         ms = self.render_ms(ctx)
-        rows.append([(_("render ", "rendu  "), dim),
+        rows.append([(_("render "), dim),
                      ("< 1 ms" if ms < 1 else f"{ms:.0f} ms",
                       self.attr("green" if ms < 100 else "yellow" if ms < SLOW_RENDER * 1000 else "red"))])
         for r, segs in enumerate(rows):
@@ -6194,7 +7459,7 @@ class InspectorMixin:
         if frow >= off + area:
             off = frow - area + 1
         st["off"] = off = max(0, min(off, need - area))
-        extra = _("· options · changes show above as you type", "· options · les changements s'affichent au-dessus")
+        extra = _("· options · changes show above as you type")
         if need > area:
             extra += f"  {off + 1}-{min(need, off + area)}/{need}"
         self.section(top, 0, w, item_name(item), extra)
@@ -6239,23 +7504,23 @@ class InspectorMixin:
                 self.put(y + 1 + r, hx, clip(text, w - hx - 1), self.attr("red") if text == problem else dim)
         if not self.msg:
             shown = self.value_text(key, kind, value, unit)
-            where = _("the canvas shows it with the sample", "le canevas le montre avec l'exemple") if self.data()[2] \
-                else _("the canvas shows it with your last session", "le canevas le montre avec ta dernière session")
-            note = problem or _(f"{short_label(key)}: ", f"{short_label(key)} : ") + (f"{shown} · {where}" if foot
+            where = _("the canvas shows it with the sample") if self.data()[2] \
+                else _("the canvas shows it with your last session")
+            note = problem or _("{label}: ", label=short_label(key)) + (f"{shown} · {where}" if foot
                                                                                         else help_text)
             self.put(h - 3, 1, fit(note, w - 2), self.attr("red") if problem else dim)
 
     def draw_swatches(self, y, x, key, value):
         """The colors to pick from, the focused color option's current one marked."""
         dim = self.attr(None, "dim")
-        self.put(y, x, _("Color choices", "Couleurs"), dim)
+        self.put(y, x, _("Color choices"), dim)
         for j, name in enumerate(SWATCHES):
             yy, xx = y + 1 + j // 4, x + (j % 4) * 12
             self.put(yy, xx, "■", self.attr(name if name != "default" else None))
             on = key in COLOR_KEYS and value == name
             self.put(yy, xx + 2, name, self.attr("claude", "bold") | self.c.A_REVERSE if on else dim)
         more = len(COLOR_NAMES) - len(SWATCHES) - 1
-        self.put(y + 3, x, _(f"auto  #hex  … {more} more with ←→", f"auto  #hex  … {more} de plus avec ←→"), dim)
+        self.put(y + 3, x, _("auto  #hex  … {more} more with ←→", more=more), dim)
 
     def change_field(self, k, target, key, field, defaults):
         """One option of `target` changed by a key: ←→ step it, ⏎ types it (toggles a yes/no, steps a list).
@@ -6273,7 +7538,7 @@ class InspectorMixin:
         if kind == "bool":
             set_value(not current)
         elif kind == "choice" and key in COLOR_KEYS and self.is_enter(k):
-            v = self.prompt(_("Color: a name or #rrggbb", "Couleur : un nom ou #rrvvbb"),
+            v = self.prompt(_("Color: a name or #rrggbb"),
                             current if isinstance(current, str) else "")
             v = (v or "").strip().lower()
             if v and not v.startswith("#") and HEX.match("#" + v):
@@ -6281,7 +7546,7 @@ class InspectorMixin:
             if is_color(v) and not (key == "bg" and v == "auto"):
                 set_value(v)
             elif v:
-                self.msg = "✗ " + _(f"not a color: {v}", f"pas une couleur : {v}")
+                self.msg = "✗ " + _("not a color: {color}", color=v)
         elif kind == "choice":
             i = choices.index(current) if current in choices else 0
             set_value(choices[(i + step) % len(choices)])
@@ -6368,7 +7633,7 @@ class InspectorMixin:
                 st["sel"] = starts[(g + (1 if k == "\t" else -1)) % len(starts)]
             elif k == "r":
                 item.pop(key, None)
-                self.msg = _(f"{label(key)}: back to its default", f"{label(key)} : retour au défaut")
+                self.msg = _("{label}: back to its default", label=label(key))
             elif k in (c.KEY_LEFT, c.KEY_RIGHT) or self.is_enter(k) or k == " ":
                 self.change_field(k, item, key, st["fields"][key], st["defaults"])
                 if key == "when" and item.get("when"):
@@ -6420,11 +7685,9 @@ class AddMixin:
         li, zone, _i = self.sel
         where = VALUE_LABELS[zone or "left"]
         if zone is None:
-            return _(f"it goes at the start of line {li + 1}, {where} zone",
-                     f"il va au début de la ligne {li + 1}, zone {where}")
+            return _("it goes at the start of line {line}, {where} zone", line=li + 1, where=where)
         name = item_name(self.sel_item())
-        return _(f"it goes after {name} on line {li + 1}, {where} zone",
-                 f"il va après {name} sur la ligne {li + 1}, zone {where}")
+        return _("it goes after {name} on line {line}, {where} zone", name=name, line=li + 1, where=where)
 
     @staticmethod
     def add_matches(query):
@@ -6521,25 +7784,24 @@ class AddMixin:
         self.draw_caret()
         self.put(h - 3, 0, " " * w)
         x = 1 + self.put(h - 3, 1, "▌", accent)
-        self.put(h - 3, x + 1, fit(_(f"on line {self.sel[0] + 1} marks where it goes · ⇧←→ moves it after adding",
-                                     f"sur la ligne {self.sel[0] + 1} marque où il va · ⇧←→ le déplace après l'ajout"),
+        self.put(h - 3, x + 1, fit(_("on line {line} marks where it goes · ⇧←→ moves it after adding",
+                                     line=self.sel[0] + 1),
                                    max(0, w - x - 3)), dim)
 
         # the title, then the search
         x = self.put(top, 0, "── ", dim)
-        x += self.put(top, x, _("Add an element", "Ajouter un élément"), bold)
+        x += self.put(top, x, _("Add an element"), bold)
         x += 1 + self.put(top, x + 1, fit("· " + self.insertion_text(), max(0, w - x - 4)), dim)
         self.put(top, x + 1, "─" * max(0, w - x - 1), dim)
-        x = 4 + self.put(top + 1, 4, _("Search ", "Chercher "), dim)
+        x = 4 + self.put(top + 1, 4, _("Search "), dim)
         x += self.put(top + 1, x, clip(query, max(1, w - x - 30)), bold)
         x += self.put(top + 1, x, "▏", self.attr("claude"))
         if not query:
-            hint = _(f"type to search all {len(MODULES)} elements", f"tape pour chercher parmi les {len(MODULES)} éléments")
+            hint = _("type to search all {n} elements", n=len(MODULES))
         elif shown:
-            hint = _(f"{len(shown)} match" + ("es" if len(shown) > 1 else ""),
-                     f"{len(shown)} résultat" + ("s" if len(shown) > 1 else ""))
+            hint = _n("{n} match", "{n} matches", len(shown))
         else:
-            hint = _("no element matches", "aucun élément ne correspond")
+            hint = _("no element matches")
         self.put(top + 1, x + 1, clip(hint, max(0, w - x - 2)), dim)
 
         y0 = top + 3 if bottom - top >= 9 else top + 2
@@ -6586,7 +7848,7 @@ class AddMixin:
             if off + visible < len(shown) and sel != off + visible - 1:
                 self.put(ly + visible - 1, lx, "↓", dim)
             if not shown:
-                self.put(ly, lx + 2, clip(_("nothing here", "rien ici"), nw), dim)
+                self.put(ly, lx + 2, clip(_("nothing here"), nw), dim)
         if shown:
             self.draw_add_details(ctx, shown[sel][1], dx, y0, bottom, w)
         return hits, off
@@ -6599,8 +7861,8 @@ class AddMixin:
         if width < 10:
             return
         li = self.insertion()[0]
-        labels = {"looks": _("Looks like", "Aperçu"), "line": _(f"On line {li + 1}", f"Ligne {li + 1}"),
-                  "options": _("Options", "Options"), "needs": _("Needs", "Requiert")}
+        labels = {"looks": _("Looks like"), "line": _("On line {line}", line=li + 1),
+                  "options": _("Options"), "needs": _("Needs")}
         lw = max(text_width(t) for t in labels.values()) + 2
         vx, vw = x0 + lw, width - lw
 
@@ -6634,12 +7896,11 @@ class AddMixin:
             if kind == "looks":
                 segs = render_item(ctx, {"type": key})
                 if key == "newline":
-                    self.put(y, vx, fit("↵ " + _("what follows goes to the next line",
-                                                 "la suite passe à la ligne en dessous"), vw), self.attr("claude"))
+                    self.put(y, vx, fit("↵ " + _("what follows goes to the next line"), vw), self.attr("claude"))
                 elif segs and segs_width(segs):
                     self.put_segs(y, vx, segs, 0, vx + vw)
                 else:
-                    self.put(y, vx, fit(_("(empty with this data)", "(vide avec ces données)"), vw), dim)
+                    self.put(y, vx, fit(_("(empty with this data)"), vw), dim)
             elif kind == "line":
                 for x, segs, new in self.add_preview(ctx, key, vw):
                     self.put_segs(y, vx + x, segs, self.c.A_REVERSE if new else 0, vx + vw)
@@ -6713,63 +7974,47 @@ class AddMixin:
 class SettingsMixin:
     # -- the settings view (g): like an element's options, in place, under the canvas
     SETTING_GROUPS = (
-        (_("Look", "Apparence"), ["theme", "separator", "separator_color", "separator_style", "ascii"]),
-        (_("Thresholds", "Seuils"), ["warn", "crit"]),
-        (_("Size", "Taille"), ["width", "padding", "refresh"]),
-        (_("Budgets", "Budgets"), ["budget_day", "budget_week", "budget_month"]),
-        (_("Alerts", "Alertes"), ["alerts", "alert_at"]),
+        (_("Look"), ["theme", "separator", "separator_color", "separator_style", "ascii", "language"]),
+        (_("Thresholds"), ["warn", "crit"]),
+        (_("Size"), ["width", "padding", "refresh"]),
+        (_("Budgets"), ["budget_day", "budget_week", "budget_month"]),
+        (_("Alerts"), ["alerts", "alert_at"]),
     )
     SETTING_COLUMNS = {3: [[0, 1], [2, 3], [4]], 2: [[0, 1], [2, 3, 4]], 1: [[0, 1, 2, 3, 4]]}  # groups per column
     SETTING_LABELS = {
-        "theme": _("Theme", "Thème"), "separator": _("Separator", "Séparateur"),
-        "separator_color": _("Separator color", "Couleur sép."), "separator_style": _("Separator style", "Style sép."),
-        "ascii": _("ASCII only", "ASCII seul"), "warn": _("Yellow from", "Jaune dès"), "crit": _("Red from", "Rouge dès"),
-        "width": _("Total width", "Largeur totale"), "padding": _("Padding", "Marge"),
-        "refresh": _("Auto refresh", "Rafraîchir"), "budget_day": _("Day", "Jour"), "budget_week": _("Week", "Semaine"),
-        "budget_month": _("Month", "Mois"), "alerts": _("Desktop alerts", "Alertes bureau"),
-        "alert_at": _("Alert at", "Alerte à"),
+        "theme": _("Theme"), "separator": _("Separator"),
+        "separator_color": _("Separator color", context="short"),
+        "separator_style": _("Separator style", context="short"),
+        "ascii": _("ASCII only"), "language": _("Language"),
+        "warn": _("Yellow from", context="short"), "crit": _("Red from", context="short"),
+        "width": _("Total width"), "padding": _("Padding"),
+        "refresh": _("Auto refresh"), "budget_day": _("Day"), "budget_week": _("Week"),
+        "budget_month": _("Month"), "alerts": _("Desktop alerts"),
+        "alert_at": _("Alert at"),
     }
     SETTING_HELP = {  # a sentence on each setting; a line break starts a new row
         "theme": _("Gives the named colors its own shades; hex colors stay as they are. t shows each theme on your "
-                   "layout before you pick one.",
-                   "Donne ses teintes aux couleurs nommées ; les couleurs hex restent telles quelles. t montre chaque "
-                   "thème sur ta disposition avant de choisir."),
-        "separator": _("Goes between the elements linked by the separator (an element's Link option). ⏎ types your own.",
-                       "Se place entre les éléments liés par le séparateur (l'option Lien d'un élément). ⏎ pour taper "
-                       "le tien."),
-        "separator_color": _("The separator's color; default is the terminal's text color.",
-                             "La couleur du séparateur ; défaut est celle du texte du terminal."),
-        "separator_style": _("Normal, dim or bold: dim keeps the separators in the background.",
-                             "Normal, atténué ou gras : atténué laisse les séparateurs en retrait."),
-        "ascii": _("Draws everything with ASCII stand-ins of the same width, for terminals and fonts without Unicode.",
-                   "Dessine tout avec des équivalents ASCII de même largeur, pour les terminaux et polices sans Unicode."),
-        "warn": _("Percentages (context, quotas, budgets) turn yellow from here. An element can have its own threshold.",
-                  "Les pourcentages (contexte, quotas, budgets) passent en jaune dès ce seuil. Un élément peut avoir le "
-                  "sien."),
-        "crit": _("Percentages turn red from here. An element can have its own threshold.",
-                  "Les pourcentages passent en rouge dès ce seuil. Un élément peut avoir le sien."),
-        "width": _("The width the status line fills, in columns; auto follows Claude Code's width.",
-                   "La largeur que remplit la status line, en colonnes ; auto suit la largeur de Claude Code."),
-        "padding": _("Blank columns Claude Code adds on the left of the status line; ccbar leaves room for them.",
-                     "Les colonnes vides que Claude Code ajoute à gauche de la status line ; ccbar leur laisse la place."),
+                   "layout before you pick one."),
+        "separator": _("Goes between the elements linked by the separator (an element's Link option). ⏎ types your own."),
+        "separator_color": _("The separator's color; default is the terminal's text color."),
+        "separator_style": _("Normal, dim or bold: dim keeps the separators in the background."),
+        "ascii": _("Draws everything with ASCII stand-ins of the same width, for terminals and fonts without Unicode."),
+        "language": _("The language of ccbar's texts; auto follows your system's (LANG), and CCBAR_LANG comes before "
+                      "both. It applies the next time ccbar starts: the status line at its next refresh, the editor "
+                      "when you open it again."),
+        "warn": _("Percentages (context, quotas, budgets) turn yellow from here. An element can have its own threshold."),
+        "crit": _("Percentages turn red from here. An element can have its own threshold."),
+        "width": _("The width the status line fills, in columns; auto follows Claude Code's width."),
+        "padding": _("Blank columns Claude Code adds on the left of the status line; ccbar leaves room for them."),
         "refresh": _("Claude Code draws the status line again every so many seconds, so times and quotas stay current; "
-                     "off draws it only as the session changes.",
-                     "Claude Code redessine la status line toutes les tant de secondes, pour que les heures et les quotas "
-                     "restent à jour ; non la redessine seulement quand la session change."),
+                     "off draws it only as the session changes."),
         "budget_day": _("The spent element and the Usage view compare today's cost with it; 0 means no budget.\n"
-                        "Alerts, when on, also warn you once a budget is passed.",
-                        "L'élément dépensé et la vue Usage y comparent le coût du jour ; 0 veut dire aucun budget.\n"
-                        "Les alertes, si elles sont activées, préviennent aussi quand un budget est dépassé."),
-        "budget_week": _("The same for the week, from Monday (the last 7 days use it too); 0 means no budget.",
-                         "Pareil pour la semaine, depuis lundi (les 7 derniers jours aussi) ; 0 veut dire aucun budget."),
-        "budget_month": _("The same for the calendar month; 0 means no budget.",
-                          "Pareil pour le mois civil ; 0 veut dire aucun budget."),
+                        "Alerts, when on, also warn you once a budget is passed."),
+        "budget_week": _("The same for the week, from Monday (the last 7 days use it too); 0 means no budget."),
+        "budget_month": _("The same for the calendar month; 0 means no budget."),
         "alerts": _("A desktop notification when a quota reaches the alert level or a budget is passed, once per "
-                    "window, whatever the number of sessions.",
-                    "Une notification de bureau quand un quota atteint le seuil d'alerte ou qu'un budget est dépassé, "
-                    "une fois par fenêtre, quel que soit le nombre de sessions."),
-        "alert_at": _("The quota percentage that sends an alert, when the alerts are on.",
-                      "Le pourcentage de quota qui déclenche une alerte, quand les alertes sont activées."),
+                    "window, whatever the number of sessions."),
+        "alert_at": _("The quota percentage that sends an alert, when the alerts are on."),
     }
 
     def settings(self):
@@ -6796,21 +8041,23 @@ class SettingsMixin:
         """A setting's value as the Settings view writes it: 50 %, 60 s, $15, auto, off."""
         try:
             if key in ("ascii", "alerts"):
-                return _("on", "oui") if value else _("off", "non")
+                return _("on") if value else _("off")
             if key in ("warn", "crit", "alert_at"):
                 return f"{fmt_num(value or 0)} %"
             if key == "width":
-                return _("auto", "auto") if not value else _(f"{fmt_num(value)} cols", f"{fmt_num(value)} col.")
+                return _("auto") if not value else _("{value} cols", value=fmt_num(value))
             if key == "refresh":
-                return _("off", "non") if not value else f"{fmt_num(value)} s"
+                return _("off") if not value else f"{fmt_num(value)} s"
             if key.startswith("budget_"):
-                return _("none", "aucun") if not value else "$" + fmt_num(value)
+                return _("none") if not value else "$" + fmt_num(value)
         except (TypeError, ValueError):  # a hand-edited config
             return str(value)
         if key == "separator":
             return f"'{value}'"
+        if key == "language":
+            return language_name(value)
         if key == "separator_color" and value in (None, "default"):
-            return _("default", "défaut")
+            return _("default")
         return str(value if value is not None else "none")
 
     def setting_segs(self, key, value, focus=False):
@@ -6825,19 +8072,20 @@ class SettingsMixin:
             return [(text, self.attr(None, value if value in STYLES else ""))]
         if key in ("warn", "crit"):
             return [(text, self.attr("yellow" if key == "warn" else "red"))]
-        off = (key in ("ascii", "alerts", "refresh") or key.startswith("budget_")) and not value
+        off = (key in ("ascii", "alerts", "refresh") or key.startswith("budget_")) and not value \
+            or key == "language" and value == "auto"
         return [(text, self.attr(None, "dim") if off else 0)]
 
     def about_rows(self):
         """The About block: [[(text, attr, the key a click on it presses or None)]] rows. Its one action is w
         (what's new); ccbar doctor is a command to run in a terminal, not a key."""
         dim = self.attr(None, "dim")
-        installed = [("✓ " + _("installed in Claude Code", "installé dans Claude Code"), self.attr("green"), None)] \
-            if self.installed() else [("✗ " + _("not installed in Claude Code", "pas installé dans Claude Code"), dim, None)]
+        installed = [("✓ " + _("installed in Claude Code"), self.attr("green"), None)] \
+            if self.installed() else [("✗ " + _("not installed in Claude Code"), dim, None)]
         return [[(f"ccbar {__version__}", 0, None), ("  ", 0, None), ("w", self.attr("claude", "bold"), "w"),
-                 (" " + _("what's new", "nouveautés"), dim, "w")],
+                 (" " + _("what's new"), dim, "w")],
                 installed, [(self.about_path(), dim, None)],
-                [(_("not showing? ", "pas affiché ? "), dim, None), ("ccbar doctor", 0, None)]]
+                [(_("not showing? "), dim, None), ("ccbar doctor", 0, None)]]
 
     def put_about(self, y, x, segs, maxx):
         """A row of the About block from x, up to maxx; what a click there does goes into the view's hits. The
@@ -6858,9 +8106,7 @@ class SettingsMixin:
         """Over the canvas, in place of the zone ruler: what it shows."""
         w = self.scr.getmaxyx()[1]
         self.put(2, 0, " " * w)
-        self.put(2, self.GUTTER, fit(_("Your layout — settings apply to every line and show here as you change them",
-                                       "Ta disposition — les réglages valent pour chaque ligne et s'affichent ici "
-                                       "dès que tu les changes"), max(0, w - 1 - self.GUTTER)), self.attr(None, "dim"))
+        self.put(2, self.GUTTER, fit(_("Your layout — settings apply to every line and show here as you change them"), max(0, w - 1 - self.GUTTER)), self.attr(None, "dim"))
 
     def draw_settings(self, top, bottom):
         """The settings in place of the inspector, rows [top, bottom): the groups in three columns (fewer on a
@@ -6882,7 +8128,7 @@ class SettingsMixin:
                 rows += [("title", groups[g][0])] + [("option", starts[g] + j) for j in range(len(groups[g][1]))]
             layout.append(rows)
         if n == 3:
-            layout[-1] += [("", None), ("title", _("About", "À propos"))] + [("about", r) for r in range(len(about))]
+            layout[-1] += [("", None), ("title", _("About"))] + [("about", r) for r in range(len(about))]
         need = max(len(rows) for rows in layout)
         room = bottom - top - 1
         # under them a blank row, the focused setting's name and up to three rows of help; without room for one,
@@ -6898,10 +8144,10 @@ class SettingsMixin:
         if frow >= off + area:
             off = frow - area + 1
         st["off"] = off = max(0, min(off, need - area))
-        extra = _("· for the whole status line", "· pour toute la status line")
+        extra = _("· for the whole status line")
         if need > area:
             extra += f"  {off + 1}-{min(need, off + area)}/{need}"
-        self.section(top, 0, w, _("Settings", "Réglages"), extra)
+        self.section(top, 0, w, _("Settings"), extra)
         labels = [self.setting_label(k) for k in keys]
         lw = min(max(text_width(t) for t in labels) + 1, max(8, (colw - 4) // 2 + 3))
         for c, rows in enumerate(layout):
@@ -6940,8 +8186,8 @@ class SettingsMixin:
 
 class ThemesMixin:
     # -- the themes view (t): the canvas shows the highlighted theme on your layout
-    THEME_GROUPS = (("built-in", _("Built-in", "Fournis")), ("yours", _("Yours", "Les tiens")),
-                    ("gallery", _("Gallery", "Galerie")))
+    THEME_GROUPS = (("built-in", _("Built-in")), ("yours", _("Yours")),
+                    ("gallery", _("Gallery")))
     PALETTE = ("claude", "red", "green", "yellow", "blue", "magenta", "cyan", "gray")
 
     def theme_swatches(self, y, x, theme):
@@ -6966,11 +8212,11 @@ class ThemesMixin:
         if picked is None:
             return
         if picked == (own.get("theme") or "none"):
-            self.msg = _(f"theme {picked}: already yours", f"thème {picked} : déjà le tien")
+            self.msg = _("theme {picked}: already yours", picked=picked)
             return
         self.checkpoint()
         self.cfg["theme"] = picked
-        self.msg = "✓ " + _(f"theme {picked} · s to save · u to undo", f"thème {picked} · s pour sauver · u pour annuler")
+        self.msg = "✓ " + _("theme {picked} · s to save · u to undo", picked=picked)
 
     def theme_entries(self, query=""):
         """The Themes view's rows, [{kind, name, group, desc, author}]: the built-in themes, yours, then the
@@ -6990,7 +8236,7 @@ class ThemesMixin:
 
     def fetch_theme_gallery(self):
         """The gallery's list of themes, then each theme, for its colors."""
-        self.msg = _("downloading the theme gallery…", "téléchargement de la galerie de thèmes…")
+        self.msg = _("downloading the theme gallery…")
         self.draw()
         self.scr.refresh()
         try:
@@ -7044,8 +8290,7 @@ class ThemesMixin:
                     same = json.load(f) == {"base": data.get("base", "none"), "colors": data.get("colors", {})}
             except (OSError, ValueError):
                 same = False
-            if not same and not self.confirm(_(f"Replace your theme '{name}' with the gallery's?",
-                                               f"Remplacer ton thème « {name} » par celui de la galerie ?")):
+            if not same and not self.confirm(_("Replace your theme '{name}' with the gallery's?", name=name)):
                 return False
         write_theme(name, data.get("base", "none"), data.get("colors", {}))
         return True
@@ -7055,9 +8300,9 @@ class ThemesMixin:
         copy: e on a theme that is not yours, which asks for a copy to edit. The row of the new theme, or None."""
         base = entry["name"]
         if copy:
-            question = _(f"{base} is not yours: edit a copy of it, named:", f"{base} n'est pas à toi : modifier une copie, nommée :")
+            question = _("{base} is not yours: edit a copy of it, named:", base=base)
         else:
-            question = _(f"A new theme of yours, from {base}, named:", f"Un nouveau thème à toi, depuis {base}, nommé :")
+            question = _("A new theme of yours, from {base}, named:", base=base)
         name = self.prompt(question, f"my-{base}")
         if not name:
             return None
@@ -7066,19 +8311,18 @@ class ThemesMixin:
         except ValueError as e:
             self.msg = "✗ " + str(e)
             return None
-        if name in custom_themes() and not self.confirm(_(f"Replace your theme '{name}'?", f"Remplacer ton thème « {name} » ?")):
+        if name in custom_themes() and not self.confirm(_("Replace your theme '{name}'?", name=name)):
             return None
         create_theme(name, base, palette if entry["kind"] == "gallery" else None, force=True)
-        self.msg = "✓ " + _(f"theme '{name}' made from {base} · e edits its colors · ⏎ applies it",
-                            f"thème « {name} » fait depuis {base} · e modifie ses couleurs · ⏎ l'applique")
+        self.msg = "✓ " + _("theme '{name}' made from {base} · e edits its colors · ⏎ applies it", name=name, base=base)
         return "yours", name
 
     def delete_theme(self, entry, current):
         if entry["kind"] != "yours":
-            self.msg = _("d deletes your own themes only", "d ne supprime que tes propres thèmes")
+            self.msg = _("d deletes your own themes only")
             return
         name = entry["name"]
-        if not self.confirm(_(f"Delete theme '{name}'?", f"Supprimer le thème « {name} » ?")):
+        if not self.confirm(_("Delete theme '{name}'?", name=name)):
             return
         try:
             os.remove(theme_path(name))
@@ -7086,10 +8330,9 @@ class ThemesMixin:
             self.msg = "✗ " + str(e)
             return
         _theme_cache.pop(theme_path(name), None)
-        self.msg = "✓ " + _(f"theme '{name}' deleted", f"thème « {name} » supprimé")
+        self.msg = "✓ " + _("theme '{name}' deleted", name=name)
         if name == current:
-            self.msg += _(" · your layout still names it: the terminal's colors until you pick another",
-                          " · ta disposition le nomme encore : couleurs du terminal tant que tu n'en choisis pas un autre")
+            self.msg += _(" · your layout still names it: the terminal's colors until you pick another")
 
     def _themes(self, own):
         current = own.get("theme") or "none"
@@ -7170,7 +8413,7 @@ class ThemesMixin:
                     return name
             elif k == "n":
                 if kind == "fetch" or palette is None:
-                    self.msg = _("n starts from a theme: highlight one first", "n part d'un thème : mets-en un en surbrillance")
+                    self.msg = _("n starts from a theme: highlight one first")
                 else:
                     want = self.new_theme(entry, palette) or want
             elif k == "e":
@@ -7205,39 +8448,36 @@ class ThemesMixin:
         st, dim, bold = self.tv, self.attr(None, "dim"), self.attr("claude", "bold")
         e = st["entry"]
         if e is None:
-            return [(_("No theme matches: this is your layout", "Aucun thème ne correspond : voici ta disposition"), dim)]
+            return [(_("No theme matches: this is your layout"), dim)]
         if e["kind"] == "fetch":
             if isinstance(self.theme_gallery, str):
-                return [("✗ " + _("gallery: ", "galerie : ") + self.theme_gallery, self.attr("red"))]
-            return [(_("Your layout", "Ta disposition"), bold),
-                    (_(" — ⏎ downloads the gallery: themes made by others",
-                       " — ⏎ télécharge la galerie : des thèmes faits par d'autres"), dim)]
+                return [("✗ " + _("gallery: ") + self.theme_gallery, self.attr("red"))]
+            return [(_("Your layout"), bold),
+                    (_(" — ⏎ downloads the gallery: themes made by others"), dim)]
         if st["palette"] is None:
-            return [("✗ " + str(st["error"] or ""), self.attr("red")), (_(" — this is your layout", " — voici ta disposition"), dim)]
-        out = [(_("Previewing ", "Aperçu de "), dim), (e["name"], bold)]
+            return [("✗ " + str(st["error"] or ""), self.attr("red")), (_(" — this is your layout"), dim)]
+        out = [(_("Previewing "), dim), (e["name"], bold)]
         if e["kind"] != "gallery" and e["name"] == st["current"]:
-            return out + [(_(", your current theme", ", ton thème actuel"), dim)]
-        return out + [(_(" on your layout — nothing changes until you apply it",
-                         " sur ta disposition — rien ne change tant que tu ne l'appliques pas"), dim)]
+            return out + [(_(", your current theme"), dim)]
+        return out + [(_(" on your layout — nothing changes until you apply it"), dim)]
 
     def draw_theme_list(self, top, bottom, lw, split):
         st = self.tv
         entries, sel = st["entries"], st["sel"]
         dim = self.attr(None, "dim")
         extra = ("/ " + st["query"] + ("▏" if st["searching"] else "")) if st["searching"] or st["query"] else ""
-        self.pane_title(top, 0, lw, _("Themes", "Thèmes"), extra, self.attr("claude", "bold"))
+        self.pane_title(top, 0, lw, _("Themes"), extra, self.attr("claude", "bold"))
         groups = dict(self.THEME_GROUPS)
         rows, group = [], None  # ("title", label), ("entry", index), ("none", text)
         for i, e in enumerate(entries):
             if e["group"] != group:
                 if group == "built-in" and e["group"] != "yours" and not st["query"]:  # none of yours yet: say how
-                    rows += [("title", groups["yours"]), ("none", _("none yet: n makes one from a theme",
-                                                                     "aucun : n en fait un depuis un thème"))]
+                    rows += [("title", groups["yours"]), ("none", _("none yet: n makes one from a theme"))]
                 group = e["group"]
                 rows.append(("title", groups[group]))
             rows.append(("entry", i))
         if not entries:
-            rows.append(("none", _(f"nothing matches '{st['query']}'", f"rien ne correspond à « {st['query']} »")))
+            rows.append(("none", _("nothing matches '{query}'", query=st["query"])))
         visible = max(1, bottom - top - 1)
         r = rows.index(("entry", sel)) if entries else 0
         off = st["off"]
@@ -7263,9 +8503,9 @@ class ThemesMixin:
             if on:
                 self.put(y, 2, "❯", self.attr("claude", "bold"))
             if e["kind"] == "fetch":
-                label, a = (_("↓ gallery: themes made by others", "↓ galerie : thèmes faits par d'autres"),
+                label, a = (_("↓ gallery: themes made by others"),
                             self.attr("claude")) if not isinstance(self.theme_gallery, str) else \
-                    ("✗ " + _("gallery: ", "galerie : ") + self.theme_gallery, self.attr("red"))
+                    ("✗ " + _("gallery: ") + self.theme_gallery, self.attr("red"))
                 if on:
                     self.put(y, 4, " " + fit(label, room - 7) + " ", a | self.c.A_REVERSE)
                 else:
@@ -7294,9 +8534,9 @@ class ThemesMixin:
             got = self.gallery_themes.get(e["name"])
             if isinstance(got, str):
                 return "✗ " + got, self.attr("red")
-            return (_("also yours", "aussi à toi"), dim) if e["name"] in custom_themes() else ("", 0)
+            return (_("also yours"), dim) if e["name"] in custom_themes() else ("", 0)
         if e["name"] == st["current"]:
-            return _("current", "actuel"), self.attr("claude")
+            return _("current"), self.attr("claude")
         if e["kind"] == "yours":
             problems = read_theme(e["name"])[1]
             return ("⚠ " + problems[0], self.attr("yellow")) if problems else ("", 0)
@@ -7332,31 +8572,30 @@ class ThemesMixin:
                 rows.append((5, row))
 
         if e is None:
-            title, extra = _("No match", "Aucun résultat"), ""
-            text(_(f"No theme has '{st['query']}' in its name.", f"Aucun thème n'a « {st['query']} » dans son nom."))
-            actions((self.ESC, _("clear the search", "effacer la recherche")))
+            title, extra = _("No match"), ""
+            text(_("No theme has '{query}' in its name.", query=st["query"]))
+            actions((self.ESC, _("clear the search")))
         elif e["kind"] == "fetch":
-            title, extra = _("Gallery", "Galerie"), _("· themes made by others", "· thèmes faits par d'autres")
+            title, extra = _("Gallery"), _("· themes made by others")
             rows.append((0, []))
-            text(_("Themes that people made with ccbar and shared, from the ccbar repository on GitHub.",
-                   "Des thèmes faits avec ccbar et partagés, depuis le dépôt de ccbar sur GitHub."), 0, 4, 3)
+            text(_("Themes that people made with ccbar and shared, from the ccbar repository on GitHub."), 0, 4, 3)
             if isinstance(self.theme_gallery, str):
                 text("✗ " + self.theme_gallery, self.attr("red"))
-            actions(("⏎", _("try again", "réessayer") if isinstance(self.theme_gallery, str)
-                     else _("download the list", "télécharger la liste")))
+            actions(("⏎", _("try again") if isinstance(self.theme_gallery, str)
+                     else _("download the list")))
         else:
             title = e["name"]
-            extra = {"gallery": _("· from the gallery", "· de la galerie"), "built-in": _("· built-in", "· fourni"),
-                     "yours": _("· yours", "· à toi")}[e["kind"]]
+            extra = {"gallery": _("· from the gallery"), "built-in": _("· built-in"),
+                     "yours": _("· yours")}[e["kind"]]
             if e.get("desc"):
                 text(e["desc"], 0, 3, 1)
             if e.get("author"):
-                text(_("by ", "par ") + e["author"], dim, 2, 1)
+                text(_("by ") + e["author"], dim, 2, 1)
             if palette is None:
                 text("✗ " + str(st["error"] or ""), self.attr("red"), 4)
             else:
                 rows.append((0, []))
-                rows.append((3, [(0, _("Palette", "Palette"), dim, None)]))
+                rows.append((3, [(0, _("Palette"), dim, None)]))
                 theme = palette if e["kind"] == "gallery" else e["name"]
                 colw = 27 if width >= 52 else max(14, width // 2)
                 for i in range(4):
@@ -7371,34 +8610,33 @@ class ThemesMixin:
                     rows.append((3, row))
                 rows.append((0, []))
                 if not palette:
-                    colors = _("none: your terminal's own colors", "aucune : celles de ton terminal")
+                    colors = _("none: your terminal's own colors")
                 else:
-                    colors = _(f"{len(palette)} named colors; your elements keep theirs",
-                               f"{len(palette)} couleurs nommées ; tes éléments gardent les leurs")
-                rows.append((3, [(0, _("Colors", "Couleurs"), dim, None), (12, fit(colors, width - 12), 0, None)]))
+                    colors = _("{n} named colors; your elements keep theirs", n=len(palette))
+                rows.append((3, [(0, _("Colors"), dim, None), (12, fit(colors, width - 12), 0, None)]))
                 if e["kind"] == "yours":
-                    rows.append((2, [(0, _("File", "Fichier"), dim, None),
+                    rows.append((2, [(0, _("File"), dim, None),
                                      (12, fit_start(short_home(theme_path(e["name"])), width - 12), dim, None)]))
                     if st["error"]:
                         text("⚠ " + st["error"], self.attr("yellow"), 3, 1)
             if e["kind"] == "gallery":
-                apply = ("⏎", _("install it, then apply it (one step to undo)", "l'installer, puis l'appliquer (un pas à annuler)"))
+                apply = ("⏎", _("install it, then apply it (one step to undo)"))
             elif e["name"] == st["current"]:
-                apply = ("⏎", _("keep it (it is your theme)", "le garder (c'est ton thème)"))
+                apply = ("⏎", _("keep it (it is your theme)"))
             else:
-                apply = ("⏎", _("apply it (one step to undo)", "l'appliquer (un pas à annuler)"))
-            new = ("n", _("a new theme of yours, starting from this one", "un nouveau thème à toi, à partir de celui-ci"))
-            search = ("/", _("search", "chercher"))
+                apply = ("⏎", _("apply it (one step to undo)"))
+            new = ("n", _("a new theme of yours, starting from this one"))
+            search = ("/", _("search"))
             if palette is None:
                 if e["kind"] == "gallery":
-                    actions(("⏎", _("try again", "réessayer")))
+                    actions(("⏎", _("try again")))
             elif e["kind"] == "yours":
-                actions(apply, ("e", _("edit its colors", "modifier ses couleurs")), new,
-                        ("P", _("share it to the gallery", "le proposer à la galerie")),
-                        [search, ("d", _("delete it", "le supprimer"))])
+                actions(apply, ("e", _("edit its colors")), new,
+                        ("P", _("share it to the gallery")),
+                        [search, ("d", _("delete it"))])
             else:
-                actions(apply, new, ("e", _("edit its colors in a copy of yours", "modifier ses couleurs dans une copie à toi")),
-                        [search, ("d", _("delete (yours only)", "supprimer (les tiens seulement)"))])
+                actions(apply, new, ("e", _("edit its colors in a copy of yours")),
+                        [search, ("d", _("delete (yours only)"))])
         avail = max(0, bottom - top - 1)
         while len(rows) > avail:  # what does not fit goes, the least important first, from the bottom
             low = min(p for p, _parts in rows)
@@ -7421,9 +8659,9 @@ class ThemesMixin:
 class ThemeEditorMixin:
     # -- the color editor (e in the Themes view): one of your themes color by color, in place under the canvas
     THEME_COLOR_GROUPS = (
-        (_("Base", "Base"), ["black", "white", "gray", "darkgray"]),
-        (_("Colors", "Couleurs"), ["red", "green", "yellow", "blue", "magenta", "cyan"]),
-        (_("Accents", "Accents"), ["claude", "orange", "gold", "lime", "teal", "sky", "navy", "purple", "pink"]),
+        (_("Base"), ["black", "white", "gray", "darkgray"]),
+        (_("Colors"), ["red", "green", "yellow", "blue", "magenta", "cyan"]),
+        (_("Accents"), ["claude", "orange", "gold", "lime", "teal", "sky", "navy", "purple", "pink"]),
     )
     THEME_COLOR_COLUMNS = {3: [[0], [1], [2]], 2: [[0, 1], [2]], 1: [[0, 1, 2]]}  # groups per column
     LIGHTNESS_STEP = 0.04
@@ -7433,14 +8671,14 @@ class ThemeEditorMixin:
         first, as n makes it). (the row to highlight then, whether a click on a tab leaves the view)."""
         kind = entry["kind"] if entry else None
         if kind == "fetch" or palette is None and kind != "yours":
-            self.msg = _("e edits a theme: highlight one first", "e modifie un thème : mets-en un en surbrillance")
+            self.msg = _("e edits a theme: highlight one first")
             return want, False
         if kind != "yours":
             made = self.new_theme(entry, palette, copy=True)
             if not made:
                 return want, False
             want = made
-            self.msg = "✓ " + _(f"{made[1]}: a copy of {entry['name']}, yours to edit", f"{made[1]} : une copie de {entry['name']}, à toi de la modifier")
+            self.msg = "✓ " + _("{made}: a copy of {name}, yours to edit", made=made[1], name=entry["name"])
         name = want[1] if kind != "yours" else entry["name"]
         te = self.theme_editing(name)
         if te is None:
@@ -7458,7 +8696,7 @@ class ThemeEditorMixin:
             with open(path, encoding="utf-8") as f:
                 data = json.load(f)
         except (OSError, ValueError) as e:
-            self.msg = "✗ " + _(f"cannot read {short_home(path)}: {e}", f"impossible de lire {short_home(path)} : {e}")
+            self.msg = "✗ " + _("cannot read {path}: {error}", path=short_home(path), error=e)
             return None
         data = data if isinstance(data, dict) else {}
         base = data.get("base", "none") if data.get("base", "none") in THEMES else "none"
@@ -7486,18 +8724,18 @@ class ThemeEditorMixin:
             self.msg = "✗ " + str(e)
             return False
         te["saved"] = dict(te["colors"])
-        self.msg = "✓ " + _(f"{name} saved · {len(own)} of 19 colors its own", f"{name} sauvé · {len(own)} couleurs sur 19 à lui")
+        self.msg = "✓ " + _("{name} saved · {n} of 19 colors its own", name=name, n=len(own))
         if name == (self.own.get("theme") or "none"):
-            self.msg += _(" · your status line follows", " · ta status line suit")
+            self.msg += _(" · your status line follows")
         else:
-            self.msg += _(" · ⏎ in Themes applies it", " · ⏎ dans Thèmes l'applique")
+            self.msg += _(" · ⏎ in Themes applies it")
         return True
 
     def leave_theme_editor(self):
         """esc in the color editor: True to leave; with unsaved colors, it asks first (save, discard, keep editing)."""
         if not self.theme_dirty():
             return True
-        self.msg = _("Unsaved colors: save them?", "Couleurs non sauvées : les sauver ?")
+        self.msg = _("Unsaved colors: save them?")
         with self.in_context("theme-unsaved"):
             self.draw()
             k = self.key()
@@ -7505,7 +8743,7 @@ class ThemeEditorMixin:
         if k == "s":
             return self.save_theme_colors()
         if k == "d":
-            self.msg = _(f"colors of {self.te['name']} left as they were", f"couleurs de {self.te['name']} laissées telles quelles")
+            self.msg = _("colors of {theme} left as they were", theme=self.te["name"])
             return True
         return False
 
@@ -7552,35 +8790,32 @@ class ThemeEditorMixin:
                 step = self.LIGHTNESS_STEP * (1 if k == c.KEY_RIGHT else -1)
                 new, hls = shift_lightness(now, step, last[1] if last and last[0] == now else None)
                 if new == now:
-                    self.msg = _("as light as it goes", "on ne peut pas plus clair") if step > 0 else \
-                        _("as dark as it goes", "on ne peut pas plus sombre")
+                    self.msg = _("as light as it goes") if step > 0 else \
+                        _("as dark as it goes")
                 te["colors"][name], te["hls"][name] = new, (new, hls)
             elif self.is_enter(k):
-                typed = self.prompt(_(f"{name}: a hex color, #rgb or #rrggbb", f"{name} : une couleur hex, #rvb ou #rrvvbb"),
+                typed = self.prompt(_("{name}: a hex color, #rgb or #rrggbb", name=name),
                                     te["colors"][name])
                 if typed is not None and typed.strip():
                     value = norm_hex(typed)
                     if value:
                         te["colors"][name] = value
                     else:
-                        self.msg = "✗ " + _(f"not a hex color: {typed.strip()} (#rgb or #rrggbb, e.g. #d97757)",
-                                            f"pas une couleur hex : {typed.strip()} (#rvb ou #rrvvbb, par ex. #d97757)")
+                        self.msg = "✗ " + _("not a hex color: {typed} (#rgb or #rrggbb, e.g. #d97757)",
+                                            typed=typed.strip())
             elif k == "r":
                 te["colors"][name] = base_color(te["base"], name)
-                self.msg = _(f"{name}: back to {te['base']}'s {te['colors'][name]}",
-                             f"{name} : retour à celui de {te['base']}, {te['colors'][name]}")
+                self.msg = _("{name}: back to {base}'s {color}", name=name, base=te["base"], color=te["colors"][name])
             elif k == "s":
                 self.save_theme_colors()
 
     def theme_editor_banner(self):
         """[(text, attr)] over the canvas while a theme is edited."""
         te, dim, bold = self.te, self.attr(None, "dim"), self.attr("claude", "bold")
-        out = [(_("Editing ", "Modification de "), dim), (te["name"], bold)]
+        out = [(_("Editing "), dim), (te["name"], bold)]
         if te["name"] == (self.own.get("theme") or "none"):
-            return out + [(_(", your current theme — s saves it, and your status line follows",
-                             ", ton thème actuel — s le sauve, et ta status line suit"), dim)]
-        return out + [(_(" on your layout — s saves it, ⏎ in Themes applies it",
-                         " sur ta disposition — s le sauve, ⏎ dans Thèmes l'applique"), dim)]
+            return out + [(_(", your current theme — s saves it, and your status line follows"), dim)]
+        return out + [(_(" on your layout — s saves it, ⏎ in Themes applies it"), dim)]
 
     def color_swatch(self, y, x, name, theme, width=2):
         """A swatch of a color; with NO_COLOR, where it would not show, brackets."""
@@ -7627,13 +8862,13 @@ class ThemeEditorMixin:
         if frow >= off + area:
             off = frow - area + 1
         te["off"] = off = max(0, min(off, need - area))
-        extra = _(f"· from {te['base']}", f"· depuis {te['base']}")
+        extra = _("· from {base}", base=te["base"])
         if self.theme_dirty():
-            extra += "  ● " + _("unsaved", "non sauvé")
+            extra += "  ● " + _("unsaved")
         if need > area:
             extra += f"  {off + 1}-{min(need, off + area)}/{need}"
-        self.section(top, 0, w, _(f"Colors of {te['name']}", f"Couleurs de {te['name']}"), extra)
-        base_label = _(f"from {te['base']}", f"de {te['base']}")
+        self.section(top, 0, w, _("Colors of {theme}", theme=te["name"]), extra)
+        base_label = _("from {base}", base=te["base"])
         for c, rows in enumerate(layout):
             x = 4 + c * colw
             maxx = min(w - 1, x + colw - 2)
@@ -7659,17 +8894,14 @@ class ThemeEditorMixin:
         name = keys[sel]
         value, inherited = te["colors"][name], te["colors"][name] == base_color(te["base"], name)
         if te["base"] == "none" and inherited:
-            help_text = _(f"From none: the terminal's own {name}, shown here with its usual shade. ←→ makes it darker or "
-                          f"lighter, ⏎ types a hex.",
-                          f"De none : le {name} du terminal, montré ici dans sa teinte habituelle. ←→ l'assombrit ou "
-                          f"l'éclaircit, ⏎ pour taper un hex.")
+            help_text = _("From none: the terminal's own {name}, shown here with its usual shade. ←→ makes it darker "
+                          "or lighter, ⏎ types a hex.", name=name)
         elif inherited:
-            help_text = _(f"As in {te['base']}. ←→ makes it darker or lighter keeping its hue, ⏎ types a hex.",
-                          f"Comme dans {te['base']}. ←→ l'assombrit ou l'éclaircit en gardant sa teinte, ⏎ pour taper "
-                          f"un hex.")
+            help_text = _("As in {base}. ←→ makes it darker or lighter keeping its hue, ⏎ types a hex.",
+                          base=te["base"])
         else:
-            help_text = _(f"Yours: {te['base']} has {base_color(te['base'], name)}, r goes back to it.",
-                          f"À toi : {te['base']} a {base_color(te['base'], name)}, r y revient.")
+            help_text = _("Yours: {base} has {color}, r goes back to it.",
+                          base=te["base"], color=base_color(te["base"], name))
         help_text = self.keys_text(help_text)
         if foot:
             y = top + 1 + area + 1
@@ -7693,40 +8925,39 @@ class ThemeEditorMixin:
 class KeysMixin:
     # The ? screen: columns of (group, [(key, what it does)])
     KEY_LIST = (
-        ((_("Select & move", "Choisir et bouger"), [
-            ("←→↑↓", _("select an element", "choisir un élément")), ("hjkl", _("the same", "pareil")),
-            (_("⇧+arrows", "⇧+flèches"), _("move it", "le déplacer")), ("m", _("move mode", "mode déplacement")),
-            (_("click", "clic"), _("select", "choisir")), (_("drag", "glisser"), _("move with the mouse", "déplacer à la souris")),
-            (_("double-click", "double-clic"), _("its options", "ses options")),
-            (_("wheel", "molette"), _("line to line", "de ligne en ligne"))]),
-         (_("In the views", "Dans les vues"), [("n", _("Themes: new from it", "Thèmes : nouveau depuis")),
-                                               ("e", _("Themes: edit colors", "Thèmes : modif. couleurs")),
-                                               ("d", _("Themes: delete yours", "Thèmes : suppr. les tiens")),
-                                               ("P", _("share to the gallery", "partager à la galerie")),
-                                               ("g", _("Usage: budgets", "Usage : budgets")),
-                                               (_("Home End", "Début Fin"), _("first, last row", "1re, dernière ligne"))])),
-        ((_("Edit", "Modifier"), [
-            ("a", _("add an element", "ajouter un élément")), ("y", _("duplicate", "dupliquer")),
-            ("d", _("delete", "supprimer")), ("⏎", _("options", "options")), ("c", _("color", "couleur")),
-            ("b", _("background", "fond")), ("u", _("undo", "annuler")), ("U", _("redo", "rétablir"))]),
-         (_("Lines", "Lignes"), [("n", _("new line below", "nouvelle ligne dessous")),
-                                 ("D", _("delete the line", "supprimer la ligne"))]),
-         (_("Preview", "Aperçu"), [("p", _("real session / sample", "vraie session / exemple")),
-                                   ("w", _("width", "largeur")),
-                                   ("v", _("raw, as Claude Code shows it", "brut, comme Claude Code"))])),
-        ((_("Views", "Vues"), [
-            ("tab", _("next view", "vue suivante")), ("⇧tab", _("previous view", "vue précédente")),
-            ("o", _("presets", "presets")), ("t", _("themes", "thèmes")), ("$", _("usage", "usage")),
-            ("g", _("settings", "réglages")), ("/", _("search a list", "chercher dans une liste")),
-            ("?", _("this list", "cette liste"))]),
-         (_("Layout", "Disposition"), [
-            ("s", _("save", "sauver")), ("S", _("save as a preset", "sauver comme preset")),
-            ("i", _("show it in Claude Code", "l'afficher dans Claude Code")),
-            ("R", _("back to the default", "revenir au défaut")), ("q", _("quit", "quitter"))])),
+        ((_("Select & move"), [
+            ("←→↑↓", _("select an element")), ("hjkl", _("the same")),
+            (_("⇧+arrows"), _("move it")), ("m", _("move mode")),
+            (_("click"), _("select")), (_("drag"), _("move with the mouse")),
+            (_("double-click"), _("its options")),
+            (_("wheel"), _("line to line"))]),
+         (_("In the views"), [("n", _("Themes: new from it")),
+                                               ("e", _("Themes: edit colors")),
+                                               ("d", _("Themes: delete yours")),
+                                               ("P", _("share to the gallery")),
+                                               ("g", _("Usage: budgets")),
+                                               (_("Home End"), _("first, last row"))])),
+        ((_("Edit"), [
+            ("a", _("add an element")), ("y", _("duplicate")),
+            ("d", _("delete")), ("⏎", _("options")), ("c", _("color")),
+            ("b", _("background")), ("u", _("undo")), ("U", _("redo"))]),
+         (_("Lines"), [("n", _("new line below")),
+                                 ("D", _("delete the line"))]),
+         (_("Preview"), [("p", _("real session / sample")),
+                                   ("w", _("width")),
+                                   ("v", _("raw, as Claude Code shows it"))])),
+        ((_("Views"), [
+            ("tab", _("next view")), ("⇧tab", _("previous view")),
+            ("o", _("presets")), ("t", _("themes")), ("$", _("usage")),
+            ("g", _("settings")), ("/", _("search a list")),
+            ("?", _("this list"))]),
+         (_("Layout"), [
+            ("s", _("save")), ("S", _("save as a preset")),
+            ("i", _("show it in Claude Code")),
+            ("R", _("back to the default")), ("q", _("quit"))])),
     )
-    NEW_IN = (_("New in 2.3:", "Nouveau en 2.3 :"),
-              _("P shares a preset or theme to the gallery; w shows what's new.",
-                "P partage un preset ou un thème dans la galerie ; w montre les nouveautés."))
+    NEW_IN = (_("New in 2.3:"),
+              _("P shares a preset or theme to the gallery; w shows what's new."))
 
     # -- the list of keys
     def key_columns(self, w):
@@ -7777,9 +9008,8 @@ class KeysMixin:
             off = max(0, min(off, total - visible))
             self.scr.erase()
             self.draw_header(w, self.data()[2])
-            x = 2 + self.put(2, 2, _("All keys", "Toutes les touches"), self.attr(None, "bold"))
-            self.put(2, x + 1, fit(_("· the line at the bottom shows the ones for what you are doing",
-                                     "· la ligne du bas montre celles de ce que tu fais"), max(0, w - x - 2)),
+            x = 2 + self.put(2, 2, _("All keys"), self.attr(None, "bold"))
+            self.put(2, x + 1, fit(_("· the line at the bottom shows the ones for what you are doing"), max(0, w - x - 2)),
                      self.attr(None, "dim"))
             gap = max(4, min(10, (w - 4 - sum(widths)) // max(1, len(cols))))
             x = 2
@@ -7828,7 +9058,7 @@ class KeysMixin:
 class PresetsMixin:
     def save_as(self):
         name, _modified = self.preset_status()
-        name = self.prompt(_("Save the layout as preset:", "Sauver la disposition comme preset :"),
+        name = self.prompt(_("Save the layout as preset:"),
                            name if name and name in saved_presets() else "")
         if not name:
             return
@@ -7838,16 +9068,16 @@ class PresetsMixin:
             self.msg = str(e)
             return
         if name in saved_presets() and name != self.cfg.get("preset") and \
-                not self.confirm(_(f"Replace preset '{name}'?", f"Remplacer le preset « {name} » ?")):
+                not self.confirm(_("Replace preset '{name}'?", name=name)):
             return
         write_preset(name, self.cfg)
         self.cfg["preset"] = name
         self.save()
-        self.msg = "✓ " + _("preset saved:", "preset sauvé :") + f" {name}"
+        self.msg = "✓ " + _("preset saved:") + f" {name}"
 
     # -- the presets view
-    PRESET_GROUPS = (("yours", _("Yours", "Les tiens")), ("built-in", _("Built-in", "Fournis")),
-                     ("gallery", _("Gallery", "Galerie")))
+    PRESET_GROUPS = (("yours", _("Yours")), ("built-in", _("Built-in")),
+                     ("gallery", _("Gallery")))
     NOT_ELEMENTS = ("sep", "spacer", "newline", "deco", "rule", "text")  # left out of a preset's elements
     LEAVE = "leave the view"  # a key that is no key: a click on another view's tab
 
@@ -7869,8 +9099,7 @@ class PresetsMixin:
             self.cfg = apply_layout(self.cfg, layout, name)
             self.sel = [0, None, None]
             self.fix_sel()
-            self.msg = "✓ " + _(f"preset '{name}' loaded · s to keep it · u to undo",
-                                f"preset « {name} » chargé · s pour le garder · u pour annuler")
+            self.msg = "✓ " + _("preset '{name}' loaded · s to keep it · u to undo", name=name)
 
     def gallery_entries(self):
         if isinstance(self.gallery, list):
@@ -7878,7 +9107,7 @@ class PresetsMixin:
         return [("", "gallery-fetch")]
 
     def fetch_gallery(self):
-        self.msg = _("downloading the gallery…", "téléchargement de la galerie…")
+        self.msg = _("downloading the gallery…")
         self.draw()
         self.scr.refresh()
         try:
@@ -7903,14 +9132,12 @@ class PresetsMixin:
     def take_from_gallery(self, name, layout):
         """Save a gallery preset as one of yours; False if you said no or it cannot be."""
         if layout_commands(layout):
-            self.msg = "✗ " + _(f"'{name}' runs commands: ccbar load gallery/{name} shows them first",
-                                f"« {name} » lance des commandes : ccbar load gallery/{name} les montre d'abord")
+            self.msg = "✗ " + _("'{name}' runs commands: ccbar load gallery/{name} shows them first", name=name)
             return False
         try:
             store_download(name, layout)
         except PresetExists:
-            if not self.confirm(_(f"Replace your preset '{name}' with the gallery's?",
-                                  f"Remplacer ton preset « {name} » par celui de la galerie ?")):
+            if not self.confirm(_("Replace your preset '{name}' with the gallery's?", name=name)):
                 return False
             store_download(name, layout, force=True)
         return True
@@ -8047,11 +9274,11 @@ class PresetsMixin:
                 self.share_from_presets(entry, own)
             elif k == "d":
                 if kind != "saved":
-                    self.msg = _("d deletes your own presets only", "d ne supprime que tes propres presets")
-                elif self.confirm(_(f"Delete preset '{name}'?", f"Supprimer le preset « {name} » ?")):
+                    self.msg = _("d deletes your own presets only")
+                elif self.confirm(_("Delete preset '{name}'?", name=name)):
                     try:
                         delete_preset(name)
-                        self.msg = "✓ " + _(f"preset '{name}' deleted", f"preset « {name} » supprimé")
+                        self.msg = "✓ " + _("preset '{name}' deleted", name=name)
                     except ValueError as e:
                         self.msg = "✗ " + str(e)
 
@@ -8060,15 +9287,14 @@ class PresetsMixin:
         new preset, if it is listed apart."""
         kind, name = entry["kind"], entry["name"]
         if kind == "saved":
-            self.msg = _(f"'{name}' is one of yours already", f"« {name} » est déjà à toi")
+            self.msg = _("'{name}' is one of yours already", name=name)
         elif kind == "gallery":
             if original is None:
                 self.gallery_layouts.pop(name, None)
             elif self.take_from_gallery(name, original):
-                self.msg = "✓ " + _(f"'{name}' is one of your presets now · ⏎ loads it",
-                                    f"« {name} » fait partie de tes presets · ⏎ le charge")
+                self.msg = "✓ " + _("'{name}' is one of your presets now · ⏎ loads it", name=name)
         elif kind == "built-in" and layout is not None:
-            new = self.prompt(_(f"Keep a copy of '{name}' as:", f"Garder une copie de « {name} » sous :"), f"my-{name}")
+            new = self.prompt(_("Keep a copy of '{name}' as:", name=name), f"my-{name}")
             if not new:
                 return None
             try:
@@ -8076,10 +9302,10 @@ class PresetsMixin:
             except ValueError as e:
                 self.msg = str(e)
                 return None
-            if new in saved_presets() and not self.confirm(_(f"Replace preset '{new}'?", f"Remplacer le preset « {new} » ?")):
+            if new in saved_presets() and not self.confirm(_("Replace preset '{new}'?", new=new)):
                 return None
             write_preset(new, normalize_config(copy.deepcopy(layout)))
-            self.msg = "✓ " + _(f"kept as your preset '{new}' · ⏎ loads it", f"gardé dans ton preset « {new} » · ⏎ le charge")
+            self.msg = "✓ " + _("kept as your preset '{new}' · ⏎ loads it", new=new)
             return "saved", new
         return None
 
@@ -8093,7 +9319,7 @@ class PresetsMixin:
             seconds = time.time() - os.path.getmtime(preset_path(name))
         except OSError:
             return ""
-        return _("saved just now", "sauvé à l'instant") if seconds < 60 else _("saved ", "sauvé ") + ago(seconds)
+        return _("saved just now") if seconds < 60 else _("saved ") + ago(seconds)
 
     def preset_elements(self, cfg):
         """The names of a layout's elements, each once, without separators, spacers, rules and text."""
@@ -8129,28 +9355,26 @@ class PresetsMixin:
         e = st["entry"]
         current, modified = st["status"]
         if e is None:
-            return [(_("No preset matches: this is your layout", "Aucun preset ne correspond : voici ta disposition"), dim)]
+            return [(_("No preset matches: this is your layout"), dim)]
         if e["kind"] == "save":
-            return [(_("Your layout as it is now", "Ta disposition telle qu'elle est"), bold),
-                    (_(" — ⏎ saves it as one of your presets", " — ⏎ la garde parmi tes presets"), dim)]
+            return [(_("Your layout as it is now"), bold),
+                    (_(" — ⏎ saves it as one of your presets"), dim)]
         if e["kind"] == "fetch":
             if isinstance(self.gallery, str):
-                return [("✗ " + _("gallery: ", "galerie : ") + self.gallery, self.attr("red"))]
-            return [(_("Your layout", "Ta disposition"), bold),
-                    (_(" — ⏎ downloads the gallery: presets made by others",
-                       " — ⏎ télécharge la galerie : des presets faits par d'autres"), dim)]
+                return [("✗ " + _("gallery: ") + self.gallery, self.attr("red"))]
+            return [(_("Your layout"), bold),
+                    (_(" — ⏎ downloads the gallery: presets made by others"), dim)]
         if st["layout"] is None:
             return [("✗ " + str(st["error"] or ""), self.attr("red")),
-                    (_(" — this is your layout", " — voici ta disposition"), dim)]
-        out = [(_("Previewing ", "Aperçu de "), dim), (e["name"], bold)]
+                    (_(" — this is your layout"), dim)]
+        out = [(_("Previewing "), dim), (e["name"], bold)]
         if e["kind"] != "gallery" and e["name"] == current:
-            out.append((_(", your current layout", ", ta disposition actuelle"), dim))
+            out.append((_(", your current layout"), dim))
             if modified:
-                out.append((_(" — as saved, without your unsaved changes", " — telle que sauvée, sans tes changements"),
+                out.append((_(" — as saved, without your unsaved changes"),
                             self.attr("yellow")))
             return out
-        return out + [(_(" with your session — nothing changes until you load it",
-                         " avec ta session — rien ne change tant que tu ne le charges pas"), dim)]
+        return out + [(_(" with your session — nothing changes until you load it"), dim)]
 
     def preset_tag(self, e, split):
         """(text, attr) after a row's name."""
@@ -8161,13 +9385,13 @@ class PresetsMixin:
             if isinstance(got, str):
                 return "✗ " + got, self.attr("red")
             if e["name"] in saved_presets():
-                return _("also yours", "aussi à toi"), dim
+                return _("also yours"), dim
             return (e.get("desc", "") if not split else ""), dim
         if e["name"] == current:
             if modified:
-                return _("current · unsaved changes", "actuel · changements non sauvés"), self.attr("yellow")
+                return _("current · unsaved changes"), self.attr("yellow")
             when = self.saved_when(e["name"]) if e["kind"] == "saved" else ""
-            return _("current", "actuel") + (" · " + when if when else ""), self.attr("claude")
+            return _("current") + (" · " + when if when else ""), self.attr("claude")
         if e["kind"] == "saved":
             return self.saved_when(e["name"]), dim
         return (e.get("desc", "") if not split else ""), dim
@@ -8176,7 +9400,7 @@ class PresetsMixin:
         st = self.pv
         entries, sel = st["entries"], st["sel"]
         extra = ("/ " + st["query"] + ("▏" if st["searching"] else "")) if st["searching"] or st["query"] else ""
-        self.pane_title(top, 0, lw, _("Presets", "Presets"), extra, self.attr("claude", "bold"))
+        self.pane_title(top, 0, lw, _("Presets"), extra, self.attr("claude", "bold"))
         groups = dict(self.PRESET_GROUPS)
         rows, group = [], None  # ("title", label) and ("entry", index)
         for i, e in enumerate(entries):
@@ -8185,7 +9409,7 @@ class PresetsMixin:
                 rows.append(("title", groups[group]))
             rows.append(("entry", i))
         if not entries:
-            rows.append(("none", _(f"nothing matches '{st['query']}'", f"rien ne correspond à « {st['query']} »")))
+            rows.append(("none", _("nothing matches '{query}'", query=st["query"])))
         visible = max(1, bottom - top - 1)
         r = rows.index(("entry", sel)) if entries else 0
         off = st["off"]
@@ -8211,11 +9435,11 @@ class PresetsMixin:
                 self.put(y, 2, "❯", self.attr("claude", "bold"))
             tag = ("", 0)
             if e["kind"] == "save":
-                label, a = _("+ save the current layout as…", "+ sauver la disposition actuelle sous…"), self.attr("claude")
+                label, a = _("+ save the current layout as…"), self.attr("claude")
             elif e["kind"] == "fetch":
-                label, a = (_("↓ gallery: presets made by others", "↓ galerie : presets faits par d'autres"),
+                label, a = (_("↓ gallery: presets made by others"),
                             self.attr("claude")) if not isinstance(self.gallery, str) else \
-                    ("✗ " + _("gallery: ", "galerie : ") + self.gallery, self.attr("red"))
+                    ("✗ " + _("gallery: ") + self.gallery, self.attr("red"))
             else:
                 mine = e["kind"] == "saved" or e["name"] == st["status"][0] and e["kind"] != "gallery"
                 label, a = clip(e["name"], namew), self.attr(None, "bold" if mine else "")
@@ -8266,82 +9490,76 @@ class PresetsMixin:
                 wrapped.append((mine, parts, width - dx))
 
         if e is None:
-            title, extra = _("No match", "Aucun résultat"), ""
-            text(_(f"No preset has '{st['query']}' in its name or description.",
-                   f"Aucun preset n'a « {st['query']} » dans son nom ou sa description."), dim, 4)
-            actions((self.ESC, _("clear the search", "effacer la recherche")))
+            title, extra = _("No match"), ""
+            text(_("No preset has '{query}' in its name or description.", query=st["query"]), dim, 4)
+            actions((self.ESC, _("clear the search")))
         elif e["kind"] == "fetch":
-            title, extra = _("Gallery", "Galerie"), _("· presets made by others", "· presets faits par d'autres")
-            text(_("Status lines that people made with ccbar and shared, from the ccbar repository on GitHub.",
-                   "Des lignes de statut faites avec ccbar et partagées, depuis le dépôt de ccbar sur GitHub."), 0, 4, 3)
+            title, extra = _("Gallery"), _("· presets made by others")
+            text(_("Status lines that people made with ccbar and shared, from the ccbar repository on GitHub."), 0, 4, 3)
             if isinstance(self.gallery, str):
                 text("✗ " + self.gallery, self.attr("red"), 4)
-            actions(("⏎", _("try again", "réessayer") if isinstance(self.gallery, str)
-                     else _("download the list", "télécharger la liste")))
+            actions(("⏎", _("try again") if isinstance(self.gallery, str)
+                     else _("download the list")))
         else:
             if e["kind"] == "save":
-                title, extra = _("Your layout", "Ta disposition"), _("· as it is now", "· telle qu'elle est")
-                text(_("Keep it as a preset, to come back to it later or to share it.",
-                       "Garde-la comme preset, pour y revenir plus tard ou la partager."), 0, 4)
+                title, extra = _("Your layout"), _("· as it is now")
+                text(_("Keep it as a preset, to come back to it later or to share it."), 0, 4)
             else:
                 title = e["name"]
-                extra = {"gallery": _("· from the gallery", "· de la galerie"), "built-in": _("· built-in", "· fourni"),
-                         "saved": _("· yours", "· à toi")}[e["kind"]]
+                extra = {"gallery": _("· from the gallery"), "built-in": _("· built-in"),
+                         "saved": _("· yours")}[e["kind"]]
                 if e["kind"] == "saved":
                     when = self.saved_when(e["name"])
                     if e["name"] == "autosave":
-                        when = _("Your layout before the last preset you loaded",
-                                 "Ta disposition d'avant le dernier preset chargé") + " · " + when
+                        when = _("Your layout before the last preset you loaded") + " · " + when
                     text(when[:1].upper() + when[1:], 0, 4)
                 elif e.get("desc"):
                     text(e["desc"], 0, 4)
                 if e.get("author"):
-                    text(_("by ", "par ") + e["author"], dim, 2, 1)
+                    text(_("by ") + e["author"], dim, 2, 1)
                 if e["kind"] != "gallery" and e["name"] == current:
-                    text(_("Your current layout, with unsaved changes", "Ta disposition actuelle, avec des changements non sauvés")
-                         if modified else _("Your current layout", "Ta disposition actuelle"),
+                    text(_("Your current layout, with unsaved changes")
+                         if modified else _("Your current layout"),
                          self.attr("yellow" if modified else "claude"), 4, 1)
             shown = own if e["kind"] == "save" else (self.cfg if st["layout"] is not None else None)
             if st["layout"] is None and e["kind"] != "save":
                 text("✗ " + str(st["error"] or ""), self.attr("red"), 4)
             if shown is not None:
                 rows.append((0, []))
-                field(_("Lines", "Lignes"), str(len(shown.get("lines", []))), prio=1)
+                field(_("Lines"), str(len(shown.get("lines", []))), prio=1)
                 names = self.preset_elements(shown)
-                field(_("Elements", "Éléments"), "", 0, 3,
-                      [n + "," for n in names[:-1]] + names[-1:] if names else [_("none", "aucun")])
+                field(_("Elements"), "", 0, 3,
+                      [n + "," for n in names[:-1]] + names[-1:] if names else [_("none")])
                 commands = layout_commands(st["original"] if e["kind"] != "save" else own)
                 if not commands:
-                    field(_("Commands", "Commandes"), _("none", "aucune"), self.attr("green"))
+                    field(_("Commands"), _("none", context="commands"), self.attr("green"))
                 elif e["kind"] == "gallery":
-                    field(_("Commands", "Commandes"), _(f"{len(commands)}, removed until you load it with "
-                                                        f"ccbar load gallery/{e['name']}",
-                                                        f"{len(commands)}, retirées tant que tu ne le charges pas avec "
-                                                        f"ccbar load gallery/{e['name']}"), self.attr("yellow"), 3)
+                    field(_("Commands"), _("{n}, removed until you load it with ccbar load gallery/{name}",
+                                                        n=len(commands), name=e["name"]), self.attr("yellow"), 3)
                 else:
-                    field(_("Commands", "Commandes"), ", ".join(commands), self.attr("yellow"), 2)
-                theme = _("keeps yours", "garde le tien") + f" ({own.get('theme') or 'none'})"
+                    field(_("Commands"), ", ".join(commands), self.attr("yellow"), 2)
+                theme = _("keeps yours") + f" ({own.get('theme') or 'none'})"
                 made = (st["original"] or {}).get("theme") if e["kind"] != "save" else None
                 if made and made != own.get("theme"):
-                    theme += _(f" · made with {made}", f" · fait avec {made}")
-                field(_("Theme", "Thème"), theme, prio=1)
+                    theme += _(" · made with {made}", made=made)
+                field(_("Theme"), theme, prio=1)
             if e["kind"] == "save":
-                actions(("⏎", _("save it as one of your presets", "la garder parmi tes presets")),
-                        ("P", _("share it to the gallery", "la proposer à la galerie")))
+                actions(("⏎", _("save it as one of your presets")),
+                        ("P", _("share it to the gallery", context="layout")))
             elif st["layout"] is None:
                 if e["kind"] == "gallery":
-                    actions(("⏎", _("try again", "réessayer")))
+                    actions(("⏎", _("try again")))
             elif e["kind"] == "gallery" and layout_commands(st["original"]):
                 pass  # ⏎ and s say why not: the commands are to be seen first, with ccbar load
             else:
-                load = ("⏎", _("load it (your layout goes to autosave)", "le charger (ta disposition va dans autosave)"))
+                load = ("⏎", _("load it (your layout goes to autosave)"))
                 if e["kind"] == "saved":
-                    actions(load, ("P", _("share it to the gallery", "le proposer à la galerie")),
-                            ("d", _("delete it", "le supprimer")))
+                    actions(load, ("P", _("share it to the gallery")),
+                            ("d", _("delete it")))
                 elif e["kind"] == "built-in":
-                    actions(load, ("s", _("keep a copy as one of your presets", "en garder une copie dans tes presets")))
+                    actions(load, ("s", _("keep a copy as one of your presets")))
                 else:
-                    actions(load, ("s", _("keep it as one of your presets", "le garder dans tes presets")))
+                    actions(load, ("s", _("keep it as one of your presets")))
         avail = max(0, bottom - top - 1)
         while len(rows) > avail:  # what does not fit goes, the least important first, from the bottom
             low = min(p for p, _parts in rows)
@@ -8380,19 +9598,17 @@ class ShareMixin:
             except ValueError as e:
                 self.msg = "✗ " + str(e)
                 return
-            self.share_dialog("preset", entry["name"], layout, _(f"your preset {entry['name']}", f"ton preset {entry['name']}"))
+            self.share_dialog("preset", entry["name"], layout, _("your preset {name}", name=entry["name"]))
         elif kind == "save":
             current = own.get("preset")
             name = current if current in saved_presets() else f"my-{current}" if current else "my-layout"
-            self.share_dialog("preset", name, share_layout(own), _("your layout as it is now", "ta disposition telle qu'elle est"))
+            self.share_dialog("preset", name, share_layout(own), _("your layout as it is now"))
         elif kind == "built-in":
-            self.msg = _(f"'{entry['name']}' comes with ccbar: s keeps a copy of yours, which P then shares",
-                         f"« {entry['name']} » est fourni avec ccbar : s en garde une copie à toi, que P partage ensuite")
+            self.msg = _("'{name}' comes with ccbar: s keeps a copy of yours, which P then shares", name=entry["name"])
         elif kind == "gallery":
-            self.msg = _(f"'{entry['name']}' is in the gallery already", f"« {entry['name']} » est déjà dans la galerie")
+            self.msg = _("'{name}' is in the gallery already", name=entry["name"])
         else:
-            self.msg = _("P shares one of your presets, or your layout (its row is under yours)",
-                         "P partage un de tes presets, ou ta disposition (sa ligne est sous les tiens)")
+            self.msg = _("P shares one of your presets, or your layout (its row is under yours)")
 
     def share_from_themes(self, entry):
         """P in the Themes view: one of your themes."""
@@ -8403,14 +9619,14 @@ class ShareMixin:
             except (OSError, ValueError) as e:
                 self.msg = "✗ " + str(e)
                 return
-            self.share_dialog("theme", entry["name"], theme, _(f"your theme {entry['name']}", f"ton thème {entry['name']}"))
+            self.share_dialog("theme", entry["name"], theme, _("your theme {name}", name=entry["name"]))
         elif kind == "built-in":
-            self.msg = _(f"'{entry['name']}' comes with ccbar: n makes a theme of yours from it, which P then shares",
-                         f"« {entry['name']} » est fourni avec ccbar : n en fait un thème à toi, que P partage ensuite")
+            self.msg = _("'{name}' comes with ccbar: n makes a theme of yours from it, which P then shares",
+                         name=entry["name"])
         elif kind == "gallery":
-            self.msg = _(f"'{entry['name']}' is in the gallery already", f"« {entry['name']} » est déjà dans la galerie")
+            self.msg = _("'{name}' is in the gallery already", name=entry["name"])
         else:
-            self.msg = _("P shares one of your themes: highlight one", "P partage un de tes thèmes : mets-en un en surbrillance")
+            self.msg = _("P shares one of your themes: highlight one")
 
     def gallery_check(self, kind):
         """The gallery's names, read in the background: {"names": [...] or None, "error": text or None}. The lists
@@ -8500,7 +9716,7 @@ class ShareMixin:
                     return
                 continue
             if k == "\x1b":
-                self.msg = _("not shared", "pas partagé")
+                self.msg = _("not shared")
                 return
             field = st["fields"][st["field"]]
             if self.is_enter(k):
@@ -8533,14 +9749,14 @@ class ShareMixin:
             return
         check = st["check"]
         if check and not self.checked(check):  # the names did not come yet: wait for them, a while
-            self.msg = _("checking the gallery's names…", "vérification des noms de la galerie…")
+            self.msg = _("checking the gallery's names…")
             self.draw()
             self.draw_share()
             self.scr.refresh()
             check["thread"].join(self.SHARE_WAIT[1])
             self.msg = ""
             if not self.checked(check):
-                check["error"] = _("no answer", "pas de réponse")
+                check["error"] = _("no answer")
             if self.name_problem():
                 st["field"] = 0
                 return
@@ -8555,9 +9771,8 @@ class ShareMixin:
             if len(share_url(name, description, st["layout"], kind, room)[0]) <= room:
                 url, path = share_link(name, description, st["layout"], kind, limit=room)
         st["done"] = {"url": url, "path": path, "opened": opened}
-        self.msg = "✓ " + (_("opened in your browser: check it and press Submit", "ouvert dans ton navigateur : relis et clique sur Submit")
-                           if opened else _("copy the link into a browser, then press Submit",
-                                            "copie le lien dans un navigateur, puis clique sur Submit"))
+        self.msg = "✓ " + (_("opened in your browser: check it and press Submit")
+                           if opened else _("copy the link into a browser, then press Submit"))
 
     def open_browser(self, url):
         """The link in the browser, the editor's screen put aside meanwhile (a browser in the terminal has it);
@@ -8676,12 +9891,10 @@ class ShareMixin:
         red, yellow, green = self.attr("red"), self.attr("yellow"), self.attr("green")
         width = w - 6
         self.put(2, 0, " " * w)
-        x = self.GUTTER + self.put(2, self.GUTTER, _("Sharing ", "Partage de "), dim)
+        x = self.GUTTER + self.put(2, self.GUTTER, _("Sharing "), dim)
         x += self.put(2, x, fit(st["what"], max(0, w - 1 - x)), bold)
-        shows = _(" — the gallery shows it on its default layout, with sample data",
-                  " — la galerie l'affiche sur sa disposition par défaut, avec des données d'exemple") \
-            if st["kind"] == "theme" else _(" — the gallery shows it with sample data",
-                                            " — la galerie l'affiche avec des données d'exemple")
+        shows = _(" — the gallery shows it on its default layout, with sample data") \
+            if st["kind"] == "theme" else _(" — the gallery shows it with sample data")
         self.put(2, x, fit(shows, max(0, w - 1 - x)), dim)
         for y in range(top, bottom):
             self.put(y, 0, " " * w)
@@ -8701,24 +9914,21 @@ class ShareMixin:
 
         if st["done"]:
             done = st["done"]
-            title = _("Shared", "Partagé")
+            title = _("Shared")
             shown = self.share_link_shown(done)
             if shown:
                 text(SHARE_OPENED if done["opened"] else
-                     _("No browser opened: open this link in one, check it and press Submit:",
-                       "Aucun navigateur ouvert : ouvre ce lien dans un navigateur, relis et clique sur Submit :"),
+                     _("No browser opened: open this link in one, check it and press Submit:"),
                      green if done["opened"] else yellow, 4, 2, then=3)
             else:
-                text(_("Opened in your browser: check it and press Submit.",
-                       "Ouvert dans ton navigateur : relis et clique sur Submit.") if done["opened"] else
-                     _("No browser opened: open the link in one, check it and press Submit.",
-                       "Aucun navigateur ouvert : ouvre le lien dans un navigateur, relis et clique sur Submit."),
+                text(_("Opened in your browser: check it and press Submit.") if done["opened"] else
+                     _("No browser opened: open the link in one, check it and press Submit."),
                      green if done["opened"] else yellow, 4, 2, then=3)
             if done["path"]:
                 text(paste_file(short_home(done["path"]), st["kind"]), 0, 5, 3, then=5)
             # the link, or the file that has it, on as many rows as it takes: cut, neither could be copied
             if not shown:
-                text(_("The link, too long to show here, is in:", "Le lien, trop long pour s'afficher ici, est dans :"),
+                text(_("The link, too long to show here, is in:"),
                      dim, 5, 1)
             link = done["url"] if shown else short_home(done["link_file"])
             chunks = [link[i:i + width] for i in range(0, len(link), width)]
@@ -8727,16 +9937,16 @@ class ShareMixin:
                 chunks = chunks[:room - 1] + [fit(chunks[room - 1] + "…", width)]
             rows += [(6, [(0, chunk, self.attr("claude"), None)]) for chunk in chunks]
         elif st["problems"]:
-            title = _("Cannot share", "Partage impossible")
-            what = _("This theme", "Ce thème") if st["kind"] == "theme" else _("This layout", "Cette disposition")
-            rows.append((6, [(0, _(f"{what} cannot go into the gallery:", f"{what} ne peut pas aller dans la galerie :"), bold, None)]))
+            title = _("Cannot share")
+            what = _("This theme") if st["kind"] == "theme" else _("This layout")
+            rows.append((6, [(0, _("{what} cannot go into the gallery:", what=what), bold, None)]))
             for problem in st["problems"]:
                 text(problem, red, 4, 2, 2, (0, "✗", red, None))
-            text(_("Change it, then P again. esc closes.", "Modifie-le, puis P à nouveau. échap ferme."), dim, 3, 1)
+            text(_("Change it, then P again. esc closes."), dim, 3, 1)
         else:
-            title = _("Share to the gallery", "Partager dans la galerie")
-            labelw = max(text_width(_("Name", "Nom")), text_width(_("Description", "Description"))) + 2
-            for i, label in enumerate((_("Name", "Nom"), _("Description", "Description"))):
+            title = _("Share to the gallery")
+            labelw = max(text_width(_("Name")), text_width(_("Description"))) + 2
+            for i, label in enumerate((_("Name"), _("Description"))):
                 value, on = "".join(st["fields"][i]), st["field"] == i
                 length = len(" ".join(value.split()))
                 count = f"{length}/100" if i == 1 else ""
@@ -8751,23 +9961,21 @@ class ShareMixin:
                     if problem:
                         text("✗ " + problem, red, 5, 1, labelw)
                     elif check and check["error"]:
-                        text("⚠ " + _("you can share anyway · ", "tu peux partager quand même · ") + names_unchecked(check["error"]),
+                        text("⚠ " + _("you can share anyway · ") + names_unchecked(check["error"]),
                              yellow, 3, 2, labelw)
                     elif check and check["names"] is None:
-                        text(_("checking the gallery's names…", "vérification des noms de la galerie…"), dim, 3, 1, labelw)
+                        text(_("checking the gallery's names…"), dim, 3, 1, labelw)
                     else:
-                        text("✓ " + _("no such name in the gallery yet", "ce nom n'est pas encore dans la galerie"), green, 3, 1, labelw)
+                        text("✓ " + _("no such name in the gallery yet"), green, 3, 1, labelw)
             problem = st["error"] or self.description_problem()
             if problem:
                 text("✗ " + problem, red, 5, 1, labelw)
             rows.append((1, []))
-            shared = _("Only its colors are shared.", "Seules ses couleurs sont partagées.") if st["kind"] == "theme" else \
-                _("Only the layout and its look are shared: not your theme, budgets or alerts.",
-                  "Seuls la disposition et son apparence sont partagées : ni ton thème, ni tes budgets, ni tes alertes.")
+            shared = _("Only its colors are shared.") if st["kind"] == "theme" else \
+                _("Only the layout and its look are shared: not your theme, budgets or alerts.")
             text(shared, dim, 2, 1)
             key = self.keys_text("⏎")
-            text(_("opens a prefilled GitHub issue in your browser; it becomes public once you submit it",
-                   "ouvre une issue GitHub préremplie dans ton navigateur ; elle devient publique une fois envoyée"),
+            text(_("opens a prefilled GitHub issue in your browser; it becomes public once you submit it"),
                  dim, 5, 3, text_width(key) + 1, (0, key, accent, "⏎"), 5, "⏎")
         avail = max(0, bottom - top - 1)
         while len(rows) > avail:  # the least important first, from the bottom
@@ -8841,22 +10049,22 @@ class NewsMixin:
                 rows.append(("", ""))
             rows.append(("version", version))
             for line in lines:
-                for i, part in enumerate(wrap_words(self.keys_text(_(*line)), width - 4)):
+                for i, part in enumerate(wrap_words(self.keys_text(_(line)), width - 4)):
                     rows.append(("bullet" if i == 0 else "more", part))
         if not rows:
-            rows.append(("more", _("Nothing new to tell for this version.", "Rien de neuf à dire pour cette version.")))
+            rows.append(("more", _("Nothing new to tell for this version.")))
         return rows
 
     def draw_news(self, h, w, rows, top, visible, off, launch):
         dim, accent = self.attr(None, "dim"), self.attr("claude", "bold")
         self.scr.erase()
         self.draw_header(w, self.data()[2])
-        x = 2 + self.put(2, 2, _(f"What's new in ccbar {__version__}", f"Les nouveautés de ccbar {__version__}"),
+        x = 2 + self.put(2, 2, _("What's new in ccbar {version}", version=__version__),
                          self.attr(None, "bold"))
         total = len(rows)
         mark = f"{off + 1}-{min(total, off + visible)}/{total}" if total > visible else ""
-        extra = _("· since your last update", "· depuis ta dernière mise à jour") if launch else \
-            _("· the last versions", "· les dernières versions")
+        extra = _("· since your last update") if launch else \
+            _("· the last versions")
         self.put(2, x + 1, fit(extra,
                                max(0, w - x - 4 - text_width(mark))), dim)
         if mark:
@@ -8887,7 +10095,7 @@ class NewsMixin:
 
 class WelcomeMixin:
     # -- the first launch
-    WELCOME_STEPS = (("welcome-layout", _("Layout", "Disposition")), ("welcome-colors", _("Colors", "Couleurs")),
+    WELCOME_STEPS = (("welcome-layout", _("Layout")), ("welcome-colors", _("Colors")),
                      ("welcome-install", "Claude Code"))
 
     def welcome(self):
@@ -8926,17 +10134,16 @@ class WelcomeMixin:
             install(self.cfg)
             self.saved = self.snapshot()
             self._installed = (None, False)
-            done = _("installed: Claude Code shows it at its next refresh", "installé : Claude Code l'affiche à son prochain rafraîchissement")
+            done = _("installed: Claude Code shows it at its next refresh")
         else:
             self.save()
-            done = _("saved · i installs it in Claude Code", "sauvé · i l'installe dans Claude Code")
-        self.msg = "✓ " + done + _(" · now change anything: ⏎ options, a add, ? all keys",
-                                    " · change ce que tu veux : ⏎ options, a ajout, ? touches")
+            done = _("saved · i installs it in Claude Code")
+        self.msg = "✓ " + done + _(" · now change anything: ⏎ options, a add, ? all keys")
 
     @staticmethod
     def welcome_done(own, cfg, picks):
         """What the step bar shows for the steps done: the layout's name, the theme."""
-        layout = picks[0][0] if picks[0] else own.get("preset") or _("default", "par défaut")
+        layout = picks[0][0] if picks[0] else own.get("preset") or _("default", context="layout")
         return [layout, picks[1] or cfg.get("theme") or "none"]
 
     def welcome_list(self, rows, preview, sel, section, note, explain=()):
@@ -8975,12 +10182,11 @@ class WelcomeMixin:
 
     def welcome_layout(self, own, sel):
         """(action, index, (name, layout)): a layout among the built-in presets and the gallery."""
-        section = (_("Pick a layout", "Choisis une disposition"),
-                   _("· the line above shows the one you are on", "· la ligne au-dessus montre celle où tu es"))
-        note = [(_("Built-in layouts, or more from the gallery.",
-                   "Celles fournies, ou d'autres de la galerie."), "dim"), ("", None),
-                (_("Next", "Ensuite"), "head"), (_("Colors, then Claude Code.", "Les couleurs, puis Claude Code."), "dim"),
-                (_("Everything can be changed in the editor.", "Tout se change ensuite dans l'éditeur."), "dim")]
+        section = (_("Pick a layout"),
+                   _("· the line above shows the one you are on"))
+        note = [(_("Built-in layouts, or more from the gallery."), "dim"), ("", None),
+                (_("Next"), "head"), (_("Colors, then Claude Code."), "dim"),
+                (_("Everything can be changed in the editor."), "dim")]
         while True:
             entries = [(n, k) for n, k in list_presets() if k == "built-in"] + self.gallery_entries()
             layouts = {}
@@ -9000,14 +10206,14 @@ class WelcomeMixin:
             rows = []
             for name, kind in entries:
                 if kind == "gallery-fetch":
-                    rows.append((_("↓ more in the gallery…", "↓ plus dans la galerie…") if self.gallery is None
-                                 else "✗ " + _("gallery: ", "galerie : ") + str(self.gallery), "", None))
+                    rows.append((_("↓ more in the gallery…") if self.gallery is None
+                                 else "✗ " + _("gallery: ") + str(self.gallery), "", None))
                 elif kind == "gallery":
                     got = self.gallery_layouts.get(name)
-                    rows.append((name, "✗ " + got if isinstance(got, str) else _("gallery · ", "galerie · ")
+                    rows.append((name, "✗ " + got if isinstance(got, str) else _("gallery · ")
                                  + dict(self.gallery).get(name, ""), None))
                 else:
-                    rows.append((name, _("built-in", "fourni"), None))
+                    rows.append((name, _("built-in"), None))
             action, sel = self.welcome_list(rows, preview, sel, section, note)
             if action != "choose":
                 return action, sel, None
@@ -9029,33 +10235,31 @@ class WelcomeMixin:
         """(action, theme): colors for the layout, starting on the theme picked before, else the layout's."""
         themes = all_themes()
         start = picked or cfg.get("theme")
-        rows = [(t, _("your terminal's own colors", "les couleurs du terminal") if t == "none" else
-                 "" if t in THEMES else _("yours", "le tien"), t) for t in themes]
-        section = (_("Pick colors", "Choisis les couleurs"),
-                   _("· the line above follows the one you are on", "· la ligne au-dessus suit celle où tu es"))
-        note = [(_("Only the status line changes color:", "Seule la status line change de couleur :"), "dim"),
-                (_("your terminal and Claude Code keep theirs.", "le terminal et Claude Code gardent les leurs."), "dim"),
-                ("", None), (_("Next", "Ensuite"), "head"),
-                (_("Show it in Claude Code now, or later with i.", "L'afficher maintenant, ou plus tard avec i."),
+        rows = [(t, _("your terminal's own colors") if t == "none" else
+                 "" if t in THEMES else _("yours", context="welcome"), t) for t in themes]
+        section = (_("Pick colors"),
+                   _("· the line above follows the one you are on"))
+        note = [(_("Only the status line changes color:"), "dim"),
+                (_("your terminal and Claude Code keep theirs."), "dim"),
+                ("", None), (_("Next"), "head"),
+                (_("Show it in Claude Code now, or later with i."),
                  "dim"),
-                (_("Everything can be changed in the editor.", "Tout se change ensuite dans l'éditeur."), "dim")]
+                (_("Everything can be changed in the editor."), "dim")]
         action, sel = self.welcome_list(rows, lambda i: dict(cfg, theme=themes[i]), themes.index(start)
                                         if start in themes else 0, section, note)
         return action, themes[sel]
 
     def welcome_install(self, cfg):
         """(action, whether to install): show it in Claude Code now, or not."""
-        rows = [(_("Show it in Claude Code now", "L'afficher maintenant"), "ccbar install", None),
-                (_("Not now", "Pas maintenant"), _("i installs it later", "i l'installe plus tard"), None)]
-        section = (_("Show it in Claude Code", "L'afficher dans Claude Code"),
-                   _("· at its next refresh", "· à son prochain rafraîchissement"))
-        explain = (_("Install sets the statusLine in ~/.claude/settings.json.",
-                     "Install règle le statusLine de ~/.claude/settings.json."),
-                   _("The one you had is kept: ccbar uninstall puts it back.",
-                     "L'ancien est gardé : ccbar uninstall le remet."))
-        note = [(_("Next", "Ensuite"), "head"),
-                (_("The editor: ⏎ options, a add, ? all keys.", "L'éditeur : ⏎ options, a ajout, ? touches."), "dim"),
-                (_("Everything can be changed there.", "Tout s'y change."), "dim")]
+        rows = [(_("Show it in Claude Code now"), "ccbar install", None),
+                (_("Not now"), _("i installs it later"), None)]
+        section = (_("Show it in Claude Code"),
+                   _("· at its next refresh"))
+        explain = (_("Install sets the statusLine in ~/.claude/settings.json."),
+                   _("The one you had is kept: ccbar uninstall puts it back."))
+        note = [(_("Next"), "head"),
+                (_("The editor: ⏎ options, a add, ? all keys."), "dim"),
+                (_("Everything can be changed there."), "dim")]
         action, sel = self.welcome_list(rows, lambda i: cfg, 0, section, note, explain)
         return action, sel == 0
 
@@ -9067,12 +10271,12 @@ class WelcomeMixin:
         s.erase()
         h, w = s.getmaxyx()
         if h < 16 or w < 60:
-            self.put(0, 0, _("Terminal too small for ccbar (min 60×16)", "Terminal trop petit pour ccbar (min 60×16)"))
+            self.put(0, 0, _("Terminal too small for ccbar (min 60×16)"))
             s.refresh()
             return
         dim = self.attr(None, "dim")
         x = 1 + self.put(0, 1, "✻ ccbar", self.attr("claude", "bold"))
-        self.put(0, x + 3, fit(_("Welcome — three steps, then the editor", "Bienvenue — trois étapes, puis l'éditeur"),
+        self.put(0, x + 3, fit(_("Welcome — three steps, then the editor"),
                                max(0, w - x - 4)), dim)
         self.put(1, 0, "─" * w, dim)
         self.draw_steps(2, w, v["step"], v["done"])
@@ -9102,8 +10306,7 @@ class WelcomeMixin:
             for p in placed:
                 self.put_segs(top + i, G + p["x"], p["segs"], 0, G + cw)
         if len(shown) < len(canvas):
-            self.put(top + len(shown), G, _(f"… {len(canvas) - len(shown)} more rows",
-                                             f"… {len(canvas) - len(shown)} rangées de plus"), dim)
+            self.put(top + len(shown), G, _("… {hidden} more rows", hidden=len(canvas) - len(shown)), dim)
         y = top + min(room, max(7, len(canvas)))  # the list stays in place as the canvas changes, mostly
 
         # the step's list, under its section header
@@ -9275,14 +10478,14 @@ class UsageMixin:
         compact = h < 22
         y = 2 if compact else 3
         cw = (w - 2) // 3
-        for i, (period, name) in enumerate((("today", _("Today", "Aujourd'hui")), ("week", _("This week", "Cette semaine")),
-                                            ("month", _("This month", "Ce mois")))):
+        for i, (period, name) in enumerate((("today", _("Today")), ("week", _("This week")),
+                                            ("month", _("This month")))):
             x = 2 + i * cw
             v, budget = spent(hist, period, now), budget_for(self.cfg, period)
             self.put(y, x, clip(name, cw - 2), dim)
             end = x + self.put(y + 1, x, clip(f"${v:.2f}", cw - 2), bold)
             if budget:
-                self.put(y + 1, end, clip(_(f" of {fmt_money(budget)}", f" sur {fmt_money(budget)}"), max(0, x + cw - 2 - end)), dim)
+                self.put(y + 1, end, clip(_(" of {budget}", budget=fmt_money(budget)), max(0, x + cw - 2 - end)), dim)
                 pct = v / budget * 100
                 gw = max(4, min(20, cw - 7))
                 fill = min(gw, round(min(pct, 100) / 100 * gw))
@@ -9292,16 +10495,16 @@ class UsageMixin:
                 self.put(y + 2, x + gw + 1, f"{pct:.0f}%", a)
         ty = y + (3 if compact else 4)
         x = 2
-        for i, name in enumerate((_("Days", "Jours"), _("Projects", "Projets"), _("Models", "Modèles"))):
+        for i, name in enumerate((_("Days"), _("Projects"), _("Models"))):
             a = self.attr("claude", "bold") | self.c.A_REVERSE if i == st["tab"] else dim
             width = self.put(ty, x, f" {name} ", a)
             st["hits"].append((ty, x, x + width, ("tab", i)))
             x += width + 1
         spent_days = [v for _d, v in usage_days(hist, now, self.USAGE_DAYS)]
         total, working = sum(spent_days), sum(1 for v in spent_days if v > 0)
-        right = _(f"last {self.USAGE_DAYS} days · ${total:.2f}", f"{self.USAGE_DAYS} derniers jours · ${total:.2f}")
+        right = _("last {days} days · ${total}", days=self.USAGE_DAYS, total=format(total, ".2f"))
         if working:
-            right += _(f" · ${total / working:.2f} a working day", f" · ${total / working:.2f} par jour travaillé")
+            right += _(" · ${per_day} a working day", per_day=format(total / working, ".2f"))
         if text_width(right) <= w - 3 - x:
             self.put(ty, w - 2 - text_width(right), right, dim)
         wide = w >= 90 and bool(rows)
@@ -9313,9 +10516,8 @@ class UsageMixin:
         visible = max(1, h - 4 - top)  # a row under the list: the scroll mark and the budget's
         st["visible"] = visible
         if not rows:
-            empty = _("No spending in the last 28 days.", "Aucune dépense ces 28 derniers jours.") if hist["days"] else \
-                _("No usage yet: ccbar notes what your sessions spend each time Claude Code renders the status line.",
-                  "Pas encore d'usage : ccbar note ce que tes sessions dépensent à chaque rendu de la status line.")
+            empty = _("No spending in the last 28 days.") if hist["days"] else \
+                _("No usage yet: ccbar notes what your sessions spend each time Claude Code renders the status line.")
             for r, part in enumerate(wrap_words(empty, max(10, w - 6))[:visible]):
                 self.put(top + r, 2, part, dim)
             return
@@ -9360,11 +10562,11 @@ class UsageMixin:
             self.put(y, amount_end - text_width(amount), amount, self.attr(None, "bold") if on else 0 if v > 0 else dim)
         y = top + min(visible, len(rows) - off)
         if len(rows) > visible:
-            mark = _(f"{off + 1}-{off + visible} of {len(rows)}", f"{off + 1}-{off + visible} sur {len(rows)}")
+            mark = _("{first}-{last} of {n}", first=off + 1, last=off + visible, n=len(rows))
             mark += " ↓" if off + visible < len(rows) else " ↑" if off else ""
             self.put(y, 2, mark, dim)
         if line_x is not None:
-            self.put(y, line_x, clip("└ " + _(f"budget {fmt_money(budget)}", f"budget {fmt_money(budget)}"), max(0, lw - line_x)),
+            self.put(y, line_x, clip("└ " + _("budget {budget}", budget=fmt_money(budget)), max(0, lw - line_x)),
                      self.attr("yellow"))
 
     def usage_detail(self):
@@ -9378,22 +10580,21 @@ class UsageMixin:
             budget = budget_for(self.cfg, "today")
             summary = [(f"${v:.2f}", self.attr(None, "bold"))]
             if budget and v:
-                summary.append((_(f" · {v / budget * 100:.0f}% of the day's budget", f" · {v / budget * 100:.0f} % du budget du jour"),
+                summary.append((_(" · {pct}% of the day's budget", pct=format(v / budget * 100, ".0f")),
                                 self.attr(None, "dim")))
-            return label, summary, [(_("Projects", "Projets"), [(short_home(n), c) for n, c in usage_split(hist, "projects", day)],
-                                     "claude", v), (_("Models", "Modèles"), usage_split(hist, "models", day), "blue", v)]
+            return label, summary, [(_("Projects"), [(short_home(n), c) for n, c in usage_split(hist, "projects", day)],
+                                     "claude", v), (_("Models"), usage_split(hist, "models", day), "blue", v)]
         group = USAGE_TABS[st["tab"]]
         scope = {"project" if group == "projects" else "model": key}
         total = sum(c for _k, _l, c in st["rows"])
         summary = [(f"${v:.2f}", self.attr(None, "bold")),
-                   (_(f" over {self.USAGE_DAYS} days · {v / total * 100:.0f}% of all",
-                      f" en {self.USAGE_DAYS} jours · {v / total * 100:.0f} % du total"), self.attr(None, "dim"))]
+                   (_(" over {days} days · {pct}% of all", days=self.USAGE_DAYS, pct=format(v / total * 100, ".0f")), self.attr(None, "dim"))]
         now = time.time()
-        periods = [(_("Today", "Aujourd'hui"), spent(hist, "today", now, **scope)),
-                   (_("This week", "Cette semaine"), spent(hist, "week", now, **scope)),
-                   (_("This month", "Ce mois"), spent(hist, "month", now, **scope))]
+        periods = [(_("Today"), spent(hist, "today", now, **scope)),
+                   (_("This week"), spent(hist, "week", now, **scope)),
+                   (_("This month"), spent(hist, "month", now, **scope))]
         days = [(day_label(d), c) for d, c in usage_item_days(hist, group, key, now, self.USAGE_DAYS)]
-        return label, summary, [("", periods, None, 0), (_("Days", "Jours"), days, "claude", max([c for _d, c in days] + [0]))]
+        return label, summary, [("", periods, None, 0), (_("Days"), days, "claude", max([c for _d, c in days] + [0]))]
 
     def usage_summary(self):
         """The picked row's details in one line, for a terminal too narrow for its pane."""
@@ -9419,9 +10620,8 @@ class UsageMixin:
         foot = 3  # a blank row, g, the csv
         y += 2
         if not any(items for _h, items, _c, _f in parts):
-            self.put(y, x, fit(_("Nothing spent that day.", "Rien de dépensé ce jour-là.") if summary[0][0] == "$0.00" else
-                               _("No split by project or model recorded for that day.",
-                                 "Aucune répartition par projet ou modèle notée ce jour-là."), width), dim)
+            self.put(y, x, fit(_("Nothing spent that day.") if summary[0][0] == "$0.00" else
+                               _("No split by project or model recorded for that day."), width), dim)
             y += 2
         nw = min(16, max([text_width(n) for _h, items, color, _f in parts if color for n, _c in items] + [8]))
         bw = max(0, min(14, width - nw - 12))
@@ -9442,16 +10642,16 @@ class UsageMixin:
                 self.put(y, x + width - 2 - text_width(amount), amount, dim if color else self.attr(None, "bold"))
                 y += 1
             if len(shown) < len(items):
-                self.put(y, x, _(f"… {len(items) - len(shown)} more", f"… {len(items) - len(shown)} de plus"), dim)
+                self.put(y, x, _("… {hidden} more", hidden=len(items) - len(shown)), dim)
                 y += 1
             y += 1
         y = min(y, bottom - 1)
         if y > top + 1:
             n = self.put(y, x, "g", self.attr("claude", "bold"))
-            n += 1 + self.put(y, x + n + 1, clip(_("set the budgets", "régler les budgets"), width - n - 1), dim)
+            n += 1 + self.put(y, x + n + 1, clip(_("set the budgets"), width - n - 1), dim)
             self.uv["hits"].append((y, x, x + n, "g"))
             n = self.put(y + 1, x, "ccbar usage --csv")
-            self.put(y + 1, x + n + 1, clip(_("exports it all", "exporte tout"), max(0, width - n - 1)), dim)
+            self.put(y + 1, x + n + 1, clip(_("exports it all"), max(0, width - n - 1)), dim)
 
 
 # --------------------------------------------------------------------------- src/ccbar/editor/editor.py
@@ -9471,8 +10671,8 @@ def editable_config(path):
         return load_config()
     cfg, commands, trusted = project_config(load_config(), path)
     if not trusted:
-        raise ValueError(_(f"{path} runs commands you have not trusted: check them with ccbar project, then ccbar trust",
-                           f"{path} lance des commandes non approuvées : vérifie-les avec ccbar project, puis ccbar trust"))
+        raise ValueError(_("{path} runs commands you have not trusted: check them with ccbar project, then ccbar trust",
+                           path=path))
     return cfg
 
 
@@ -9492,9 +10692,7 @@ def cmd_editor(path=None):
         import curses
     except ImportError:
         print(_("The editor needs curses, which Windows' Python lacks: pip install windows-curses (pipx and pip\n"
-                "installs of ccbar-statusline bring it). ccbar preview, load and the other commands work without it.",
-                "L'éditeur a besoin de curses, absent du Python de Windows : pip install windows-curses (les installations\n"
-                "pipx et pip de ccbar-statusline l'apportent). ccbar preview, load et les autres commandes marchent sans."),
+                "installs of ccbar-statusline bring it). ccbar preview, load and the other commands work without it."),
               file=sys.stderr)
         sys.exit(1)
     if not sys.stdin.isatty() or not sys.stdout.isatty():
@@ -9512,8 +10710,8 @@ def cmd_editor(path=None):
 def cmd_edit(args):
     path = args[0] if args else find_project(os.getcwd())
     if not path:
-        raise ValueError(_(f"usage: ccbar edit FILE (no {PROJECT_FILE} here or in a parent folder)",
-                           f"usage : ccbar edit FICHIER (aucun {PROJECT_FILE} ici ni plus haut)"))
+        raise ValueError(_("usage: ccbar edit FILE (no {project_file} here or in a parent folder)",
+                           project_file=PROJECT_FILE))
     cmd_editor(path)
 
 
@@ -9524,12 +10722,12 @@ def cmd_edit(args):
 def ago(seconds):
     seconds = max(0, int(seconds))
     if seconds < 90:
-        return _(f"{seconds} s ago", f"il y a {seconds} s")
+        return _("{seconds} s ago", seconds=seconds)
     if seconds < 5400:
-        return _(f"{seconds // 60} min ago", f"il y a {seconds // 60} min")
+        return _("{minutes} min ago", minutes=seconds // 60)
     if seconds < 172800:
-        return _(f"{seconds // 3600} h ago", f"il y a {seconds // 3600} h")
-    return _(f"{seconds // 86400} days ago", f"il y a {seconds // 86400} jours")
+        return _("{hours} h ago", hours=seconds // 3600)
+    return _("{days} days ago", days=seconds // 86400)
 
 
 class kept_files:
@@ -9630,14 +10828,14 @@ def doctor_checks(folder=None):
         settings = read_settings()
     except (OSError, ValueError) as e:
         settings = None
-        add("fail", _(f"{SETTINGS} is not valid JSON", f"{SETTINGS} n'est pas du JSON valide"),
-            _(f"Claude Code ignores it: fix it ({e})", f"Claude Code l'ignore : corrige-le ({e})"))
+        add("fail", _("{settings} is not valid JSON", settings=SETTINGS),
+            _("Claude Code ignores it: fix it ({error})", error=e))
     entry = (settings or {}).get("statusLine")
     if settings is not None and not entry:
-        add("fail", _("ccbar is not installed in Claude Code", "ccbar n'est pas installé dans Claude Code"),
-            _(f"no statusLine in {SETTINGS}: run ccbar install", f"pas de statusLine dans {SETTINGS} : lance ccbar install"))
+        add("fail", _("ccbar is not installed in Claude Code"),
+            _("no statusLine in {settings}: run ccbar install", settings=SETTINGS))
     elif entry and not is_ours(entry):
-        add("fail", _("Claude Code runs another status line", "Claude Code lance une autre status line"),
+        add("fail", _("Claude Code runs another status line"),
             f"{entry.get('command') if isinstance(entry, dict) else entry}  →  ccbar install")
     elif entry:
         command = str(entry.get("command", ""))
@@ -9649,29 +10847,24 @@ def doctor_checks(folder=None):
         scripts = [w for w in words if w.endswith(".py") or os.path.basename(w) in ("ccbar", "ccbar.exe")]
         missing = [w for w in scripts if not os.path.exists(os.path.expanduser(w))]
         if missing:
-            add("fail", _(f"the status line command points at a missing file: {missing[0]}",
-                          f"la commande de la status line vise un fichier absent : {missing[0]}"),
-                _("run ccbar install again from the copy you use", "relance ccbar install depuis la copie que tu utilises"))
+            add("fail", _("the status line command points at a missing file: {missing}", missing=missing[0]),
+                _("run ccbar install again from the copy you use"))
         else:
-            add("ok", _("installed in ", "installé dans ") + SETTINGS, command)
+            add("ok", _("installed in ") + SETTINGS, command)
             ours = (SELF, os.path.join(os.path.dirname(SELF), LAUNCHER))
             other = [w for w in scripts if w.endswith(".py") and not any(same_file(w, p) for p in ours)]
             if other:
-                add("warn", _(f"Claude Code runs another copy of ccbar: {other[0]}",
-                              f"Claude Code lance une autre copie de ccbar : {other[0]}"),
-                    _(f"this one is {SELF}; ccbar install makes Claude Code use it",
-                      f"celle-ci est {SELF} ; ccbar install la fait utiliser par Claude Code"))
+                add("warn", _("Claude Code runs another copy of ccbar: {other}", other=other[0]),
+                    _("this one is {file}; ccbar install makes Claude Code use it", file=SELF))
         if not managed_by() and any(same_file(w, SELF) for w in scripts):
-            add("warn", _("Claude Code runs ccbar.py directly: Python compiles it at every render",
-                          "Claude Code lance ccbar.py directement : Python le compile à chaque rendu"),
-                _("ccbar install makes each render about 70 ms faster", "ccbar install rend chaque rendu environ 70 ms plus rapide"))
+            add("warn", _("Claude Code runs ccbar.py directly: Python compiles it at every render"),
+                _("ccbar install makes each render about 70 ms faster"))
         if settings.get("disableAllHooks"):
-            add("fail", _("disableAllHooks is on: Claude Code shows no custom status line",
-                          "disableAllHooks est activé : Claude Code n'affiche aucune status line perso"),
-                _(f"remove it from {SETTINGS}", f"retire-le de {SETTINGS}"))
+            add("fail", _("disableAllHooks is on: Claude Code shows no custom status line"),
+                _("remove it from {settings}", settings=SETTINGS))
         for path in project_settings_overrides(folder):
-            add("warn", _(f"this project sets its own status line: {path}", f"ce projet définit sa propre status line : {path}"),
-                _("it replaces yours here: remove its statusLine to see ccbar", "elle remplace la tienne ici : retire son statusLine pour voir ccbar"))
+            add("warn", _("this project sets its own status line: {path}", path=path),
+                _("it replaces yours here: remove its statusLine to see ccbar"))
         # the exact command, as Claude Code runs it
         sample = sample_data()
         sample["workspace"]["current_dir"] = sample["cwd"] = folder
@@ -9684,25 +10877,23 @@ def doctor_checks(folder=None):
             lines = [ln for ln in r.stdout.splitlines() if ln.strip()]
             first = re.sub(r"\x1b\[[0-9;]*m|\x1b\]8;;[^\x07]*\x07", "", lines[0]).strip() if lines else ""
             if r.returncode != 0:
-                add("fail", _(f"the status line command fails (exit {r.returncode})", f"la commande de la status line échoue (code {r.returncode})"),
+                add("fail", _("the status line command fails (exit {code})", code=r.returncode),
                     (r.stderr or r.stdout).strip().splitlines()[-1] if (r.stderr or r.stdout).strip() else command)
             elif not lines:
-                add("fail", _("the status line command prints nothing", "la commande de la status line n'affiche rien"),
-                    _("check your layout: ccbar preview -s", "vérifie ta disposition : ccbar preview -s"))
+                add("fail", _("the status line command prints nothing"),
+                    _("check your layout: ccbar preview -s"))
             elif first.startswith("ccbar:"):
-                add("fail", _("ccbar fails while rendering", "ccbar échoue pendant le rendu"), first)
+                add("fail", _("ccbar fails while rendering"), first)
             else:
-                add("ok", _(f"the command works: {len(lines)} lines in {took * 1000:.0f} ms",
-                            f"la commande marche : {len(lines)} lignes en {took * 1000:.0f} ms"), first[:100])
+                add("ok", _("the command works: {n} lines in {ms} ms", n=len(lines), ms=format(took * 1000, ".0f")), first[:100])
                 if took > 1:
-                    add("warn", _("the status line is slow", "la status line est lente"),
-                        _("Claude Code waits for it at each update: see the slow elements below",
-                          "Claude Code l'attend à chaque mise à jour : vois les éléments lents plus bas"))
+                    add("warn", _("the status line is slow"),
+                        _("Claude Code waits for it at each update: see the slow elements below"))
         except subprocess.TimeoutExpired:
-            add("fail", _("the status line command takes more than 10 s", "la commande de la status line prend plus de 10 s"),
-                _("a cmd element probably hangs", "un élément cmd bloque sans doute"))
+            add("fail", _("the status line command takes more than 10 s"),
+                _("a cmd element probably hangs"))
         except OSError as e:
-            add("fail", _("the status line command cannot start", "la commande de la status line ne démarre pas"), str(e))
+            add("fail", _("the status line command cannot start"), str(e))
 
     # config
     if os.path.exists(CONF_PATH):
@@ -9710,63 +10901,59 @@ def doctor_checks(folder=None):
             with open(CONF_PATH, encoding="utf-8") as f:
                 json.load(f)
         except (OSError, ValueError) as e:
-            add("fail", _(f"{CONF_PATH} is not valid JSON: the default layout is shown",
-                          f"{CONF_PATH} n'est pas du JSON valide : la disposition par défaut s'affiche"), str(e))
+            add("fail", _("{config} is not valid JSON: the default layout is shown", config=CONF_PATH), str(e))
     else:
-        add("info", _("no config yet: the default layout is shown (ccbar opens the editor)",
-                      "pas encore de config : la disposition par défaut s'affiche (ccbar ouvre l'éditeur)"))
+        add("info", _("no config yet: the default layout is shown (ccbar opens the editor)"))
     cfg, project = effective_config(folder)
     if project:
         try:
             _cfg, commands, trusted = project_config(load_config(), project)
-            add("info", _("project config: ", "config du projet : ") + project)
+            add("info", _("project config: ") + project)
             if not trusted:
-                add("warn", _("its commands are not trusted, so they are not run", "ses commandes ne sont pas approuvées, donc pas lancées"),
-                    _("ccbar project to read them, ccbar trust to allow them", "ccbar project pour les lire, ccbar trust pour les autoriser"))
+                add("warn", _("its commands are not trusted, so they are not run"),
+                    _("ccbar project to read them, ccbar trust to allow them"))
         except (ValueError, OSError) as e:
-            add("warn", _(f"{project} is ignored: {e}", f"{project} est ignoré : {e}"))
+            add("warn", _("{project} is ignored: {error}", project=project, error=e))
     unknown = sorted({it.get("type") for line in cfg["lines"] for z in ZONES for it in line[z]
                       if isinstance(it, dict) and it.get("type") not in MODULES})
     if unknown:
-        add("warn", _("unknown elements are skipped: ", "éléments inconnus ignorés : ") + ", ".join(map(str, unknown)),
-            _("written by a newer ccbar? ccbar update", "écrits par un ccbar plus récent ? ccbar update"))
+        add("warn", _("unknown elements are skipped: ") + ", ".join(map(str, unknown)),
+            _("written by a newer ccbar? ccbar update"))
     theme = str(cfg.get("theme") or "none")
     if theme not in THEMES:
         if not PRESET_NAME.match(theme) or not os.path.exists(theme_path(theme)):
-            add("warn", _(f"no theme named '{theme}': your terminal's colors are used",
-                          f"aucun thème nommé « {theme} » : les couleurs du terminal sont utilisées"),
-                _("ccbar themes lists them", "ccbar themes les liste"))
+            add("warn", _("no theme named '{theme}': your terminal's colors are used", theme=theme),
+                _("ccbar themes lists them"))
         elif read_theme(theme)[1]:
-            add("warn", _(f"theme '{theme}': ", f"thème « {theme} » : ") + "; ".join(read_theme(theme)[1]),
+            add("warn", _("theme '{theme}': ", theme=theme) + "; ".join(read_theme(theme)[1]),
                 theme_path(theme))
     for it in (it for line in cfg["lines"] for z in ZONES for it in line[z] if it.get("when")):
         try:
             parse_when(it["when"])
         except ValueError as e:
-            add("warn", _(f"{item_name(it)}: its condition '{it['when']}' is ignored",
-                          f"{item_name(it)} : sa condition « {it['when']} » est ignorée"), str(e))
+            add("warn", _("{element}: its condition '{condition}' is ignored",
+                          element=item_name(it), condition=it["when"]), str(e))
     if not any(line[z] for line in cfg["lines"] for z in ZONES):
-        add("fail", _("the layout is empty", "la disposition est vide"), _("ccbar to add elements", "ccbar pour ajouter des éléments"))
+        add("fail", _("the layout is empty"), _("ccbar to add elements"))
 
     # the render time, with what Claude Code last sent: it waits for the status line at each refresh
     data, raw = load_last_input()
     sample = data is None
     whole, costs = render_costs(sample_data() if sample else data, cfg, raw, sample)
     ms = f"{whole * 1000:.0f} ms"
-    with_what = _("with sample data (no call from Claude Code yet)", "avec les données d'exemple (pas encore d'appel de Claude Code)") \
-        if sample else _("with Claude Code's last input", "avec la dernière entrée de Claude Code")
+    with_what = _("with sample data (no call from Claude Code yet)") \
+        if sample else _("with Claude Code's last input")
     heaviest = " · ".join(f"{item_name(it)} {took * 1000:.0f} ms" for took, it in costs[:3] if took >= 0.001)
     if whole > SLOW_RENDER:
-        add("warn", _(f"the render takes {ms} {with_what}", f"le rendu prend {ms} {with_what}"),
-            _("Claude Code waits for it at each refresh; the heaviest: ", "Claude Code l'attend à chaque rafraîchissement ; les plus lourds : ")
+        add("warn", _("the render takes {ms} {with_what}", ms=ms, with_what=with_what),
+            _("Claude Code waits for it at each refresh; the heaviest: ")
             + heaviest)
     else:
-        add("ok", _(f"render: {ms} {with_what}", f"rendu : {ms} {with_what}"),
-            _("the heaviest: ", "les plus lourds : ") + heaviest if heaviest else "")
+        add("ok", _("render: {ms} {with_what}", ms=ms, with_what=with_what),
+            _("the heaviest: ") + heaviest if heaviest else "")
     for took, it in costs:
         if took > SLOW_ELEMENT:
-            add("warn", _(f"slow element: {item_name(it)} ({took * 1000:.0f} ms)",
-                          f"élément lent : {item_name(it)} ({took * 1000:.0f} ms)"),
+            add("warn", _("slow element: {element} ({ms} ms)", element=item_name(it), ms=format(took * 1000, ".0f")),
                 it.get("command", "") if it.get("type") == "cmd" else "")
 
     # what Claude Code last sent
@@ -9775,33 +10962,28 @@ def doctor_checks(folder=None):
         last = load_last_input()[0] or {}
         cols = load_last_columns()
         extra = " · ".join(x for x in (f"Claude Code {last['version']}" if last.get("version") else "",
-                                       _(f"{cols} columns", f"{cols} colonnes") if cols else "") if x)
-        add("ok", _("last call from Claude Code ", "dernier appel de Claude Code ") + ago(time.time() - when), extra)
+                                       _("{cols} columns", cols=cols) if cols else "") if x)
+        add("ok", _("last call from Claude Code ") + ago(time.time() - when), extra)
     except OSError:
-        add("warn", _("Claude Code has not run ccbar yet", "Claude Code n'a pas encore lancé ccbar"),
-            _("restart Claude Code: it reads the status line setting when it starts",
-              "redémarre Claude Code : il lit le réglage de la status line au démarrage"))
+        add("warn", _("Claude Code has not run ccbar yet"),
+            _("restart Claude Code: it reads the status line setting when it starts"))
 
     # terminal
     enc = (locale.getpreferredencoding(False) or "").lower().replace("-", "")
     if no_color():
-        add("info", _("NO_COLOR is set: no colors (a background shows as reverse video)",
-                      "NO_COLOR est défini : pas de couleurs (un fond s'affiche en vidéo inverse)"),
-            _("unset NO_COLOR to see them", "retire NO_COLOR pour les voir"))
+        add("info", _("NO_COLOR is set: no colors (a background shows as reverse video)"),
+            _("unset NO_COLOR to see them"))
     if ascii_mode(cfg):
-        add("info", _("ASCII mode is on: no Unicode in the status line", "mode ASCII activé : pas d'Unicode dans la status line"),
-            _("settings (g) or CCBAR_ASCII=0 to turn it off", "réglages (g) ou CCBAR_ASCII=0 pour l'enlever"))
+        add("info", _("ASCII mode is on: no Unicode in the status line"),
+            _("settings (g) or CCBAR_ASCII=0 to turn it off"))
     elif enc != "utf8":
-        add("warn", _(f"the locale is not UTF-8 ({enc or '?'}): bars and symbols may show as '?'",
-                      f"la locale n'est pas en UTF-8 ({enc or '?'}) : barres et symboles peuvent s'afficher en « ? »"),
-            _("export LANG=en_US.UTF-8, or turn on ASCII mode in the settings (g)",
-              "export LANG=fr_FR.UTF-8, ou active le mode ASCII dans les réglages (g)"))
+        add("warn", _("the locale is not UTF-8 ({encoding}): bars and symbols may show as '?'", encoding=enc or "?"),
+            _("export LANG=en_US.UTF-8, or turn on ASCII mode in the settings (g)"))
     colors = [it.get(k) for line in cfg["lines"] for z in ZONES for it in line[z] for k in COLOR_KEYS]
     if (cfg.get("theme", "none") != "none" or any(hex_rgb(c) for c in colors)) and \
             os.environ.get("COLORTERM", "").lower() not in ("truecolor", "24bit"):
-        add("warn", _("hex colors or a theme are used, but this terminal does not say it shows 24-bit color",
-                      "des couleurs hex ou un thème sont utilisés, mais ce terminal n'annonce pas les couleurs 24 bits"),
-            _("if colors look wrong, use theme none and named colors", "si les couleurs sont fausses, prends le thème none et des couleurs nommées"))
+        add("warn", _("hex colors or a theme are used, but this terminal does not say it shows 24-bit color"),
+            _("if colors look wrong, use theme none and named colors"))
     return out
 
 
@@ -9817,9 +10999,9 @@ def cmd_doctor(args):
     warns = sum(1 for c in checks if c[0] == "warn")
     print()
     if fails:
-        print(_(f"{fails} problem(s) to fix", f"{fails} problème(s) à corriger"))
+        print(_("{fails} problem(s) to fix", fails=fails))
         sys.exit(1)
-    print(_("everything looks fine", "tout a l'air bon") + (_(f" ({warns} warning(s))", f" ({warns} avertissement(s))") if warns else ""))
+    print(_("everything looks fine") + (_(" ({warns} warning(s))", warns=warns) if warns else ""))
 
 
 # --------------------------------------------------------------------------- src/ccbar/cli.py

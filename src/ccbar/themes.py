@@ -26,23 +26,20 @@ def cmd_themes(args=()):
     current = load_config().get("theme", "none")
     for name in all_themes():
         mark = "●" if name == current else " "
-        kind = "" if name in THEMES else "\033[2m" + _("yours", "à toi") + "\033[0m"
+        kind = "" if name in THEMES else "\033[2m" + _("yours") + "\033[0m"
         problems = [] if name in THEMES else read_theme(name)[1]
         warn = f" \033[33m⚠ {problems[0]}\033[0m" if problems else ""
         print(f"  {mark} {name:<16} {swatch(name)}  {kind}{warn}")
-    print("\033[2m  " + _("ccbar theme use NAME · ccbar theme new NAME [BASE] · ccbar theme add FILE|URL [NAME]",
-                           "ccbar theme use NOM · ccbar theme new NOM [BASE] · ccbar theme add FICHIER|URL [NOM]")
+    print("\033[2m  " + _("ccbar theme use NAME · ccbar theme new NAME [BASE] · ccbar theme add FILE|URL [NAME]")
           + "\033[0m")
 
 
 def check_theme_name(name, force=False):
     check_preset_name(name)
     if name in THEMES:
-        raise ValueError(_(f"'{name}' is a built-in theme: pick another name",
-                           f"« {name} » est un thème intégré : choisis un autre nom"))
+        raise ValueError(_("'{name}' is a built-in theme: pick another name", name=name))
     if os.path.exists(theme_path(name)) and not force:
-        raise ValueError(_(f"you already have a theme named '{name}': add --force to replace it",
-                           f"tu as déjà un thème nommé « {name} » : ajoute --force pour le remplacer"))
+        raise ValueError(_("you already have a theme named '{name}': add --force to replace it", name=name))
 
 
 def write_theme(name, base, colors):
@@ -56,7 +53,7 @@ def create_theme(name, base, palette=None, force=False):
     check_theme_name(name, force)
     if palette is None:
         if base not in all_themes():
-            raise ValueError(_(f"no theme named '{base}'", f"aucun thème nommé « {base} »"))
+            raise ValueError(_("no theme named '{base}'", base=base))
         palette = theme_palette(base)
     colors = {c: palette.get(c) or xterm_hex(COLORS[c]) for c in THEMEABLE}
     write_theme(name, base if base in THEMES else "none", colors)
@@ -96,8 +93,8 @@ def cmd_theme(args):
     if sub == "new" and 1 <= len(rest) <= 2:
         name, base = rest[0], rest[1] if len(rest) > 1 else "none"
         create_theme(name, base, force=force)
-        print("✓ " + _(f"theme '{name}' created: edit {theme_path(name)}, then ccbar theme use {name}",
-                       f"thème « {name} » créé : modifie {theme_path(name)}, puis ccbar theme use {name}"))
+        print("✓ " + _("theme '{name}' created: edit {path}, then ccbar theme use {name}",
+                       name=name, path=theme_path(name)))
         return
     if sub == "add" and 1 <= len(rest) <= 2:
         src = rest[0]
@@ -120,34 +117,31 @@ def cmd_theme(args):
         try:
             data = json.loads(text)
         except ValueError as e:
-            raise ValueError(_(f"{src} is not JSON: {e}", f"{src} n'est pas du JSON : {e}"))
+            raise ValueError(_("{src} is not JSON: {error}", src=src, error=e))
         _palette, problems = check_theme(data)
         if problems:
-            raise ValueError(_(f"{src} is not a ccbar theme:", f"{src} n'est pas un thème ccbar :")
+            raise ValueError(_("{src} is not a ccbar theme:", src=src)
                              + "".join("\n  ✗ " + p for p in problems))
         write_theme(name, data.get("base", "none"), data.get("colors", {}))
-        print("✓ " + _(f"theme '{name}' added: ccbar theme use {name}", f"thème « {name} » ajouté : ccbar theme use {name}"))
+        print("✓ " + _("theme '{name}' added: ccbar theme use {name}", name=name))
         print(f"  {swatch(name)}")
         return
     if sub == "use" and len(rest) == 1:
         name = rest[0]
         if name not in all_themes():
-            raise ValueError(_(f"no theme named '{name}' (themes: {', '.join(all_themes())})",
-                               f"aucun thème nommé « {name} » (thèmes : {', '.join(all_themes())})"))
+            raise ValueError(_("no theme named '{name}' (themes: {themes})", name=name, themes=", ".join(all_themes())))
         cfg = load_config()
         cfg["theme"] = name
         write_json(CONF_PATH, pruned(cfg))
-        print("✓ " + _(f"theme: {name}", f"thème : {name}") + f"  {swatch(name)}")
+        print("✓ " + _("theme: {name}", name=name) + f"  {swatch(name)}")
         return
     if sub == "delete" and len(rest) == 1:
         name = rest[0]
         if name in THEMES or not PRESET_NAME.match(name) or not os.path.exists(theme_path(name)):
-            raise ValueError(_(f"you have no theme named '{name}'", f"tu n'as pas de thème nommé « {name} »"))
+            raise ValueError(_("you have no theme named '{name}'", name=name))
         os.remove(theme_path(name))
-        print("✓ " + _(f"theme '{name}' deleted", f"thème « {name} » supprimé"))
+        print("✓ " + _("theme '{name}' deleted", name=name))
         if load_config().get("theme") == name:
-            print(_("  your config still names it: its colors are your terminal's until you pick another",
-                    "  ta config le nomme encore : ses couleurs sont celles du terminal tant que tu n'en choisis pas un autre"))
+            print(_("  your config still names it: its colors are your terminal's until you pick another"))
         return
-    raise ValueError(_("usage: ccbar theme [list | new NAME [BASE] | add FILE|URL|gallery/NAME [NAME] | use NAME | delete NAME]",
-                       "usage : ccbar theme [list | new NOM [BASE] | add FICHIER|URL|gallery/NOM [NOM] | use NOM | delete NOM]"))
+    raise ValueError(_("usage: ccbar theme [list | new NAME [BASE] | add FILE|URL|gallery/NAME [NAME] | use NAME | delete NAME]"))

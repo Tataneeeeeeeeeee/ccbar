@@ -55,32 +55,31 @@ def read_backup(path):
         with open(os.path.expanduser(path), encoding="utf-8") as f:
             data = json.load(f)
     except (OSError, ValueError) as e:
-        raise ValueError(_(f"cannot read {path}: {e}", f"impossible de lire {path} : {e}"))
+        raise ValueError(_("cannot read {path}: {error}", path=path, error=e))
     if not isinstance(data, dict) or data.get("kind") != BACKUP_KIND:
-        raise ValueError(_(f"{path} is not a ccbar backup (ccbar backup makes one)",
-                           f"{path} n'est pas une sauvegarde ccbar (ccbar backup en fait une)"))
+        raise ValueError(_("{path} is not a ccbar backup (ccbar backup makes one)", path=path))
     problems = []
     if data.get("config") is not None and not (isinstance(data["config"], dict) and isinstance(data["config"].get("lines"), list)):
-        problems.append(_("config: not a ccbar config", "config : pas une config ccbar"))
+        problems.append(_("config: not a ccbar config"))
     for group in ("presets", "themes"):
         if not isinstance(data.get(group, {}), dict):
-            problems.append(f"{group}: " + _("not an object", "pas un objet"))
+            problems.append(f"{group}: " + _("not an object"))
             data[group] = {}
     for name, layout in (data.get("presets") or {}).items():
         if not PRESET_NAME.match(str(name)):
-            problems.append(_(f"preset '{name}': not a preset name", f"preset « {name} » : nom invalide"))
+            problems.append(_("preset '{name}': not a preset name", name=name))
         elif not (isinstance(layout, dict) and isinstance(layout.get("lines"), list)):
-            problems.append(_(f"preset '{name}': not a layout", f"preset « {name} » : pas une disposition"))
+            problems.append(_("preset '{name}': not a layout", name=name))
     for name, theme in (data.get("themes") or {}).items():
         if not PRESET_NAME.match(str(name)) or name in THEMES:
-            problems.append(_(f"theme '{name}': not a name for your own theme", f"thème « {name} » : nom invalide"))
+            problems.append(_("theme '{name}': not a name for your own theme", name=name))
         else:
-            problems += [_(f"theme '{name}': ", f"thème « {name} » : ") + p for p in check_theme(theme)[1]]
+            problems += [_("theme '{name}': ", name=name) + p for p in check_theme(theme)[1]]
     hist = data.get("history")
     if hist is not None and not (isinstance(hist, dict) and all(isinstance(hist.get(k, {}), dict) for k in HISTORY_KEYS)):
-        problems.append(_("history: not a usage history", "historique : pas un historique d'usage"))
+        problems.append(_("history: not a usage history"))
     if problems:
-        raise ValueError(_(f"{path} cannot be restored:", f"{path} ne peut pas être restauré :")
+        raise ValueError(_("{path} cannot be restored:", path=path)
                          + "".join("\n  ✗ " + p for p in problems))
     return data
 
@@ -178,8 +177,7 @@ def cmd_backup(args):
     history, force = "--history" in args, "--force" in args
     rest = [a for a in args if a not in ("--history", "--force")]
     if len(rest) > 1:
-        raise ValueError(_("usage: ccbar backup [FILE] [--history] [--force]",
-                           "usage : ccbar backup [FICHIER] [--history] [--force]"))
+        raise ValueError(_("usage: ccbar backup [FILE] [--history] [--force]"))
     path = rest[0] if rest else f"ccbar-backup-{datetime.date.today().isoformat()}.json"
     data = make_backup(history)
     text = json.dumps(data, indent=2, ensure_ascii=False) + "\n"
@@ -188,17 +186,16 @@ def cmd_backup(args):
         return
     path = os.path.expanduser(path)
     if os.path.exists(path) and not force:
-        raise ValueError(_(f"{path} already exists: add --force to replace it", f"{path} existe déjà : ajoute --force pour le remplacer"))
+        raise ValueError(_("{path} already exists: add --force to replace it", path=path))
     with open(path, "w", encoding="utf-8") as f:
         f.write(text)
-    parts = [_("config", "config")] if data["config"] else []
-    parts.append(_(f"{len(data['presets'])} presets", f"{len(data['presets'])} presets"))
-    parts.append(_(f"{len(data['themes'])} themes", f"{len(data['themes'])} thèmes"))
+    parts = [_("config")] if data["config"] else []
+    parts.append(_("{presets} presets", presets=len(data["presets"])))
+    parts.append(_("{themes} themes", themes=len(data["themes"])))
     if history:
-        parts.append(_(f"usage of {len(data['history']['days'])} days", f"usage de {len(data['history']['days'])} jours"))
+        parts.append(_("usage of {days} days", days=len(data["history"]["days"])))
     print("✓ " + ", ".join(parts) + f" → {path}")
-    print("  " + _(f"on the other machine: ccbar restore {os.path.basename(path)}",
-                   f"sur l'autre machine : ccbar restore {os.path.basename(path)}"))
+    print("  " + _("on the other machine: ccbar restore {file}", file=os.path.basename(path)))
 
 
 def cmd_restore(args):
@@ -207,39 +204,35 @@ def cmd_restore(args):
     yes, allow = "--yes" in args or "-y" in args, "--allow-commands" in args
     rest = [a for a in args if a not in ("--yes", "-y", "--allow-commands")]
     if len(rest) != 1:
-        raise ValueError(_("usage: ccbar restore FILE [--yes] [--allow-commands]",
-                           "usage : ccbar restore FICHIER [--yes] [--allow-commands]"))
+        raise ValueError(_("usage: ccbar restore FILE [--yes] [--allow-commands]"))
     data = read_backup(rest[0])
     plan = restore_plan(data)
-    labels = {"new": _("new", "nouveau"), "replace": _("replaces yours (kept as .bak)", "remplace le tien (gardé en .bak)"),
-              "same": _("already the same", "déjà identique"), "merge": _("merged with yours", "fusionné avec le tien")}
-    print(_(f"Backup of ccbar {data.get('version', '?')}, {data.get('created', '?')}:",
-            f"Sauvegarde de ccbar {data.get('version', '?')}, {data.get('created', '?')} :"))
+    labels = {"new": _("new"), "replace": _("replaces yours (kept as .bak)"),
+              "same": _("already the same"), "merge": _("merged with yours")}
+    print(_("Backup of ccbar {version}, {created}:", version=data.get("version", "?"), created=data.get("created", "?")))
     for what, name, action in plan:
         label = labels[action]
         if what == "config" and action == "replace":
-            label = _("replaces yours (kept as .bak; your layout as the autosave preset unless it is one already)",
-                      "remplace la tienne (gardée en .bak ; ta disposition dans le preset autosave si ce n'est pas déjà un preset)")
+            label = _("replaces yours (kept as .bak; your layout as the autosave preset unless it is one already)")
         if what == "history":
-            label += f" ({len((data['history'].get('days') or {}))} " + _("days", "jours") + ")"
+            label += f" ({len((data['history'].get('days') or {}))} " + _("days") + ")"
         print(f"  {what:<8} {name:<16} {label}")
     changes = [p for p in plan if p[2] != "same"]
     if not changes:
-        print(_("Nothing to change.", "Rien à changer."))
+        print(_("Nothing to change."))
         return
     layouts = ([data["config"]] if data.get("config") is not None else []) + list((data.get("presets") or {}).values())
     commands = sorted({c for layout in layouts for c in layout_commands(layout)})
     if commands:
-        print("⚠ " + _("these layouts run shell commands at every render:", "ces dispositions exécutent des commandes shell à chaque rendu :"))
+        print("⚠ " + _("these layouts run shell commands at every render:"))
         for c in commands:
             print(f"    $ {c}")
     if not yes:
         if not sys.stdin.isatty():
-            raise ValueError(_("add --yes to restore it", "ajoute --yes pour la restaurer"))
-        if input(_("Restore? [y/N] ", "Restaurer ? [o/N] ")).strip().lower() not in ("y", "yes", "o", "oui"):
-            raise ValueError(_("cancelled", "annulé"))
+            raise ValueError(_("add --yes to restore it"))
+        if input(_("Restore? [y/N] ")).strip().lower() not in ("y", "yes", "o", "oui"):
+            raise ValueError(_("cancelled"))
     elif commands and not allow and not sys.stdin.isatty():
-        raise ValueError(_("add --allow-commands if you trust these commands",
-                           "ajoute --allow-commands si tu fais confiance à ces commandes"))
+        raise ValueError(_("add --allow-commands if you trust these commands"))
     apply_backup(data, changes)
-    print("✓ " + _(f"restored: {len(changes)} changes", f"restauré : {len(changes)} changements"))
+    print("✓ " + _("restored: {n} changes", n=len(changes)))

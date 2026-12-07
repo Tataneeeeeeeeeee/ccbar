@@ -4,7 +4,7 @@ from .. import __version__
 from ..config import GLOBAL_DEFAULTS, settings_fields
 from ..elements import fmt_num
 from ..helpers import clip, fit, text_width
-from ..i18n import _
+from ..i18n import _, language_name
 from ..paths import CONF_PATH
 from ..style import STYLES
 from ..usage import fit_start, short_home
@@ -14,63 +14,47 @@ from .options import wrap_words
 class SettingsMixin:
     # -- the settings view (g): like an element's options, in place, under the canvas
     SETTING_GROUPS = (
-        (_("Look", "Apparence"), ["theme", "separator", "separator_color", "separator_style", "ascii"]),
-        (_("Thresholds", "Seuils"), ["warn", "crit"]),
-        (_("Size", "Taille"), ["width", "padding", "refresh"]),
-        (_("Budgets", "Budgets"), ["budget_day", "budget_week", "budget_month"]),
-        (_("Alerts", "Alertes"), ["alerts", "alert_at"]),
+        (_("Look"), ["theme", "separator", "separator_color", "separator_style", "ascii", "language"]),
+        (_("Thresholds"), ["warn", "crit"]),
+        (_("Size"), ["width", "padding", "refresh"]),
+        (_("Budgets"), ["budget_day", "budget_week", "budget_month"]),
+        (_("Alerts"), ["alerts", "alert_at"]),
     )
     SETTING_COLUMNS = {3: [[0, 1], [2, 3], [4]], 2: [[0, 1], [2, 3, 4]], 1: [[0, 1, 2, 3, 4]]}  # groups per column
     SETTING_LABELS = {
-        "theme": _("Theme", "Thème"), "separator": _("Separator", "Séparateur"),
-        "separator_color": _("Separator color", "Couleur sép."), "separator_style": _("Separator style", "Style sép."),
-        "ascii": _("ASCII only", "ASCII seul"), "warn": _("Yellow from", "Jaune dès"), "crit": _("Red from", "Rouge dès"),
-        "width": _("Total width", "Largeur totale"), "padding": _("Padding", "Marge"),
-        "refresh": _("Auto refresh", "Rafraîchir"), "budget_day": _("Day", "Jour"), "budget_week": _("Week", "Semaine"),
-        "budget_month": _("Month", "Mois"), "alerts": _("Desktop alerts", "Alertes bureau"),
-        "alert_at": _("Alert at", "Alerte à"),
+        "theme": _("Theme"), "separator": _("Separator"),
+        "separator_color": _("Separator color", context="short"),
+        "separator_style": _("Separator style", context="short"),
+        "ascii": _("ASCII only"), "language": _("Language"),
+        "warn": _("Yellow from", context="short"), "crit": _("Red from", context="short"),
+        "width": _("Total width"), "padding": _("Padding"),
+        "refresh": _("Auto refresh"), "budget_day": _("Day"), "budget_week": _("Week"),
+        "budget_month": _("Month"), "alerts": _("Desktop alerts"),
+        "alert_at": _("Alert at"),
     }
     SETTING_HELP = {  # a sentence on each setting; a line break starts a new row
         "theme": _("Gives the named colors its own shades; hex colors stay as they are. t shows each theme on your "
-                   "layout before you pick one.",
-                   "Donne ses teintes aux couleurs nommées ; les couleurs hex restent telles quelles. t montre chaque "
-                   "thème sur ta disposition avant de choisir."),
-        "separator": _("Goes between the elements linked by the separator (an element's Link option). ⏎ types your own.",
-                       "Se place entre les éléments liés par le séparateur (l'option Lien d'un élément). ⏎ pour taper "
-                       "le tien."),
-        "separator_color": _("The separator's color; default is the terminal's text color.",
-                             "La couleur du séparateur ; défaut est celle du texte du terminal."),
-        "separator_style": _("Normal, dim or bold: dim keeps the separators in the background.",
-                             "Normal, atténué ou gras : atténué laisse les séparateurs en retrait."),
-        "ascii": _("Draws everything with ASCII stand-ins of the same width, for terminals and fonts without Unicode.",
-                   "Dessine tout avec des équivalents ASCII de même largeur, pour les terminaux et polices sans Unicode."),
-        "warn": _("Percentages (context, quotas, budgets) turn yellow from here. An element can have its own threshold.",
-                  "Les pourcentages (contexte, quotas, budgets) passent en jaune dès ce seuil. Un élément peut avoir le "
-                  "sien."),
-        "crit": _("Percentages turn red from here. An element can have its own threshold.",
-                  "Les pourcentages passent en rouge dès ce seuil. Un élément peut avoir le sien."),
-        "width": _("The width the status line fills, in columns; auto follows Claude Code's width.",
-                   "La largeur que remplit la status line, en colonnes ; auto suit la largeur de Claude Code."),
-        "padding": _("Blank columns Claude Code adds on the left of the status line; ccbar leaves room for them.",
-                     "Les colonnes vides que Claude Code ajoute à gauche de la status line ; ccbar leur laisse la place."),
+                   "layout before you pick one."),
+        "separator": _("Goes between the elements linked by the separator (an element's Link option). ⏎ types your own."),
+        "separator_color": _("The separator's color; default is the terminal's text color."),
+        "separator_style": _("Normal, dim or bold: dim keeps the separators in the background."),
+        "ascii": _("Draws everything with ASCII stand-ins of the same width, for terminals and fonts without Unicode."),
+        "language": _("The language of ccbar's texts; auto follows your system's (LANG), and CCBAR_LANG comes before "
+                      "both. It applies the next time ccbar starts: the status line at its next refresh, the editor "
+                      "when you open it again."),
+        "warn": _("Percentages (context, quotas, budgets) turn yellow from here. An element can have its own threshold."),
+        "crit": _("Percentages turn red from here. An element can have its own threshold."),
+        "width": _("The width the status line fills, in columns; auto follows Claude Code's width."),
+        "padding": _("Blank columns Claude Code adds on the left of the status line; ccbar leaves room for them."),
         "refresh": _("Claude Code draws the status line again every so many seconds, so times and quotas stay current; "
-                     "off draws it only as the session changes.",
-                     "Claude Code redessine la status line toutes les tant de secondes, pour que les heures et les quotas "
-                     "restent à jour ; non la redessine seulement quand la session change."),
+                     "off draws it only as the session changes."),
         "budget_day": _("The spent element and the Usage view compare today's cost with it; 0 means no budget.\n"
-                        "Alerts, when on, also warn you once a budget is passed.",
-                        "L'élément dépensé et la vue Usage y comparent le coût du jour ; 0 veut dire aucun budget.\n"
-                        "Les alertes, si elles sont activées, préviennent aussi quand un budget est dépassé."),
-        "budget_week": _("The same for the week, from Monday (the last 7 days use it too); 0 means no budget.",
-                         "Pareil pour la semaine, depuis lundi (les 7 derniers jours aussi) ; 0 veut dire aucun budget."),
-        "budget_month": _("The same for the calendar month; 0 means no budget.",
-                          "Pareil pour le mois civil ; 0 veut dire aucun budget."),
+                        "Alerts, when on, also warn you once a budget is passed."),
+        "budget_week": _("The same for the week, from Monday (the last 7 days use it too); 0 means no budget."),
+        "budget_month": _("The same for the calendar month; 0 means no budget."),
         "alerts": _("A desktop notification when a quota reaches the alert level or a budget is passed, once per "
-                    "window, whatever the number of sessions.",
-                    "Une notification de bureau quand un quota atteint le seuil d'alerte ou qu'un budget est dépassé, "
-                    "une fois par fenêtre, quel que soit le nombre de sessions."),
-        "alert_at": _("The quota percentage that sends an alert, when the alerts are on.",
-                      "Le pourcentage de quota qui déclenche une alerte, quand les alertes sont activées."),
+                    "window, whatever the number of sessions."),
+        "alert_at": _("The quota percentage that sends an alert, when the alerts are on."),
     }
 
     def settings(self):
@@ -97,21 +81,23 @@ class SettingsMixin:
         """A setting's value as the Settings view writes it: 50 %, 60 s, $15, auto, off."""
         try:
             if key in ("ascii", "alerts"):
-                return _("on", "oui") if value else _("off", "non")
+                return _("on") if value else _("off")
             if key in ("warn", "crit", "alert_at"):
                 return f"{fmt_num(value or 0)} %"
             if key == "width":
-                return _("auto", "auto") if not value else _(f"{fmt_num(value)} cols", f"{fmt_num(value)} col.")
+                return _("auto") if not value else _("{value} cols", value=fmt_num(value))
             if key == "refresh":
-                return _("off", "non") if not value else f"{fmt_num(value)} s"
+                return _("off") if not value else f"{fmt_num(value)} s"
             if key.startswith("budget_"):
-                return _("none", "aucun") if not value else "$" + fmt_num(value)
+                return _("none") if not value else "$" + fmt_num(value)
         except (TypeError, ValueError):  # a hand-edited config
             return str(value)
         if key == "separator":
             return f"'{value}'"
+        if key == "language":
+            return language_name(value)
         if key == "separator_color" and value in (None, "default"):
-            return _("default", "défaut")
+            return _("default")
         return str(value if value is not None else "none")
 
     def setting_segs(self, key, value, focus=False):
@@ -126,19 +112,20 @@ class SettingsMixin:
             return [(text, self.attr(None, value if value in STYLES else ""))]
         if key in ("warn", "crit"):
             return [(text, self.attr("yellow" if key == "warn" else "red"))]
-        off = (key in ("ascii", "alerts", "refresh") or key.startswith("budget_")) and not value
+        off = (key in ("ascii", "alerts", "refresh") or key.startswith("budget_")) and not value \
+            or key == "language" and value == "auto"
         return [(text, self.attr(None, "dim") if off else 0)]
 
     def about_rows(self):
         """The About block: [[(text, attr, the key a click on it presses or None)]] rows. Its one action is w
         (what's new); ccbar doctor is a command to run in a terminal, not a key."""
         dim = self.attr(None, "dim")
-        installed = [("✓ " + _("installed in Claude Code", "installé dans Claude Code"), self.attr("green"), None)] \
-            if self.installed() else [("✗ " + _("not installed in Claude Code", "pas installé dans Claude Code"), dim, None)]
+        installed = [("✓ " + _("installed in Claude Code"), self.attr("green"), None)] \
+            if self.installed() else [("✗ " + _("not installed in Claude Code"), dim, None)]
         return [[(f"ccbar {__version__}", 0, None), ("  ", 0, None), ("w", self.attr("claude", "bold"), "w"),
-                 (" " + _("what's new", "nouveautés"), dim, "w")],
+                 (" " + _("what's new"), dim, "w")],
                 installed, [(self.about_path(), dim, None)],
-                [(_("not showing? ", "pas affiché ? "), dim, None), ("ccbar doctor", 0, None)]]
+                [(_("not showing? "), dim, None), ("ccbar doctor", 0, None)]]
 
     def put_about(self, y, x, segs, maxx):
         """A row of the About block from x, up to maxx; what a click there does goes into the view's hits. The
@@ -159,9 +146,7 @@ class SettingsMixin:
         """Over the canvas, in place of the zone ruler: what it shows."""
         w = self.scr.getmaxyx()[1]
         self.put(2, 0, " " * w)
-        self.put(2, self.GUTTER, fit(_("Your layout — settings apply to every line and show here as you change them",
-                                       "Ta disposition — les réglages valent pour chaque ligne et s'affichent ici "
-                                       "dès que tu les changes"), max(0, w - 1 - self.GUTTER)), self.attr(None, "dim"))
+        self.put(2, self.GUTTER, fit(_("Your layout — settings apply to every line and show here as you change them"), max(0, w - 1 - self.GUTTER)), self.attr(None, "dim"))
 
     def draw_settings(self, top, bottom):
         """The settings in place of the inspector, rows [top, bottom): the groups in three columns (fewer on a
@@ -183,7 +168,7 @@ class SettingsMixin:
                 rows += [("title", groups[g][0])] + [("option", starts[g] + j) for j in range(len(groups[g][1]))]
             layout.append(rows)
         if n == 3:
-            layout[-1] += [("", None), ("title", _("About", "À propos"))] + [("about", r) for r in range(len(about))]
+            layout[-1] += [("", None), ("title", _("About"))] + [("about", r) for r in range(len(about))]
         need = max(len(rows) for rows in layout)
         room = bottom - top - 1
         # under them a blank row, the focused setting's name and up to three rows of help; without room for one,
@@ -199,10 +184,10 @@ class SettingsMixin:
         if frow >= off + area:
             off = frow - area + 1
         st["off"] = off = max(0, min(off, need - area))
-        extra = _("· for the whole status line", "· pour toute la status line")
+        extra = _("· for the whole status line")
         if need > area:
             extra += f"  {off + 1}-{min(need, off + area)}/{need}"
-        self.section(top, 0, w, _("Settings", "Réglages"), extra)
+        self.section(top, 0, w, _("Settings"), extra)
         labels = [self.setting_label(k) for k in keys]
         lw = min(max(text_width(t) for t in labels) + 1, max(8, (colw - 4) // 2 + 3))
         for c, rows in enumerate(layout):

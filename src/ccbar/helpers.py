@@ -71,7 +71,7 @@ def fmt_duration(sec):
 def fmt_remaining(epoch, now):
     d = max(0, int(float(epoch) - now))
     if d >= 86400:
-        return f"{d // 86400}{_('d', 'j')}{(d % 86400) // 3600}h"
+        return f"{d // 86400}{_('d')}{(d % 86400) // 3600}h"
     if d >= 3600:
         return f"{d // 3600}h{(d % 3600) // 60:02d}"
     return f"{d // 60}m"

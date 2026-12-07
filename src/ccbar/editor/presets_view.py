@@ -19,7 +19,7 @@ from .options import wrap_words
 class PresetsMixin:
     def save_as(self):
         name, _modified = self.preset_status()
-        name = self.prompt(_("Save the layout as preset:", "Sauver la disposition comme preset :"),
+        name = self.prompt(_("Save the layout as preset:"),
                            name if name and name in saved_presets() else "")
         if not name:
             return
@@ -29,16 +29,16 @@ class PresetsMixin:
             self.msg = str(e)
             return
         if name in saved_presets() and name != self.cfg.get("preset") and \
-                not self.confirm(_(f"Replace preset '{name}'?", f"Remplacer le preset « {name} » ?")):
+                not self.confirm(_("Replace preset '{name}'?", name=name)):
             return
         write_preset(name, self.cfg)
         self.cfg["preset"] = name
         self.save()
-        self.msg = "✓ " + _("preset saved:", "preset sauvé :") + f" {name}"
+        self.msg = "✓ " + _("preset saved:") + f" {name}"
 
     # -- the presets view
-    PRESET_GROUPS = (("yours", _("Yours", "Les tiens")), ("built-in", _("Built-in", "Fournis")),
-                     ("gallery", _("Gallery", "Galerie")))
+    PRESET_GROUPS = (("yours", _("Yours")), ("built-in", _("Built-in")),
+                     ("gallery", _("Gallery")))
     NOT_ELEMENTS = ("sep", "spacer", "newline", "deco", "rule", "text")  # left out of a preset's elements
     LEAVE = "leave the view"  # a key that is no key: a click on another view's tab
 
@@ -60,8 +60,7 @@ class PresetsMixin:
             self.cfg = apply_layout(self.cfg, layout, name)
             self.sel = [0, None, None]
             self.fix_sel()
-            self.msg = "✓ " + _(f"preset '{name}' loaded · s to keep it · u to undo",
-                                f"preset « {name} » chargé · s pour le garder · u pour annuler")
+            self.msg = "✓ " + _("preset '{name}' loaded · s to keep it · u to undo", name=name)
 
     def gallery_entries(self):
         if isinstance(self.gallery, list):
@@ -69,7 +68,7 @@ class PresetsMixin:
         return [("", "gallery-fetch")]
 
     def fetch_gallery(self):
-        self.msg = _("downloading the gallery…", "téléchargement de la galerie…")
+        self.msg = _("downloading the gallery…")
         self.draw()
         self.scr.refresh()
         try:
@@ -94,14 +93,12 @@ class PresetsMixin:
     def take_from_gallery(self, name, layout):
         """Save a gallery preset as one of yours; False if you said no or it cannot be."""
         if layout_commands(layout):
-            self.msg = "✗ " + _(f"'{name}' runs commands: ccbar load gallery/{name} shows them first",
-                                f"« {name} » lance des commandes : ccbar load gallery/{name} les montre d'abord")
+            self.msg = "✗ " + _("'{name}' runs commands: ccbar load gallery/{name} shows them first", name=name)
             return False
         try:
             store_download(name, layout)
         except PresetExists:
-            if not self.confirm(_(f"Replace your preset '{name}' with the gallery's?",
-                                  f"Remplacer ton preset « {name} » par celui de la galerie ?")):
+            if not self.confirm(_("Replace your preset '{name}' with the gallery's?", name=name)):
                 return False
             store_download(name, layout, force=True)
         return True
@@ -238,11 +235,11 @@ class PresetsMixin:
                 self.share_from_presets(entry, own)
             elif k == "d":
                 if kind != "saved":
-                    self.msg = _("d deletes your own presets only", "d ne supprime que tes propres presets")
-                elif self.confirm(_(f"Delete preset '{name}'?", f"Supprimer le preset « {name} » ?")):
+                    self.msg = _("d deletes your own presets only")
+                elif self.confirm(_("Delete preset '{name}'?", name=name)):
                     try:
                         delete_preset(name)
-                        self.msg = "✓ " + _(f"preset '{name}' deleted", f"preset « {name} » supprimé")
+                        self.msg = "✓ " + _("preset '{name}' deleted", name=name)
                     except ValueError as e:
                         self.msg = "✗ " + str(e)
 
@@ -251,15 +248,14 @@ class PresetsMixin:
         new preset, if it is listed apart."""
         kind, name = entry["kind"], entry["name"]
         if kind == "saved":
-            self.msg = _(f"'{name}' is one of yours already", f"« {name} » est déjà à toi")
+            self.msg = _("'{name}' is one of yours already", name=name)
         elif kind == "gallery":
             if original is None:
                 self.gallery_layouts.pop(name, None)
             elif self.take_from_gallery(name, original):
-                self.msg = "✓ " + _(f"'{name}' is one of your presets now · ⏎ loads it",
-                                    f"« {name} » fait partie de tes presets · ⏎ le charge")
+                self.msg = "✓ " + _("'{name}' is one of your presets now · ⏎ loads it", name=name)
         elif kind == "built-in" and layout is not None:
-            new = self.prompt(_(f"Keep a copy of '{name}' as:", f"Garder une copie de « {name} » sous :"), f"my-{name}")
+            new = self.prompt(_("Keep a copy of '{name}' as:", name=name), f"my-{name}")
             if not new:
                 return None
             try:
@@ -267,10 +263,10 @@ class PresetsMixin:
             except ValueError as e:
                 self.msg = str(e)
                 return None
-            if new in saved_presets() and not self.confirm(_(f"Replace preset '{new}'?", f"Remplacer le preset « {new} » ?")):
+            if new in saved_presets() and not self.confirm(_("Replace preset '{new}'?", new=new)):
                 return None
             write_preset(new, normalize_config(copy.deepcopy(layout)))
-            self.msg = "✓ " + _(f"kept as your preset '{new}' · ⏎ loads it", f"gardé dans ton preset « {new} » · ⏎ le charge")
+            self.msg = "✓ " + _("kept as your preset '{new}' · ⏎ loads it", new=new)
             return "saved", new
         return None
 
@@ -284,7 +280,7 @@ class PresetsMixin:
             seconds = time.time() - os.path.getmtime(preset_path(name))
         except OSError:
             return ""
-        return _("saved just now", "sauvé à l'instant") if seconds < 60 else _("saved ", "sauvé ") + ago(seconds)
+        return _("saved just now") if seconds < 60 else _("saved ") + ago(seconds)
 
     def preset_elements(self, cfg):
         """The names of a layout's elements, each once, without separators, spacers, rules and text."""
@@ -320,28 +316,26 @@ class PresetsMixin:
         e = st["entry"]
         current, modified = st["status"]
         if e is None:
-            return [(_("No preset matches: this is your layout", "Aucun preset ne correspond : voici ta disposition"), dim)]
+            return [(_("No preset matches: this is your layout"), dim)]
         if e["kind"] == "save":
-            return [(_("Your layout as it is now", "Ta disposition telle qu'elle est"), bold),
-                    (_(" — ⏎ saves it as one of your presets", " — ⏎ la garde parmi tes presets"), dim)]
+            return [(_("Your layout as it is now"), bold),
+                    (_(" — ⏎ saves it as one of your presets"), dim)]
         if e["kind"] == "fetch":
             if isinstance(self.gallery, str):
-                return [("✗ " + _("gallery: ", "galerie : ") + self.gallery, self.attr("red"))]
-            return [(_("Your layout", "Ta disposition"), bold),
-                    (_(" — ⏎ downloads the gallery: presets made by others",
-                       " — ⏎ télécharge la galerie : des presets faits par d'autres"), dim)]
+                return [("✗ " + _("gallery: ") + self.gallery, self.attr("red"))]
+            return [(_("Your layout"), bold),
+                    (_(" — ⏎ downloads the gallery: presets made by others"), dim)]
         if st["layout"] is None:
             return [("✗ " + str(st["error"] or ""), self.attr("red")),
-                    (_(" — this is your layout", " — voici ta disposition"), dim)]
-        out = [(_("Previewing ", "Aperçu de "), dim), (e["name"], bold)]
+                    (_(" — this is your layout"), dim)]
+        out = [(_("Previewing "), dim), (e["name"], bold)]
         if e["kind"] != "gallery" and e["name"] == current:
-            out.append((_(", your current layout", ", ta disposition actuelle"), dim))
+            out.append((_(", your current layout"), dim))
             if modified:
-                out.append((_(" — as saved, without your unsaved changes", " — telle que sauvée, sans tes changements"),
+                out.append((_(" — as saved, without your unsaved changes"),
                             self.attr("yellow")))
             return out
-        return out + [(_(" with your session — nothing changes until you load it",
-                         " avec ta session — rien ne change tant que tu ne le charges pas"), dim)]
+        return out + [(_(" with your session — nothing changes until you load it"), dim)]
 
     def preset_tag(self, e, split):
         """(text, attr) after a row's name."""
@@ -352,13 +346,13 @@ class PresetsMixin:
             if isinstance(got, str):
                 return "✗ " + got, self.attr("red")
             if e["name"] in saved_presets():
-                return _("also yours", "aussi à toi"), dim
+                return _("also yours"), dim
             return (e.get("desc", "") if not split else ""), dim
         if e["name"] == current:
             if modified:
-                return _("current · unsaved changes", "actuel · changements non sauvés"), self.attr("yellow")
+                return _("current · unsaved changes"), self.attr("yellow")
             when = self.saved_when(e["name"]) if e["kind"] == "saved" else ""
-            return _("current", "actuel") + (" · " + when if when else ""), self.attr("claude")
+            return _("current") + (" · " + when if when else ""), self.attr("claude")
         if e["kind"] == "saved":
             return self.saved_when(e["name"]), dim
         return (e.get("desc", "") if not split else ""), dim
@@ -367,7 +361,7 @@ class PresetsMixin:
         st = self.pv
         entries, sel = st["entries"], st["sel"]
         extra = ("/ " + st["query"] + ("▏" if st["searching"] else "")) if st["searching"] or st["query"] else ""
-        self.pane_title(top, 0, lw, _("Presets", "Presets"), extra, self.attr("claude", "bold"))
+        self.pane_title(top, 0, lw, _("Presets"), extra, self.attr("claude", "bold"))
         groups = dict(self.PRESET_GROUPS)
         rows, group = [], None  # ("title", label) and ("entry", index)
         for i, e in enumerate(entries):
@@ -376,7 +370,7 @@ class PresetsMixin:
                 rows.append(("title", groups[group]))
             rows.append(("entry", i))
         if not entries:
-            rows.append(("none", _(f"nothing matches '{st['query']}'", f"rien ne correspond à « {st['query']} »")))
+            rows.append(("none", _("nothing matches '{query}'", query=st["query"])))
         visible = max(1, bottom - top - 1)
         r = rows.index(("entry", sel)) if entries else 0
         off = st["off"]
@@ -402,11 +396,11 @@ class PresetsMixin:
                 self.put(y, 2, "❯", self.attr("claude", "bold"))
             tag = ("", 0)
             if e["kind"] == "save":
-                label, a = _("+ save the current layout as…", "+ sauver la disposition actuelle sous…"), self.attr("claude")
+                label, a = _("+ save the current layout as…"), self.attr("claude")
             elif e["kind"] == "fetch":
-                label, a = (_("↓ gallery: presets made by others", "↓ galerie : presets faits par d'autres"),
+                label, a = (_("↓ gallery: presets made by others"),
                             self.attr("claude")) if not isinstance(self.gallery, str) else \
-                    ("✗ " + _("gallery: ", "galerie : ") + self.gallery, self.attr("red"))
+                    ("✗ " + _("gallery: ") + self.gallery, self.attr("red"))
             else:
                 mine = e["kind"] == "saved" or e["name"] == st["status"][0] and e["kind"] != "gallery"
                 label, a = clip(e["name"], namew), self.attr(None, "bold" if mine else "")
@@ -457,82 +451,76 @@ class PresetsMixin:
                 wrapped.append((mine, parts, width - dx))
 
         if e is None:
-            title, extra = _("No match", "Aucun résultat"), ""
-            text(_(f"No preset has '{st['query']}' in its name or description.",
-                   f"Aucun preset n'a « {st['query']} » dans son nom ou sa description."), dim, 4)
-            actions((self.ESC, _("clear the search", "effacer la recherche")))
+            title, extra = _("No match"), ""
+            text(_("No preset has '{query}' in its name or description.", query=st["query"]), dim, 4)
+            actions((self.ESC, _("clear the search")))
         elif e["kind"] == "fetch":
-            title, extra = _("Gallery", "Galerie"), _("· presets made by others", "· presets faits par d'autres")
-            text(_("Status lines that people made with ccbar and shared, from the ccbar repository on GitHub.",
-                   "Des lignes de statut faites avec ccbar et partagées, depuis le dépôt de ccbar sur GitHub."), 0, 4, 3)
+            title, extra = _("Gallery"), _("· presets made by others")
+            text(_("Status lines that people made with ccbar and shared, from the ccbar repository on GitHub."), 0, 4, 3)
             if isinstance(self.gallery, str):
                 text("✗ " + self.gallery, self.attr("red"), 4)
-            actions(("⏎", _("try again", "réessayer") if isinstance(self.gallery, str)
-                     else _("download the list", "télécharger la liste")))
+            actions(("⏎", _("try again") if isinstance(self.gallery, str)
+                     else _("download the list")))
         else:
             if e["kind"] == "save":
-                title, extra = _("Your layout", "Ta disposition"), _("· as it is now", "· telle qu'elle est")
-                text(_("Keep it as a preset, to come back to it later or to share it.",
-                       "Garde-la comme preset, pour y revenir plus tard ou la partager."), 0, 4)
+                title, extra = _("Your layout"), _("· as it is now")
+                text(_("Keep it as a preset, to come back to it later or to share it."), 0, 4)
             else:
                 title = e["name"]
-                extra = {"gallery": _("· from the gallery", "· de la galerie"), "built-in": _("· built-in", "· fourni"),
-                         "saved": _("· yours", "· à toi")}[e["kind"]]
+                extra = {"gallery": _("· from the gallery"), "built-in": _("· built-in"),
+                         "saved": _("· yours")}[e["kind"]]
                 if e["kind"] == "saved":
                     when = self.saved_when(e["name"])
                     if e["name"] == "autosave":
-                        when = _("Your layout before the last preset you loaded",
-                                 "Ta disposition d'avant le dernier preset chargé") + " · " + when
+                        when = _("Your layout before the last preset you loaded") + " · " + when
                     text(when[:1].upper() + when[1:], 0, 4)
                 elif e.get("desc"):
                     text(e["desc"], 0, 4)
                 if e.get("author"):
-                    text(_("by ", "par ") + e["author"], dim, 2, 1)
+                    text(_("by ") + e["author"], dim, 2, 1)
                 if e["kind"] != "gallery" and e["name"] == current:
-                    text(_("Your current layout, with unsaved changes", "Ta disposition actuelle, avec des changements non sauvés")
-                         if modified else _("Your current layout", "Ta disposition actuelle"),
+                    text(_("Your current layout, with unsaved changes")
+                         if modified else _("Your current layout"),
                          self.attr("yellow" if modified else "claude"), 4, 1)
             shown = own if e["kind"] == "save" else (self.cfg if st["layout"] is not None else None)
             if st["layout"] is None and e["kind"] != "save":
                 text("✗ " + str(st["error"] or ""), self.attr("red"), 4)
             if shown is not None:
                 rows.append((0, []))
-                field(_("Lines", "Lignes"), str(len(shown.get("lines", []))), prio=1)
+                field(_("Lines"), str(len(shown.get("lines", []))), prio=1)
                 names = self.preset_elements(shown)
-                field(_("Elements", "Éléments"), "", 0, 3,
-                      [n + "," for n in names[:-1]] + names[-1:] if names else [_("none", "aucun")])
+                field(_("Elements"), "", 0, 3,
+                      [n + "," for n in names[:-1]] + names[-1:] if names else [_("none")])
                 commands = layout_commands(st["original"] if e["kind"] != "save" else own)
                 if not commands:
-                    field(_("Commands", "Commandes"), _("none", "aucune"), self.attr("green"))
+                    field(_("Commands"), _("none", context="commands"), self.attr("green"))
                 elif e["kind"] == "gallery":
-                    field(_("Commands", "Commandes"), _(f"{len(commands)}, removed until you load it with "
-                                                        f"ccbar load gallery/{e['name']}",
-                                                        f"{len(commands)}, retirées tant que tu ne le charges pas avec "
-                                                        f"ccbar load gallery/{e['name']}"), self.attr("yellow"), 3)
+                    field(_("Commands"), _("{n}, removed until you load it with ccbar load gallery/{name}",
+                                                        n=len(commands), name=e["name"]), self.attr("yellow"), 3)
                 else:
-                    field(_("Commands", "Commandes"), ", ".join(commands), self.attr("yellow"), 2)
-                theme = _("keeps yours", "garde le tien") + f" ({own.get('theme') or 'none'})"
+                    field(_("Commands"), ", ".join(commands), self.attr("yellow"), 2)
+                theme = _("keeps yours") + f" ({own.get('theme') or 'none'})"
                 made = (st["original"] or {}).get("theme") if e["kind"] != "save" else None
                 if made and made != own.get("theme"):
-                    theme += _(f" · made with {made}", f" · fait avec {made}")
-                field(_("Theme", "Thème"), theme, prio=1)
+                    theme += _(" · made with {made}", made=made)
+                field(_("Theme"), theme, prio=1)
             if e["kind"] == "save":
-                actions(("⏎", _("save it as one of your presets", "la garder parmi tes presets")),
-                        ("P", _("share it to the gallery", "la proposer à la galerie")))
+                actions(("⏎", _("save it as one of your presets")),
+                        ("P", _("share it to the gallery", context="layout")))
             elif st["layout"] is None:
                 if e["kind"] == "gallery":
-                    actions(("⏎", _("try again", "réessayer")))
+                    actions(("⏎", _("try again")))
             elif e["kind"] == "gallery" and layout_commands(st["original"]):
                 pass  # ⏎ and s say why not: the commands are to be seen first, with ccbar load
             else:
-                load = ("⏎", _("load it (your layout goes to autosave)", "le charger (ta disposition va dans autosave)"))
+                load = ("⏎", _("load it (your layout goes to autosave)"))
                 if e["kind"] == "saved":
-                    actions(load, ("P", _("share it to the gallery", "le proposer à la galerie")),
-                            ("d", _("delete it", "le supprimer")))
+                    actions(load, ("P", _("share it to the gallery")),
+                            ("d", _("delete it")))
                 elif e["kind"] == "built-in":
-                    actions(load, ("s", _("keep a copy as one of your presets", "en garder une copie dans tes presets")))
+                    actions(load, ("s", _("keep a copy as one of your presets")))
                 else:
-                    actions(load, ("s", _("keep it as one of your presets", "le garder dans tes presets")))
+                    actions(load, ("s", _("keep it as one of your presets")))
         avail = max(0, bottom - top - 1)
         while len(rows) > avail:  # what does not fit goes, the least important first, from the bottom
             low = min(p for p, _parts in rows)

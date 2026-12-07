@@ -79,6 +79,8 @@ Run `ccbar`. The first time, three steps pick a layout, colors, and whether Clau
 
 Nothing showing? `ccbar doctor` says why.
 
+ccbar speaks English and French: it follows your locale, or the **Language** setting (`g`), or `CCBAR_LANG=en|fr` ([more](docs/commands.md#how-it-works)).
+
 ## Documentation
 
 - [The editor](docs/editor.md): keys and mouse, options, conditions, narrow terminals

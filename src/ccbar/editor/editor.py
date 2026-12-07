@@ -40,8 +40,8 @@ def editable_config(path):
         return load_config()
     cfg, commands, trusted = project_config(load_config(), path)
     if not trusted:
-        raise ValueError(_(f"{path} runs commands you have not trusted: check them with ccbar project, then ccbar trust",
-                           f"{path} lance des commandes non approuvées : vérifie-les avec ccbar project, puis ccbar trust"))
+        raise ValueError(_("{path} runs commands you have not trusted: check them with ccbar project, then ccbar trust",
+                           path=path))
     return cfg
 
 
@@ -61,9 +61,7 @@ def cmd_editor(path=None):
         import curses
     except ImportError:
         print(_("The editor needs curses, which Windows' Python lacks: pip install windows-curses (pipx and pip\n"
-                "installs of ccbar-statusline bring it). ccbar preview, load and the other commands work without it.",
-                "L'éditeur a besoin de curses, absent du Python de Windows : pip install windows-curses (les installations\n"
-                "pipx et pip de ccbar-statusline l'apportent). ccbar preview, load et les autres commandes marchent sans."),
+                "installs of ccbar-statusline bring it). ccbar preview, load and the other commands work without it."),
               file=sys.stderr)
         sys.exit(1)
     if not sys.stdin.isatty() or not sys.stdout.isatty():
@@ -81,6 +79,6 @@ def cmd_editor(path=None):
 def cmd_edit(args):
     path = args[0] if args else find_project(os.getcwd())
     if not path:
-        raise ValueError(_(f"usage: ccbar edit FILE (no {PROJECT_FILE} here or in a parent folder)",
-                           f"usage : ccbar edit FICHIER (aucun {PROJECT_FILE} ici ni plus haut)"))
+        raise ValueError(_("usage: ccbar edit FILE (no {project_file} here or in a parent folder)",
+                           project_file=PROJECT_FILE))
     cmd_editor(path)

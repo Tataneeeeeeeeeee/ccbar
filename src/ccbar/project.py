@@ -6,7 +6,7 @@ import os
 
 from .config import GLOBAL_DEFAULTS, load_config, normalize_config, write_json
 from .helpers import get
-from .i18n import _
+from .i18n import _, _n
 from .paths import CONF_PATH, PROJECT_FILE, TRUST_PATH
 from .presets import apply_layout, check_preset_name, layout_commands, layout_of, read_preset
 from .share import without_commands
@@ -60,11 +60,11 @@ def read_project(path):
         with open(path, encoding="utf-8") as f:
             proj = json.load(f)
     except (OSError, ValueError) as e:
-        raise ValueError(_(f"cannot read {path}: {e}", f"impossible de lire {path} : {e}"))
+        raise ValueError(_("cannot read {path}: {error}", path=path, error=e))
     if not isinstance(proj, dict):
-        raise ValueError(_(f"{path} is not a JSON object", f"{path} n'est pas un objet JSON"))
+        raise ValueError(_("{path} is not a JSON object", path=path))
     if "lines" in proj and not isinstance(proj["lines"], list):
-        raise ValueError(_(f"{path}: \"lines\" must be a list", f"{path} : « lines » doit être une liste"))
+        raise ValueError(_('{path}: "lines" must be a list', path=path))
     return proj
 
 
@@ -89,7 +89,7 @@ def project_config(cfg, path):
     commands = layout_commands({"lines": proj.get("lines", [])})
     trusted = not commands or is_trusted(path)
     if not trusted:
-        new = without_commands(new, _("‹cmd: ccbar trust›", "‹cmd : ccbar trust›"))
+        new = without_commands(new, _("‹cmd: ccbar trust›"))
     return new, commands, trusted
 
 
@@ -114,26 +114,26 @@ def cmd_project(args):
         return cmd_project_init(args[1:])
     path = find_project(os.getcwd())
     if not path:
-        print(_(f"No {PROJECT_FILE} here or in a parent folder: your config applies ({CONF_PATH}).",
-                f"Aucun {PROJECT_FILE} ici ni plus haut : ta config s'applique ({CONF_PATH})."))
-        print("\033[2m  " + _("ccbar project init [PRESET] creates one", "ccbar project init [PRESET] en crée un")
+        print(_("No {project_file} here or in a parent folder: your config applies ({config}).",
+                project_file=PROJECT_FILE, config=CONF_PATH))
+        print("\033[2m  " + _("ccbar project init [PRESET] creates one")
               + "\033[0m")
         return
     proj = read_project(path)
-    print(_("Project config: ", "Config du projet : ") + path)
+    print(_("Project config: ") + path)
     if proj.get("preset"):
-        print("  " + _("starts from preset ", "part du preset ") + str(proj["preset"]))
+        print("  " + _("starts from preset ") + str(proj["preset"]))
     if "lines" in proj:
         n = len(proj["lines"])
-        print("  " + _(f"its own layout ({n} line{'s' * (n != 1)})", f"sa propre disposition ({n} ligne{'s' * (n > 1)})"))
+        print("  " + _n("its own layout ({n} line)", "its own layout ({n} lines)", n))
     settings = [k for k in proj if k in GLOBAL_DEFAULTS]
     if settings:
-        print("  " + _("settings: ", "réglages : ") + ", ".join(f"{k}={proj[k]}" for k in settings))
+        print("  " + _("settings: ") + ", ".join(f"{k}={proj[k]}" for k in settings))
     _cfg, commands, trusted = project_config(load_config(), path)
     if commands:
-        state = _("trusted: they run", "approuvées : elles tournent") if trusted else \
-            _("not trusted: shown as text (ccbar trust)", "non approuvées : affichées en texte (ccbar trust)")
-        print("  " + _(f"commands ({state}):", f"commandes ({state}) :"))
+        state = _("trusted: they run") if trusted else \
+            _("not trusted: shown as text (ccbar trust)")
+        print("  " + _("commands ({state}):", state=state))
         for c in commands:
             print(f"    $ {c}")
 
@@ -142,7 +142,7 @@ def cmd_project_init(args):
     names = [a for a in args if not a.startswith("--")]
     path = os.path.abspath(PROJECT_FILE)
     if os.path.exists(path) and "--force" not in args:
-        raise ValueError(_(f"{path} already exists (--force to replace it)", f"{path} existe déjà (--force pour le remplacer)"))
+        raise ValueError(_("{path} already exists (--force to replace it)", path=path))
     if names:
         check_preset_name(names[0])
         read_preset(names[0])  # must exist
@@ -152,19 +152,18 @@ def cmd_project_init(args):
     write_json(path, proj)
     if layout_commands(proj):
         trust(path)  # you wrote it
-    print("✓ " + _("created", "créé") + f" {path}")
-    print("\033[2m  " + _("ccbar edit .ccbar.json to change it; commit it to share it",
-                           "ccbar edit .ccbar.json pour le modifier ; commite-le pour le partager") + "\033[0m")
+    print("✓ " + _("created") + f" {path}")
+    print("\033[2m  " + _("ccbar edit .ccbar.json to change it; commit it to share it") + "\033[0m")
 
 
 def cmd_trust(args):
     path = os.path.abspath(args[0]) if args else find_project(os.getcwd())
     if not path or not os.path.isfile(path):
-        raise ValueError(_(f"no {PROJECT_FILE} here or in a parent folder", f"aucun {PROJECT_FILE} ici ni plus haut"))
+        raise ValueError(_("no {project_file} here or in a parent folder", project_file=PROJECT_FILE))
     commands = layout_commands({"lines": read_project(path).get("lines", [])})
     trust(path)
-    print("✓ " + _("trusted", "approuvé") + f" {path}")
+    print("✓ " + _("trusted") + f" {path}")
     for c in commands:
         print(f"    $ {c}")
-    print("\033[2m  " + _("a change to the file withdraws the trust", "une modification du fichier retire l'approbation")
+    print("\033[2m  " + _("a change to the file withdraws the trust")
           + "\033[0m")

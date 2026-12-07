@@ -198,7 +198,7 @@ class EnterKey(unittest.TestCase):
         stack.enter_context(mock.patch.dict(os.environ, {"CCBAR_ASCII": "1"}))
 
     def test_every_screen(self):
-        from .test_french import SCENES, SIZES, Recorder  # every screen of the editor, in English here
+        from .test_languages import SCENES, SIZES, Recorder  # every screen of the editor, in English here
         for name, (keys, welcome) in SCENES.items():
             for cols, rows in SIZES:
                 rec = Recorder(ccbar, keys, welcome, cols, rows)
@@ -209,7 +209,7 @@ class EnterKey(unittest.TestCase):
                     self.assertTrue(rec.screen.text().isascii())
 
     def test_footer_key_list_and_tips(self):
-        from .test_french import Recorder
+        from .test_languages import Recorder
         rec = Recorder(ccbar, [], False, 110, 32)
         self.assertIn("Enter options   a add", rec.lines[-1])
         self.assertIn("Enter all options    c color", rec.screen.text())

@@ -14,9 +14,9 @@ from .options import wrap_words
 class ThemeEditorMixin:
     # -- the color editor (e in the Themes view): one of your themes color by color, in place under the canvas
     THEME_COLOR_GROUPS = (
-        (_("Base", "Base"), ["black", "white", "gray", "darkgray"]),
-        (_("Colors", "Couleurs"), ["red", "green", "yellow", "blue", "magenta", "cyan"]),
-        (_("Accents", "Accents"), ["claude", "orange", "gold", "lime", "teal", "sky", "navy", "purple", "pink"]),
+        (_("Base"), ["black", "white", "gray", "darkgray"]),
+        (_("Colors"), ["red", "green", "yellow", "blue", "magenta", "cyan"]),
+        (_("Accents"), ["claude", "orange", "gold", "lime", "teal", "sky", "navy", "purple", "pink"]),
     )
     THEME_COLOR_COLUMNS = {3: [[0], [1], [2]], 2: [[0, 1], [2]], 1: [[0, 1, 2]]}  # groups per column
     LIGHTNESS_STEP = 0.04
@@ -26,14 +26,14 @@ class ThemeEditorMixin:
         first, as n makes it). (the row to highlight then, whether a click on a tab leaves the view)."""
         kind = entry["kind"] if entry else None
         if kind == "fetch" or palette is None and kind != "yours":
-            self.msg = _("e edits a theme: highlight one first", "e modifie un thème : mets-en un en surbrillance")
+            self.msg = _("e edits a theme: highlight one first")
             return want, False
         if kind != "yours":
             made = self.new_theme(entry, palette, copy=True)
             if not made:
                 return want, False
             want = made
-            self.msg = "✓ " + _(f"{made[1]}: a copy of {entry['name']}, yours to edit", f"{made[1]} : une copie de {entry['name']}, à toi de la modifier")
+            self.msg = "✓ " + _("{made}: a copy of {name}, yours to edit", made=made[1], name=entry["name"])
         name = want[1] if kind != "yours" else entry["name"]
         te = self.theme_editing(name)
         if te is None:
@@ -51,7 +51,7 @@ class ThemeEditorMixin:
             with open(path, encoding="utf-8") as f:
                 data = json.load(f)
         except (OSError, ValueError) as e:
-            self.msg = "✗ " + _(f"cannot read {short_home(path)}: {e}", f"impossible de lire {short_home(path)} : {e}")
+            self.msg = "✗ " + _("cannot read {path}: {error}", path=short_home(path), error=e)
             return None
         data = data if isinstance(data, dict) else {}
         base = data.get("base", "none") if data.get("base", "none") in THEMES else "none"
@@ -79,18 +79,18 @@ class ThemeEditorMixin:
             self.msg = "✗ " + str(e)
             return False
         te["saved"] = dict(te["colors"])
-        self.msg = "✓ " + _(f"{name} saved · {len(own)} of 19 colors its own", f"{name} sauvé · {len(own)} couleurs sur 19 à lui")
+        self.msg = "✓ " + _("{name} saved · {n} of 19 colors its own", name=name, n=len(own))
         if name == (self.own.get("theme") or "none"):
-            self.msg += _(" · your status line follows", " · ta status line suit")
+            self.msg += _(" · your status line follows")
         else:
-            self.msg += _(" · ⏎ in Themes applies it", " · ⏎ dans Thèmes l'applique")
+            self.msg += _(" · ⏎ in Themes applies it")
         return True
 
     def leave_theme_editor(self):
         """esc in the color editor: True to leave; with unsaved colors, it asks first (save, discard, keep editing)."""
         if not self.theme_dirty():
             return True
-        self.msg = _("Unsaved colors: save them?", "Couleurs non sauvées : les sauver ?")
+        self.msg = _("Unsaved colors: save them?")
         with self.in_context("theme-unsaved"):
             self.draw()
             k = self.key()
@@ -98,7 +98,7 @@ class ThemeEditorMixin:
         if k == "s":
             return self.save_theme_colors()
         if k == "d":
-            self.msg = _(f"colors of {self.te['name']} left as they were", f"couleurs de {self.te['name']} laissées telles quelles")
+            self.msg = _("colors of {theme} left as they were", theme=self.te["name"])
             return True
         return False
 
@@ -145,35 +145,32 @@ class ThemeEditorMixin:
                 step = self.LIGHTNESS_STEP * (1 if k == c.KEY_RIGHT else -1)
                 new, hls = shift_lightness(now, step, last[1] if last and last[0] == now else None)
                 if new == now:
-                    self.msg = _("as light as it goes", "on ne peut pas plus clair") if step > 0 else \
-                        _("as dark as it goes", "on ne peut pas plus sombre")
+                    self.msg = _("as light as it goes") if step > 0 else \
+                        _("as dark as it goes")
                 te["colors"][name], te["hls"][name] = new, (new, hls)
             elif self.is_enter(k):
-                typed = self.prompt(_(f"{name}: a hex color, #rgb or #rrggbb", f"{name} : une couleur hex, #rvb ou #rrvvbb"),
+                typed = self.prompt(_("{name}: a hex color, #rgb or #rrggbb", name=name),
                                     te["colors"][name])
                 if typed is not None and typed.strip():
                     value = norm_hex(typed)
                     if value:
                         te["colors"][name] = value
                     else:
-                        self.msg = "✗ " + _(f"not a hex color: {typed.strip()} (#rgb or #rrggbb, e.g. #d97757)",
-                                            f"pas une couleur hex : {typed.strip()} (#rvb ou #rrvvbb, par ex. #d97757)")
+                        self.msg = "✗ " + _("not a hex color: {typed} (#rgb or #rrggbb, e.g. #d97757)",
+                                            typed=typed.strip())
             elif k == "r":
                 te["colors"][name] = base_color(te["base"], name)
-                self.msg = _(f"{name}: back to {te['base']}'s {te['colors'][name]}",
-                             f"{name} : retour à celui de {te['base']}, {te['colors'][name]}")
+                self.msg = _("{name}: back to {base}'s {color}", name=name, base=te["base"], color=te["colors"][name])
             elif k == "s":
                 self.save_theme_colors()
 
     def theme_editor_banner(self):
         """[(text, attr)] over the canvas while a theme is edited."""
         te, dim, bold = self.te, self.attr(None, "dim"), self.attr("claude", "bold")
-        out = [(_("Editing ", "Modification de "), dim), (te["name"], bold)]
+        out = [(_("Editing "), dim), (te["name"], bold)]
         if te["name"] == (self.own.get("theme") or "none"):
-            return out + [(_(", your current theme — s saves it, and your status line follows",
-                             ", ton thème actuel — s le sauve, et ta status line suit"), dim)]
-        return out + [(_(" on your layout — s saves it, ⏎ in Themes applies it",
-                         " sur ta disposition — s le sauve, ⏎ dans Thèmes l'applique"), dim)]
+            return out + [(_(", your current theme — s saves it, and your status line follows"), dim)]
+        return out + [(_(" on your layout — s saves it, ⏎ in Themes applies it"), dim)]
 
     def color_swatch(self, y, x, name, theme, width=2):
         """A swatch of a color; with NO_COLOR, where it would not show, brackets."""
@@ -220,13 +217,13 @@ class ThemeEditorMixin:
         if frow >= off + area:
             off = frow - area + 1
         te["off"] = off = max(0, min(off, need - area))
-        extra = _(f"· from {te['base']}", f"· depuis {te['base']}")
+        extra = _("· from {base}", base=te["base"])
         if self.theme_dirty():
-            extra += "  ● " + _("unsaved", "non sauvé")
+            extra += "  ● " + _("unsaved")
         if need > area:
             extra += f"  {off + 1}-{min(need, off + area)}/{need}"
-        self.section(top, 0, w, _(f"Colors of {te['name']}", f"Couleurs de {te['name']}"), extra)
-        base_label = _(f"from {te['base']}", f"de {te['base']}")
+        self.section(top, 0, w, _("Colors of {theme}", theme=te["name"]), extra)
+        base_label = _("from {base}", base=te["base"])
         for c, rows in enumerate(layout):
             x = 4 + c * colw
             maxx = min(w - 1, x + colw - 2)
@@ -252,17 +249,14 @@ class ThemeEditorMixin:
         name = keys[sel]
         value, inherited = te["colors"][name], te["colors"][name] == base_color(te["base"], name)
         if te["base"] == "none" and inherited:
-            help_text = _(f"From none: the terminal's own {name}, shown here with its usual shade. ←→ makes it darker or "
-                          f"lighter, ⏎ types a hex.",
-                          f"De none : le {name} du terminal, montré ici dans sa teinte habituelle. ←→ l'assombrit ou "
-                          f"l'éclaircit, ⏎ pour taper un hex.")
+            help_text = _("From none: the terminal's own {name}, shown here with its usual shade. ←→ makes it darker "
+                          "or lighter, ⏎ types a hex.", name=name)
         elif inherited:
-            help_text = _(f"As in {te['base']}. ←→ makes it darker or lighter keeping its hue, ⏎ types a hex.",
-                          f"Comme dans {te['base']}. ←→ l'assombrit ou l'éclaircit en gardant sa teinte, ⏎ pour taper "
-                          f"un hex.")
+            help_text = _("As in {base}. ←→ makes it darker or lighter keeping its hue, ⏎ types a hex.",
+                          base=te["base"])
         else:
-            help_text = _(f"Yours: {te['base']} has {base_color(te['base'], name)}, r goes back to it.",
-                          f"À toi : {te['base']} a {base_color(te['base'], name)}, r y revient.")
+            help_text = _("Yours: {base} has {color}, r goes back to it.",
+                          base=te["base"], color=base_color(te["base"], name))
         help_text = self.keys_text(help_text)
         if foot:
             y = top + 1 + area + 1
