@@ -1307,6 +1307,12 @@ class Spanish(English):
             "  … and {below} more": "  … y {below} más",
 
             # src/ccbar/whats_new.py
+            "Type a color as the editor shows it in your language (rouge, rojo, rot), and none as aucun, ninguno or "
+            "keins in ccbar theme use.":
+                "Escribe un color como lo muestra el editor en tu idioma (rojo, amarillo), y el tema ninguno en "
+                "ccbar theme use.",
+            "The commands' messages leave no English word in French, Spanish and German either.":
+                "Los mensajes de los comandos tampoco dejan ya palabras en inglés.",
             "French, Spanish and German leave no English word in the status line and the editor: tokens, effort, "
             "colors, styles and the theme none.":
                 "El español, el francés y el alemán ya no dejan palabras en inglés en la status line ni en el editor: "

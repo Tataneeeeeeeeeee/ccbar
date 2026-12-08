@@ -5,6 +5,12 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 
 ## [Unreleased]
 
+## [2.5.2] - 2026-12-08
+
+A patch that finishes the translations of 2.5.1: a color or the theme `none` can be typed as ccbar shows it in your
+language, and the commands' output leaves no English word of ccbar's own in French, Spanish and German. Nothing to
+migrate: what ccbar writes stays English, as before.
+
 ### Added
 - **Type a color or the theme `none` as ccbar shows it in your language.** Since 2.5.1 the editor shows `rouge`,
   `rojo` or `rot`, but its color prompt took only `red`. It now takes the shown name too, in any case, with or
@@ -597,7 +603,8 @@ First release.
 - English interface, French when the locale is French.
 - One-line curl installer.
 
-[Unreleased]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.5.1...HEAD
+[Unreleased]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.5.2...HEAD
+[2.5.2]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.5.1...v2.5.2
 [2.5.1]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.5.0...v2.5.1
 [2.5.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.4.0...v2.5.0
 [2.4.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.3.0...v2.4.0

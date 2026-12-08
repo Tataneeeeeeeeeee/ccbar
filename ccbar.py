@@ -54,7 +54,7 @@ import threading
 import time
 import unicodedata
 
-__version__ = "2.5.1"
+__version__ = "2.5.2"
 USAGE = __doc__  # for ccbar --help: in the package, each module has a __doc__ of its own
 
 
@@ -1432,6 +1432,12 @@ class German(English):
             "  … and {below} more": "  … und {below} weitere",
 
             # src/ccbar/whats_new.py
+            "Type a color as the editor shows it in your language (rouge, rojo, rot), and none as aucun, ninguno or "
+            "keins in ccbar theme use.":
+                "Gib eine Farbe so ein, wie der Editor sie in deiner Sprache zeigt (rot, gelb), und das Theme keins "
+                "in ccbar theme use.",
+            "The commands' messages leave no English word in French, Spanish and German either.":
+                "Auch die Meldungen der Befehle lassen kein englisches Wort mehr übrig.",
             "French, Spanish and German leave no English word in the status line and the editor: tokens, effort, "
             "colors, styles and the theme none.":
                 "Deutsch, Französisch und Spanisch lassen kein englisches Wort mehr in Statuszeile und Editor: "
@@ -2803,6 +2809,12 @@ class Spanish(English):
             "  … and {below} more": "  … y {below} más",
 
             # src/ccbar/whats_new.py
+            "Type a color as the editor shows it in your language (rouge, rojo, rot), and none as aucun, ninguno or "
+            "keins in ccbar theme use.":
+                "Escribe un color como lo muestra el editor en tu idioma (rojo, amarillo), y el tema ninguno en "
+                "ccbar theme use.",
+            "The commands' messages leave no English word in French, Spanish and German either.":
+                "Los mensajes de los comandos tampoco dejan ya palabras en inglés.",
             "French, Spanish and German leave no English word in the status line and the editor: tokens, effort, "
             "colors, styles and the theme none.":
                 "El español, el francés y el alemán ya no dejan palabras en inglés en la status line ni en el editor: "
@@ -4189,6 +4201,12 @@ class French(English):
             "  … and {below} more": "  … et {below} autres",
 
             # src/ccbar/whats_new.py
+            "Type a color as the editor shows it in your language (rouge, rojo, rot), and none as aucun, ninguno or "
+            "keins in ccbar theme use.":
+                "Tape une couleur comme l'éditeur l'affiche dans ta langue (rouge, jaune), et le thème aucun dans "
+                "ccbar theme use.",
+            "The commands' messages leave no English word in French, Spanish and German either.":
+                "Les messages des commandes ne laissent plus de mot anglais non plus.",
             "French, Spanish and German leave no English word in the status line and the editor: tokens, effort, "
             "colors, styles and the theme none.":
                 "Le français, l'espagnol et l'allemand ne laissent plus de mot anglais dans la status line et "
@@ -7659,6 +7677,11 @@ def refresh_command():
 # _(line) shows them): the newest first. A test checks that the version being released has its lines: 3 to 6
 # for a minor version, 1 to 6 for a patch (2.5.1).
 WHATS_NEW = {
+    "2.5.2": [
+        "Type a color as the editor shows it in your language (rouge, rojo, rot), and none as aucun, ninguno or "
+        "keins in ccbar theme use.",
+        "The commands' messages leave no English word in French, Spanish and German either.",
+    ],
     "2.5.1": [
         "French, Spanish and German leave no English word in the status line and the editor: tokens, effort, colors, "
         "styles and the theme none.",

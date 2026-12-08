@@ -14,6 +14,11 @@ from .update import parse_version
 # _(line) shows them): the newest first. A test checks that the version being released has its lines: 3 to 6
 # for a minor version, 1 to 6 for a patch (2.5.1).
 WHATS_NEW = {
+    "2.5.2": [
+        "Type a color as the editor shows it in your language (rouge, rojo, rot), and none as aucun, ninguno or "
+        "keins in ccbar theme use.",
+        "The commands' messages leave no English word in French, Spanish and German either.",
+    ],
     "2.5.1": [
         "French, Spanish and German leave no English word in the status line and the editor: tokens, effort, colors, "
         "styles and the theme none.",
