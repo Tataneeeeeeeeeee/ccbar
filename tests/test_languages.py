@@ -442,6 +442,42 @@ class Checks(unittest.TestCase):
         self.assertEqual(fr.normalize_config({"lines": [{"left": [{"type": "cost", "color": "yellow"}]}]})
                          ["lines"][0]["left"][0]["color"], "yellow")
 
+    def test_the_welcome_leaves_no_word_alone(self):
+        # a wrapped paragraph of the welcome screen (its notes, the install step's explanation) never ends with a
+        # line of one short word, in any language, at any size: "später mit" / "i." becomes "oder" / "später mit i."
+        for code, module in [("en", ccbar), *COPIES.items()]:
+            wrapped = []
+            wrap = module.wrap_words
+
+            def recording(words, width):
+                lines = wrap(words, width)
+                wrapped.append((words, width, lines))
+                return lines
+
+            with mock.patch.object(module, "wrap_words", recording):
+                for name, (keys, welcome, *own) in SCENES.items():
+                    if name.startswith("welcome"):
+                        for cols, rows in SIZES:
+                            Recorder(module, keys, welcome, cols, rows, *own)
+            self.assertTrue(wrapped, code)
+            alone = [(words, width, lines) for words, width, lines in wrapped
+                     if len(lines) > 1 and len(lines[-1].split()) == 1 and len(lines[-1]) <= 3]
+            self.assertEqual(alone, [], code)
+
+    def test_wrapping(self):
+        wrap = ccbar.wrap_words
+        self.assertEqual(wrap("Jetzt in Claude Code zeigen, oder später mit i.", 45),
+                         ["Jetzt in Claude Code zeigen, oder", "später mit i."])  # balanced, i. kept with mit
+        self.assertEqual(wrap("Muéstralo en Claude Code ahora, o más tarde con i.", 45),
+                         ["Muéstralo en Claude Code ahora, o más", "tarde con i."])
+        self.assertEqual(wrap("ab cd : ef", 5), ["ab", "cd :", "ef"])  # a French : never starts a line
+        self.assertEqual(wrap("un\u00a0deux trois", 8), ["un\u00a0deux", "trois"])  # a no-break space holds
+        self.assertEqual(wrap("a long enough first line, then one", 30), ["a long enough first line,", "then one"])
+        self.assertEqual(wrap("a long enough first line, then a longer one", 30),
+                         ["a long enough first line, then", "a longer one"])  # not short: as it was
+        self.assertEqual(wrap(["Model,", "Effort,", "Git branch,", "PR"], 20), ["Model, Effort,", "Git branch, PR"])
+        self.assertEqual(wrap("", 10), [])
+
     def test_the_yes_key_of_each_language(self):
         # a question says (y/n), (o/n), (s/n)…: the key it names answers yes
         for code, module in [("en", ccbar), *COPIES.items()]:

@@ -16,6 +16,12 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
   presets and themes keep `yellow`, `dim`, `none`, `high` and the element ids, and ccbar reads them as before. The
   language tests now render every built-in preset and every element in each language and fail on an English word
   of ccbar's own, and they check the short values (a color, a style, an effort level) on every editor screen.
+- **A short word no longer ends a wrapped text alone on its line.** The welcome screen's notes wrapped greedily, so
+  German and Spanish left `i.` or `con i.` on a last line of their own. The editor's wrapper, which the welcome now
+  uses too, keeps a short abbreviation (`i.`, `z. B.`, `p. ej.`) and French `:` or `?` with the word before it, does
+  not break at a no-break space, and when the last line is only a short word or two (6 columns or fewer) it takes
+  the last word of the line before. The Presets and Themes views, What's new and the options' and settings' help
+  get it as well. A test checks every wrapped paragraph of the welcome screen, in every language and at every size.
 
 ## [2.5.0] - 2026-12-08
 

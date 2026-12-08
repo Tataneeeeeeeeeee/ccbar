@@ -1,5 +1,7 @@
 """Text for the editor: values, option names and help, word wrapping."""
 
+import re
+
 from ..config import COMMON, OPTS, VALUE_LABELS
 from ..elements import METRICS, MODULES, fmt_num
 from ..helpers import clip, text_width
@@ -109,18 +111,40 @@ OPT_HELP = {
 SWATCHES = ("default", "claude", "red", "green", "yellow", "blue", "magenta", "cyan")
 
 
+# A piece that never starts a line: a short abbreviation (i., z. B., p. ej.) or French punctuation (" :", " ?")
+STICKY = re.compile(r"(\w{1,2}\.|[:;!?»]+)$")
+ORPHAN = 6  # a last line this narrow or narrower (one short word: "i.", "mit i.") takes a word from the line before
+
+
 def wrap_words(words, width):
     """Words put on lines of at most `width` columns, a space between them, a word too long cut: `words` is a
-    text (cut between words) or a list of pieces."""
+    text (cut between words, but not at a no-break space) or a list of pieces. A piece that cannot start a line
+    stays with the one before it, and a last line of a short word or two is balanced with the line before, so no
+    word is left alone at the end of a paragraph."""
     if isinstance(words, str):
-        words = words.split()
-    lines = []
+        words = [w for w in re.split(r"[^\S\u00a0]+", words) if w]
+    groups = []  # the pieces that go on one line together
     for word in words:
-        if lines and text_width(lines[-1]) + 1 + text_width(word) <= width:
-            lines[-1] += " " + word
+        if groups and STICKY.match(word) and text_width(" ".join(groups[-1] + [word])) <= width:
+            groups[-1].append(word)
         else:
-            lines.append(clip(word, width))
-    return lines
+            groups.append([word])
+    lines = []  # [groups] per line
+    for group in groups:
+        if lines and text_width(join_groups(lines[-1] + [group])) <= width:
+            lines[-1].append(group)
+        else:
+            lines.append([group])
+    while len(lines) > 1 and len(lines[-2]) > 1 and text_width(join_groups(lines[-1])) <= ORPHAN:
+        last = [lines[-2][-1]] + lines[-1]
+        if text_width(join_groups(last)) > min(width, text_width(join_groups(lines[-2][:-1]))):
+            break
+        lines[-2:] = [lines[-2][:-1], last]
+    return [clip(join_groups(line), width) for line in lines]
+
+
+def join_groups(groups):
+    return " ".join(word for group in groups for word in group)
 
 
 def option_groups(item):

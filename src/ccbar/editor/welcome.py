@@ -7,6 +7,7 @@ from ..render import layout_all, layout_rows
 from ..settings import install
 from ..share import without_commands
 from ..style import THEMES, all_themes, seg, theme_label
+from .options import wrap_words
 
 
 class WelcomeMixin:
@@ -182,7 +183,6 @@ class WelcomeMixin:
     def draw_welcome(self):
         """The first launch's screen: a title, the step bar, the canvas, then the step's list under a section
         header, with a note on the right when there is room."""
-        import textwrap
         s, v = self.scr, self.welcome_view
         s.erase()
         h, w = s.getmaxyx()
@@ -257,14 +257,14 @@ class WelcomeMixin:
         y = top + min(len(rows), visible) + 1
         if v["explain"]:
             for text in [part for paragraph in v["explain"]
-                         for part in textwrap.wrap(self.keys_text(paragraph), max(20, left - 5))]:
+                         for part in wrap_words(self.keys_text(paragraph), max(20, left - 5))]:
                 if y >= h - 3:
                     break
                 self.put(y, 5, text, dim)
                 y += 1
         y = top
         for text, style in v["note"] if note_w else ():
-            for part in textwrap.wrap(self.keys_text(text), note_w) or [""]:
+            for part in wrap_words(self.keys_text(text), note_w) or [""]:
                 if y >= h - 3:
                     break
                 self.put(y, note_x, part, self.attr("claude", "bold") if style == "head" else dim)
