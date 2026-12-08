@@ -79,7 +79,13 @@ Run `ccbar`. The first time, three steps pick a layout, colors, and whether Clau
 
 Nothing showing? `ccbar doctor` says why.
 
-ccbar speaks English, French, German and Spanish: it follows your locale, or the **Language** setting (`g`), or `CCBAR_LANG=en|de|es|fr` ([more](docs/commands.md#how-it-works)).
+### In your language
+
+ccbar speaks English, French, Spanish and German: it follows your locale, or the **Language** setting (`g`), or `CCBAR_LANG=en|de|es|fr` ([more](docs/languages.md)).
+
+| Français | Español | Deutsch |
+| --- | --- | --- |
+| [![The editor in French](docs/screenshots/fr/editor.png)](docs/screenshots/fr/editor.png) | [![The editor in Spanish](docs/screenshots/es/editor.png)](docs/screenshots/es/editor.png) | [![The editor in German](docs/screenshots/de/editor.png)](docs/screenshots/de/editor.png) |
 
 ## Documentation
 
@@ -89,6 +95,7 @@ ccbar speaks English, French, German and Spanish: it follows your locale, or the
 - [Usage, budgets and alerts](docs/usage.md)
 - [Presets and projects](docs/presets.md): the gallery, sharing, a `.ccbar.json` per project
 - [Commands and configuration](docs/commands.md)
+- [Languages](docs/languages.md): choosing one, with screenshots in each
 - [Troubleshooting](docs/troubleshooting.md) · [Development](docs/development.md) · [Changelog](CHANGELOG.md)
 
 ## License

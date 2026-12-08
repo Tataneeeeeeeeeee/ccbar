@@ -1,16 +1,19 @@
 """Make the screenshots of the docs and the gallery again, from sample data only.
 
   python3 tools/screenshots.py              all of them
-  python3 tools/screenshots.py NAME...      some of them (editor, themes, gallery-zen, theme-ember...)
+  python3 tools/screenshots.py NAME...      some of them (editor, themes, gallery-zen, theme-ember, fr/editor...)
+  python3 tools/screenshots.py --lang fr    the ones in French (--lang fr,de editor: the editor in French and German)
   python3 tools/screenshots.py --list       their names
   python3 tools/screenshots.py --check      exit 1 when a page shows an image with no recipe here, or an image
                                             in a screenshots folder is shown by no page (the tests run it)
 
 Each screenshot is a recipe: a preview of a layout, or ccbar's editor run in a pseudo-terminal with keys
 sent to it. Every run starts from an empty ccbar folder and the built-in presets, at a frozen instant, in
-English and UTC; the gallery comes from this checkout, not from the network. Making them needs pyte, Pillow,
+English and UTC; the gallery comes from this checkout, not from the network. A few of them (TRANSLATED) are
+also made in every language that has a table, into docs/screenshots/<lang>/, for docs/languages.md. Making them needs pyte, Pillow,
 fontTools and the DejaVu fonts (see tools/screenshot.py), and a pseudo-terminal for the editor (Linux, macOS).
 """
+import functools
 import json
 import os
 import re
@@ -23,7 +26,23 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NOW = 1_796_220_000  # Wed 2026-12-02 14:00 UTC, as in the tests
 PAGES = ["README.md", "docs/*.md", "presets/README.md", "presets/themes/README.md"]
-FOLDERS = ["docs/screenshots", "presets/screenshots", "presets/themes/screenshots"]
+FOLDERS = ["docs/screenshots", "presets/screenshots", "presets/themes/screenshots"]  # and their folders, as fr/
+# The screenshots also made in each language but English: the status line, the editor, a view and the welcome screen
+TRANSLATED = ("statusline-framed", "editor", "editor-settings", "welcome")
+
+
+def languages():
+    """The codes of the languages with a table, but English: ["de", "es", "fr"], from src/ccbar/locales/."""
+    with open(os.path.join(ROOT, "src", "ccbar", "locales", "__init__.py"), encoding="utf-8") as f:
+        return sorted(set(re.findall(r'^\s+"(\w+)": \w+,$', f.read(), re.M)) - {"en"})
+
+
+def localized(path, lang):
+    """Where a screenshot goes in a language: docs/screenshots/fr/editor.png. English keeps its path."""
+    if lang == "en":
+        return path
+    folder, name = path.rsplit("/", 1)
+    return f"{folder}/{lang}/{name}"
 
 # ccbar run at the frozen instant, with the gallery read from this checkout.
 RUNNER = r"""
@@ -81,13 +100,13 @@ def version():
 class Env:
     """An empty ccbar folder, Claude Code folder and home, for one recipe."""
 
-    def __init__(self):
+    def __init__(self, lang="en"):
         self.tmp = tempfile.mkdtemp(prefix="ccbar-shot-")
         self.home = os.path.join(self.tmp, "home")
         self.conf = os.path.join(self.home, ".config", "ccbar")  # as ~/.config/ccbar, where ccbar keeps it
         os.makedirs(self.home)
         self.vars = dict(os.environ, HOME=self.home, CCBAR_HOME=self.conf, CLAUDE_CONFIG_DIR=os.path.join(self.tmp, "claude"),
-                         CCBAR_LANG="en", TZ="UTC", LANG="C.UTF-8", LC_ALL="C.UTF-8", TERM="xterm-256color")
+                         CCBAR_LANG=lang, TZ="UTC", LANG="C.UTF-8", LC_ALL="C.UTF-8", TERM="xterm-256color")
         for key in ("CCBAR_ASCII", "NO_COLOR", "COLUMNS", "LINES"):
             self.vars.pop(key, None)
 
@@ -179,21 +198,23 @@ def editor_screen(env, cols, rows, keys):
     return screen
 
 
+# A recipe is (its path, make(lang="en")): the line and editor ones can be made in another language, into
+# localized(path, lang); the others are English only.
 def line(out, *args, cols=92, **setup):
-    def make():
+    def make(lang="en"):
         from screenshot import screenshot
-        with Env() as env:
+        with Env(lang) as env:
             env.setup(**setup)
-            screenshot(env.preview(*args, columns=cols + 4), cols, os.path.join(ROOT, out))
+            screenshot(env.preview(*args, columns=cols + 4), cols, os.path.join(ROOT, localized(out, lang)))
     return out, make
 
 
 def editor(out, cols, rows, keys, **setup):
-    def make():
+    def make(lang="en"):
         from screenshot import draw
-        with Env() as env:
+        with Env(lang) as env:
             env.setup(**setup)
-            draw(editor_screen(env, cols, rows, keys), rows, os.path.join(ROOT, out))
+            draw(editor_screen(env, cols, rows, keys), rows, os.path.join(ROOT, localized(out, lang)))
     return out, make
 
 
@@ -221,11 +242,14 @@ def trends(out):
 
 def gallery():
     """A recipe per preset and per theme of the online gallery, from their index."""
+    def index(*path):
+        with open(os.path.join(ROOT, "presets", *path, "index.json"), encoding="utf-8") as f:
+            return json.load(f)
     out = {}
-    for entry in json.load(open(os.path.join(ROOT, "presets", "index.json"), encoding="utf-8")):
+    for entry in index():
         name = entry["name"]
         out["gallery-" + name] = line(f"presets/screenshots/{name}.png", os.path.join(ROOT, "presets", name + ".json"))
-    for entry in json.load(open(os.path.join(ROOT, "presets", "themes", "index.json"), encoding="utf-8")):
+    for entry in index("themes"):
         name = entry["name"]
         out["theme-" + name] = line(f"presets/themes/screenshots/{name}.png", "--theme", name, preset="default",
                                     themes=[name])
@@ -236,7 +260,17 @@ DOWN = ["DOWN"]
 
 
 def recipes():
-    """{name: (path from the repository's root, make())}"""
+    """{name: (path from the repository's root, make())}: the English ones, then TRANSLATED in each language
+    (fr/editor: docs/screenshots/fr/editor.png)."""
+    out = english()
+    for lang in languages():
+        for name in TRANSLATED:
+            path, make = out[name]
+            out[f"{lang}/{name}"] = localized(path, lang), functools.partial(make, lang=lang)
+    return out
+
+
+def english():
     return {
         "statusline-framed": line("docs/screenshots/statusline-framed.png", preset="framed"),
         "statusline-default": line("docs/screenshots/statusline-default.png", preset="default"),
@@ -297,8 +331,11 @@ def shown():
 def problems():
     made = {path for path, _make in recipes().values()}
     used = shown()
-    files = {f"{folder}/{f}" for folder in FOLDERS if os.path.isdir(os.path.join(ROOT, folder))
-             for f in os.listdir(os.path.join(ROOT, folder)) if f.endswith(".png")}
+    files = set()
+    for folder in FOLDERS:
+        for path, _dirs, names in os.walk(os.path.join(ROOT, folder)):
+            rel = os.path.relpath(path, ROOT).replace(os.sep, "/")
+            files |= {f"{rel}/{f}" for f in names if f.endswith(".png")}
     out = []
     for path, pages in sorted(used.items()):
         if path not in made:
@@ -308,6 +345,21 @@ def problems():
     for path in sorted((files | made) - set(used)):
         out.append(f"{path} is shown by no page")
     return out
+
+
+def chosen(argv):
+    """The names of the recipes to make: NAME..., all of them, or with --lang fr,de [NAME...] those (by default
+    TRANSLATED, or every English one for en) in these languages."""
+    names = [a for a in argv if not a.startswith("-")]
+    if "--lang" not in argv:
+        return names or list(recipes())
+    i = argv.index("--lang")
+    langs = argv[i + 1].split(",") if i + 1 < len(argv) else []
+    if not langs or any(lang != "en" and lang not in languages() for lang in langs):
+        sys.exit(f"--lang takes en or {', '.join(languages())}, comma separated")
+    names = [a for j, a in enumerate(argv) if not a.startswith("-") and j != i + 1]
+    return [name if lang == "en" else f"{lang}/{name}" for lang in langs
+            for name in names or (list(english()) if lang == "en" else TRANSLATED)]
 
 
 def main(argv):
@@ -321,13 +373,14 @@ def main(argv):
         for name, (path, _make) in all_recipes.items():
             print(f"{name:<20} {path}")
         return 0
-    names = [a for a in argv if not a.startswith("-")] or list(all_recipes)
+    names = chosen(argv)
     unknown = [n for n in names if n not in all_recipes]
     if unknown:
         sys.exit(f"no screenshot named {', '.join(unknown)} (python3 tools/screenshots.py --list)")
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     for name in names:
         path, make = all_recipes[name]
+        os.makedirs(os.path.dirname(os.path.join(ROOT, path)), exist_ok=True)
         make()
         print("wrote", path)
     return 0

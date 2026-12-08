@@ -5,6 +5,13 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 
 ## [Unreleased]
 
+### Added
+- **Screenshots in every language.** A new docs page, [Languages](docs/languages.md), shows the status line, the
+  editor, the Settings view and the first launch in French, Spanish and German, with how to pick the language
+  (`CCBAR_LANG`, the Language setting under Look, or the locale); the README shows the editor in each, under "In
+  your language". `tools/screenshots.py` makes them from sample data like the English ones, into
+  `docs/screenshots/<lang>/` (`fr/editor`, or `--lang fr` for all the French ones), and `--check` covers them.
+
 ## [2.4.0] - 2026-12-07
 
 ccbar speaks Spanish and German, next to English and French, and the language is now a setting. Under the hood,
