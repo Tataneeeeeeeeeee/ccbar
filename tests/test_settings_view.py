@@ -288,7 +288,8 @@ class ThisFolder(View):
                 self.assertEqual(self.types(self.saved()), ["model", "cost"])
                 self.assertSameFile(ed.path, self.file)
                 self.assertFalse(ed.dirty())
-                self.assertIn("✓ this folder has its own layout now: ", scr.text())
+                self.assertIn("✓ this folder has its own layout now: " + os.path.join("my-app", ".ccbar.json"),
+                              scr.text())
                 self.assertIn("◆ folder my-app", self.header(scr))
                 self.assertIn("Layout           its own", scr.text())
                 self.assertIn("f back to the global layout", scr.text())
@@ -314,7 +315,6 @@ class ThisFolder(View):
         self.assertEqual(self.types(self.read(self.file)), ["cost", "clock"])
         self.assertEqual(self.types(self.saved()), ["model", "cost"])
         self.assertIn("✓ saved to ", scr.text())
-        self.assertIn("my-app" + os.sep + ".ccbar.json", scr.text())
 
     def test_your_own_settings_go_to_your_config(self):
         # the budgets, alerts, ASCII only and language are yours whatever the layout: not in the folder's file
@@ -326,8 +326,8 @@ class ThisFolder(View):
     def test_back_to_the_global_layout(self):
         self.own()
         ed, scr = self.run_here("g", "f")
-        self.assertIn("Back to the global layout? It removes ", scr.text())
-        self.assertIn("(y/n)", scr.text())
+        self.assertIn("Back to the global layout? It removes " + os.path.join("my-app", ".ccbar.json") + " (y/n)",
+                      scr.text())
         ed, scr = self.run_here("g", "f", "n")  # no: nothing changes
         self.assertTrue(os.path.exists(self.file))
         self.assertSameFile(ed.path, self.file)
@@ -339,7 +339,8 @@ class ThisFolder(View):
                 self.assertIsNone(ed.path)
                 self.assertEqual(self.types(ed.cfg), ["model", "cost"])  # your layout, as saved
                 self.assertFalse(ed.dirty())
-                self.assertIn("✓ removed ", scr.text())
+                self.assertIn("✓ removed " + os.path.join("my-app", ".ccbar.json") + ": back to the global layout",
+                              scr.text())
                 self.assertIn("Layout           global", scr.text())
                 self.assertNotIn("◆", self.header(scr))
         self.own()
@@ -355,7 +356,7 @@ class ThisFolder(View):
         self.own()
         ed, scr = self.run_here()
         self.assertIn("◆ folder my-app", self.header(scr))
-        self.assertIn("this folder has its own layout: you edit ", scr.text())
+        self.assertIn("this folder has its own layout: you edit " + os.path.join("my-app", ".ccbar.json"), scr.text())
         _ed, scr = self.run_here(rows=24, cols=80)
         self.assertIn("◆ my-app", self.header(scr))  # short
         self.own({"lines": [ccbar.make_line([{"type": "cmd", "command": "echo hi"}])]})  # not trusted: yours

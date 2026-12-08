@@ -10776,6 +10776,12 @@ class SettingsMixin:
         None) when that folder is gone."""
         return folder_layout(self.here) if self.here else (None, None)
 
+    @staticmethod
+    def short_file(path):
+        """A folder's .ccbar.json in a message: with its folder's name (my-app/.ccbar.json), so the message fits;
+        This folder shows the whole path."""
+        return os.path.join(os.path.basename(os.path.dirname(path)), os.path.basename(path))
+
     def editing_folder(self):
         """Whether the editor edits the layout of its folder (its .ccbar.json), not your config."""
         own = self.folder_layout()[1]
@@ -10787,11 +10793,11 @@ class SettingsMixin:
         if not own:
             return ""
         if self.editing_folder():
-            return _("this folder has its own layout: you edit {path}", path=short_home(own))
+            return _("this folder has its own layout: you edit {path}", path=self.short_file(own))
         if self.path:
             return ""
         return _("{path} applies here, but has commands not trusted or an error: you edit the global layout",
-                 path=short_home(own))
+                 path=self.short_file(own))
 
     def folder_help(self):
         folder, own = self.folder_layout()
@@ -10833,9 +10839,9 @@ class SettingsMixin:
                 self.msg = "✗ " + str(e)
                 return
             self.path, self.saved = path, self.snapshot()
-            self.msg = "✓ " + _("this folder has its own layout now: {path}", path=short_home(path))
+            self.msg = "✓ " + _("this folder has its own layout now: {path}", path=self.short_file(path))
             return
-        if not self.confirm(_("Back to the global layout? It removes {path}", path=short_home(own))):
+        if not self.confirm(_("Back to the global layout? It removes {path}", path=self.short_file(own))):
             return
         try:
             os.remove(own)
@@ -10851,7 +10857,7 @@ class SettingsMixin:
             self.path, self.saved, self.history, self.future = None, self.snapshot(), [], []
             self.sel = [0, None, None]
             self.fix_sel()
-        self.msg = "✓ " + _("removed {path}: back to the global layout", path=short_home(own))
+        self.msg = "✓ " + _("removed {path}: back to the global layout", path=self.short_file(own))
 
     def setting_text(self, key, value):
         """A setting's value as the Settings view writes it: 50 %, 60 s, $15, auto, off."""
