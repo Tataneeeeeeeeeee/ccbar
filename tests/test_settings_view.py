@@ -101,7 +101,7 @@ class Screen(View):
         lines = scr.text().splitlines()
         at = lines.index(next(line for line in lines if line.strip() == "Day"))
         self.assertEqual(lines[at + 1].strip(),
-                         "The spent element and the Usage view compare today's cost with it; 0 means no budget.")
+                         "The Spent element and the Usage view compare today's cost with it; 0 means no budget.")
         self.assertEqual(lines[at + 2].strip(), "Alerts, when on, also warn you once a budget is passed.")
 
 

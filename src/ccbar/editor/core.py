@@ -523,7 +523,7 @@ class CoreMixin:
             item.pop(key, None)
         else:
             item[key] = nxt
-        self.msg = f"{lowercase(OPTS[key][0])}: {nxt}"
+        self.msg = f"{lowercase(OPTS[key][0])}: {self.value_text(key, OPTS[key][1], nxt)}"
 
     def save(self):
         from .editor import write_layout_file  # here, not at the top: editor.py builds Editor from this mixin

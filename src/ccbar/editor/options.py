@@ -5,7 +5,7 @@ from ..elements import METRICS, MODULES, fmt_num
 from ..helpers import clip, text_width
 from ..i18n import _, language
 from ..presets import item_name
-from ..style import RULE_CHARS
+from ..style import COLOR_KEYS, RULE_CHARS, color_label, style_label
 
 
 TRANSLATED_CHOICES = ("join", "wrap", "title_pos", "char", "period", "metric", "scope")
@@ -24,6 +24,10 @@ def fmt_value(key, kind, value):
         return _("none") if not value else "$" + fmt_num(value)
     if kind == "num":
         return _("always") if not value else fmt_num(value)
+    if key in COLOR_KEYS:
+        return color_label(value)
+    if key == "style":
+        return style_label(value)
     if key == "char" and value in RULE_CHARS:
         return f"{VALUE_LABELS.get(value, value)}  {RULE_CHARS[value] * 3}"
     if key in TRANSLATED_CHOICES:

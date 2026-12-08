@@ -480,7 +480,6 @@ class French(English):
             "· empty": "· vide",
             "Empty line · a adds an element · D deletes the line":
                 "Ligne vide · a y ajoute un élément · D supprime la ligne",
-            "default": "défaut",
             "always": "toujours",
             "global": "global",
             "off": "non",
@@ -778,9 +777,9 @@ class French(English):
             "draws it only as the session changes.":
                 "Claude Code redessine la status line toutes les tant de secondes, pour que les heures et les quotas "
                 "restent à jour ; non la redessine seulement quand la session change.",
-            "The spent element and the Usage view compare today's cost with it; 0 means no budget.\n"
+            "The {spent} element and the Usage view compare today's cost with it; 0 means no budget.\n"
             "Alerts, when on, also warn you once a budget is passed.":
-                "L'élément dépensé et la vue Usage y comparent le coût du jour ; 0 veut dire aucun budget.\n"
+                "L'élément {spent} et la vue Usage y comparent le coût du jour ; 0 veut dire aucun budget.\n"
                 "Les alertes, si elles sont activées, préviennent aussi quand un budget est dépassé.",
             "The same for the week, from Monday (the last 7 days use it too); 0 means no budget.":
                 "Pareil pour la semaine, depuis lundi (les 7 derniers jours aussi) ; 0 veut dire aucun budget.",
@@ -891,21 +890,25 @@ class French(English):
             "{name}: a hex color, #rgb or #rrggbb": "{name} : une couleur hex, #rvb ou #rrvvbb",
             "not a hex color: {typed} (#rgb or #rrggbb, e.g. #d97757)":
                 "pas une couleur hex : {typed} (#rvb ou #rrvvbb, par ex. #d97757)",
+            "{name}: back to the terminal's {color}": "{name} : retour au {color} du terminal",
             "{name}: back to {base}'s {color}": "{name} : retour à celui de {base}, {color}",
             "Editing ": "Modification de ",
             ", your current theme — s saves it, and your status line follows":
                 ", ton thème actuel — s le sauve, et ta status line suit",
             " on your layout — s saves it, ⏎ in Themes applies it":
                 " sur ta disposition — s le sauve, ⏎ dans Thèmes l'applique",
+            "· from none": "· sans thème de base",
             "· from {base}": "· depuis {base}",
             "Colors of {theme}": "Couleurs de {theme}",
+            "from none": "du terminal",
             "from {base}": "de {base}",
             "From none: the terminal's own {name}, shown here with its usual shade. ←→ makes it darker or lighter, ⏎ "
             "types a hex.":
-                "De none : le {name} du terminal, montré ici dans sa teinte habituelle. ←→ l'assombrit ou "
+                "Sans thème : le {name} du terminal, montré ici dans sa teinte habituelle. ←→ l'assombrit ou "
                 "l'éclaircit, ⏎ pour taper un hex.",
             "As in {base}. ←→ makes it darker or lighter keeping its hue, ⏎ types a hex.":
                 "Comme dans {base}. ←→ l'assombrit ou l'éclaircit en gardant sa teinte, ⏎ pour taper un hex.",
+            "Yours: the terminal has {color}, r goes back to it.": "À toi : le terminal a {color}, r y revient.",
             "Yours: {base} has {color}, r goes back to it.": "À toi : {base} a {color}, r y revient.",
 
             # src/ccbar/editor/themes_view.py
@@ -928,6 +931,7 @@ class French(English):
             "No theme matches: this is your layout": "Aucun thème ne correspond : voici ta disposition",
             " — ⏎ downloads the gallery: themes made by others":
                 " — ⏎ télécharge la galerie : des thèmes faits par d'autres",
+            ("Previewing ", "none"): "Aperçu : ",
             ", your current theme": ", ton thème actuel",
             " on your layout — nothing changes until you apply it":
                 " sur ta disposition — rien ne change tant que tu ne l'appliques pas",
@@ -1010,18 +1014,27 @@ class French(English):
 
             # src/ccbar/elements.py
             "full": "plein",
+            "in {input} out {output}": "ent. {input} sort. {output}",
+            ("low", "effort"): "bas",
+            ("medium", "effort"): "moyen",
+            ("high", "effort"): "élevé",
+            ("xhigh", "effort"): "élevé+",
+            ("max", "effort"): "max",
             "cache": "cache",
             "warm": "chaud",
             "cold": "froid",
+            "draft": "brouillon",
             "in": "dans",
             "Model": "Modèle",
             "Model name (Opus 5.5…)": "Nom du modèle (Opus 5.5…)",
             "Effort": "Effort",
-            "Reasoning effort (low → max)": "Niveau d'effort (low → max)",
+            "Reasoning effort (low → max)": "Niveau d'effort (bas → max)",
             "Thinking": "Réflexion",
             "Shown when extended thinking is on": "Affiché si la réflexion étendue est active",
+            "thinking": "réflexion",
             "Fast mode": "Mode rapide",
             "Shown when fast mode is on": "Affiché si le mode rapide est actif",
+            "fast": "rapide",
             "Output style": "Style de sortie",
             "Active output style (hidden when default)": "Output style actif (masqué si default)",
             "Session name": "Nom de session",
@@ -1038,7 +1051,7 @@ class French(English):
             "Context window usage": "Remplissage de la fenêtre de contexte",
             "200k warning": "Alerte 200k",
             "Shown when the context exceeds 200k tokens": "Affiché si le contexte dépasse 200k tokens",
-            "Tokens in/out": "Tokens in/out",
+            "Tokens in/out": "Tokens ent./sort.",
             "Session token totals": "Tokens consommés sur la session",
             "Prompt cache": "Cache de prompt",
             "Warm/cold, hit ratio, expiry": "Chaud/froid, hit ratio, expiration",
@@ -1228,6 +1241,29 @@ class French(English):
             "unknown color name '{key}'": "nom de couleur inconnu « {key} »",
             "{key}: '{value}' is not a #rrggbb color": "{key} : « {value} » n'est pas une couleur #rrvvbb",
             "no theme named '{name}'": "aucun thème nommé « {name} »",
+            ("default", "color"): "défaut",
+            ("black", "color"): "noir",
+            ("red", "color"): "rouge",
+            ("green", "color"): "vert",
+            ("yellow", "color"): "jaune",
+            ("blue", "color"): "bleu",
+            ("magenta", "color"): "magenta",
+            ("cyan", "color"): "cyan",
+            ("white", "color"): "blanc",
+            ("gray", "color"): "gris",
+            ("darkgray", "color"): "gris foncé",
+            ("orange", "color"): "orange",
+            ("gold", "color"): "or",
+            ("lime", "color"): "vert lime",
+            ("teal", "color"): "sarcelle",
+            ("sky", "color"): "ciel",
+            ("navy", "color"): "marine",
+            ("purple", "color"): "violet",
+            ("pink", "color"): "rose",
+            ("normal", "style"): "normal",
+            ("dim", "style"): "atténué",
+            ("bold", "style"): "gras",
+            ("none", "theme"): "aucun",
 
             # src/ccbar/themes.py
             "yours": "à toi",

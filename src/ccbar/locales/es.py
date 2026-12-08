@@ -475,7 +475,6 @@ class Spanish(English):
             "· empty": "· vacía",
             "Empty line · a adds an element · D deletes the line":
                 "Línea vacía · a añade un elemento · D borra la línea",
-            "default": "por defecto",
             "always": "siempre",
             "global": "global",
             "off": "no",
@@ -748,7 +747,7 @@ class Spanish(English):
                 "Va entre los elementos unidos por el separador (la opción Unir de un elemento). ⏎ para escribir el "
                 "tuyo.",
             "The separator's color; default is the terminal's text color.":
-                "El color del separador; «por defecto» es el color del texto del terminal.",
+                "El color del separador; «estándar» es el color del texto del terminal.",
             "Normal, dim or bold: dim keeps the separators in the background.":
                 "Normal, atenuado o negrita: atenuado deja los separadores en segundo plano.",
             "Draws everything with ASCII stand-ins of the same width, for terminals and fonts without Unicode.":
@@ -772,9 +771,9 @@ class Spanish(English):
             "draws it only as the session changes.":
                 "Claude Code vuelve a dibujar la status line cada tantos segundos, para que las horas y las cuotas "
                 "estén al día; con «no», solo la dibuja cuando cambia la sesión.",
-            "The spent element and the Usage view compare today's cost with it; 0 means no budget.\n"
+            "The {spent} element and the Usage view compare today's cost with it; 0 means no budget.\n"
             "Alerts, when on, also warn you once a budget is passed.":
-                "El elemento spent y la vista Uso comparan con él el costo de hoy; 0 significa sin presupuesto.\n"
+                "El elemento {spent} y la vista Uso comparan con él el costo de hoy; 0 significa sin presupuesto.\n"
                 "Las alertas, si están activadas, también te avisan una vez superado un presupuesto.",
             "The same for the week, from Monday (the last 7 days use it too); 0 means no budget.":
                 "Lo mismo para la semana, desde el lunes (los últimos 7 días también lo usan); 0 significa sin "
@@ -879,20 +878,24 @@ class Spanish(English):
             "{name}: a hex color, #rgb or #rrggbb": "{name}: un color hex, #rgb o #rrggbb",
             "not a hex color: {typed} (#rgb or #rrggbb, e.g. #d97757)":
                 "no es un color hex: {typed} (#rgb o #rrggbb, p. ej. #d97757)",
+            "{name}: back to the terminal's {color}": "{name}: vuelve al {color} del terminal",
             "{name}: back to {base}'s {color}": "{name}: vuelve al {color} de {base}",
             "Editing ": "Editando ",
             ", your current theme — s saves it, and your status line follows":
                 ", tu tema actual — s lo guarda, y tu status line lo sigue",
             " on your layout — s saves it, ⏎ in Themes applies it": " en tu diseño — s lo guarda, ⏎ en Temas lo aplica",
+            "· from none": "· sin tema base",
             "· from {base}": "· a partir de {base}",
             "Colors of {theme}": "Colores de {theme}",
+            "from none": "del terminal",
             "from {base}": "de {base}",
             "From none: the terminal's own {name}, shown here with its usual shade. ←→ makes it darker or lighter, ⏎ "
             "types a hex.":
-                "Desde none: el {name} propio del terminal, mostrado aquí con su tono habitual. ←→ lo oscurece o lo "
+                "Sin tema: el {name} propio del terminal, mostrado aquí con su tono habitual. ←→ lo oscurece o lo "
                 "aclara, ⏎ para escribir un hex.",
             "As in {base}. ←→ makes it darker or lighter keeping its hue, ⏎ types a hex.":
                 "Como en {base}. ←→ lo oscurece o lo aclara manteniendo su tono, ⏎ para escribir un hex.",
+            "Yours: the terminal has {color}, r goes back to it.": "Tuyo: el terminal tiene {color}, r vuelve a él.",
             "Yours: {base} has {color}, r goes back to it.": "Tuyo: {base} tiene {color}, r vuelve a él.",
 
             # src/ccbar/editor/themes_view.py
@@ -913,6 +916,7 @@ class Spanish(English):
             "n starts from a theme: highlight one first": "n parte de un tema: resalta uno primero",
             "No theme matches: this is your layout": "Ningún tema coincide: este es tu diseño",
             " — ⏎ downloads the gallery: themes made by others": " — ⏎ descarga la galería: temas hechos por otros",
+            ("Previewing ", "none"): "Vista previa: ",
             ", your current theme": ", tu tema actual",
             " on your layout — nothing changes until you apply it": " en tu diseño — nada cambia hasta que lo apliques",
             "none yet: n makes one from a theme": "ninguno: n crea uno desde un tema",
@@ -996,18 +1000,27 @@ class Spanish(English):
 
             # src/ccbar/elements.py
             "full": "tope",
+            "in {input} out {output}": "ent. {input} sal. {output}",
+            ("low", "effort"): "bajo",
+            ("medium", "effort"): "medio",
+            ("high", "effort"): "alto",
+            ("xhigh", "effort"): "alto+",
+            ("max", "effort"): "máx",
             "cache": "caché",
             "warm": "caliente",
             "cold": "fría",
+            "draft": "borrador",
             "in": "en",
             "Model": "Modelo",
             "Model name (Opus 5.5…)": "Nombre del modelo (Opus 5.5…)",
             "Effort": "Esfuerzo",
-            "Reasoning effort (low → max)": "Nivel de esfuerzo (low → max)",
+            "Reasoning effort (low → max)": "Nivel de esfuerzo (bajo → máx)",
             "Thinking": "Pensamiento",
             "Shown when extended thinking is on": "Se muestra cuando el pensamiento extendido está activado",
+            "thinking": "pensando",
             "Fast mode": "Modo rápido",
             "Shown when fast mode is on": "Se muestra cuando el modo rápido está activado",
+            "fast": "rápido",
             "Output style": "Estilo de salida",
             "Active output style (hidden when default)": "Output style activo (oculto si es default)",
             "Session name": "Nombre de sesión",
@@ -1024,7 +1037,7 @@ class Spanish(English):
             "Context window usage": "Uso de la ventana de contexto",
             "200k warning": "Aviso 200k",
             "Shown when the context exceeds 200k tokens": "Se muestra cuando el contexto supera 200k tokens",
-            "Tokens in/out": "Tokens in/out",
+            "Tokens in/out": "Tokens ent./sal.",
             "Session token totals": "Total de tokens de la sesión",
             "Prompt cache": "Caché de prompt",
             "Warm/cold, hit ratio, expiry": "Caliente/fría, hit ratio, caducidad",
@@ -1213,6 +1226,29 @@ class Spanish(English):
             "unknown color name '{key}'": "nombre de color desconocido «{key}»",
             "{key}: '{value}' is not a #rrggbb color": "{key}: «{value}» no es un color #rrggbb",
             "no theme named '{name}'": "no hay ningún tema llamado «{name}»",
+            ("default", "color"): "estándar",
+            ("black", "color"): "negro",
+            ("red", "color"): "rojo",
+            ("green", "color"): "verde",
+            ("yellow", "color"): "amarillo",
+            ("blue", "color"): "azul",
+            ("magenta", "color"): "magenta",
+            ("cyan", "color"): "cian",
+            ("white", "color"): "blanco",
+            ("gray", "color"): "gris",
+            ("darkgray", "color"): "gris oscuro",
+            ("orange", "color"): "naranja",
+            ("gold", "color"): "dorado",
+            ("lime", "color"): "lima",
+            ("teal", "color"): "turquesa",
+            ("sky", "color"): "celeste",
+            ("navy", "color"): "marino",
+            ("purple", "color"): "morado",
+            ("pink", "color"): "rosa",
+            ("normal", "style"): "normal",
+            ("dim", "style"): "atenuado",
+            ("bold", "style"): "negrita",
+            ("none", "theme"): "ninguno",
 
             # src/ccbar/themes.py
             "yours": "tuyo",

@@ -4,13 +4,13 @@ import os
 
 from .. import __version__
 from ..config import GLOBAL_DEFAULTS, load_config, make_line, settings_fields
-from ..elements import fmt_num
+from ..elements import MODULES, fmt_num
 from ..helpers import clip, fit, text_width
 from ..i18n import _, language_name
 from ..paths import CONF_PATH, PROJECT_FILE
 from ..project import folder_layout
 from ..settings import same_file
-from ..style import STYLES
+from ..style import STYLES, color_label, style_label, theme_label
 from ..usage import fit_start, short_home
 from .options import wrap_words
 
@@ -55,8 +55,8 @@ class SettingsMixin:
         "padding": _("Blank columns Claude Code adds on the left of the status line; ccbar leaves room for them."),
         "refresh": _("Claude Code draws the status line again every so many seconds, so times and quotas stay current; "
                      "off draws it only as the session changes."),
-        "budget_day": _("The spent element and the Usage view compare today's cost with it; 0 means no budget.\n"
-                        "Alerts, when on, also warn you once a budget is passed."),
+        "budget_day": _("The {spent} element and the Usage view compare today's cost with it; 0 means no budget.\n"
+                        "Alerts, when on, also warn you once a budget is passed.", spent=MODULES["spent"]["name"]),
         "budget_week": _("The same for the week, from Monday (the last 7 days use it too); 0 means no budget."),
         "budget_month": _("The same for the calendar month; 0 means no budget."),
         "alerts": _("A desktop notification when a quota reaches the alert level or a budget is passed, once per "
@@ -196,8 +196,12 @@ class SettingsMixin:
             return f"'{value}'"
         if key == "language":
             return language_name(value)
-        if key == "separator_color" and value in (None, "default"):
-            return _("default")
+        if key == "separator_color":
+            return color_label(value or "default")
+        if key == "separator_style":
+            return style_label(value)
+        if key == "theme":
+            return theme_label(value)
         return str(value if value is not None else "none")
 
     def setting_segs(self, key, value, focus=False):
