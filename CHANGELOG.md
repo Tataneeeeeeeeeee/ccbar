@@ -5,6 +5,29 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 
 ## [Unreleased]
 
+### Added
+- **Type a color or the theme `none` as ccbar shows it in your language.** Since 2.5.1 the editor shows `rouge`,
+  `rojo` or `rot`, but its color prompt took only `red`. It now takes the shown name too, in any case, with or
+  without accents or spaces (`Défaut`, `defaut`, `gris fonce`), and opens on the current color's shown name. So do
+  `ccbar theme use`, `ccbar theme new NAME BASE` and `--theme`, with `aucun`, `ninguno` or `keins` for `none` (a
+  theme of yours by that name comes first). English names still work in every language, and what ccbar writes
+  stays English. A test types every shown color and style name in each language and checks the English value it
+  gives, and lists the shown names that would read as another value's English name (none: English would win).
+- **A test for English left in the commands' output.** `tests/test_cli_languages.py` runs 76 commands and
+  errors (the doctor, the lists, save and load, themes, the gallery, usage, project and trust, backup and restore,
+  update, share, install and uninstall, completion, bad arguments) in English and in each language, in isolated
+  folders with sample data and no network, and fails on a word of ccbar's own both show. It shares its word list
+  and allowlist with the status line's check in `tests/test_languages.py`.
+
+### Fixed
+- **No more English in the commands' output in French, Spanish and German.** `ccbar restore` named what it restores
+  `config`, `preset`, `theme`, `history` (now `thème`/`usage`, `tema`/`uso`, `Theme`/`Verbrauch`…), an unknown
+  command said `unknown command`, and `ccbar themes`, `ccbar theme use` and the list of themes in an error showed
+  `none` where the editor says `aucun`, `ninguno`, `keins` (the doctor's advice to use theme none too). The doctor
+  also says `1 ligne`, not `1 lignes`, and the Output style element's description uses the element's French and
+  Spanish name. The usage text (`ccbar --help`) stays English, as do commands, options, ids, file names, JSON keys
+  and the bases a theme file takes.
+
 ## [2.5.1] - 2026-12-08
 
 A patch for the translations: the French, Spanish and German status line and editor no longer show English words

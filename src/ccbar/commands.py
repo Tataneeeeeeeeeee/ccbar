@@ -19,7 +19,7 @@ from .project import effective_config, find_project, session_folder
 from .render import load_last_input, render_text, sample_data
 from .settings import install, is_ours, read_settings, sync_if_installed
 from .share import confirm_commands, fetch_layout, store_download, without_commands
-from .style import all_themes
+from .style import all_themes, theme_names, typed_theme
 from .usage import record_usage
 
 
@@ -76,8 +76,9 @@ def theme_arg(args):
             theme = a.split("=", 1)[1]
         else:
             rest.append(a)
+    theme = None if theme is None else typed_theme(theme)  # none or aucun
     if theme is not None and theme not in all_themes():
-        raise ValueError(_("no theme named '{theme}' (themes: {themes})", theme=theme, themes=", ".join(all_themes())))
+        raise ValueError(_("no theme named '{theme}' (themes: {themes})", theme=theme, themes=theme_names()))
     return theme, rest
 
 

@@ -68,10 +68,6 @@ def hex_rgb(value):
     return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
 
 
-def is_color(value):
-    return value in COLORS or hex_rgb(value) is not None
-
-
 THEMEABLE = [c for c in COLOR_NAMES if c not in ("default", "auto")]  # the 19 names a theme shades
 XTERM16 = ["#000000", "#cd0000", "#00cd00", "#cdcd00", "#0000ee", "#cd00cd", "#00cdcd", "#e5e5e5",
            "#7f7f7f", "#ff0000", "#00ff00", "#ffff00", "#5c5cff", "#ff00ff", "#00ffff", "#ffffff"]
@@ -225,6 +221,53 @@ def theme_label(name):
     """A theme as the editor shows it: none (the terminal's colors) in the UI's language, the others by their
     name."""
     return _("none", context="theme") if name in (None, "none") else str(name)
+
+
+# What you type for a color or a theme (the editor's color prompt, ccbar theme use, --theme): its English name, or
+# the name the UI shows in your language (rouge or red for red, aucun or none), whatever the case, with or without
+# accents (defaut for défaut) or spaces (gris fonce). ccbar stores the English name. A shown name that is another
+# value's English name (none so far: tests/test_languages.py lists them) names that value: English wins. A style is
+# never typed (←→ and ⏎ step through them), but typed_name() would read one as well.
+
+def folded(text):
+    """A typed name, to compare: in lower case, without accents, spaces or dashes (Gris foncé → grisfonce)."""
+    text = unicodedata.normalize("NFKD", str(text).casefold())
+    return "".join(c for c in text if c.isalnum() and not unicodedata.combining(c))
+
+
+def typed_name(text, labels):
+    """The English name in `labels` ({English name: shown name}) that a typed text names, or None."""
+    key = folded(text)
+    if not key:
+        return None
+    for name in labels:  # English first
+        if folded(name) == key:
+            return name
+    return next((name for name, shown in labels.items() if folded(shown) == key), None)
+
+
+def typed_color(text):
+    """The color a typed text names, as configs keep it: a name (red for rouge), or #rrggbb / #rgb (the # may be
+    left out when it is not a name); None if it is not one."""
+    v = str(text or "").strip()
+    name = None if v.startswith("#") else typed_name(v, {name: color_label(name) for name in COLOR_NAMES})
+    if name is None and hex_rgb(v if v.startswith("#") else "#" + v):
+        return (v if v.startswith("#") else "#" + v).lower()
+    return name
+
+
+def typed_theme(text):
+    """The theme a typed name names: one of the themes by its name (exactly, else in any case), or none by its name
+    in your language (aucun); else the text as it is, which the caller refuses."""
+    text, themes = str(text), all_themes()
+    if text in themes:
+        return text
+    return typed_name(text, {name: theme_label(name) for name in themes}) or text
+
+
+def theme_names():
+    """The themes, as a list in a message: none in your language (aucun, catppuccin…)."""
+    return ", ".join(theme_label(name) for name in all_themes())
 ZONES = ["left", "center", "right"]
 
 BARS = {

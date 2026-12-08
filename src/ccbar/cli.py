@@ -9,6 +9,7 @@ from .commands import (cmd_delete, cmd_export, cmd_install, cmd_load, cmd_module
 from .completion import cmd_complete, cmd_completion
 from .doctor import cmd_doctor
 from .gallery import cmd_gallery
+from .i18n import _
 from .paths import CONF_PATH, WINDOWS
 from .project import cmd_project, cmd_trust
 from .render import Uncolored, no_color
@@ -69,5 +70,5 @@ def main():
     elif cmd == "":
         cmd_editor()
     else:
-        print(f"ccbar: unknown command '{cmd}'\n{USAGE}", file=sys.stderr)
+        print("ccbar: " + _("unknown command '{cmd}'", cmd=cmd) + f"\n{USAGE}", file=sys.stderr)  # the usage: English
         sys.exit(1)

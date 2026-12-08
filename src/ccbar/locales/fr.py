@@ -65,6 +65,9 @@ class French(English):
             "replaces yours (kept as .bak)": "remplace le tien (gardé en .bak)",
             "already the same": "déjà identique",
             "merged with yours": "fusionné avec le tien",
+            ("preset", "backup"): "preset",
+            ("theme", "backup"): "thème",
+            ("history", "backup"): "usage",
             "Backup of ccbar {version}, {created}:": "Sauvegarde de ccbar {version}, {created} :",
             "replaces yours (kept as .bak; your layout as the autosave preset unless it is one already)":
                 "remplace la tienne (gardée en .bak ; ta disposition dans le preset autosave si ce n'est pas déjà un "
@@ -79,6 +82,9 @@ class French(English):
             "add --allow-commands if you trust these commands":
                 "ajoute --allow-commands si tu fais confiance à ces commandes",
             "restored: {n} changes": "restauré : {n} changements",
+
+            # src/ccbar/cli.py
+            "unknown command '{cmd}'": "commande inconnue « {cmd} »",
 
             # src/ccbar/commands.py
             "no theme named '{theme}' (themes: {themes})": "aucun thème nommé « {theme} » (thèmes : {themes})",
@@ -248,6 +254,7 @@ class French(English):
             "the status line command prints nothing": "la commande de la status line n'affiche rien",
             "check your layout: ccbar preview -s": "vérifie ta disposition : ccbar preview -s",
             "ccbar fails while rendering": "ccbar échoue pendant le rendu",
+            "the command works: {n} line in {ms} ms": "la commande marche : {n} ligne en {ms} ms",
             "the command works: {n} lines in {ms} ms": "la commande marche : {n} lignes en {ms} ms",
             "the status line is slow": "la status line est lente",
             "Claude Code waits for it at each update: see the slow elements below":
@@ -300,7 +307,7 @@ class French(English):
             "hex colors or a theme are used, but this terminal does not say it shows 24-bit color":
                 "des couleurs hex ou un thème sont utilisés, mais ce terminal n'annonce pas les couleurs 24 bits",
             "if colors look wrong, use theme none and named colors":
-                "si les couleurs sont fausses, prends le thème none et des couleurs nommées",
+                "si les couleurs sont fausses, prends le thème aucun et des couleurs nommées",
             "{fails} problem(s) to fix": "{fails} problème(s) à corriger",
             "everything looks fine": "tout a l'air bon",
             " ({warns} warning(s))": " ({warns} avertissement(s))",
@@ -1036,7 +1043,7 @@ class French(English):
             "Shown when fast mode is on": "Affiché si le mode rapide est actif",
             "fast": "rapide",
             "Output style": "Style de sortie",
-            "Active output style (hidden when default)": "Output style actif (masqué si default)",
+            "Active output style (hidden when default)": "Style de sortie actif (masqué si default)",
             "Session name": "Nom de session",
             "Name from /rename, else the generated title": "Nom donné par /rename, sinon titre auto",
             "Agent": "Agent",
