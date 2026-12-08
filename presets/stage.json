@@ -1,0 +1,47 @@
+{
+  "separator": "  ",
+  "lines": [
+    {
+      "left": [
+        {
+          "type": "session",
+          "bg": "claude",
+          "color": "black",
+          "style": "bold",
+          "pad_left": 1,
+          "pad_right": 1
+        },
+        {
+          "type": "repo",
+          "style": "normal",
+          "color": "default",
+          "hide": 4
+        },
+        {
+          "type": "branch",
+          "label": "on",
+          "join": "sep",
+          "hide": 3
+        },
+        {
+          "type": "pr",
+          "hide": 2
+        }
+      ],
+      "center": [],
+      "right": [
+        {
+          "type": "agent",
+          "hide": 1
+        },
+        {
+          "type": "model",
+          "style": "bold"
+        },
+        {
+          "type": "effort"
+        }
+      ]
+    }
+  ]
+}

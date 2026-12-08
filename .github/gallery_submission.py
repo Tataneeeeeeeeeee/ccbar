@@ -130,7 +130,8 @@ def add(sub, root=ROOT, screenshot=True):
         sys.path.insert(0, os.path.join(root, "tools"))
         from screenshot import screenshot as shoot
         shown = ccbar.theme_preview(sub["layout"]) if sub["kind"] == "theme" else ccbar.share_preview(sub["layout"])
-        shoot(shown, 90, os.path.join(presets, "screenshots", name + ".png"))
+        light = sub["kind"] == "theme" and sub["layout"].get("base") == "light"  # made for a light terminal
+        shoot(shown, 90, os.path.join(presets, "screenshots", name + ".png"), light)
 
 
 def main(argv):

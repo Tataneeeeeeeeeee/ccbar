@@ -179,12 +179,12 @@ def editor_screen(env, cols, rows, keys):
     return screen
 
 
-def line(out, *args, cols=92, **setup):
+def line(out, *args, cols=92, light=False, **setup):
     def make():
         from screenshot import screenshot
         with Env() as env:
             env.setup(**setup)
-            screenshot(env.preview(*args, columns=cols + 4), cols, os.path.join(ROOT, out))
+            screenshot(env.preview(*args, columns=cols + 4), cols, os.path.join(ROOT, out), light)
     return out, make
 
 
@@ -227,8 +227,10 @@ def gallery():
         out["gallery-" + name] = line(f"presets/screenshots/{name}.png", os.path.join(ROOT, "presets", name + ".json"))
     for entry in json.load(open(os.path.join(ROOT, "presets", "themes", "index.json"), encoding="utf-8")):
         name = entry["name"]
+        theme = json.load(open(os.path.join(ROOT, "presets", "themes", name + ".json"), encoding="utf-8"))
+        light = theme.get("base") == "light"  # made for a light terminal: shown in one
         out["theme-" + name] = line(f"presets/themes/screenshots/{name}.png", "--theme", name, preset="default",
-                                    themes=[name])
+                                    themes=[name], light=light)
     return out
 
 

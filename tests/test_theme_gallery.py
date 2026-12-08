@@ -40,6 +40,21 @@ class Files(unittest.TestCase):
                 self.assertEqual(ccbar.check_theme(data)[1], [])
                 self.assertTrue(os.path.exists(os.path.join(THEMES, "screenshots", name + ".png")))
 
+    def test_themes_pass_the_checks_of_a_submission(self):
+        """Each one, proposed in an issue to a gallery without it, gets the bot's ✅, as a user's would need."""
+        root = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, root)
+        os.makedirs(os.path.join(root, "presets", "themes"))
+        with open(os.path.join(THEMES, "index.json"), encoding="utf-8") as f:
+            index = json.load(f)
+        for entry in index:
+            with self.subTest(theme=entry["name"]):
+                with open(os.path.join(THEMES, entry["name"] + ".json"), encoding="utf-8") as f:
+                    data = json.load(f)
+                sub = submission.read_submission(theme_event(entry["name"], entry["description"], data), root)
+                self.assertEqual(sub["problems"], [])
+                self.assertEqual(sub["layout"], data)
+
 
 def run(fn, *args):
     with redirect_stdout(io.StringIO()) as out:

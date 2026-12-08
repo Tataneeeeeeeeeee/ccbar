@@ -1,0 +1,2 @@
+❯ my-app on main ●3 ↑1 ⚑1  ⎇ feature-auth  PR #42 ✓                  +156/-23  acme/my-app
+⠀ Opus 5.5 high  ▰▰▰▱▱▱ 42%  cache warm 91% (40m)                   5h ▰▰▰▰▱▱  63% in 1h59

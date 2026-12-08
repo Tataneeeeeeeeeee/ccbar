@@ -1,0 +1,35 @@
+{
+  "separator": "   ",
+  "lines": [
+    {
+      "left": [
+        {
+          "type": "context",
+          "label": "ctx",
+          "width": 10,
+          "bar": "braille",
+          "show_tokens": false
+        },
+        {
+          "type": "quota_5h",
+          "width": 10,
+          "bar": "braille",
+          "reset": false,
+          "remaining": false,
+          "forecast": true
+        },
+        {
+          "type": "quota_7d",
+          "width": 10,
+          "bar": "braille",
+          "reset": false,
+          "remaining": false,
+          "forecast": true,
+          "hide": 1
+        }
+      ],
+      "center": [],
+      "right": []
+    }
+  ]
+}
