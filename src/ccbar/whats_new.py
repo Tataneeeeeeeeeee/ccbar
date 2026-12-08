@@ -13,6 +13,13 @@ from .update import parse_version
 # A few lines per version, written for the people who use ccbar, in English (each language's table translates them,
 # _(line) shows them): the newest first. A test checks that the version being released has its lines.
 WHATS_NEW = {
+    "2.5.0": [
+        "Every element's name shows in your language in the editor, Prompt cache and Fast mode included.",
+        "This folder, in Settings (g): f gives the folder you are in a layout of its own, f again takes it away.",
+        "Plain ccbar in a folder that has its own layout edits that layout, and s saves it there.",
+        "The gallery has six new presets and six new themes: see them in Presets (o) and Themes (t).",
+        "A row with a Spent element no longer goes past the edge of a narrow terminal.",
+    ],
     "2.4.0": [
         "ccbar speaks Spanish and German too, next to English and French.",
         "The Language setting (g, under Look) picks one whatever your locale; auto follows it, as before.",

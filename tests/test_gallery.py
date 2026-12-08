@@ -2,12 +2,15 @@
 import io
 import json
 import os
+import shutil
+import tempfile
 import unittest
 from contextlib import redirect_stdout
 from unittest import mock
 
 from .helpers import ROOT, ccbar, isolated, plain, render
 from .test_render import GOLDEN, UPDATE
+from .test_share import event, submission
 
 GALLERY = os.path.join(ROOT, "presets")
 
@@ -59,6 +62,37 @@ class Gallery(unittest.TestCase):
     def test_presets_have_a_screenshot(self):
         for name in gallery_files():
             self.assertTrue(os.path.exists(os.path.join(GALLERY, "screenshots", name + ".png")), name)
+
+    def test_presets_pass_the_checks_of_a_submission(self):
+        """Each one, proposed in an issue to a gallery without it, gets the bot's ✅, as a user's would need."""
+        root = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, root)
+        os.makedirs(os.path.join(root, "presets"))
+        with open(os.path.join(GALLERY, "index.json"), encoding="utf-8") as f:
+            index = json.load(f)
+        for entry in index:
+            name = entry["name"]
+            with self.subTest(preset=name):
+                layout = ccbar.read_preset(os.path.join(GALLERY, name + ".json"))
+                self.assertEqual(ccbar.gallery_problems(layout), [])
+                sub = submission.read_submission(event(name, entry["description"], layout), root)
+                self.assertEqual(sub["problems"], [])
+
+    def test_presets_are_not_built_in_ones(self):
+        builtin = {n: ccbar.normalize_config(dict(cfg))["lines"] for n, cfg in ccbar.BUILTIN_PRESETS.items()}
+        for name in gallery_files():
+            with self.subTest(preset=name):
+                self.assertNotIn(name, builtin)
+                lines = ccbar.normalize_config(ccbar.read_preset(os.path.join(GALLERY, name + ".json")))["lines"]
+                self.assertNotIn(lines, list(builtin.values()))
+
+    def test_presets_fit_80_and_120_columns(self):
+        for name in gallery_files():
+            cfg = ccbar.normalize_config(ccbar.read_preset(os.path.join(GALLERY, name + ".json")))
+            for width in (80, 120):
+                with self.subTest(preset=name, width=width):
+                    rows = plain(render(cfg, width)).splitlines()
+                    self.assertLessEqual(max(ccbar.text_width(r) for r in rows), width)
 
 
 def serve(pages):

@@ -543,9 +543,9 @@ class Spanish(English):
             "save as a preset": "guardar como preset",
             "show it in Claude Code": "mostrarlo en Claude Code",
             "back to the default": "volver al diseño por defecto",
-            "New in 2.4:": "Novedades de 2.4:",
-            "ccbar speaks Spanish and German; g, then Language, picks one.":
-                "ccbar habla español y alemán; g, luego Idioma, elige uno.",
+            "New in 2.5:": "Novedades de 2.5:",
+            "g, then This folder, gives a folder its own layout.":
+                "g, luego Esta carpeta, da a una carpeta su propio diseño.",
             "All keys": "Todas las teclas",
             "· the line at the bottom shows the ones for what you are doing":
                 "· la línea de abajo muestra las de lo que estás haciendo",
@@ -1264,6 +1264,17 @@ class Spanish(English):
             "  … and {below} more": "  … y {below} más",
 
             # src/ccbar/whats_new.py
+            "Every element's name shows in your language in the editor, Prompt cache and Fast mode included.":
+                "El nombre de cada elemento se ve en tu idioma en el editor, Caché de prompt y Modo rápido incluidos.",
+            "This folder, in Settings (g): f gives the folder you are in a layout of its own, f again takes it away.":
+                "Esta carpeta, en Ajustes (g): f da a la carpeta en la que estás su propio diseño, f otra vez lo "
+                "quita.",
+            "Plain ccbar in a folder that has its own layout edits that layout, and s saves it there.":
+                "ccbar a secas, en una carpeta con su propio diseño, edita ese diseño, y s lo guarda allí.",
+            "The gallery has six new presets and six new themes: see them in Presets (o) and Themes (t).":
+                "La galería tiene seis presets y seis temas nuevos: míralos en Presets (o) y Temas (t).",
+            "A row with a Spent element no longer goes past the edge of a narrow terminal.":
+                "Una fila con un elemento Gastado ya no se sale del borde de un terminal estrecho.",
             "ccbar speaks Spanish and German too, next to English and French.":
                 "ccbar también habla español y alemán, además de inglés y francés.",
             "The Language setting (g, under Look) picks one whatever your locale; auto follows it, as before.":

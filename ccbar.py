@@ -54,7 +54,7 @@ import threading
 import time
 import unicodedata
 
-__version__ = "2.4.0"
+__version__ = "2.5.0"
 USAGE = __doc__  # for ccbar --help: in the package, each module has a __doc__ of its own
 
 
@@ -665,9 +665,9 @@ class German(English):
             "save as a preset": "als Preset speichern",
             "show it in Claude Code": "in Claude Code zeigen",
             "back to the default": "zurück zum Standard",
-            "New in 2.4:": "Neu in 2.4:",
-            "ccbar speaks Spanish and German; g, then Language, picks one.":
-                "ccbar spricht Spanisch und Deutsch; g, dann Sprache, wählt eine.",
+            "New in 2.5:": "Neu in 2.5:",
+            "g, then This folder, gives a folder its own layout.":
+                "g, dann Dieser Ordner, gibt einem Ordner ein eigenes Layout.",
             "All keys": "Alle Tasten",
             "· the line at the bottom shows the ones for what you are doing":
                 "· die Zeile unten zeigt die für das, was du gerade tust",
@@ -1388,6 +1388,17 @@ class German(English):
             "  … and {below} more": "  … und {below} weitere",
 
             # src/ccbar/whats_new.py
+            "Every element's name shows in your language in the editor, Prompt cache and Fast mode included.":
+                "Der Name jedes Elements erscheint im Editor in deiner Sprache, auch Prompt-Cache und Fast Mode.",
+            "This folder, in Settings (g): f gives the folder you are in a layout of its own, f again takes it away.":
+                "Dieser Ordner, in den Einstellungen (g): f gibt deinem Ordner ein eigenes Layout, f noch einmal "
+                "nimmt es weg.",
+            "Plain ccbar in a folder that has its own layout edits that layout, and s saves it there.":
+                "ccbar allein in einem Ordner mit eigenem Layout bearbeitet dieses Layout, und s speichert es dort.",
+            "The gallery has six new presets and six new themes: see them in Presets (o) and Themes (t).":
+                "Die Galerie hat sechs neue Presets und sechs neue Themes: zu sehen in Presets (o) und Themes (t).",
+            "A row with a Spent element no longer goes past the edge of a narrow terminal.":
+                "Eine Zeile mit einem Element Ausgaben ragt in einem schmalen Terminal nicht mehr über den Rand.",
             "ccbar speaks Spanish and German too, next to English and French.":
                 "ccbar spricht jetzt auch Spanisch und Deutsch, neben Englisch und Französisch.",
             "The Language setting (g, under Look) picks one whatever your locale; auto follows it, as before.":
@@ -1977,9 +1988,9 @@ class Spanish(English):
             "save as a preset": "guardar como preset",
             "show it in Claude Code": "mostrarlo en Claude Code",
             "back to the default": "volver al diseño por defecto",
-            "New in 2.4:": "Novedades de 2.4:",
-            "ccbar speaks Spanish and German; g, then Language, picks one.":
-                "ccbar habla español y alemán; g, luego Idioma, elige uno.",
+            "New in 2.5:": "Novedades de 2.5:",
+            "g, then This folder, gives a folder its own layout.":
+                "g, luego Esta carpeta, da a una carpeta su propio diseño.",
             "All keys": "Todas las teclas",
             "· the line at the bottom shows the ones for what you are doing":
                 "· la línea de abajo muestra las de lo que estás haciendo",
@@ -2698,6 +2709,17 @@ class Spanish(English):
             "  … and {below} more": "  … y {below} más",
 
             # src/ccbar/whats_new.py
+            "Every element's name shows in your language in the editor, Prompt cache and Fast mode included.":
+                "El nombre de cada elemento se ve en tu idioma en el editor, Caché de prompt y Modo rápido incluidos.",
+            "This folder, in Settings (g): f gives the folder you are in a layout of its own, f again takes it away.":
+                "Esta carpeta, en Ajustes (g): f da a la carpeta en la que estás su propio diseño, f otra vez lo "
+                "quita.",
+            "Plain ccbar in a folder that has its own layout edits that layout, and s saves it there.":
+                "ccbar a secas, en una carpeta con su propio diseño, edita ese diseño, y s lo guarda allí.",
+            "The gallery has six new presets and six new themes: see them in Presets (o) and Themes (t).":
+                "La galería tiene seis presets y seis temas nuevos: míralos en Presets (o) y Temas (t).",
+            "A row with a Spent element no longer goes past the edge of a narrow terminal.":
+                "Una fila con un elemento Gastado ya no se sale del borde de un terminal estrecho.",
             "ccbar speaks Spanish and German too, next to English and French.":
                 "ccbar también habla español y alemán, además de inglés y francés.",
             "The Language setting (g, under Look) picks one whatever your locale; auto follows it, as before.":
@@ -3291,9 +3313,9 @@ class French(English):
             "save as a preset": "sauver comme preset",
             "show it in Claude Code": "l'afficher dans Claude Code",
             "back to the default": "revenir au défaut",
-            "New in 2.4:": "Nouveau en 2.4 :",
-            "ccbar speaks Spanish and German; g, then Language, picks one.":
-                "ccbar parle espagnol et allemand ; g, puis Langue, en choisit une.",
+            "New in 2.5:": "Nouveau en 2.5 :",
+            "g, then This folder, gives a folder its own layout.":
+                "g, puis Ce dossier, donne sa disposition à un dossier.",
             "All keys": "Toutes les touches",
             "· the line at the bottom shows the ones for what you are doing":
                 "· la ligne du bas montre celles de ce que tu fais",
@@ -4023,6 +4045,18 @@ class French(English):
             "  … and {below} more": "  … et {below} autres",
 
             # src/ccbar/whats_new.py
+            "Every element's name shows in your language in the editor, Prompt cache and Fast mode included.":
+                "Le nom de chaque élément s'affiche dans ta langue dans l'éditeur, Cache de prompt et Mode rapide "
+                "compris.",
+            "This folder, in Settings (g): f gives the folder you are in a layout of its own, f again takes it away.":
+                "Ce dossier, dans les Réglages (g) : f donne au dossier où tu es sa propre disposition, f à nouveau "
+                "la retire.",
+            "Plain ccbar in a folder that has its own layout edits that layout, and s saves it there.":
+                "ccbar seul, dans un dossier qui a sa propre disposition, édite celle-ci, et s l'y enregistre.",
+            "The gallery has six new presets and six new themes: see them in Presets (o) and Themes (t).":
+                "La galerie a six nouveaux presets et six nouveaux thèmes : vois-les dans Presets (o) et Thèmes (t).",
+            "A row with a Spent element no longer goes past the edge of a narrow terminal.":
+                "Une ligne avec un élément Dépensé ne dépasse plus le bord d'un terminal étroit.",
             "ccbar speaks Spanish and German too, next to English and French.":
                 "ccbar parle aussi espagnol et allemand, en plus de l'anglais et du français.",
             "The Language setting (g, under Look) picks one whatever your locale; auto follows it, as before.":
@@ -7384,6 +7418,13 @@ def refresh_command():
 # A few lines per version, written for the people who use ccbar, in English (each language's table translates them,
 # _(line) shows them): the newest first. A test checks that the version being released has its lines.
 WHATS_NEW = {
+    "2.5.0": [
+        "Every element's name shows in your language in the editor, Prompt cache and Fast mode included.",
+        "This folder, in Settings (g): f gives the folder you are in a layout of its own, f again takes it away.",
+        "Plain ccbar in a folder that has its own layout edits that layout, and s saves it there.",
+        "The gallery has six new presets and six new themes: see them in Presets (o) and Themes (t).",
+        "A row with a Spent element no longer goes past the edge of a narrow terminal.",
+    ],
     "2.4.0": [
         "ccbar speaks Spanish and German too, next to English and French.",
         "The Language setting (g, under Look) picks one whatever your locale; auto follows it, as before.",
@@ -11800,8 +11841,8 @@ class KeysMixin:
             ("i", _("show it in Claude Code")),
             ("R", _("back to the default")), ("q", _("quit"))])),
     )
-    NEW_IN = (_("New in 2.4:"),
-              _("ccbar speaks Spanish and German; g, then Language, picks one."))
+    NEW_IN = (_("New in 2.5:"),
+              _("g, then This folder, gives a folder its own layout."))
 
     # -- the list of keys
     def key_columns(self, w):

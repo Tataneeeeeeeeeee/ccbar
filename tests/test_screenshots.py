@@ -37,6 +37,47 @@ class Screenshots(unittest.TestCase):
         for name in ("gallery-zen", "gallery-powerline", "theme-ember"):
             self.assertIn(name, names)
 
+    def test_a_few_in_every_language(self):
+        names = shots.recipes()
+        self.assertEqual(shots.languages(), ["de", "es", "fr"])
+        self.assertEqual(names["editor"][0], "docs/screenshots/editor.png")  # English keeps its paths
+        self.assertEqual(names["fr/editor"][0], "docs/screenshots/fr/editor.png")
+        for lang in shots.languages():
+            for name in shots.TRANSLATED:
+                self.assertEqual(names[f"{lang}/{name}"][0], shots.localized(names[name][0], lang))
+        self.assertEqual(len(names), len(shots.english()) + 3 * len(shots.TRANSLATED))
+
+    def test_the_check_covers_the_languages(self):
+        real = shots.shown()
+        self.assertEqual(real["docs/screenshots/de/welcome.png"], ["docs/languages.md"])
+        unused = {k: v for k, v in real.items() if k != "docs/screenshots/es/editor-settings.png"}
+        with mock.patch.object(shots, "shown", return_value=unused):
+            self.assertEqual(shots.problems(), ["docs/screenshots/es/editor-settings.png is shown by no page"])
+
+    def test_choosing_the_language(self):
+        self.assertEqual(shots.chosen(["--lang", "fr"]), [f"fr/{n}" for n in shots.TRANSLATED])
+        self.assertEqual(shots.chosen(["--lang", "fr,de", "editor"]), ["fr/editor", "de/editor"])
+        self.assertEqual(shots.chosen(["editor", "fr/welcome"]), ["editor", "fr/welcome"])
+        self.assertEqual(shots.chosen(["--lang", "en"]), list(shots.english()))
+        self.assertEqual(shots.chosen([]), list(shots.recipes()))
+        for bad in (["--lang", "ja"], ["--lang"]):
+            with self.assertRaises(SystemExit):
+                shots.chosen(bad)
+
+    def test_a_language_recipe_speaks_it(self):
+        def line(lang):
+            with shots.Env(lang) as env:
+                self.assertEqual(env.vars["CCBAR_LANG"], lang)
+                env.setup(preset="framed")
+                return env.preview()
+        english = line("en")
+        self.assertIn("(in 1h", english)
+        french = line("fr")
+        self.assertIn("(dans 1h", french)
+        self.assertNotIn("(in ", french)  # nothing of the English left
+        for lang in ("de", "es"):
+            self.assertNotEqual(line(lang), english)
+
     def test_sample_history(self):
         h = shots.sample_history("/home/x")
         days = h["days"]

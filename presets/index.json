@@ -18,5 +18,35 @@
     "name": "gauges",
     "description": "A gauge per resource, aligned, with the pace",
     "author": "Tataneeeeeeeeeee"
+  },
+  {
+    "name": "focus",
+    "description": "One line, only what runs out: context, 5h and weekly quotas",
+    "author": "Tataneeeeeeeeeee"
+  },
+  {
+    "name": "workbench",
+    "description": "Two lines for coding: folder, branch, worktree, git status and PR, then model and context",
+    "author": "Tataneeeeeeeeeee"
+  },
+  {
+    "name": "ledger",
+    "description": "Watch the money: session cost and rate, spending by day, week and month, against your budgets",
+    "author": "Tataneeeeeeeeeee"
+  },
+  {
+    "name": "stage",
+    "description": "For demos and screen sharing: session, repo, PR and model, no costs or limits",
+    "author": "Tataneeeeeeeeeee"
+  },
+  {
+    "name": "blueprint",
+    "description": "Double rules and frames around the session, a dashed rule over the quotas",
+    "author": "Tataneeeeeeeeeee"
+  },
+  {
+    "name": "pulse",
+    "description": "Sparklines of the context, the cost rate and the 5h quota over the session",
+    "author": "Tataneeeeeeeeeee"
   }
 ]

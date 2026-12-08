@@ -3,5 +3,35 @@
     "name": "ember",
     "description": "Warm shades on a dark background",
     "author": "Tataneeeeeeeeeee"
+  },
+  {
+    "name": "colorsafe",
+    "description": "Colorblind-friendly: blue when fine, yellow then vermilion for warnings, no red-green pair",
+    "author": "Tataneeeeeeeeeee"
+  },
+  {
+    "name": "contrast",
+    "description": "High contrast: bright, saturated colors, dim text that stays readable",
+    "author": "Tataneeeeeeeeeee"
+  },
+  {
+    "name": "pastel",
+    "description": "Soft pastel shades on a dark background",
+    "author": "Tataneeeeeeeeeee"
+  },
+  {
+    "name": "paper",
+    "description": "For light terminals: ink-dark shades on a white or cream background",
+    "author": "Tataneeeeeeeeeee"
+  },
+  {
+    "name": "amber",
+    "description": "Amber monochrome, like an old terminal: brighter for warnings, orange-red at the limit",
+    "author": "Tataneeeeeeeeeee"
+  },
+  {
+    "name": "lagoon",
+    "description": "Teal and sea blues, sand for warnings, coral at the limit",
+    "author": "Tataneeeeeeeeeee"
   }
 ]

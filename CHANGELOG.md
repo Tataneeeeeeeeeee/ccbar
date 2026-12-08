@@ -5,12 +5,32 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 
 ## [Unreleased]
 
+## [2.5.0] - 2026-12-08
+
+Every element's name now shows in your language, a folder gets its own layout straight from the editor's Settings
+(This folder), and the gallery has six new presets and six new themes. A row with a Spent element no longer goes
+past the edge of a narrow terminal, and the docs show ccbar in French, Spanish and German. Nothing to migrate: the
+ids in configs and presets do not change, and a folder's `.ccbar.json` works as before.
+
 ### Added
 - **A layout for one folder, from the editor.** Settings (`g`) has a **This folder** group: which layout Claude
   Code shows in the folder the editor runs in, the global one or the folder's own (its `.ccbar.json`, here or in a
   parent, as `ccbar project` finds it), with its path. `f` (or `⏎` on it) gives the folder the layout you are
   editing, as `ccbar project init` does, and the editor goes on with that file; on a folder that has its own, `f`
   takes it away after asking, back to the global layout. With the mouse, a click on the action does it.
+- **The gallery has 6 new presets and 6 new themes.** Presets: `focus` (one line, only what runs out), `workbench`
+  (two lines for coding: folder, branch, worktree, git status, PR), `ledger` (the money: session cost and rate,
+  spending against your budgets), `stage` (for demos and screen sharing: no costs or limits), `blueprint` (double
+  rules and frames) and `pulse` (sparklines of the session). Themes: `colorsafe` (colorblind-friendly: blue,
+  yellow, vermilion, no red-green pair), `contrast` (high contrast), `pastel`, `paper` (for light terminals),
+  `amber` (monochrome, like an old terminal) and `lagoon` (teal and sea blues). `ccbar gallery` lists them,
+  `ccbar load gallery/NAME` and `ccbar theme add gallery/NAME` install one. The gallery tests now run every entry
+  through the checks of a submission, and a theme made for a light terminal gets its screenshot in a light one.
+- **Screenshots in every language.** A new docs page, [Languages](docs/languages.md), shows the status line, the
+  editor, the Settings view and the first launch in French, Spanish and German, with how to pick the language
+  (`CCBAR_LANG`, the Language setting under Look, or the locale); the README shows the editor in each, under "In
+  your language". `tools/screenshots.py` makes them from sample data like the English ones, into
+  `docs/screenshots/<lang>/` (`fr/editor`, or `--lang fr` for all the French ones), and `--check` covers them.
 
 ### Changed
 - **Plain `ccbar` in a folder that has its own layout edits that layout,** as `ccbar edit` does: the canvas shows
@@ -530,7 +550,8 @@ First release.
 - English interface, French when the locale is French.
 - One-line curl installer.
 
-[Unreleased]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.4.0...HEAD
+[Unreleased]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.5.0...HEAD
+[2.5.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.4.0...v2.5.0
 [2.4.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.3.0...v2.4.0
 [2.3.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.1.0...v2.2.0

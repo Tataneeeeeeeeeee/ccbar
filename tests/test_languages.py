@@ -251,7 +251,8 @@ class Scenes:
 
     def test_nothing_is_cut(self):
         def cuts(rec):
-            return [(y, text, cut) for y, text, _x in rec.visible()
+            # a row that starts with the ↓ of a list that scrolls (What's new) goes on below, out of sight
+            return [(y, text, cut) for y, text, _x in rec.visible() if not rec.lines[y].startswith("↓")
                     for cut in [self.texts.cut_in(text, rec.lines[y + 1:y + 4])] if cut]
         self.assertEqual(self.problems(cuts), {})
 

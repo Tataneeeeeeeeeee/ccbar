@@ -40,8 +40,8 @@ class KeysMixin:
             ("i", _("show it in Claude Code")),
             ("R", _("back to the default")), ("q", _("quit"))])),
     )
-    NEW_IN = (_("New in 2.4:"),
-              _("ccbar speaks Spanish and German; g, then Language, picks one."))
+    NEW_IN = (_("New in 2.5:"),
+              _("g, then This folder, gives a folder its own layout."))
 
     # -- the list of keys
     def key_columns(self, w):

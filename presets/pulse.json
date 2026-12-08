@@ -1,0 +1,32 @@
+{
+  "separator": "   ",
+  "lines": [
+    {
+      "left": [
+        {
+          "type": "model",
+          "style": "bold"
+        },
+        {
+          "type": "trend",
+          "metric": "context",
+          "show_value": true
+        },
+        {
+          "type": "trend",
+          "metric": "burn",
+          "show_value": true,
+          "hide": 2
+        },
+        {
+          "type": "trend",
+          "metric": "quota_5h",
+          "show_value": true,
+          "hide": 1
+        }
+      ],
+      "center": [],
+      "right": []
+    }
+  ]
+}

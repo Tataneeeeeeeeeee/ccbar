@@ -35,6 +35,7 @@ FONTS = {(False, False): ImageFont.truetype(MONO, FS),
 ASC, DESC = FONTS[(False, False)].getmetrics()
 CW, CH = round(FONTS[(False, False)].getlength("M")), ASC + DESC
 BG, FG = (30, 33, 39), (220, 223, 228)
+LIGHT_BG, LIGHT_FG = (248, 248, 245), (56, 58, 66)  # a light terminal, for the themes made for one
 PALETTE = {
     "black": (92, 99, 112), "red": (224, 108, 117), "green": (152, 195, 121), "brown": (229, 192, 123),
     "blue": (97, 175, 239), "magenta": (198, 120, 221), "cyan": (86, 182, 194), "white": (220, 223, 228),
@@ -94,24 +95,26 @@ def mix(a, b, t):
     return tuple(round(x * (1 - t) + y * t) for x, y in zip(a, b))
 
 
-def screenshot(text, cols, out):
-    """ANSI text (a preview) to a PNG, as tall as its rows."""
+def screenshot(text, cols, out, light=False):
+    """ANSI text (a preview) to a PNG, as tall as its rows; light: in a light terminal."""
     text = text.rstrip("\n").replace("\r\n", "\n").replace("\n", "\r\n")
     screen = Screen(cols, text.count("\r\n") + 2)
     pyte.ByteStream(screen).feed(text.encode())
     rows = max([y + 1 for y in range(screen.lines)
                 if "".join(screen.buffer[y][x].data for x in range(cols)).strip()] or [1])
-    draw(screen, rows, out)
+    draw(screen, rows, out, light)
 
 
-def draw(screen, rows, out):
-    """The first `rows` rows of a pyte screen to a PNG, in a terminal window."""
+def draw(screen, rows, out, light=False):
+    """The first `rows` rows of a pyte screen to a PNG, in a terminal window (light: a light one)."""
+    back, fore = (LIGHT_BG, LIGHT_FG) if light else (BG, FG)
     cols = screen.columns
     pad, bar = 22 * S, 30 * S
     w, h = cols * CW + 2 * pad, rows * CH + 2 * pad + bar
     img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    d.rounded_rectangle([0, 0, w - 1, h - 1], radius=12 * S, fill=BG + (255,), outline=(58, 62, 72, 255), width=S)
+    d.rounded_rectangle([0, 0, w - 1, h - 1], radius=12 * S, fill=back + (255,),
+                        outline=(200, 200, 196, 255) if light else (58, 62, 72, 255), width=S)
     for i, c in enumerate([(255, 95, 87), (254, 188, 46), (40, 200, 64)]):
         cx, cy = pad + i * 20 * S, 16 * S
         d.ellipse([cx - 6 * S, cy - 6 * S, cx + 6 * S, cy + 6 * S], fill=c)
@@ -119,13 +122,13 @@ def draw(screen, rows, out):
     for y in range(rows):
         for x in range(cols):
             ch = screen.buffer[y][x]
-            fg, bg = color(ch.fg, FG), color(ch.bg, BG)
+            fg, bg = color(ch.fg, fore), color(ch.bg, back)
             if ch.reverse:
                 fg, bg = bg, fg
             if ch.blink:
                 fg = mix(fg, bg, 0.45)
             px, py = pad + x * CW, top + y * CH
-            if bg != BG:
+            if bg != back:
                 d.rectangle([px, py, px + CW, py + CH], fill=bg)
             if ch.data and ch.data != " ":
                 font = FONTS[(bool(ch.bold), ord(ch.data[0]) not in CMAP)]
