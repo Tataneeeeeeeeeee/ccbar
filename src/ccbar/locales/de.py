@@ -1308,6 +1308,13 @@ class German(English):
             "  … and {below} more": "  … und {below} weitere",
 
             # src/ccbar/whats_new.py
+            "French, Spanish and German leave no English word in the status line and the editor: tokens, effort, "
+            "colors, styles and the theme none.":
+                "Deutsch, Französisch und Spanisch lassen kein englisches Wort mehr in Statuszeile und Editor: "
+                "Tokens, Effort, Farben, Stile und das Theme keins.",
+            "A wrapped text no longer leaves a short word alone on its last line, as on the welcome screen.":
+                "Ein umbrochener Text lässt kein kurzes Wort mehr allein in seiner letzten Zeile, wie auf dem "
+                "Willkommensbildschirm.",
             "Every element's name shows in your language in the editor, Prompt cache and Fast mode included.":
                 "Der Name jedes Elements erscheint im Editor in deiner Sprache, auch Prompt-Cache und Fast Mode.",
             "This folder, in Settings (g): f gives the folder you are in a layout of its own, f again takes it away.":

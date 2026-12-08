@@ -35,7 +35,8 @@ class Lines(unittest.TestCase):
         for version, lines in ccbar.WHATS_NEW.items():
             with self.subTest(version=version):
                 self.assertTrue(ccbar.parse_version(version))
-                self.assertTrue(3 <= len(lines) <= 6, len(lines))
+                patch = ccbar.parse_version(version)[2:3] not in ((), (0,))  # 2.5.1: a fix or two, one line may do
+                self.assertTrue((1 if patch else 3) <= len(lines) <= 6, len(lines))
                 for line in lines:  # in English: tests/test_i18n.py checks each table translates them
                     self.assertTrue(line.strip())
                     self.assertLessEqual(len(line), 200)  # short lines, for people

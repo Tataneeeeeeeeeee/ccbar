@@ -5,6 +5,12 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 
 ## [Unreleased]
 
+## [2.5.1] - 2026-12-08
+
+A patch for the translations: the French, Spanish and German status line and editor no longer show English words
+of ccbar's own, and a wrapped text no longer leaves a short word alone on its last line. Nothing to migrate:
+configs, presets and themes keep their English values and ids, and ccbar reads them as before.
+
 ### Fixed
 - **No more English words in the French, Spanish and German status line and editor.** The Tokens element says
   `ent. 152.3k sort. 9.9k` in French (`ent./sal.` in Spanish, `ein/aus` in German), the Effort element shows
@@ -568,7 +574,8 @@ First release.
 - English interface, French when the locale is French.
 - One-line curl installer.
 
-[Unreleased]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.5.0...HEAD
+[Unreleased]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.5.1...HEAD
+[2.5.1]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.5.0...v2.5.1
 [2.5.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.4.0...v2.5.0
 [2.4.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.3.0...v2.4.0
 [2.3.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.2.0...v2.3.0

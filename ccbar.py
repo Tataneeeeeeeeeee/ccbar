@@ -54,7 +54,7 @@ import threading
 import time
 import unicodedata
 
-__version__ = "2.5.0"
+__version__ = "2.5.1"
 USAGE = __doc__  # for ccbar --help: in the package, each module has a __doc__ of its own
 
 
@@ -1425,6 +1425,13 @@ class German(English):
             "  … and {below} more": "  … und {below} weitere",
 
             # src/ccbar/whats_new.py
+            "French, Spanish and German leave no English word in the status line and the editor: tokens, effort, "
+            "colors, styles and the theme none.":
+                "Deutsch, Französisch und Spanisch lassen kein englisches Wort mehr in Statuszeile und Editor: "
+                "Tokens, Effort, Farben, Stile und das Theme keins.",
+            "A wrapped text no longer leaves a short word alone on its last line, as on the welcome screen.":
+                "Ein umbrochener Text lässt kein kurzes Wort mehr allein in seiner letzten Zeile, wie auf dem "
+                "Willkommensbildschirm.",
             "Every element's name shows in your language in the editor, Prompt cache and Fast mode included.":
                 "Der Name jedes Elements erscheint im Editor in deiner Sprache, auch Prompt-Cache und Fast Mode.",
             "This folder, in Settings (g): f gives the folder you are in a layout of its own, f again takes it away.":
@@ -2782,6 +2789,13 @@ class Spanish(English):
             "  … and {below} more": "  … y {below} más",
 
             # src/ccbar/whats_new.py
+            "French, Spanish and German leave no English word in the status line and the editor: tokens, effort, "
+            "colors, styles and the theme none.":
+                "El español, el francés y el alemán ya no dejan palabras en inglés en la status line ni en el editor: "
+                "tokens, esfuerzo, colores, estilos y el tema ninguno.",
+            "A wrapped text no longer leaves a short word alone on its last line, as on the welcome screen.":
+                "Un texto de varias líneas ya no deja una palabra corta sola en su última línea, como en la pantalla "
+                "de bienvenida.",
             "Every element's name shows in your language in the editor, Prompt cache and Fast mode included.":
                 "El nombre de cada elemento se ve en tu idioma en el editor, Caché de prompt y Modo rápido incluidos.",
             "This folder, in Settings (g): f gives the folder you are in a layout of its own, f again takes it away.":
@@ -4154,6 +4168,13 @@ class French(English):
             "  … and {below} more": "  … et {below} autres",
 
             # src/ccbar/whats_new.py
+            "French, Spanish and German leave no English word in the status line and the editor: tokens, effort, "
+            "colors, styles and the theme none.":
+                "Le français, l'espagnol et l'allemand ne laissent plus de mot anglais dans la status line et "
+                "l'éditeur : tokens, effort, couleurs, styles et le thème aucun.",
+            "A wrapped text no longer leaves a short word alone on its last line, as on the welcome screen.":
+                "Un texte sur plusieurs lignes ne laisse plus un mot court seul sur sa dernière ligne, comme sur "
+                "l'écran de bienvenue.",
             "Every element's name shows in your language in the editor, Prompt cache and Fast mode included.":
                 "Le nom de chaque élément s'affiche dans ta langue dans l'éditeur, Cache de prompt et Mode rapide "
                 "compris.",
@@ -7570,8 +7591,14 @@ def refresh_command():
 
 
 # A few lines per version, written for the people who use ccbar, in English (each language's table translates them,
-# _(line) shows them): the newest first. A test checks that the version being released has its lines.
+# _(line) shows them): the newest first. A test checks that the version being released has its lines: 3 to 6
+# for a minor version, 1 to 6 for a patch (2.5.1).
 WHATS_NEW = {
+    "2.5.1": [
+        "French, Spanish and German leave no English word in the status line and the editor: tokens, effort, colors, "
+        "styles and the theme none.",
+        "A wrapped text no longer leaves a short word alone on its last line, as on the welcome screen.",
+    ],
     "2.5.0": [
         "Every element's name shows in your language in the editor, Prompt cache and Fast mode included.",
         "This folder, in Settings (g): f gives the folder you are in a layout of its own, f again takes it away.",
