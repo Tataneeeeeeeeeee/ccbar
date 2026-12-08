@@ -6307,6 +6307,17 @@ def _fit_row(ctx, cfg, row, width, placeholders, shrink, caps=None, report=None)
         return {z: _zone_pieces(ctx, cfg, [(i, it) for i, it in row[z] if (z, i) not in hidden], z,
                                 placeholders, rendered) for z in ZONES}
 
+    resized = {}  # (key, width): the element rendered with its bar that wide
+
+    def at_width(k, it, w):
+        if (k, w) not in resized:
+            resized[k, w] = render_item(ctx, dict(it, width=w), None) or cache[k]
+        return resized[k, w]
+
+    def drawn(k, it):
+        """The element draws its bar: a narrower bar makes it narrower (a spent without a budget has none)."""
+        return segs_width(at_width(k, it, BAR_MIN)) < segs_width(cache[k])
+
     while True:
         zones = lay_out(cache)
         over = _row_width(zones) - width
@@ -6314,12 +6325,13 @@ def _fit_row(ctx, cfg, row, width, placeholders, shrink, caps=None, report=None)
         bars = {k: int(item_opts(it)["width"]) for k, it in visible.items() if shrinkable_bar(it)}
         if not shrink or over <= 0:
             return done(zones, bars)
+        bars = {k: w for k, w in bars.items() if drawn(k, visible[k])}  # only room a bar can really free
         levels = {hide_level(it) for it in visible.values()} - {0}
         if bars and (sum(w - BAR_MIN for w in bars.values()) >= over or not levels):
             narrower, widths = dict(cache), _shrink_widths(bars, over)
             for k, w in widths.items():
                 if w != bars[k]:
-                    narrower[k] = render_item(ctx, dict(visible[k], width=w), None) or cache[k]
+                    narrower[k] = at_width(k, visible[k], w)
             return done(lay_out(narrower), widths)
         if not levels:
             return done(zones, bars)  # nothing left to shrink or hide: Claude Code cuts the end of the row
