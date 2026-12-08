@@ -116,7 +116,7 @@ class Views(Frame):
         self.assertEqual(self.tab(scr), "Presets")
         ed, scr = self.run_editor("t", BTAB)
         self.assertEqual(ed.view, "layout")
-        ed, scr = self.run_editor(BTAB, BTAB)  # in Settings: the previous group
+        ed, scr = self.run_editor(BTAB, BTAB, BTAB)  # in Settings: the previous group (This folder, then Alerts)
         self.assertEqual(self.tab(scr), "Settings")
         self.assertIn("❯ Desktop alerts", scr.text())
 

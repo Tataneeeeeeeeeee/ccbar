@@ -19,6 +19,7 @@ class KeysMixin:
                                                ("d", _("Themes: delete yours")),
                                                ("P", _("share to the gallery")),
                                                ("g", _("Usage: budgets")),
+                                               ("f", _("Settings: this folder")),
                                                (_("Home End"), _("first, last row"))])),
         ((_("Edit"), [
             ("a", _("add an element")), ("y", _("duplicate")),

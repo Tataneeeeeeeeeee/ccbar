@@ -5,7 +5,21 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 
 ## [Unreleased]
 
+### Added
+- **A layout for one folder, from the editor.** Settings (`g`) has a **This folder** group: which layout Claude
+  Code shows in the folder the editor runs in, the global one or the folder's own (its `.ccbar.json`, here or in a
+  parent, as `ccbar project` finds it), with its path. `f` (or `⏎` on it) gives the folder the layout you are
+  editing, as `ccbar project init` does, and the editor goes on with that file; on a folder that has its own, `f`
+  takes it away after asking, back to the global layout. With the mouse, a click on the action does it.
+
 ### Changed
+- **Plain `ccbar` in a folder that has its own layout edits that layout,** as `ccbar edit` does: the canvas shows
+  what Claude Code shows there, the header says `◆ folder my-app`, and `s` saves to the folder's `.ccbar.json`.
+  It used to open your global layout without a word. When the folder's file has commands you have not trusted, or
+  an error, the editor opens your global layout, with `◆ global` in the header and a message that says why.
+- **Saving a folder's layout keeps your own settings in your config:** the budgets, alerts, ASCII only and
+  language, which are not part of a layout, were dropped when changed while editing a `.ccbar.json`; they now go
+  to your config.
 - **Every element's name is translated in the editor.** Thinking, Fast mode, Agent, Version, Prompt cache,
   Worktree and PR showed in English in every language, in the add dialog, the inspector, the messages and
   `ccbar doctor`; they now come from each table, like the other names (Réflexion, Mode rapide, Cache de prompt in

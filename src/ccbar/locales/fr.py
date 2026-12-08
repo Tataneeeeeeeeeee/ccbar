@@ -414,6 +414,8 @@ class French(English):
                 "p montre ta dernière vraie session Claude Code au lieu de l'exemple.",
             "t tries the themes on your layout; ⏎ keeps one, u undoes it.":
                 "t essaie les thèmes sur ta disposition ; ⏎ en garde un, u l'annule.",
+            "folder {name}": "dossier {name}",
+            ("global", "layout"): "globale",
             " (modified)": " (modifié)",
             "unsaved": "non sauvé",
             "sample": "exemple",
@@ -520,6 +522,7 @@ class French(English):
             "Themes: delete yours": "Thèmes : suppr. les tiens",
             "share to the gallery": "partager à la galerie",
             "Usage: budgets": "Usage : budgets",
+            "Settings: this folder": "Réglages : ce dossier",
             "Home End": "Début Fin",
             "first, last row": "1re, dernière ligne",
             "Edit": "Modifier",
@@ -729,6 +732,7 @@ class French(English):
             "Size": "Taille",
             "Budgets": "Budgets",
             "Alerts": "Alertes",
+            "This folder": "Ce dossier",
             "Separator": "Séparateur",
             ("Separator color", "short"): "Couleur sép.",
             ("Separator style", "short"): "Style sép.",
@@ -788,9 +792,34 @@ class French(English):
                 "fois par fenêtre, quel que soit le nombre de sessions.",
             "The quota percentage that sends an alert, when the alerts are on.":
                 "Le pourcentage de quota qui déclenche une alerte, quand les alertes sont activées.",
+            "this folder has its own layout: you edit {path}":
+                "ce dossier a sa propre disposition : tu modifies {path}",
+            "{path} applies here, but has commands not trusted or an error: you edit the global layout":
+                "{path} s'applique ici, mais a des commandes non approuvées ou une erreur : tu modifies la "
+                "disposition globale",
+            "Claude Code shows your global layout in {folder}. f gives this folder its own: this layout, in a "
+            ".ccbar.json there (as ccbar project init), which the editor then edits and saves.":
+                "Claude Code montre ta disposition globale dans {folder}. f donne à ce dossier la sienne : cette "
+                "disposition, dans un .ccbar.json (comme ccbar project init), que l'éditeur modifie et sauvegarde "
+                "ensuite.",
+            "Claude Code shows this folder's own layout in {folder}, from its .ccbar.json: the editor edits and saves "
+            "it. f removes the file, after asking: back to the global layout.":
+                "Claude Code montre la disposition propre à ce dossier dans {folder}, d'après son .ccbar.json : "
+                "l'éditeur la modifie et la sauvegarde. f supprime le fichier, après confirmation : retour à la "
+                "disposition globale.",
+            "{folder} has its own layout, which the editor does not edit (ccbar project tells why). f removes its "
+            ".ccbar.json, after asking: back to the global layout.":
+                "{folder} a sa propre disposition, que l'éditeur ne modifie pas (ccbar project dit pourquoi). f "
+                "supprime son .ccbar.json, après confirmation : retour à la disposition globale.",
+            "back to the global layout": "revenir à la disposition globale",
+            "use this layout here": "l'utiliser pour ce dossier",
+            "this folder has its own layout now: {path}": "ce dossier a maintenant sa propre disposition : {path}",
+            "Back to the global layout? It removes {path}": "Revenir à la disposition globale ? Cela supprime {path}",
+            "removed {path}: back to the global layout": "{path} supprimé : retour à la disposition globale",
             "on": "oui",
             "auto": "auto",
             "{value} cols": "{value} col.",
+            ("its own", "layout"): "dédiée",
             "installed in Claude Code": "installé dans Claude Code",
             "not installed in Claude Code": "pas installé dans Claude Code",
             "not showing? ": "pas affiché ? ",

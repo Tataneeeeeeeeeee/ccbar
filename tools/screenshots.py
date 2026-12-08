@@ -85,7 +85,8 @@ class Env:
         self.tmp = tempfile.mkdtemp(prefix="ccbar-shot-")
         self.home = os.path.join(self.tmp, "home")
         self.conf = os.path.join(self.home, ".config", "ccbar")  # as ~/.config/ccbar, where ccbar keeps it
-        os.makedirs(self.home)
+        self.folder = os.path.join(self.home, "work", "my-app")  # where the editor runs: ~/work/my-app
+        os.makedirs(self.folder)
         self.vars = dict(os.environ, HOME=self.home, CCBAR_HOME=self.conf, CLAUDE_CONFIG_DIR=os.path.join(self.tmp, "claude"),
                          CCBAR_LANG="en", TZ="UTC", LANG="C.UTF-8", LC_ALL="C.UTF-8", TERM="xterm-256color")
         for key in ("CCBAR_ASCII", "NO_COLOR", "COLUMNS", "LINES"):
@@ -152,7 +153,8 @@ def editor_screen(env, cols, rows, keys):
     screen = Screen(cols, rows)
     stream = Stream(screen)
     pid, fd = pty.fork()
-    if pid == 0:  # the child: ccbar's editor
+    if pid == 0:  # the child: ccbar's editor, in a folder of the sample home (Settings shows it), not the checkout
+        os.chdir(env.folder)
         os.execve(sys.executable, env.argv(), dict(env.vars, COLUMNS=str(cols), LINES=str(rows)))
     fcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack("HHHH", rows, cols, 0, 0))
 

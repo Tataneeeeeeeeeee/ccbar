@@ -1,9 +1,12 @@
 """The Settings view (g): the settings of the whole status line in groups, changed in place like an element's
 options while the canvas above shows them, a sentence on the focused one, and an About block."""
+import contextlib
+import json
+import os
 import unittest
 from unittest import mock
 
-from .fake_curses import ENTER, ESC, K, click, wheel
+from .fake_curses import ENTER, ESC, K, FakeScreen, OutOfKeys, click, wheel
 from .helpers import ccbar
 from .test_editor import EditorTest, find
 
@@ -84,7 +87,7 @@ class Screen(View):
         with mock.patch.object(ccbar.Editor, "about_path", return_value=path):
             _ed, scr = self.run_editor("g")
             self.assertIn("…", next(line for line in scr.text().splitlines() if line.rstrip().endswith("config.json")))
-            _ed, scr = self.run_editor("g", rows=30, cols=80)  # About in one row under the help
+            _ed, scr = self.run_editor("g", rows=31, cols=80)  # About in one row under the help
             self.assertIn("config.json", scr.text())
 
     def test_installed(self):
@@ -121,9 +124,9 @@ class Changes(View):
         self.assertEqual(ed.cfg["crit"], 90)
 
     def test_toggles_and_reset(self):
-        ed, _scr = self.run_editor("g", BTAB, ENTER)  # desktop alerts
+        ed, _scr = self.run_editor("g", BTAB, BTAB, ENTER)  # desktop alerts
         self.assertTrue(ed.cfg["alerts"])
-        ed, scr = self.run_editor("g", BTAB, ENTER, "r")
+        ed, scr = self.run_editor("g", BTAB, BTAB, ENTER, "r")
         self.assertFalse(ed.cfg.get("alerts", False))
         self.assertIn("Desktop alerts: back to its default", scr.text())
 
@@ -142,8 +145,9 @@ class Changes(View):
 class Keys(View):
     def test_tab_goes_from_group_to_group(self):
         for keys, label in (([], "Theme"), ([TAB], "Yellow from"), ([TAB, TAB], "Total width"),
-                            ([TAB] * 3, "Day"), ([TAB] * 4, "Desktop alerts"), ([TAB] * 5, "Theme"),
-                            ([BTAB], "Desktop alerts"), ([UP], "Alert at"), ([DOWN] * 5, "Language"),
+                            ([TAB] * 3, "Day"), ([TAB] * 4, "Desktop alerts"), ([TAB] * 5, "Layout"),
+                            ([TAB] * 6, "Theme"), ([BTAB], "Layout"), ([BTAB] * 2, "Desktop alerts"), ([UP], "Layout"),
+                            ([UP] * 2, "Alert at"), ([DOWN] * 5, "Language"),
                             ([DOWN] * 6, "Yellow from")):
             with self.subTest(keys):
                 _ed, scr = self.run_editor("g", *keys)
@@ -186,7 +190,7 @@ class Mouse(View):
         """A click on "w what's new" in About is w; the rest of About is text (ccbar doctor is a command to run
         in a terminal). In three columns, or in one row under the help when the terminal is narrower."""
         version = f"ccbar {ccbar.__version__}"
-        for cols, rows in ((110, 32), (80, 30), (60, 41)):
+        for cols, rows in ((110, 32), (80, 31), (60, 46)):
             with self.subTest(size=f"{cols}×{rows}"):
                 _ed, first = self.run_editor("g", rows=rows, cols=cols)
                 x, y = find(first, version + "  w what's new")
@@ -214,17 +218,219 @@ class Narrow(View):
         # a taller layout: the groups scroll, and the help goes on the message line
         self.write_config(ccbar.read_preset("framed"))
         _ed, scr = self.run_editor("g", rows=24, cols=80)
-        self.assertIn("1-9/13", scr.text())
+        self.assertIn("1-9/16", scr.text())
         self.assertIn("Theme: Gives the named colors", scr.text().splitlines()[-3])
-        _ed, scr = self.run_editor("g", BTAB, rows=24, cols=80)
+        _ed, scr = self.run_editor("g", BTAB, BTAB, rows=24, cols=80)
         self.assertIn("❯ Desktop alerts", scr.text())
 
     def test_tiny(self):
         for keys in (["g"], ["g", BTAB], ["g", TAB, TAB, TAB, RIGHT]):
             self.run_editor(*keys, rows=16, cols=60)
             self.run_editor(*keys, rows=10, cols=40)
-        _ed, scr = self.run_editor("g", BTAB, rows=16, cols=60)
+        _ed, scr = self.run_editor("g", BTAB, BTAB, rows=16, cols=60)
         self.assertIn("❯ Desktop alerts", scr.text())
+
+
+class ThisFolder(View):
+    """This folder: which layout Claude Code shows in the folder the editor runs in (self.folder, work/my-app),
+    f gives the folder the layout being edited as its own (.ccbar.json), or takes it away after asking; the
+    header says when the editor edits a folder's own layout, and saving goes to its file."""
+    FOLDER = [TAB] * 5  # Settings: the Layout of This folder
+
+    def setUp(self):
+        super().setUp()
+        self.file = os.path.join(self.folder, ".ccbar.json")
+
+    def own(self, layout=None, where=None):
+        ccbar.write_json(os.path.join(where or self.folder, ".ccbar.json"),
+                         layout or {"lines": [ccbar.make_line([{"type": "clock"}])]})
+
+    def run_here(self, *keys, rows=None, cols=None):
+        """The editor as `ccbar` opens it in this folder: on its own layout when it has one (start_path)."""
+        self.screen = FakeScreen(rows or self.rows, cols or self.cols, keys)
+        self.editor = ccbar.Editor(self.screen, ccbar.start_path())
+        with contextlib.suppress(OutOfKeys):
+            self.editor.run()
+        return self.editor, self.screen
+
+    def assertSameFile(self, a, b):  # the folder as the editor sees it (os.getcwd()) may be a resolved path
+        self.assertTrue(a and b and ccbar.same_file(a, b), (a, b))
+
+    def read(self, path):
+        with open(path) as f:
+            return json.load(f)
+
+    def types(self, cfg):
+        return [i["type"] for line in cfg["lines"] for zone in ("left", "center", "right") for i in line.get(zone, [])]
+
+    def header(self, scr):
+        return scr.text().splitlines()[0]
+
+    def test_global(self):
+        _ed, scr = self.run_editor("g", *self.FOLDER)
+        text = scr.text()
+        self.assertEqual(self.focused(scr), "Layout")
+        self.assertIn("This folder", text)
+        self.assertIn("❯ Layout           global", text)
+        self.assertIn(os.path.join("work", "my-app") + "\n", text + "\n")  # the folder: no file yet
+        self.assertIn("f use this layout here", text)
+        self.assertIn("Claude Code shows your global layout in", text)  # the help
+        self.assertNotIn("◆", self.header(scr))
+        self.assertFalse(os.path.exists(self.file))
+
+    def test_use_this_layout_here(self):
+        """f, ⏎ or → on Layout, a click on the action or on the value: the layout being edited, unsaved changes
+        too, becomes the folder's; your config stays as it was saved; the editor goes on with the folder's file."""
+        for keys in (["d", "g", "f"], ["d", "g", *self.FOLDER, ENTER], ["d", "g", *self.FOLDER, RIGHT]):
+            with self.subTest(keys):
+                ed, scr = self.run_editor(*keys)
+                self.assertEqual(self.types(self.read(self.file)), ["cost"])  # the model deleted, not saved
+                self.assertEqual(self.types(self.saved()), ["model", "cost"])
+                self.assertSameFile(ed.path, self.file)
+                self.assertFalse(ed.dirty())
+                self.assertIn("✓ this folder has its own layout now: ", scr.text())
+                self.assertIn("◆ folder my-app", self.header(scr))
+                self.assertIn("Layout           its own", scr.text())
+                self.assertIn("f back to the global layout", scr.text())
+                self.assertIn(".ccbar.json", scr.text())
+                os.remove(self.file)
+        _ed, first = self.run_editor("g")
+        for at in (find(first, "f use this layout here"), find(first, "use this layout here")):
+            with self.subTest(click=at):
+                ed, _scr = self.run_editor("g", click(*at))
+                self.assertSameFile(ed.path, self.file)
+                os.remove(self.file)
+        x, y = find(first, "Layout           global")
+        ed, _scr = self.run_editor("g", click(x + 20, y))  # on its value
+        self.assertSameFile(ed.path, self.file)
+        self.assertTrue(ccbar.is_trusted(self.file) or not ccbar.layout_commands(self.read(self.file)))
+
+    def test_saving_goes_to_the_folder(self):
+        ed, _scr = self.run_editor("g", "f", ESC, "d", "s")
+        self.assertEqual(self.types(self.read(self.file)), ["cost"])
+        self.assertEqual(self.types(self.saved()), ["model", "cost"])
+        # then, as ccbar opens here: on the folder's layout, and saving goes there again
+        ed, scr = self.run_here("a", *"clock", ENTER, "s")
+        self.assertEqual(self.types(self.read(self.file)), ["cost", "clock"])
+        self.assertEqual(self.types(self.saved()), ["model", "cost"])
+        self.assertIn("✓ saved to ", scr.text())
+        self.assertIn("my-app" + os.sep + ".ccbar.json", scr.text())
+
+    def test_your_own_settings_go_to_your_config(self):
+        # the budgets, alerts, ASCII only and language are yours whatever the layout: not in the folder's file
+        self.own()
+        ed, _scr = self.run_here("g", TAB, TAB, TAB, RIGHT, ESC, "s")
+        self.assertEqual(self.saved().get("budget_day"), 1)
+        self.assertNotIn("budget_day", self.read(self.file))
+
+    def test_back_to_the_global_layout(self):
+        self.own()
+        ed, scr = self.run_here("g", "f")
+        self.assertIn("Back to the global layout? It removes ", scr.text())
+        self.assertIn("(y/n)", scr.text())
+        ed, scr = self.run_here("g", "f", "n")  # no: nothing changes
+        self.assertTrue(os.path.exists(self.file))
+        self.assertSameFile(ed.path, self.file)
+        for keys in (["g", "f", "y"], ["g", *self.FOLDER, ENTER, "y"]):
+            with self.subTest(keys):
+                self.own()
+                ed, scr = self.run_here(*keys)
+                self.assertFalse(os.path.exists(self.file))
+                self.assertIsNone(ed.path)
+                self.assertEqual(self.types(ed.cfg), ["model", "cost"])  # your layout, as saved
+                self.assertFalse(ed.dirty())
+                self.assertIn("✓ removed ", scr.text())
+                self.assertIn("Layout           global", scr.text())
+                self.assertNotIn("◆", self.header(scr))
+        self.own()
+        ed, scr = self.run_here("g", "f", "y", ESC, "d", "s")  # saving goes to your config again
+        self.assertEqual(self.types(self.saved()), ["cost"])
+        self.assertFalse(os.path.exists(self.file))
+
+    def test_the_header(self):
+        # your layout: its preset; the folder's own: the folder's name; yours while the folder has one: global
+        self.write_config(dict(ccbar.read_preset("minimal"), preset="minimal"))
+        _ed, scr = self.run_here()
+        self.assertIn("◆ minimal", self.header(scr))
+        self.own()
+        ed, scr = self.run_here()
+        self.assertIn("◆ folder my-app", self.header(scr))
+        self.assertIn("this folder has its own layout: you edit ", scr.text())
+        _ed, scr = self.run_here(rows=24, cols=80)
+        self.assertIn("◆ my-app", self.header(scr))  # short
+        self.own({"lines": [ccbar.make_line([{"type": "cmd", "command": "echo hi"}])]})  # not trusted: yours
+        ed, scr = self.run_here()
+        self.assertIsNone(ed.path)
+        self.assertIn("◆ global · minimal", self.header(scr))
+        self.assertIn(os.path.join("my-app", ".ccbar.json") + " applies here, but has commands not trusted", scr.text())
+        _ed, scr = self.run_here("g", *self.FOLDER)
+        self.assertIn("❯ Layout           its own", scr.text())
+        self.assertIn("which the editor does not edit", scr.text())
+        ed, scr = self.run_here("g", "f", "y")  # it can go all the same
+        self.assertFalse(os.path.exists(self.file))
+        self.assertIn("◆ minimal", self.header(scr))
+
+    def test_a_parent_folder(self):
+        # as the status line and ccbar project find it: the closest .ccbar.json, here or above
+        sub = os.path.join(self.folder, "src")
+        os.makedirs(sub)
+        self.own()
+        os.chdir(sub)
+        ed, scr = self.run_here("g", *self.FOLDER)
+        self.assertSameFile(ed.path, self.file)
+        self.assertIn("◆ folder my-app", self.header(scr))
+        self.assertIn(os.path.join("my-app", ".ccbar.json"), scr.text())
+        ed, _scr = self.run_here("g", "f", "y")
+        self.assertFalse(os.path.exists(self.file))
+        ed, _scr = self.run_here("g", "f")  # the folder it runs in, as ccbar project init
+        self.assertSameFile(ed.path, os.path.join(sub, ".ccbar.json"))
+
+    def test_another_file(self):
+        # ccbar edit FILE: that file; This folder still tells about the folder
+        other = os.path.join(self.tmp, "other.json")
+        self.screen = FakeScreen(self.rows, self.cols, ["g", *self.FOLDER])
+        ed = ccbar.Editor(self.screen, other)
+        with contextlib.suppress(OutOfKeys):
+            ed.run()
+        self.assertIn("◆ other.json", self.header(self.screen))
+        self.assertIn("❯ Layout           global", self.screen.text())
+
+    def test_narrow_mouse_no_color_and_ascii(self):
+        for cols, rows in ((80, 24), (60, 16)):
+            with self.subTest(size=(cols, rows)):
+                _ed, scr = self.run_editor("g", *self.FOLDER, rows=rows, cols=cols)
+                self.assertIn("❯ Layout           global", scr.text())
+                self.assertIn("f use this layout here", scr.text())  # with its rows, scrolled into view
+                x, y = find(scr, "f use this layout here")
+                ed, scr = self.run_editor("g", *self.FOLDER, click(x, y), rows=rows, cols=cols)
+                self.assertSameFile(ed.path, self.file)
+                self.assertIn("f back to the global layout", scr.text())
+                ed, scr = self.run_editor("g", *self.FOLDER, "f", "y", rows=rows, cols=cols)
+                self.assertIsNone(ed.path)
+        with mock.patch.dict(os.environ, {"NO_COLOR": "1"}):
+            for keys in (["g", *self.FOLDER], ["g", "f"]):
+                _ed, scr = self.run_editor(*keys)
+                self.assertEqual([a for row in scr.attrs for a in row if a & K.A_COLOR], [])
+            os.remove(self.file)
+        with mock.patch.dict(os.environ, {"CCBAR_ASCII": "1"}):
+            for keys in (["g", *self.FOLDER], ["g", "f"], ["g", "f", "f"]):
+                _ed, scr = self.run_editor(*keys)
+                self.assertTrue(scr.text().isascii(), scr.text())
+            self.assertIn("Layout           its own", scr.text())
+            self.assertIn("* global", scr.text())  # ◆ in ASCII: the folder has its own, this is yours
+
+    def test_a_folder_that_is_gone(self):
+        # removed under the shell: nothing to tell nor do, and no crash
+        with mock.patch.object(ccbar, "current_folder", return_value=None):
+            self.assertIsNone(ccbar.start_path())
+            ed, scr = self.run_editor("g", *self.FOLDER, "f", ENTER)
+            self.assertIsNone(ed.path)
+            self.assertIn("Layout           global", scr.text())
+            self.assertFalse(os.path.exists(self.file))
+
+    def test_the_key_list(self):
+        _ed, scr = self.run_editor("?")
+        self.assertIn("f Settings: this folder", " ".join(scr.text().split()))
 
 
 if __name__ == "__main__":

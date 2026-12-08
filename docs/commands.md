@@ -38,6 +38,8 @@ ccbar path            print the config file path
 ```
 <!-- end generated -->
 
+A folder of its own: `ccbar project`, `ccbar project init` and `ccbar edit` give a folder its own layout, in a `.ccbar.json` ([per-project config](presets.md#per-project-config)). The editor does it too: `g` (Settings), then [This folder](editor.md#this-folder), shows which layout applies in the current folder, uses the layout you edit for it, or goes back to the global layout; and plain `ccbar`, in a folder that has its own layout, edits that one.
+
 ## Tab completion
 
 `ccbar completion bash|zsh|fish|powershell` prints a completion script: commands, options, and the names of your presets and themes where a command takes one (`ccbar load <Tab>`, `--theme <Tab>`), files too where a command takes a file. Turn it on once:
