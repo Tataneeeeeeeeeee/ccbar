@@ -159,6 +159,26 @@ class Commands(unittest.TestCase):
         self.assertIn("Opus 5.5", text)
 
 
+class TheEditorHere(unittest.TestCase):
+    """Plain ccbar, in a folder with its own layout, opens the editor on it (start_path), as ccbar edit does:
+    the canvas shows what Claude Code shows there, and saving goes there. Not when it cannot be edited."""
+
+    def test_which_file(self):
+        with project(None) as (root, folder):
+            self.assertIsNone(ccbar.start_path())
+            self.assertEqual(ccbar.folder_layout(folder), (root, None))
+        line = {"lines": [ccbar.make_line([{"type": "model"}])]}
+        with project(line, sub="src") as (root, folder):
+            path = os.path.join(root, ".ccbar.json")
+            self.assertTrue(ccbar.same_file(ccbar.start_path(), path))  # in a parent folder too, as the status line finds it
+            self.assertEqual(ccbar.folder_layout(folder), (root, path))
+            os.remove(ccbar.CONF_PATH)
+            self.assertIsNone(ccbar.start_path())  # the first launch: the welcome, on your config
+        for content in ({"lines": [CMD_LINE]}, "{nope"):  # commands not trusted, an error: your config
+            with self.subTest(content=content), project(content):
+                self.assertIsNone(ccbar.start_path())
+
+
 class EditAFile(EditorTest):
     def run_on(self, path, *keys):
         self.screen_keys = keys

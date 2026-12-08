@@ -1,11 +1,15 @@
-"""The Settings view: the global settings, and about ccbar."""
+"""The Settings view: the global settings, this folder's layout, and about ccbar."""
+
+import os
 
 from .. import __version__
-from ..config import GLOBAL_DEFAULTS, settings_fields
+from ..config import GLOBAL_DEFAULTS, load_config, make_line, settings_fields
 from ..elements import fmt_num
 from ..helpers import clip, fit, text_width
 from ..i18n import _, language_name
-from ..paths import CONF_PATH
+from ..paths import CONF_PATH, PROJECT_FILE
+from ..project import folder_layout
+from ..settings import same_file
 from ..style import STYLES
 from ..usage import fit_start, short_home
 from .options import wrap_words
@@ -19,8 +23,10 @@ class SettingsMixin:
         (_("Size"), ["width", "padding", "refresh"]),
         (_("Budgets"), ["budget_day", "budget_week", "budget_month"]),
         (_("Alerts"), ["alerts", "alert_at"]),
+        (_("This folder"), ["folder"]),  # not a setting: an action (folder_action), with two rows under it
     )
-    SETTING_COLUMNS = {3: [[0, 1], [2, 3], [4]], 2: [[0, 1], [2, 3, 4]], 1: [[0, 1, 2, 3, 4]]}  # groups per column
+    SETTING_COLUMNS = {3: [[0, 1], [2, 3, 4], [5]], 2: [[0, 1, 5], [2, 3, 4]], 1: [[0, 1, 2, 3, 4, 5]]}  # per column
+    FOLDER_GROUP = 5
     SETTING_LABELS = {
         "theme": _("Theme"), "separator": _("Separator"),
         "separator_color": _("Separator color", context="short"),
@@ -31,6 +37,7 @@ class SettingsMixin:
         "refresh": _("Auto refresh"), "budget_day": _("Day"), "budget_week": _("Week"),
         "budget_month": _("Month"), "alerts": _("Desktop alerts"),
         "alert_at": _("Alert at"),
+        "folder": _("Layout"),
     }
     SETTING_HELP = {  # a sentence on each setting; a line break starts a new row
         "theme": _("Gives the named colors its own shades; hex colors stay as they are. t shows each theme on your "
@@ -66,7 +73,8 @@ class SettingsMixin:
         focus, self.settings_focus = self.settings_focus, None
         self.editing = {"item": self.cfg, "settings": True, "groups": self.SETTING_GROUPS, "keys": keys,
                         "fields": dict(settings_fields()), "defaults": GLOBAL_DEFAULTS,
-                        "sel": keys.index(focus) if focus in keys else 0, "off": 0, "label": self.setting_label}
+                        "sel": keys.index(focus) if focus in keys else 0, "off": 0, "label": self.setting_label,
+                        "actions": {"folder": self.folder_action}}
         self.previewing, self.layer = True, self.settings_banner
         try:
             with self.in_context("settings"):
@@ -76,6 +84,96 @@ class SettingsMixin:
 
     def setting_label(self, key):
         return self.SETTING_LABELS.get(key, key)
+
+    # -- This folder: which layout Claude Code shows in the folder the editor runs in, as ccbar project tells
+    def folder_layout(self):
+        """(the folder, its .ccbar.json or None): the file of the editor's folder or its closest parent. (None,
+        None) when that folder is gone."""
+        return folder_layout(self.here) if self.here else (None, None)
+
+    @staticmethod
+    def short_file(path):
+        """A folder's .ccbar.json in a message: with its folder's name (my-app/.ccbar.json), so the message fits;
+        This folder shows the whole path."""
+        return os.path.join(os.path.basename(os.path.dirname(path)), os.path.basename(path))
+
+    def editing_folder(self):
+        """Whether the editor edits the layout of its folder (its .ccbar.json), not your config."""
+        own = self.folder_layout()[1]
+        return bool(self.path and own) and same_file(self.path, own)
+
+    def folder_note(self):
+        """The message as the editor opens in a folder that has its own layout: which one it edits."""
+        _folder, own = self.folder_layout()
+        if not own:
+            return ""
+        if self.editing_folder():
+            return _("this folder has its own layout: you edit {path}", path=self.short_file(own))
+        if self.path:
+            return ""
+        return _("{path} applies here, but has commands not trusted or an error: you edit the global layout",
+                 path=self.short_file(own))
+
+    def folder_help(self):
+        folder, own = self.folder_layout()
+        if not folder:
+            return ""
+        if not own:
+            return _("Claude Code shows your global layout in {folder}. f gives this folder its own: this layout, in "
+                     "a .ccbar.json there (as ccbar project init), which the editor then edits and saves.",
+                     folder=short_home(folder))
+        if self.editing_folder():
+            return _("Claude Code shows this folder's own layout in {folder}, from its .ccbar.json: the editor edits "
+                     "and saves it. f removes the file, after asking: back to the global layout.",
+                     folder=short_home(folder))
+        return _("{folder} has its own layout, which the editor does not edit (ccbar project tells why). f removes "
+                 "its .ccbar.json, after asking: back to the global layout.", folder=short_home(folder))
+
+    def folder_rows(self):
+        """The rows under the Layout of This folder: [[(text, attr, the key a click on it presses or None)]]."""
+        folder, own = self.folder_layout()
+        dim = self.attr(None, "dim")
+        if not folder:
+            return [[("—", dim, None)]]
+        what = _("back to the global layout") if own else _("use this layout here")
+        return [[(short_home(own or folder), dim, None)],
+                [("f", self.attr("claude", "bold"), "f"), (" " + what, dim, "f")]]
+
+    def folder_action(self):
+        """f (or ⏎ on Layout): this folder gets the layout being edited as its own, in its .ccbar.json, as ccbar
+        project init does, and the editor goes on with that file; or, after asking, its .ccbar.json goes, and the
+        editor goes back to your config if it was editing it."""
+        from .editor import write_layout_file  # here, not at the top: editor.py builds Editor from this mixin
+        folder, own = self.folder_layout()
+        if not folder:
+            return
+        if not own:
+            path = os.path.join(folder, PROJECT_FILE)
+            try:
+                write_layout_file(path, self.cfg)
+            except OSError as e:
+                self.msg = "✗ " + str(e)
+                return
+            self.path, self.saved = path, self.snapshot()
+            self.msg = "✓ " + _("this folder has its own layout now: {path}", path=self.short_file(path))
+            return
+        if not self.confirm(_("Back to the global layout? It removes {path}", path=self.short_file(own))):
+            return
+        try:
+            os.remove(own)
+        except OSError as e:
+            self.msg = "✗ " + str(e)
+            return
+        if self.path and same_file(self.path, own):
+            cfg = load_config()
+            if not cfg["lines"]:
+                cfg["lines"].append(make_line())
+            self.cfg.clear()  # the same dict: the settings being edited are its
+            self.cfg.update(cfg)
+            self.path, self.saved, self.history, self.future = None, self.snapshot(), [], []
+            self.sel = [0, None, None]
+            self.fix_sel()
+        self.msg = "✓ " + _("removed {path}: back to the global layout", path=self.short_file(own))
 
     def setting_text(self, key, value):
         """A setting's value as the Settings view writes it: 50 %, 60 s, $15, auto, off."""
@@ -92,6 +190,8 @@ class SettingsMixin:
                 return _("none") if not value else "$" + fmt_num(value)
         except (TypeError, ValueError):  # a hand-edited config
             return str(value)
+        if key == "folder":
+            return _("its own", context="layout") if self.folder_layout()[1] else _("global", context="layout")
         if key == "separator":
             return f"'{value}'"
         if key == "language":
@@ -112,6 +212,8 @@ class SettingsMixin:
             return [(text, self.attr(None, value if value in STYLES else ""))]
         if key in ("warn", "crit"):
             return [(text, self.attr("yellow" if key == "warn" else "red"))]
+        if key == "folder":
+            return [(text, self.attr("claude") if self.folder_layout()[1] else self.attr(None, "dim"))]
         off = (key in ("ascii", "alerts", "refresh") or key.startswith("budget_")) and not value \
             or key == "language" and value == "auto"
         return [(text, self.attr(None, "dim") if off else 0)]
@@ -127,12 +229,12 @@ class SettingsMixin:
                 installed, [(self.about_path(), dim, None)],
                 [(_("not showing? "), dim, None), ("ccbar doctor", 0, None)]]
 
-    def put_about(self, y, x, segs, maxx):
-        """A row of the About block from x, up to maxx; what a click there does goes into the view's hits. The
-        config file is cut at its start, the rest at its end."""
+    def put_about(self, y, x, segs, maxx, paths=(), cut=clip):
+        """A row of the About block (or of This folder) from x, up to maxx; what a click there does goes into the
+        view's hits. A path (the config file, `paths`) is cut at its start, the rest at its end (by `cut`)."""
         for text, a, key in segs:
             room = max(0, maxx - x)
-            n = self.put(y, x, fit_start(text, room) if text == self.about_path() else clip(text, room), a)
+            n = self.put(y, x, fit_start(text, room) if text == self.about_path() or text in paths else cut(text, room), a)
             if key and n:
                 self.editing["about_hits"].append((y, x, x + n, key))
             x += n
@@ -158,14 +260,16 @@ class SettingsMixin:
         self.opt_hits, st["about_hits"] = [], []
         n = 3 if w >= 100 else 2 if w >= 66 else 1
         colw = (w - 2) // n
-        about = self.about_rows()
+        about, folder = self.about_rows(), self.folder_rows()
         starts = [sum(len(g[1]) for g in groups[:i]) for i in range(len(groups))]
-        layout = []  # per column: ("title", text), ("option", index), ("about", row) or ("", None)
+        layout = []  # per column: ("title", text), ("option", index), ("about", row), ("folder", row) or ("", None)
         for col in self.SETTING_COLUMNS[n]:
             rows = []
             for g in col:
                 rows += [("", None)] if rows else []
                 rows += [("title", groups[g][0])] + [("option", starts[g] + j) for j in range(len(groups[g][1]))]
+                if g == self.FOLDER_GROUP:
+                    rows += [("folder", r) for r in range(len(folder))]
             layout.append(rows)
         if n == 3:
             layout[-1] += [("", None), ("title", _("About"))] + [("about", r) for r in range(len(about))]
@@ -181,8 +285,9 @@ class SettingsMixin:
         off = st["off"]
         if frow - first < off:
             off = frow - first
-        if frow >= off + area:
-            off = frow - area + 1
+        last = frow + (len(folder) if keys[sel] == "folder" else 0)  # This folder's rows show with its Layout
+        if last >= off + area:
+            off = min(frow - first, last - area + 1)
         st["off"] = off = max(0, min(off, need - area))
         extra = _("· for the whole status line")
         if need > area:
@@ -199,13 +304,15 @@ class SettingsMixin:
                     self.put(y, x, clip(val, maxx - x), self.attr("claude", "bold"))
                 elif kind == "about":
                     self.put_about(y, x, about[val], maxx)
+                elif kind == "folder":
+                    self.put_about(y, x + 1, folder[val], maxx, paths=[folder[0][0][0]], cut=fit)
                 elif kind == "option":
                     key = keys[val]
                     segs = self.setting_segs(key, cfg.get(key, st["defaults"].get(key)), focus=val == sel)
                     vx = self.put_option(y, x, lw, maxx, labels[val], segs, focus=val == sel)
                     self.opt_hits.append((y, x - 2, maxx, val, vx))
         key = keys[sel]
-        help_text = self.keys_text(self.SETTING_HELP.get(key, ""))
+        help_text = self.keys_text(self.folder_help() if key == "folder" else self.SETTING_HELP.get(key, ""))
         if foot:
             y = top + 1 + area + 1
             self.put(y, 4, clip(labels[sel], w - 5), self.attr("claude", "bold"))

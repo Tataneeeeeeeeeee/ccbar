@@ -438,6 +438,7 @@ class InspectorMixin:
         item, keys = st["item"], st["keys"]
         view = bool(st.get("settings"))
         label = st.get("label", short_label)
+        actions = st.get("actions", {})  # rows that do something instead of holding a value (Settings: This folder)
         starts = [sum(len(g[1]) for g in st["groups"][:n]) for n in range(len(st["groups"]))]
         c = self.c
         while True:
@@ -460,6 +461,8 @@ class InspectorMixin:
                 self.show_keys()
             elif k == "w" and view:  # Settings: what's new (About)
                 self.whats_new()
+            elif k == "f" and view:  # Settings: this folder's layout
+                self.folder_action()
             elif k == c.KEY_UP:
                 st["sel"] = (st["sel"] - 1) % len(keys)
             elif k == c.KEY_DOWN:
@@ -469,9 +472,11 @@ class InspectorMixin:
             elif k == "\t" or k == self.btab():  # the first option of the next (previous) group
                 g = max(n for n, s in enumerate(starts) if s <= st["sel"])
                 st["sel"] = starts[(g + (1 if k == "\t" else -1)) % len(starts)]
-            elif k == "r":
+            elif k == "r" and key not in actions:
                 item.pop(key, None)
                 self.msg = _("{label}: back to its default", label=label(key))
+            elif (k in (c.KEY_LEFT, c.KEY_RIGHT) or self.is_enter(k) or k == " ") and key in actions:
+                actions[key]()
             elif k in (c.KEY_LEFT, c.KEY_RIGHT) or self.is_enter(k) or k == " ":
                 self.change_field(k, item, key, st["fields"][key], st["defaults"])
                 if key == "when" and item.get("when"):
@@ -495,7 +500,7 @@ class InspectorMixin:
             self.pending = self.c.KEY_MOUSE  # self.mouse stays: the main loop gets this event
             return "\x1b"
         about = [key for hy, x0, x1, key in self.editing.get("about_hits", ()) if hy == y and x0 <= x < x1]
-        if about:  # Settings: an action of the About block (w, what's new)
+        if about:  # Settings: an action of the About block (w, what's new) or of This folder (f)
             return about[0]
         hit = [hh for hh in self.opt_hits if hh[0] == y and hh[1] <= x < hh[2]]
         if not hit:

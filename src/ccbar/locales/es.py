@@ -408,6 +408,8 @@ class Spanish(English):
                 "p muestra tu última sesión real de Claude Code en lugar del ejemplo.",
             "t tries the themes on your layout; ⏎ keeps one, u undoes it.":
                 "t prueba los temas en tu diseño; ⏎ conserva uno, u lo deshace.",
+            "folder {name}": "carpeta {name}",
+            ("global", "layout"): "global",
             " (modified)": " (modificado)",
             "unsaved": "sin guardar",
             "sample": "ejemplo",
@@ -515,6 +517,7 @@ class Spanish(English):
             "Themes: delete yours": "Temas: borrar los tuyos",
             "share to the gallery": "compartir en la galería",
             "Usage: budgets": "Uso: presupuestos",
+            "Settings: this folder": "Ajustes: esta carpeta",
             "Home End": "Inicio Fin",
             "first, last row": "primera, última fila",
             "Edit": "Editar",
@@ -723,6 +726,7 @@ class Spanish(English):
             "Size": "Tamaño",
             "Budgets": "Presupuestos",
             "Alerts": "Alertas",
+            "This folder": "Esta carpeta",
             "Separator": "Separador",
             ("Separator color", "short"): "Color sep.",
             ("Separator style", "short"): "Estilo sep.",
@@ -783,9 +787,30 @@ class Spanish(English):
                 "una vez por ventana, sea cual sea el número de sesiones.",
             "The quota percentage that sends an alert, when the alerts are on.":
                 "El porcentaje de cuota que envía una alerta, cuando las alertas están activadas.",
+            "this folder has its own layout: you edit {path}": "esta carpeta tiene su propio diseño: editas {path}",
+            "{path} applies here, but has commands not trusted or an error: you edit the global layout":
+                "{path} se aplica aquí, pero tiene comandos no aprobados o un error: editas el diseño global",
+            "Claude Code shows your global layout in {folder}. f gives this folder its own: this layout, in a "
+            ".ccbar.json there (as ccbar project init), which the editor then edits and saves.":
+                "Claude Code muestra tu diseño global en {folder}. f le da a esta carpeta uno propio: este diseño, en "
+                "un .ccbar.json (como ccbar project init), que el editor luego edita y guarda.",
+            "Claude Code shows this folder's own layout in {folder}, from its .ccbar.json: the editor edits and saves "
+            "it. f removes the file, after asking: back to the global layout.":
+                "Claude Code muestra el diseño propio de esta carpeta en {folder}, desde su .ccbar.json: el editor lo "
+                "edita y lo guarda. f borra el archivo, tras preguntar: vuelta al diseño global.",
+            "{folder} has its own layout, which the editor does not edit (ccbar project tells why). f removes its "
+            ".ccbar.json, after asking: back to the global layout.":
+                "{folder} tiene su propio diseño, que el editor no edita (ccbar project dice por qué). f borra su "
+                ".ccbar.json, tras preguntar: vuelta al diseño global.",
+            "back to the global layout": "volver al diseño global",
+            "use this layout here": "usar este diseño aquí",
+            "this folder has its own layout now: {path}": "esta carpeta ya tiene su propio diseño: {path}",
+            "Back to the global layout? It removes {path}": "¿Volver al diseño global? Se borra {path}",
+            "removed {path}: back to the global layout": "{path} borrado: vuelta al diseño global",
             "on": "sí",
             "auto": "auto",
             "{value} cols": "{value} col.",
+            ("its own", "layout"): "propio",
             "installed in Claude Code": "instalado en Claude Code",
             "not installed in Claude Code": "no instalado en Claude Code",
             "not showing? ": "¿no se ve? ",

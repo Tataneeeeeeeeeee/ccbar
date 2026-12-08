@@ -15,12 +15,13 @@ SCREENS = {
     "layout": ([], "Layout"), "options": ([ENTER], "Layout"), "add": (["a"], "Layout"), "keys": (["?"], "Layout"),
     "themes": (["t"], "Themes"), "themes search": (["t", "/"], "Themes"), "presets": (["o"], "Presets"),
     "presets search": (["o", "/"], "Presets"), "usage": (["$"], "Usage"), "settings": (["g"], "Settings"),
+    "settings, this folder": (["g", *["\t"] * 5], "Settings"),  # the Layout of This folder, an action
     "theme colors": (["t", *[DOWN] * len(ccbar.THEMES), "e"], "Themes"),  # dusk, a theme of yours (Keys.setUp)
     "share": (["o", UP, "P"], "Presets"), "share, done": (["o", UP, "P", "x", ENTER], "Presets"),  # your layout
 }
 TYPING = ("add", "themes search", "presets search", "share")  # a letter goes into the search (a field) there
 WITH_HOME_END = ("options", "add", "keys", "themes", "themes search", "presets", "presets search", "usage", "settings",
-                 "theme colors")
+                 "settings, this folder", "theme colors")
 SEQUENCES = {"\x1b[F": END, "\x1b[4~": END, "\x1b[8~": END, "\x1bOF": END, "\x1b[H": HOME, "\x1b[1~": HOME,
              "\x1b[7~": HOME, "\x1bOH": HOME}
 UNKNOWN = ("\x1b[15~", "\x1b[1;5P", "\x1bOP", "\x1b[200~")  # F5, ctrl-F1 and F1 as some terminals send them, a paste

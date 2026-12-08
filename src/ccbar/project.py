@@ -27,6 +27,22 @@ def find_project(start):
         d = parent
 
 
+def current_folder():
+    """The shell's folder; None when it is gone (removed under the shell)."""
+    try:
+        return os.getcwd()
+    except OSError:
+        return None
+
+
+def folder_layout(folder):
+    """(the folder, the .ccbar.json that gives it its own layout or None), as the status line and ccbar project
+    find it: the file in `folder` or its closest parent, whose folder it is then. Without one, `folder` itself,
+    where ccbar project init writes one."""
+    path = find_project(folder)
+    return (os.path.dirname(path) if path else os.path.abspath(folder)), path
+
+
 def file_hash(path):
     with open(path, "rb") as f:
         import hashlib

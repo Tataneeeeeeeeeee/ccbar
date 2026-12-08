@@ -12,6 +12,7 @@ from ..helpers import Ctx, clip, segs_width, text_width
 from ..i18n import _, lowercase
 from ..paths import CONF_PATH, LAST_INPUT
 from ..presets import item_name, preset_status
+from ..project import current_folder
 from ..render import layout_all, layout_rows, load_last_input, no_color, output_width, sample_data
 from ..settings import install, sync_if_installed
 from ..style import (BG_NAMES, COLOR_FALLBACK, COLOR_NAMES, ZONES, ascii_mode, ascii_text, resolve_color, rgb_to_256,
@@ -29,8 +30,9 @@ class CoreMixin:
         self.news = news or []  # the versions you have not seen the news of, shown as the editor opens (whats_new)
         self.c = curses
         self.scr = scr
-        self.path = path  # a layout file (e.g. a project's .ccbar.json) instead of your config
+        self.path = os.path.abspath(path) if path else None  # a layout file (a folder's .ccbar.json…), not your config
         self.cfg = editable_config(path) if path else load_config()
+        self.here = current_folder()  # the folder the editor runs in (None: gone): Settings, This folder
         if not self.cfg["lines"]:
             self.cfg["lines"].append(make_line())
         self.saved = self.snapshot()
@@ -75,6 +77,7 @@ class CoreMixin:
         self._render_ms = (None, 0.0)  # (what was rendered, how long it took)
         self._installed = (None, False)  # (settings.json's stat, whether ccbar is its statusLine)
         self.tip = int(time.time() // 86400) % len(self.TIPS)  # one tip a day
+        self.msg = "" if welcome else self.folder_note()
         if os.environ.get("CCBAR_MOUSE", "1") != "0":
             try:  # the wheel down is BUTTON5_PRESSED (0x200000 in ncurses 6; older Pythons lack the name)
                 curses.mousemask(curses.BUTTON1_CLICKED | curses.BUTTON1_DOUBLE_CLICKED | curses.BUTTON1_PRESSED

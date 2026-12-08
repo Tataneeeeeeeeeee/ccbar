@@ -530,6 +530,8 @@ class German(English):
                 "p zeigt deine letzte echte Claude-Code-Sitzung statt des Beispiels.",
             "t tries the themes on your layout; ⏎ keeps one, u undoes it.":
                 "t probiert die Themes an deinem Layout; ⏎ behält eins, u macht es rückgängig.",
+            "folder {name}": "Ordner {name}",
+            ("global", "layout"): "global",
             " (modified)": " (geändert)",
             "unsaved": "ungespeichert",
             "sample": "Beispiel",
@@ -637,6 +639,7 @@ class German(English):
             "Themes: delete yours": "Themes: deine löschen",
             "share to the gallery": "in die Galerie teilen",
             "Usage: budgets": "Verbrauch: Budgets",
+            "Settings: this folder": "Einstellungen: dieser Ordner",
             "Home End": "Pos1 Ende",
             "first, last row": "erste, letzte Zeile",
             "Edit": "Bearbeiten",
@@ -841,6 +844,7 @@ class German(English):
             "Size": "Größe",
             "Budgets": "Budgets",
             "Alerts": "Alarme",
+            "This folder": "Dieser Ordner",
             "Separator": "Trenner",
             ("Separator color", "short"): "Trennerfarbe",
             ("Separator style", "short"): "Trennerstil",
@@ -900,9 +904,32 @@ class German(English):
                 "ist, einmal pro Fenster, egal wie viele Sitzungen.",
             "The quota percentage that sends an alert, when the alerts are on.":
                 "Der Limit-Prozentwert, der einen Alarm auslöst, wenn Alarme an sind.",
+            "this folder has its own layout: you edit {path}":
+                "dieser Ordner hat ein eigenes Layout: du bearbeitest {path}",
+            "{path} applies here, but has commands not trusted or an error: you edit the global layout":
+                "{path} gilt hier, hat aber nicht vertraute Befehle oder einen Fehler: du bearbeitest das globale "
+                "Layout",
+            "Claude Code shows your global layout in {folder}. f gives this folder its own: this layout, in a "
+            ".ccbar.json there (as ccbar project init), which the editor then edits and saves.":
+                "Claude Code zeigt in {folder} dein globales Layout. f gibt diesem Ordner ein eigenes: dieses Layout, "
+                "in einer .ccbar.json (wie ccbar project init), die der Editor dann bearbeitet und speichert.",
+            "Claude Code shows this folder's own layout in {folder}, from its .ccbar.json: the editor edits and saves "
+            "it. f removes the file, after asking: back to the global layout.":
+                "Claude Code zeigt in {folder} das eigene Layout dieses Ordners, aus seiner .ccbar.json: der Editor "
+                "bearbeitet und speichert es. f entfernt die Datei nach Rückfrage: zurück zum globalen Layout.",
+            "{folder} has its own layout, which the editor does not edit (ccbar project tells why). f removes its "
+            ".ccbar.json, after asking: back to the global layout.":
+                "{folder} hat ein eigenes Layout, das der Editor nicht bearbeitet (ccbar project sagt, warum). f "
+                "entfernt seine .ccbar.json nach Rückfrage: zurück zum globalen Layout.",
+            "back to the global layout": "zurück zum globalen Layout",
+            "use this layout here": "dieses Layout hier nutzen",
+            "this folder has its own layout now: {path}": "dieser Ordner hat jetzt ein eigenes Layout: {path}",
+            "Back to the global layout? It removes {path}": "Zurück zum globalen Layout? Das entfernt {path}",
+            "removed {path}: back to the global layout": "{path} entfernt: zurück zum globalen Layout",
             "on": "an",
             "auto": "auto",
             "{value} cols": "{value} Sp.",
+            ("its own", "layout"): "eigenes",
             "installed in Claude Code": "Claude Code: installiert",
             "not installed in Claude Code": "Claude Code: nicht installiert",
             "not showing? ": "nicht sichtbar? ",
@@ -1815,6 +1842,8 @@ class Spanish(English):
                 "p muestra tu última sesión real de Claude Code en lugar del ejemplo.",
             "t tries the themes on your layout; ⏎ keeps one, u undoes it.":
                 "t prueba los temas en tu diseño; ⏎ conserva uno, u lo deshace.",
+            "folder {name}": "carpeta {name}",
+            ("global", "layout"): "global",
             " (modified)": " (modificado)",
             "unsaved": "sin guardar",
             "sample": "ejemplo",
@@ -1922,6 +1951,7 @@ class Spanish(English):
             "Themes: delete yours": "Temas: borrar los tuyos",
             "share to the gallery": "compartir en la galería",
             "Usage: budgets": "Uso: presupuestos",
+            "Settings: this folder": "Ajustes: esta carpeta",
             "Home End": "Inicio Fin",
             "first, last row": "primera, última fila",
             "Edit": "Editar",
@@ -2130,6 +2160,7 @@ class Spanish(English):
             "Size": "Tamaño",
             "Budgets": "Presupuestos",
             "Alerts": "Alertas",
+            "This folder": "Esta carpeta",
             "Separator": "Separador",
             ("Separator color", "short"): "Color sep.",
             ("Separator style", "short"): "Estilo sep.",
@@ -2190,9 +2221,30 @@ class Spanish(English):
                 "una vez por ventana, sea cual sea el número de sesiones.",
             "The quota percentage that sends an alert, when the alerts are on.":
                 "El porcentaje de cuota que envía una alerta, cuando las alertas están activadas.",
+            "this folder has its own layout: you edit {path}": "esta carpeta tiene su propio diseño: editas {path}",
+            "{path} applies here, but has commands not trusted or an error: you edit the global layout":
+                "{path} se aplica aquí, pero tiene comandos no aprobados o un error: editas el diseño global",
+            "Claude Code shows your global layout in {folder}. f gives this folder its own: this layout, in a "
+            ".ccbar.json there (as ccbar project init), which the editor then edits and saves.":
+                "Claude Code muestra tu diseño global en {folder}. f le da a esta carpeta uno propio: este diseño, en "
+                "un .ccbar.json (como ccbar project init), que el editor luego edita y guarda.",
+            "Claude Code shows this folder's own layout in {folder}, from its .ccbar.json: the editor edits and saves "
+            "it. f removes the file, after asking: back to the global layout.":
+                "Claude Code muestra el diseño propio de esta carpeta en {folder}, desde su .ccbar.json: el editor lo "
+                "edita y lo guarda. f borra el archivo, tras preguntar: vuelta al diseño global.",
+            "{folder} has its own layout, which the editor does not edit (ccbar project tells why). f removes its "
+            ".ccbar.json, after asking: back to the global layout.":
+                "{folder} tiene su propio diseño, que el editor no edita (ccbar project dice por qué). f borra su "
+                ".ccbar.json, tras preguntar: vuelta al diseño global.",
+            "back to the global layout": "volver al diseño global",
+            "use this layout here": "usar este diseño aquí",
+            "this folder has its own layout now: {path}": "esta carpeta ya tiene su propio diseño: {path}",
+            "Back to the global layout? It removes {path}": "¿Volver al diseño global? Se borra {path}",
+            "removed {path}: back to the global layout": "{path} borrado: vuelta al diseño global",
             "on": "sí",
             "auto": "auto",
             "{value} cols": "{value} col.",
+            ("its own", "layout"): "propio",
             "installed in Claude Code": "instalado en Claude Code",
             "not installed in Claude Code": "no instalado en Claude Code",
             "not showing? ": "¿no se ve? ",
@@ -3105,6 +3157,8 @@ class French(English):
                 "p montre ta dernière vraie session Claude Code au lieu de l'exemple.",
             "t tries the themes on your layout; ⏎ keeps one, u undoes it.":
                 "t essaie les thèmes sur ta disposition ; ⏎ en garde un, u l'annule.",
+            "folder {name}": "dossier {name}",
+            ("global", "layout"): "globale",
             " (modified)": " (modifié)",
             "unsaved": "non sauvé",
             "sample": "exemple",
@@ -3211,6 +3265,7 @@ class French(English):
             "Themes: delete yours": "Thèmes : suppr. les tiens",
             "share to the gallery": "partager à la galerie",
             "Usage: budgets": "Usage : budgets",
+            "Settings: this folder": "Réglages : ce dossier",
             "Home End": "Début Fin",
             "first, last row": "1re, dernière ligne",
             "Edit": "Modifier",
@@ -3420,6 +3475,7 @@ class French(English):
             "Size": "Taille",
             "Budgets": "Budgets",
             "Alerts": "Alertes",
+            "This folder": "Ce dossier",
             "Separator": "Séparateur",
             ("Separator color", "short"): "Couleur sép.",
             ("Separator style", "short"): "Style sép.",
@@ -3479,9 +3535,34 @@ class French(English):
                 "fois par fenêtre, quel que soit le nombre de sessions.",
             "The quota percentage that sends an alert, when the alerts are on.":
                 "Le pourcentage de quota qui déclenche une alerte, quand les alertes sont activées.",
+            "this folder has its own layout: you edit {path}":
+                "ce dossier a sa propre disposition : tu modifies {path}",
+            "{path} applies here, but has commands not trusted or an error: you edit the global layout":
+                "{path} s'applique ici, mais a des commandes non approuvées ou une erreur : tu modifies la "
+                "disposition globale",
+            "Claude Code shows your global layout in {folder}. f gives this folder its own: this layout, in a "
+            ".ccbar.json there (as ccbar project init), which the editor then edits and saves.":
+                "Claude Code montre ta disposition globale dans {folder}. f donne à ce dossier la sienne : cette "
+                "disposition, dans un .ccbar.json (comme ccbar project init), que l'éditeur modifie et sauvegarde "
+                "ensuite.",
+            "Claude Code shows this folder's own layout in {folder}, from its .ccbar.json: the editor edits and saves "
+            "it. f removes the file, after asking: back to the global layout.":
+                "Claude Code montre la disposition propre à ce dossier dans {folder}, d'après son .ccbar.json : "
+                "l'éditeur la modifie et la sauvegarde. f supprime le fichier, après confirmation : retour à la "
+                "disposition globale.",
+            "{folder} has its own layout, which the editor does not edit (ccbar project tells why). f removes its "
+            ".ccbar.json, after asking: back to the global layout.":
+                "{folder} a sa propre disposition, que l'éditeur ne modifie pas (ccbar project dit pourquoi). f "
+                "supprime son .ccbar.json, après confirmation : retour à la disposition globale.",
+            "back to the global layout": "revenir à la disposition globale",
+            "use this layout here": "l'utiliser pour ce dossier",
+            "this folder has its own layout now: {path}": "ce dossier a maintenant sa propre disposition : {path}",
+            "Back to the global layout? It removes {path}": "Revenir à la disposition globale ? Cela supprime {path}",
+            "removed {path}: back to the global layout": "{path} supprimé : retour à la disposition globale",
             "on": "oui",
             "auto": "auto",
             "{value} cols": "{value} col.",
+            ("its own", "layout"): "dédiée",
             "installed in Claude Code": "installé dans Claude Code",
             "not installed in Claude Code": "pas installé dans Claude Code",
             "not showing? ": "pas affiché ? ",
@@ -6728,6 +6809,22 @@ def find_project(start):
         d = parent
 
 
+def current_folder():
+    """The shell's folder; None when it is gone (removed under the shell)."""
+    try:
+        return os.getcwd()
+    except OSError:
+        return None
+
+
+def folder_layout(folder):
+    """(the folder, the .ccbar.json that gives it its own layout or None), as the status line and ccbar project
+    find it: the file in `folder` or its closest parent, whose folder it is then. Without one, `folder` itself,
+    where ccbar project init writes one."""
+    path = find_project(folder)
+    return (os.path.dirname(path) if path else os.path.abspath(folder)), path
+
+
 def file_hash(path):
     with open(path, "rb") as f:
         import hashlib
@@ -8622,8 +8719,9 @@ class CoreMixin:
         self.news = news or []  # the versions you have not seen the news of, shown as the editor opens (whats_new)
         self.c = curses
         self.scr = scr
-        self.path = path  # a layout file (e.g. a project's .ccbar.json) instead of your config
+        self.path = os.path.abspath(path) if path else None  # a layout file (a folder's .ccbar.json…), not your config
         self.cfg = editable_config(path) if path else load_config()
+        self.here = current_folder()  # the folder the editor runs in (None: gone): Settings, This folder
         if not self.cfg["lines"]:
             self.cfg["lines"].append(make_line())
         self.saved = self.snapshot()
@@ -8668,6 +8766,7 @@ class CoreMixin:
         self._render_ms = (None, 0.0)  # (what was rendered, how long it took)
         self._installed = (None, False)  # (settings.json's stat, whether ccbar is its statusLine)
         self.tip = int(time.time() // 86400) % len(self.TIPS)  # one tip a day
+        self.msg = "" if welcome else self.folder_note()
         if os.environ.get("CCBAR_MOUSE", "1") != "0":
             try:  # the wheel down is BUTTON5_PRESSED (0x200000 in ncurses 6; older Pythons lack the name)
                 curses.mousemask(curses.BUTTON1_CLICKED | curses.BUTTON1_DOUBLE_CLICKED | curses.BUTTON1_PRESSED
@@ -9623,14 +9722,23 @@ class ChromeMixin:
         return self._installed[1]
 
     def header_state(self, sample, short=False):
-        """The right of the header, [(text, attr)] by importance: the preset (or layout file), unsaved changes,
+        """The right of the header, [(text, attr)] by importance: the preset (or layout file: this folder's own, by
+        the folder's name; "global" when the folder has one but this is yours), unsaved changes,
         the preview's data, whether Claude Code shows it. Short: without the preset's "(modified)". While a view
         previews a preset or a theme, the preset and unsaved changes are your layout's, not the previewed one's."""
         parts = []
         cfg = self.yours()
         name, modified = self.preset_status(cfg)
-        if self.path:
+        folder, own = self.folder_layout()
+        if self.editing_folder():  # this folder's own layout, not yours: which folder
+            name = os.path.basename(folder) or folder
+            parts.append(("◆ " + (clip(name, 20) if short else _("folder {name}", name=clip(name, 30))),
+                          self.attr("claude")))
+        elif self.path:
             parts.append(("◆ " + clip(os.path.basename(self.path), 30), self.attr("claude")))
+        elif own:  # the folder has a layout of its own, but this is yours: say so
+            label = _("global", context="layout") + (f" · {name}" if name and not short else "")
+            parts.append(("◆ " + label, self.attr("claude")))
         elif name:
             parts.append((f"◆ {name}" + (_(" (modified)") if modified and not short else ""),
                           self.attr("claude")))
@@ -10216,6 +10324,7 @@ class InspectorMixin:
         item, keys = st["item"], st["keys"]
         view = bool(st.get("settings"))
         label = st.get("label", short_label)
+        actions = st.get("actions", {})  # rows that do something instead of holding a value (Settings: This folder)
         starts = [sum(len(g[1]) for g in st["groups"][:n]) for n in range(len(st["groups"]))]
         c = self.c
         while True:
@@ -10238,6 +10347,8 @@ class InspectorMixin:
                 self.show_keys()
             elif k == "w" and view:  # Settings: what's new (About)
                 self.whats_new()
+            elif k == "f" and view:  # Settings: this folder's layout
+                self.folder_action()
             elif k == c.KEY_UP:
                 st["sel"] = (st["sel"] - 1) % len(keys)
             elif k == c.KEY_DOWN:
@@ -10247,9 +10358,11 @@ class InspectorMixin:
             elif k == "\t" or k == self.btab():  # the first option of the next (previous) group
                 g = max(n for n, s in enumerate(starts) if s <= st["sel"])
                 st["sel"] = starts[(g + (1 if k == "\t" else -1)) % len(starts)]
-            elif k == "r":
+            elif k == "r" and key not in actions:
                 item.pop(key, None)
                 self.msg = _("{label}: back to its default", label=label(key))
+            elif (k in (c.KEY_LEFT, c.KEY_RIGHT) or self.is_enter(k) or k == " ") and key in actions:
+                actions[key]()
             elif k in (c.KEY_LEFT, c.KEY_RIGHT) or self.is_enter(k) or k == " ":
                 self.change_field(k, item, key, st["fields"][key], st["defaults"])
                 if key == "when" and item.get("when"):
@@ -10273,7 +10386,7 @@ class InspectorMixin:
             self.pending = self.c.KEY_MOUSE  # self.mouse stays: the main loop gets this event
             return "\x1b"
         about = [key for hy, x0, x1, key in self.editing.get("about_hits", ()) if hy == y and x0 <= x < x1]
-        if about:  # Settings: an action of the About block (w, what's new)
+        if about:  # Settings: an action of the About block (w, what's new) or of This folder (f)
             return about[0]
         hit = [hh for hh in self.opt_hits if hh[0] == y and hh[1] <= x < hh[2]]
         if not hit:
@@ -10584,7 +10697,7 @@ class AddMixin:
 
 
 # --------------------------------------------------------------------------- src/ccbar/editor/settings_view.py
-# The Settings view: the global settings, and about ccbar.
+# The Settings view: the global settings, this folder's layout, and about ccbar.
 
 
 class SettingsMixin:
@@ -10595,8 +10708,10 @@ class SettingsMixin:
         (_("Size"), ["width", "padding", "refresh"]),
         (_("Budgets"), ["budget_day", "budget_week", "budget_month"]),
         (_("Alerts"), ["alerts", "alert_at"]),
+        (_("This folder"), ["folder"]),  # not a setting: an action (folder_action), with two rows under it
     )
-    SETTING_COLUMNS = {3: [[0, 1], [2, 3], [4]], 2: [[0, 1], [2, 3, 4]], 1: [[0, 1, 2, 3, 4]]}  # groups per column
+    SETTING_COLUMNS = {3: [[0, 1], [2, 3, 4], [5]], 2: [[0, 1, 5], [2, 3, 4]], 1: [[0, 1, 2, 3, 4, 5]]}  # per column
+    FOLDER_GROUP = 5
     SETTING_LABELS = {
         "theme": _("Theme"), "separator": _("Separator"),
         "separator_color": _("Separator color", context="short"),
@@ -10607,6 +10722,7 @@ class SettingsMixin:
         "refresh": _("Auto refresh"), "budget_day": _("Day"), "budget_week": _("Week"),
         "budget_month": _("Month"), "alerts": _("Desktop alerts"),
         "alert_at": _("Alert at"),
+        "folder": _("Layout"),
     }
     SETTING_HELP = {  # a sentence on each setting; a line break starts a new row
         "theme": _("Gives the named colors its own shades; hex colors stay as they are. t shows each theme on your "
@@ -10642,7 +10758,8 @@ class SettingsMixin:
         focus, self.settings_focus = self.settings_focus, None
         self.editing = {"item": self.cfg, "settings": True, "groups": self.SETTING_GROUPS, "keys": keys,
                         "fields": dict(settings_fields()), "defaults": GLOBAL_DEFAULTS,
-                        "sel": keys.index(focus) if focus in keys else 0, "off": 0, "label": self.setting_label}
+                        "sel": keys.index(focus) if focus in keys else 0, "off": 0, "label": self.setting_label,
+                        "actions": {"folder": self.folder_action}}
         self.previewing, self.layer = True, self.settings_banner
         try:
             with self.in_context("settings"):
@@ -10652,6 +10769,95 @@ class SettingsMixin:
 
     def setting_label(self, key):
         return self.SETTING_LABELS.get(key, key)
+
+    # -- This folder: which layout Claude Code shows in the folder the editor runs in, as ccbar project tells
+    def folder_layout(self):
+        """(the folder, its .ccbar.json or None): the file of the editor's folder or its closest parent. (None,
+        None) when that folder is gone."""
+        return folder_layout(self.here) if self.here else (None, None)
+
+    @staticmethod
+    def short_file(path):
+        """A folder's .ccbar.json in a message: with its folder's name (my-app/.ccbar.json), so the message fits;
+        This folder shows the whole path."""
+        return os.path.join(os.path.basename(os.path.dirname(path)), os.path.basename(path))
+
+    def editing_folder(self):
+        """Whether the editor edits the layout of its folder (its .ccbar.json), not your config."""
+        own = self.folder_layout()[1]
+        return bool(self.path and own) and same_file(self.path, own)
+
+    def folder_note(self):
+        """The message as the editor opens in a folder that has its own layout: which one it edits."""
+        _folder, own = self.folder_layout()
+        if not own:
+            return ""
+        if self.editing_folder():
+            return _("this folder has its own layout: you edit {path}", path=self.short_file(own))
+        if self.path:
+            return ""
+        return _("{path} applies here, but has commands not trusted or an error: you edit the global layout",
+                 path=self.short_file(own))
+
+    def folder_help(self):
+        folder, own = self.folder_layout()
+        if not folder:
+            return ""
+        if not own:
+            return _("Claude Code shows your global layout in {folder}. f gives this folder its own: this layout, in "
+                     "a .ccbar.json there (as ccbar project init), which the editor then edits and saves.",
+                     folder=short_home(folder))
+        if self.editing_folder():
+            return _("Claude Code shows this folder's own layout in {folder}, from its .ccbar.json: the editor edits "
+                     "and saves it. f removes the file, after asking: back to the global layout.",
+                     folder=short_home(folder))
+        return _("{folder} has its own layout, which the editor does not edit (ccbar project tells why). f removes "
+                 "its .ccbar.json, after asking: back to the global layout.", folder=short_home(folder))
+
+    def folder_rows(self):
+        """The rows under the Layout of This folder: [[(text, attr, the key a click on it presses or None)]]."""
+        folder, own = self.folder_layout()
+        dim = self.attr(None, "dim")
+        if not folder:
+            return [[("—", dim, None)]]
+        what = _("back to the global layout") if own else _("use this layout here")
+        return [[(short_home(own or folder), dim, None)],
+                [("f", self.attr("claude", "bold"), "f"), (" " + what, dim, "f")]]
+
+    def folder_action(self):
+        """f (or ⏎ on Layout): this folder gets the layout being edited as its own, in its .ccbar.json, as ccbar
+        project init does, and the editor goes on with that file; or, after asking, its .ccbar.json goes, and the
+        editor goes back to your config if it was editing it."""
+        folder, own = self.folder_layout()
+        if not folder:
+            return
+        if not own:
+            path = os.path.join(folder, PROJECT_FILE)
+            try:
+                write_layout_file(path, self.cfg)
+            except OSError as e:
+                self.msg = "✗ " + str(e)
+                return
+            self.path, self.saved = path, self.snapshot()
+            self.msg = "✓ " + _("this folder has its own layout now: {path}", path=self.short_file(path))
+            return
+        if not self.confirm(_("Back to the global layout? It removes {path}", path=self.short_file(own))):
+            return
+        try:
+            os.remove(own)
+        except OSError as e:
+            self.msg = "✗ " + str(e)
+            return
+        if self.path and same_file(self.path, own):
+            cfg = load_config()
+            if not cfg["lines"]:
+                cfg["lines"].append(make_line())
+            self.cfg.clear()  # the same dict: the settings being edited are its
+            self.cfg.update(cfg)
+            self.path, self.saved, self.history, self.future = None, self.snapshot(), [], []
+            self.sel = [0, None, None]
+            self.fix_sel()
+        self.msg = "✓ " + _("removed {path}: back to the global layout", path=self.short_file(own))
 
     def setting_text(self, key, value):
         """A setting's value as the Settings view writes it: 50 %, 60 s, $15, auto, off."""
@@ -10668,6 +10874,8 @@ class SettingsMixin:
                 return _("none") if not value else "$" + fmt_num(value)
         except (TypeError, ValueError):  # a hand-edited config
             return str(value)
+        if key == "folder":
+            return _("its own", context="layout") if self.folder_layout()[1] else _("global", context="layout")
         if key == "separator":
             return f"'{value}'"
         if key == "language":
@@ -10688,6 +10896,8 @@ class SettingsMixin:
             return [(text, self.attr(None, value if value in STYLES else ""))]
         if key in ("warn", "crit"):
             return [(text, self.attr("yellow" if key == "warn" else "red"))]
+        if key == "folder":
+            return [(text, self.attr("claude") if self.folder_layout()[1] else self.attr(None, "dim"))]
         off = (key in ("ascii", "alerts", "refresh") or key.startswith("budget_")) and not value \
             or key == "language" and value == "auto"
         return [(text, self.attr(None, "dim") if off else 0)]
@@ -10703,12 +10913,12 @@ class SettingsMixin:
                 installed, [(self.about_path(), dim, None)],
                 [(_("not showing? "), dim, None), ("ccbar doctor", 0, None)]]
 
-    def put_about(self, y, x, segs, maxx):
-        """A row of the About block from x, up to maxx; what a click there does goes into the view's hits. The
-        config file is cut at its start, the rest at its end."""
+    def put_about(self, y, x, segs, maxx, paths=(), cut=clip):
+        """A row of the About block (or of This folder) from x, up to maxx; what a click there does goes into the
+        view's hits. A path (the config file, `paths`) is cut at its start, the rest at its end (by `cut`)."""
         for text, a, key in segs:
             room = max(0, maxx - x)
-            n = self.put(y, x, fit_start(text, room) if text == self.about_path() else clip(text, room), a)
+            n = self.put(y, x, fit_start(text, room) if text == self.about_path() or text in paths else cut(text, room), a)
             if key and n:
                 self.editing["about_hits"].append((y, x, x + n, key))
             x += n
@@ -10734,14 +10944,16 @@ class SettingsMixin:
         self.opt_hits, st["about_hits"] = [], []
         n = 3 if w >= 100 else 2 if w >= 66 else 1
         colw = (w - 2) // n
-        about = self.about_rows()
+        about, folder = self.about_rows(), self.folder_rows()
         starts = [sum(len(g[1]) for g in groups[:i]) for i in range(len(groups))]
-        layout = []  # per column: ("title", text), ("option", index), ("about", row) or ("", None)
+        layout = []  # per column: ("title", text), ("option", index), ("about", row), ("folder", row) or ("", None)
         for col in self.SETTING_COLUMNS[n]:
             rows = []
             for g in col:
                 rows += [("", None)] if rows else []
                 rows += [("title", groups[g][0])] + [("option", starts[g] + j) for j in range(len(groups[g][1]))]
+                if g == self.FOLDER_GROUP:
+                    rows += [("folder", r) for r in range(len(folder))]
             layout.append(rows)
         if n == 3:
             layout[-1] += [("", None), ("title", _("About"))] + [("about", r) for r in range(len(about))]
@@ -10757,8 +10969,9 @@ class SettingsMixin:
         off = st["off"]
         if frow - first < off:
             off = frow - first
-        if frow >= off + area:
-            off = frow - area + 1
+        last = frow + (len(folder) if keys[sel] == "folder" else 0)  # This folder's rows show with its Layout
+        if last >= off + area:
+            off = min(frow - first, last - area + 1)
         st["off"] = off = max(0, min(off, need - area))
         extra = _("· for the whole status line")
         if need > area:
@@ -10775,13 +10988,15 @@ class SettingsMixin:
                     self.put(y, x, clip(val, maxx - x), self.attr("claude", "bold"))
                 elif kind == "about":
                     self.put_about(y, x, about[val], maxx)
+                elif kind == "folder":
+                    self.put_about(y, x + 1, folder[val], maxx, paths=[folder[0][0][0]], cut=fit)
                 elif kind == "option":
                     key = keys[val]
                     segs = self.setting_segs(key, cfg.get(key, st["defaults"].get(key)), focus=val == sel)
                     vx = self.put_option(y, x, lw, maxx, labels[val], segs, focus=val == sel)
                     self.opt_hits.append((y, x - 2, maxx, val, vx))
         key = keys[sel]
-        help_text = self.keys_text(self.SETTING_HELP.get(key, ""))
+        help_text = self.keys_text(self.folder_help() if key == "folder" else self.SETTING_HELP.get(key, ""))
         if foot:
             y = top + 1 + area + 1
             self.put(y, 4, clip(labels[sel], w - 5), self.attr("claude", "bold"))
@@ -11552,6 +11767,7 @@ class KeysMixin:
                                                ("d", _("Themes: delete yours")),
                                                ("P", _("share to the gallery")),
                                                ("g", _("Usage: budgets")),
+                                               ("f", _("Settings: this folder")),
                                                (_("Home End"), _("first, last row"))])),
         ((_("Edit"), [
             ("a", _("add an element")), ("y", _("duplicate")),
@@ -13293,14 +13509,36 @@ def editable_config(path):
 
 
 def write_layout_file(path, cfg):
-    """Write a layout file from the editor: the full layout, the theme only when it differs from yours."""
+    """Write a layout file from the editor: the full layout, the theme only when it differs from yours. The
+    settings that are yours whatever the layout (budgets, alerts, ASCII only, language) are not part of a layout:
+    changed in the editor, they go to your config."""
+    yours = load_config()
     layout = layout_of(cfg)
-    if cfg.get("theme") != load_config().get("theme"):
+    if cfg.get("theme") != yours.get("theme"):
         layout["theme"] = cfg["theme"]
     path = os.path.abspath(path)
     write_json(path, layout)
     if layout_commands(layout):
         trust(path)  # you just wrote it
+    personal = {key: cfg[key] for key in PERSONAL if key in cfg and cfg[key] != yours.get(key)}
+    if personal:
+        write_json(CONF_PATH, pruned(dict(yours, **personal)))
+
+
+def start_path():
+    """The layout file plain `ccbar` opens: the .ccbar.json of this folder or a parent, which the status line shows
+    here, as ccbar edit would; None for your config: no such file, one the editor cannot open (commands not
+    trusted, an error: Settings, This folder tells), or no config yet (the first launch)."""
+    folder = current_folder()
+    if not folder or not os.path.exists(CONF_PATH):
+        return None
+    path = find_project(folder)
+    if path:
+        try:
+            editable_config(path)
+        except (ValueError, OSError):
+            return None
+    return path
 
 
 def cmd_editor(path=None):
@@ -13316,6 +13554,8 @@ def cmd_editor(path=None):
         return
     if path:
         editable_config(path)  # refuse before the screen opens
+    else:
+        path = start_path()  # this folder's own layout, when it has one
     locale.setlocale(locale.LC_ALL, "")
     os.environ.setdefault("ESCDELAY", "25")
     first = not path and not os.path.exists(CONF_PATH)

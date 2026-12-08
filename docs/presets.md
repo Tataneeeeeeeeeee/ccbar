@@ -59,7 +59,7 @@ A `.ccbar.json` in a project folder (or one of its parents) applies whenever Cla
 { "lines": [ … ] }                            // a layout of its own
 ```
 
-`ccbar project init [PRESET]` creates one from your current layout or from a preset, and `ccbar edit` opens the editor on it (saving there, not to your config). `ccbar project` tells which file applies in the current folder and what it changes; `ccbar preview` shows the result.
+`ccbar project init [PRESET]` creates one from your current layout or from a preset, and `ccbar edit` (or plain `ccbar`, in that folder) opens the editor on it (saving there, not to your config). `ccbar project` tells which file applies in the current folder and what it changes; `ccbar preview` shows the result. In the editor, Settings → [This folder](editor.md#this-folder) does the same without the command line: it shows which layout applies, gives the folder the layout you are editing, or takes its own away.
 
 A `.ccbar.json` comes with the repository, so its `cmd` elements could run anything: they are shown as `‹cmd: ccbar trust›` until you have read them (`ccbar project`) and run `ccbar trust`. The trust is for that exact content: when the file changes, after a `git pull` for instance, its commands stop running until you trust it again. Files you create or save with ccbar are trusted. A project's `preset` must be a preset name, never a file path.
 

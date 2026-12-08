@@ -47,7 +47,7 @@ def source_trees():
 SIZES = ((110, 32), (80, 24), (60, 16))
 DOWN = K.KEY_DOWN
 GALLERY = (DOWN,) * 5 + (ENTER, DOWN, DOWN)  # Presets: down to the gallery's row, download it, then its 2nd preset
-# name: (keys, first launch). One line per screen.
+# name: (keys, first launch[, the folder the editor runs in has its own layout]). One line per screen.
 SCENES = {
     "main": ([], False),
     "options in place": ([ENTER], False),
@@ -68,6 +68,10 @@ SCENES = {
     "usage, models": (["$", K.KEY_RIGHT, K.KEY_RIGHT, DOWN], False),
     "settings": (["g"], False),
     "settings, budgets": (["g", "\t", "\t", "\t"], False),
+    "settings, this folder": (["g", *("\t",) * 5], False),
+    "settings, this folder, its own": (["g", *("\t",) * 5], False, True),  # True: the folder has a .ccbar.json
+    "settings, this folder, used": (["g", "f"], False),
+    "settings, this folder, back?": (["g", "f"], False, True),
     "keys": (["?"], False),
     "share": (["o", K.KEY_UP, "P", "x"], False),
     "share, done": (["o", K.KEY_UP, "P", "x", ENTER], False),
@@ -158,11 +162,15 @@ class Recorder:
     """Runs the editor of `module` (ccbar, or a copy in another language) on a fake screen and records its
     drawing: what put() was asked to draw past the edge, what it drew, and the footer's keys."""
 
-    def __init__(self, module, keys, welcome, cols, rows):
+    def __init__(self, module, keys, welcome, cols, rows, own=False):
         self.module = module
         self.overflows, self.drawn, self.footer, self.crash = [], [], None, None
         with contextlib.ExitStack() as stack:
-            stack.enter_context(isolated(module))
+            tmp = stack.enter_context(isolated(module))
+            folder = os.path.join(tmp, "work", "my-app")  # where the editor runs (Settings, This folder)
+            os.makedirs(folder)
+            stack.callback(os.chdir, os.getcwd())
+            os.chdir(folder)
             stack.enter_context(frozen_time())
             stack.enter_context(mock.patch.dict(sys.modules, {"curses": FakeCurses()}))
             stack.enter_context(mock.patch.object(module, "http_get", side_effect=lambda url, *a, **k: PAGES[url]))
@@ -172,8 +180,10 @@ class Recorder:
             if not welcome:  # a config: the editor, not the first launch
                 module.write_json(module.CONF_PATH, module.load_config())
             module.write_json(module.HISTORY, HISTORY)
+            if own:
+                module.write_json(os.path.join(folder, ".ccbar.json"), {"lines": [module.make_line([{"type": "model"}])]})
             self.screen = FakeScreen(rows, cols, keys)
-            editor = module.Editor(self.screen, welcome=welcome)
+            editor = module.Editor(self.screen, module.start_path() if own else None, welcome=welcome)
             self.wrap(editor)
             try:
                 editor.run()
@@ -225,8 +235,8 @@ class Scenes:
     @classmethod
     def setUpClass(cls):
         cls.module, cls.texts = COPIES[cls.code], Texts(cls.code)
-        cls.screens = {f"{name} {cols}×{rows}": Recorder(cls.module, keys, welcome, cols, rows)
-                       for name, (keys, welcome) in SCENES.items() for cols, rows in SIZES}
+        cls.screens = {f"{name} {cols}×{rows}": Recorder(cls.module, *scene[:2], cols, rows, *scene[2:])
+                       for name, scene in SCENES.items() for cols, rows in SIZES}
 
     def problems(self, find):
         """{screen: what find(recorder) returns}, for the screens where it finds something."""

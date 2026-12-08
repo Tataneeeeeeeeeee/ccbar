@@ -413,6 +413,8 @@ class German(English):
                 "p zeigt deine letzte echte Claude-Code-Sitzung statt des Beispiels.",
             "t tries the themes on your layout; ⏎ keeps one, u undoes it.":
                 "t probiert die Themes an deinem Layout; ⏎ behält eins, u macht es rückgängig.",
+            "folder {name}": "Ordner {name}",
+            ("global", "layout"): "global",
             " (modified)": " (geändert)",
             "unsaved": "ungespeichert",
             "sample": "Beispiel",
@@ -520,6 +522,7 @@ class German(English):
             "Themes: delete yours": "Themes: deine löschen",
             "share to the gallery": "in die Galerie teilen",
             "Usage: budgets": "Verbrauch: Budgets",
+            "Settings: this folder": "Einstellungen: dieser Ordner",
             "Home End": "Pos1 Ende",
             "first, last row": "erste, letzte Zeile",
             "Edit": "Bearbeiten",
@@ -724,6 +727,7 @@ class German(English):
             "Size": "Größe",
             "Budgets": "Budgets",
             "Alerts": "Alarme",
+            "This folder": "Dieser Ordner",
             "Separator": "Trenner",
             ("Separator color", "short"): "Trennerfarbe",
             ("Separator style", "short"): "Trennerstil",
@@ -783,9 +787,32 @@ class German(English):
                 "ist, einmal pro Fenster, egal wie viele Sitzungen.",
             "The quota percentage that sends an alert, when the alerts are on.":
                 "Der Limit-Prozentwert, der einen Alarm auslöst, wenn Alarme an sind.",
+            "this folder has its own layout: you edit {path}":
+                "dieser Ordner hat ein eigenes Layout: du bearbeitest {path}",
+            "{path} applies here, but has commands not trusted or an error: you edit the global layout":
+                "{path} gilt hier, hat aber nicht vertraute Befehle oder einen Fehler: du bearbeitest das globale "
+                "Layout",
+            "Claude Code shows your global layout in {folder}. f gives this folder its own: this layout, in a "
+            ".ccbar.json there (as ccbar project init), which the editor then edits and saves.":
+                "Claude Code zeigt in {folder} dein globales Layout. f gibt diesem Ordner ein eigenes: dieses Layout, "
+                "in einer .ccbar.json (wie ccbar project init), die der Editor dann bearbeitet und speichert.",
+            "Claude Code shows this folder's own layout in {folder}, from its .ccbar.json: the editor edits and saves "
+            "it. f removes the file, after asking: back to the global layout.":
+                "Claude Code zeigt in {folder} das eigene Layout dieses Ordners, aus seiner .ccbar.json: der Editor "
+                "bearbeitet und speichert es. f entfernt die Datei nach Rückfrage: zurück zum globalen Layout.",
+            "{folder} has its own layout, which the editor does not edit (ccbar project tells why). f removes its "
+            ".ccbar.json, after asking: back to the global layout.":
+                "{folder} hat ein eigenes Layout, das der Editor nicht bearbeitet (ccbar project sagt, warum). f "
+                "entfernt seine .ccbar.json nach Rückfrage: zurück zum globalen Layout.",
+            "back to the global layout": "zurück zum globalen Layout",
+            "use this layout here": "dieses Layout hier nutzen",
+            "this folder has its own layout now: {path}": "dieser Ordner hat jetzt ein eigenes Layout: {path}",
+            "Back to the global layout? It removes {path}": "Zurück zum globalen Layout? Das entfernt {path}",
+            "removed {path}: back to the global layout": "{path} entfernt: zurück zum globalen Layout",
             "on": "an",
             "auto": "auto",
             "{value} cols": "{value} Sp.",
+            ("its own", "layout"): "eigenes",
             "installed in Claude Code": "Claude Code: installiert",
             "not installed in Claude Code": "Claude Code: nicht installiert",
             "not showing? ": "nicht sichtbar? ",
