@@ -5,6 +5,16 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 
 ## [Unreleased]
 
+### Changed
+- **Every element's name is translated in the editor.** Thinking, Fast mode, Agent, Version, Prompt cache,
+  Worktree and PR showed in English in every language, in the add dialog, the inspector, the messages and
+  `ccbar doctor`; they now come from each table, like the other names (Réflexion, Mode rapide, Cache de prompt in
+  French; Pensamiento, Modo rápido, Agente, Versión, Caché de prompt in Spanish; Fast Mode, Prompt-Cache in
+  German). Names that are product terms stay as they are where the table already keeps them so (Worktree, PR,
+  Thinking in German). The ids in configs and presets do not change. In the status line, the prompt cache's
+  `cache` prefix follows its warm / cold, which were already translated (`caché caliente`, `Cache warm`); the
+  other elements print what they always did, in every language.
+
 ## [2.4.0] - 2026-12-07
 
 ccbar speaks Spanish and German, next to English and French, and the language is now a setting. Under the hood,
