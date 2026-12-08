@@ -366,7 +366,7 @@ class ThisFolder(View):
         self.assertIn(os.path.join("my-app", ".ccbar.json") + " applies here, but has commands not trusted", scr.text())
         _ed, scr = self.run_here("g", *self.FOLDER)
         self.assertIn("❯ Layout           its own", scr.text())
-        self.assertIn("which the editor does not edit", scr.text())
+        self.assertIn("which the editor does not edit", " ".join(scr.text().split()))  # the help, wrapped
         ed, scr = self.run_here("g", "f", "y")  # it can go all the same
         self.assertFalse(os.path.exists(self.file))
         self.assertIn("◆ minimal", self.header(scr))
