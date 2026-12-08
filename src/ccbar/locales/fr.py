@@ -548,9 +548,9 @@ class French(English):
             "save as a preset": "sauver comme preset",
             "show it in Claude Code": "l'afficher dans Claude Code",
             "back to the default": "revenir au défaut",
-            "New in 2.4:": "Nouveau en 2.4 :",
-            "ccbar speaks Spanish and German; g, then Language, picks one.":
-                "ccbar parle espagnol et allemand ; g, puis Langue, en choisit une.",
+            "New in 2.5:": "Nouveau en 2.5 :",
+            "g, then This folder, gives a folder its own layout.":
+                "g, puis Ce dossier, donne sa disposition à un dossier.",
             "All keys": "Toutes les touches",
             "· the line at the bottom shows the ones for what you are doing":
                 "· la ligne du bas montre celles de ce que tu fais",
@@ -1280,6 +1280,18 @@ class French(English):
             "  … and {below} more": "  … et {below} autres",
 
             # src/ccbar/whats_new.py
+            "Every element's name shows in your language in the editor, Prompt cache and Fast mode included.":
+                "Le nom de chaque élément s'affiche dans ta langue dans l'éditeur, Cache de prompt et Mode rapide "
+                "compris.",
+            "This folder, in Settings (g): f gives the folder you are in a layout of its own, f again takes it away.":
+                "Ce dossier, dans les Réglages (g) : f donne au dossier où tu es sa propre disposition, f à nouveau "
+                "la retire.",
+            "Plain ccbar in a folder that has its own layout edits that layout, and s saves it there.":
+                "ccbar seul, dans un dossier qui a sa propre disposition, édite celle-ci, et s l'y enregistre.",
+            "The gallery has six new presets and six new themes: see them in Presets (o) and Themes (t).":
+                "La galerie a six nouveaux presets et six nouveaux thèmes : vois-les dans Presets (o) et Thèmes (t).",
+            "A row with a Spent element no longer goes past the edge of a narrow terminal.":
+                "Une ligne avec un élément Dépensé ne dépasse plus le bord d'un terminal étroit.",
             "ccbar speaks Spanish and German too, next to English and French.":
                 "ccbar parle aussi espagnol et allemand, en plus de l'anglais et du français.",
             "The Language setting (g, under Look) picks one whatever your locale; auto follows it, as before.":
