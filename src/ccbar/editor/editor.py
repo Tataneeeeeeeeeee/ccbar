@@ -5,11 +5,11 @@ import os
 import sys
 
 from .. import USAGE
-from ..config import load_config, write_json
+from ..config import load_config, pruned, write_json
 from ..i18n import _
 from ..paths import CONF_PATH, PROJECT_FILE
-from ..presets import layout_commands, layout_of
-from ..project import find_project, project_config, trust
+from ..presets import PERSONAL, layout_commands, layout_of
+from ..project import current_folder, find_project, project_config, trust
 from ..whats_new import news_at_start
 from .add_dialog import AddMixin
 from .chrome import ChromeMixin
@@ -46,14 +46,36 @@ def editable_config(path):
 
 
 def write_layout_file(path, cfg):
-    """Write a layout file from the editor: the full layout, the theme only when it differs from yours."""
+    """Write a layout file from the editor: the full layout, the theme only when it differs from yours. The
+    settings that are yours whatever the layout (budgets, alerts, ASCII only, language) are not part of a layout:
+    changed in the editor, they go to your config."""
+    yours = load_config()
     layout = layout_of(cfg)
-    if cfg.get("theme") != load_config().get("theme"):
+    if cfg.get("theme") != yours.get("theme"):
         layout["theme"] = cfg["theme"]
     path = os.path.abspath(path)
     write_json(path, layout)
     if layout_commands(layout):
         trust(path)  # you just wrote it
+    personal = {key: cfg[key] for key in PERSONAL if key in cfg and cfg[key] != yours.get(key)}
+    if personal:
+        write_json(CONF_PATH, pruned(dict(yours, **personal)))
+
+
+def start_path():
+    """The layout file plain `ccbar` opens: the .ccbar.json of this folder or a parent, which the status line shows
+    here, as ccbar edit would; None for your config: no such file, one the editor cannot open (commands not
+    trusted, an error: Settings, This folder tells), or no config yet (the first launch)."""
+    folder = current_folder()
+    if not folder or not os.path.exists(CONF_PATH):
+        return None
+    path = find_project(folder)
+    if path:
+        try:
+            editable_config(path)
+        except (ValueError, OSError):
+            return None
+    return path
 
 
 def cmd_editor(path=None):
@@ -69,6 +91,8 @@ def cmd_editor(path=None):
         return
     if path:
         editable_config(path)  # refuse before the screen opens
+    else:
+        path = start_path()  # this folder's own layout, when it has one
     locale.setlocale(locale.LC_ALL, "")
     os.environ.setdefault("ESCDELAY", "25")
     first = not path and not os.path.exists(CONF_PATH)

@@ -6,11 +6,41 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 ## [Unreleased]
 
 ### Added
+- **A layout for one folder, from the editor.** Settings (`g`) has a **This folder** group: which layout Claude
+  Code shows in the folder the editor runs in, the global one or the folder's own (its `.ccbar.json`, here or in a
+  parent, as `ccbar project` finds it), with its path. `f` (or `⏎` on it) gives the folder the layout you are
+  editing, as `ccbar project init` does, and the editor goes on with that file; on a folder that has its own, `f`
+  takes it away after asking, back to the global layout. With the mouse, a click on the action does it.
 - **Screenshots in every language.** A new docs page, [Languages](docs/languages.md), shows the status line, the
   editor, the Settings view and the first launch in French, Spanish and German, with how to pick the language
   (`CCBAR_LANG`, the Language setting under Look, or the locale); the README shows the editor in each, under "In
   your language". `tools/screenshots.py` makes them from sample data like the English ones, into
   `docs/screenshots/<lang>/` (`fr/editor`, or `--lang fr` for all the French ones), and `--check` covers them.
+
+### Changed
+- **Plain `ccbar` in a folder that has its own layout edits that layout,** as `ccbar edit` does: the canvas shows
+  what Claude Code shows there, the header says `◆ folder my-app`, and `s` saves to the folder's `.ccbar.json`.
+  It used to open your global layout without a word. When the folder's file has commands you have not trusted, or
+  an error, the editor opens your global layout, with `◆ global` in the header and a message that says why.
+- **Saving a folder's layout keeps your own settings in your config:** the budgets, alerts, ASCII only and
+  language, which are not part of a layout, were dropped when changed while editing a `.ccbar.json`; they now go
+  to your config.
+- **Every element's name is translated in the editor.** Thinking, Fast mode, Agent, Version, Prompt cache,
+  Worktree and PR showed in English in every language, in the add dialog, the inspector, the messages and
+  `ccbar doctor`; they now come from each table, like the other names (Réflexion, Mode rapide, Cache de prompt in
+  French; Pensamiento, Modo rápido, Agente, Versión, Caché de prompt in Spanish; Fast Mode, Prompt-Cache in
+  German). Names that are product terms stay as they are where the table already keeps them so (Worktree, PR,
+  Thinking in German). The ids in configs and presets do not change. In the status line, the prompt cache's
+  `cache` prefix follows its warm / cold, which were already translated (`caché caliente`, `Cache warm`); the
+  other elements print what they always did, in every language.
+
+### Fixed
+- **A narrow terminal no longer pushes a row past the edge because of a bar that is not drawn.** A Spent element
+  only draws its bar against a budget (and the budgets are for all sessions, so not with the project or model
+  scope), yet the layout counted that bar as room it could free by narrowing it. A row with such elements could
+  then shrink bars that were not there instead of hiding its lower-priority elements, and go past the width (64
+  columns at 60). Only the bars an element really draws count now, and only they set the width of the bars that
+  stay lined up across rows.
 
 ## [2.4.0] - 2026-12-07
 

@@ -51,6 +51,15 @@ class Tables(unittest.TestCase):
         expected = {"news_view.py": 1, "whats_new.py": 2, "i18n.py": 1} if FROM_SRC else {"ccbar.py": 4}
         self.assertEqual(dict(files), expected, DYNAMIC)
 
+    def test_element_names_are_templates(self):
+        # the name and description of every element go through _(), so each table must have them (the next test):
+        # module("Thinking", …) would show English in every language
+        english = {key[0] if isinstance(key, tuple) else key for key in ENTRIES}
+        for key, mod in ccbar.MODULES.items():
+            for field in ("name", "desc"):
+                with self.subTest(element=key, field=field):
+                    self.assertIn(mod[field], english)
+
     def test_every_template_is_translated(self):
         for code, table in TABLES.items():
             with self.subTest(code):

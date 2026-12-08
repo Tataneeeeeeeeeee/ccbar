@@ -87,7 +87,7 @@ def m_cache(c, o):
     if not isinstance(pc, dict):
         return None
     warm = bool(pc.get("warm"))
-    txt = "cache " + (_("warm") if warm else _("cold"))
+    txt = _("cache") + " " + (_("warm") if warm else _("cold"))
     if pc.get("hit_ratio") is not None:
         txt += f" {float(pc['hit_ratio']) * 100:.0f}%"
     if warm and pc.get("expires_at"):
@@ -332,9 +332,9 @@ MODULES = {
                     field("model.display_name"), color="cyan"),
     "effort": module(_("Effort"), _("Reasoning effort (low → max)"),
                      field("effort.level"), style="dim", join="space"),
-    "thinking": module("Thinking", _("Shown when extended thinking is on"),
+    "thinking": module(_("Thinking"), _("Shown when extended thinking is on"),
                        flag("thinking.enabled", "thinking"), color="purple"),
-    "fast": module("Fast mode", _("Shown when fast mode is on"),
+    "fast": module(_("Fast mode"), _("Shown when fast mode is on"),
                    flag("fast_mode", "fast"), color="gold"),
     "output_style": module(_("Output style"),
                            _("Active output style (hidden when default)"),
@@ -342,12 +342,12 @@ MODULES = {
     "session": module(_("Session name"),
                       _("Name from /rename, else the generated title"),
                       field("session_name"), color="white"),
-    "agent": module("Agent", _("Active agent (--agent)"), field("agent.name", "@{}"),
+    "agent": module(_("Agent"), _("Active agent (--agent)"), field("agent.name", "@{}"),
                     color="pink"),
-    "vim": module(_("Vim mode"), "NORMAL / INSERT / VISUAL", m_vim, color="auto"),
+    "vim": module(_("Vim mode"), _("NORMAL / INSERT / VISUAL"), m_vim, color="auto"),
     "update": module(_("Update"), _("A newer ccbar exists (checked once a day)"),
                      m_update, ["how"], color="claude", how=False),
-    "version": module("Version", _("Claude Code version"), field("version", "v{}"),
+    "version": module(_("Version"), _("Claude Code version"), field("version", "v{}"),
                       style="dim"),
     # context & cost
     "context": module(_("Context"), _("Context window usage"),
@@ -358,7 +358,7 @@ MODULES = {
                        flag("exceeds_200k_tokens", ">200k"), color="red", style="bold"),
     "tokens": module(_("Tokens in/out"), _("Session token totals"),
                      m_tokens, color="blue"),
-    "cache": module("Prompt cache", _("Warm/cold, hit ratio, expiry"),
+    "cache": module(_("Prompt cache"), _("Warm/cold, hit ratio, expiry"),
                     m_cache, color="auto"),
     "cost": module(_("Cost"), _("Estimated session cost"), m_cost,
                    color="yellow"),
@@ -385,9 +385,9 @@ MODULES = {
                          m_git_status, ["changes", "sync", "stash"], join="space", changes=True, sync=True, stash=True),
     "repo": module(_("Repository"), _("owner/name of the origin remote"),
                    m_repo, style="dim"),
-    "worktree": module("Worktree", _("Session worktree"), field("worktree.name", "⎇ {}"),
+    "worktree": module(_("Worktree"), _("Session worktree"), field("worktree.name", "⎇ {}"),
                        color="teal"),
-    "pr": module("PR", _("Open PR + review state (clickable)"), m_pr,
+    "pr": module(_("PR"), _("Open PR + review state (clickable)"), m_pr,
                  color="blue"),
     # limits
     "quota_5h": module(_("5h quota"), _("5-hour window usage + reset"),

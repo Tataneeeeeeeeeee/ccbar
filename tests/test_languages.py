@@ -20,7 +20,7 @@ import unittest
 from unittest import mock
 
 from .fake_curses import ENTER, K, FakeCurses, FakeScreen, OutOfKeys
-from .helpers import FROM_SRC, PACKAGE, SCRIPT, ccbar, frozen_time, isolated, load
+from .helpers import FROM_SRC, PACKAGE, SCRIPT, ccbar, frozen_time, isolated, load, plain
 from .test_usage_view import HISTORY
 
 CODES = [code for code in ccbar.LANGUAGES if code != "en"]  # English is the source: it has no table
@@ -47,12 +47,14 @@ def source_trees():
 SIZES = ((110, 32), (80, 24), (60, 16))
 DOWN = K.KEY_DOWN
 GALLERY = (DOWN,) * 5 + (ENTER, DOWN, DOWN)  # Presets: down to the gallery's row, download it, then its 2nd preset
-# name: (keys, first launch). One line per screen.
+# name: (keys, first launch[, the folder the editor runs in has its own layout]). One line per screen.
 SCENES = {
     "main": ([], False),
     "options in place": ([ENTER], False),
     "add": (["a"], False),
     "add, searching": (["a", "c", "o"], False),
+    "add, context & tokens": (["a", K.KEY_RIGHT, DOWN, DOWN, DOWN], False),  # the prompt cache, its name and help
+    "add, project & git": (["a", *(K.KEY_RIGHT,) * 3, *(DOWN,) * 4], False),  # the worktree
     "presets": (["o"], False),
     "presets, gallery": (["o", *GALLERY], False),
     "themes": (["t"], False),
@@ -66,6 +68,10 @@ SCENES = {
     "usage, models": (["$", K.KEY_RIGHT, K.KEY_RIGHT, DOWN], False),
     "settings": (["g"], False),
     "settings, budgets": (["g", "\t", "\t", "\t"], False),
+    "settings, this folder": (["g", *("\t",) * 5], False),
+    "settings, this folder, its own": (["g", *("\t",) * 5], False, True),  # True: the folder has a .ccbar.json
+    "settings, this folder, used": (["g", "f"], False),
+    "settings, this folder, back?": (["g", "f"], False, True),
     "keys": (["?"], False),
     "share": (["o", K.KEY_UP, "P", "x"], False),
     "share, done": (["o", K.KEY_UP, "P", "x", ENTER], False),
@@ -156,11 +162,15 @@ class Recorder:
     """Runs the editor of `module` (ccbar, or a copy in another language) on a fake screen and records its
     drawing: what put() was asked to draw past the edge, what it drew, and the footer's keys."""
 
-    def __init__(self, module, keys, welcome, cols, rows):
+    def __init__(self, module, keys, welcome, cols, rows, own=False):
         self.module = module
         self.overflows, self.drawn, self.footer, self.crash = [], [], None, None
         with contextlib.ExitStack() as stack:
-            stack.enter_context(isolated(module))
+            tmp = stack.enter_context(isolated(module))
+            folder = os.path.join(tmp, "work", "my-app")  # where the editor runs (Settings, This folder)
+            os.makedirs(folder)
+            stack.callback(os.chdir, os.getcwd())
+            os.chdir(folder)
             stack.enter_context(frozen_time())
             stack.enter_context(mock.patch.dict(sys.modules, {"curses": FakeCurses()}))
             stack.enter_context(mock.patch.object(module, "http_get", side_effect=lambda url, *a, **k: PAGES[url]))
@@ -170,8 +180,10 @@ class Recorder:
             if not welcome:  # a config: the editor, not the first launch
                 module.write_json(module.CONF_PATH, module.load_config())
             module.write_json(module.HISTORY, HISTORY)
+            if own:
+                module.write_json(os.path.join(folder, ".ccbar.json"), {"lines": [module.make_line([{"type": "model"}])]})
             self.screen = FakeScreen(rows, cols, keys)
-            editor = module.Editor(self.screen, welcome=welcome)
+            editor = module.Editor(self.screen, module.start_path() if own else None, welcome=welcome)
             self.wrap(editor)
             try:
                 editor.run()
@@ -223,8 +235,8 @@ class Scenes:
     @classmethod
     def setUpClass(cls):
         cls.module, cls.texts = COPIES[cls.code], Texts(cls.code)
-        cls.screens = {f"{name} {cols}×{rows}": Recorder(cls.module, keys, welcome, cols, rows)
-                       for name, (keys, welcome) in SCENES.items() for cols, rows in SIZES}
+        cls.screens = {f"{name} {cols}×{rows}": Recorder(cls.module, *scene[:2], cols, rows, *scene[2:])
+                       for name, scene in SCENES.items() for cols, rows in SIZES}
 
     def problems(self, find):
         """{screen: what find(recorder) returns}, for the screens where it finds something."""
@@ -306,6 +318,44 @@ class Checks(unittest.TestCase):
         self.assertIn("color, style, prefix", "\n".join(Recorder(ccbar, ["a"], False, 80, 24).lines))
         lines = Recorder(de, ["D", "j"], False, 80, 24).lines
         self.assertTrue(lines[3].startswith("  1▸ ▰▰▱▱▱"), lines[3])  # the first line, deleted
+
+    def test_element_names(self):
+        # the editor shows each element by its name and description in the language's table (Réflexion, Mode
+        # rapide…): every one is an entry there, so a name left in English fails here as well as in test_i18n
+        for code, module in COPIES.items():
+            table = module.LANGUAGES[code].strings()
+            for key, mod in ccbar.MODULES.items():
+                for field in ("name", "desc"):
+                    english = mod[field]
+                    entry = next((k for k in ((english, "element"), english) if k in table), None)  # Text: a context
+                    with self.subTest(code=code, element=key, field=field):
+                        self.assertIsNotNone(entry, f"{english!r} is not in the {code} table")
+                        self.assertEqual(module.MODULES[key][field], table[entry])
+
+    def test_element_ids_stay(self):
+        # the ids are in configs and presets: no language changes them, and a layout renders in every language
+        cfg = {"lines": [{"left": [{"type": key} for key in ("model", "thinking", "fast", "agent", "version",
+                                                                 "cache", "worktree", "pr")]}]}
+        for code, module in COPIES.items():
+            with self.subTest(code):
+                self.assertEqual(list(module.MODULES), list(ccbar.MODULES))
+                self.assertEqual([keys for _name, keys in module.CATEGORIES], [keys for _n, keys in ccbar.CATEGORIES])
+                self.assertEqual(set(module.NEEDS), set(ccbar.NEEDS))
+                self.assertEqual(set(module.METRICS), set(ccbar.METRICS))
+                self.assertEqual(module.normalize_config(cfg)["lines"], ccbar.normalize_config(cfg)["lines"])
+
+    def test_the_status_line_words(self):
+        # an element that translates its output translates all of it: the cache's "cache" with its warm / cold; the
+        # others print what they always did, in every language (thinking, fast, @agent, v2.1…, ⎇, PR, in/out)
+        cfg = {"width": 200, "lines": [{"left": [{"type": key} for key in (
+            "cache", "thinking", "fast", "agent", "version", "worktree", "pr", "tokens")]}]}
+        words = {"en": "cache warm", "fr": "cache chaud", "es": "caché caliente", "de": "Cache warm"}
+        for code, module in [("en", ccbar), *COPIES.items()]:
+            with self.subTest(code), frozen_time():
+                out = plain(module.render_text(module.sample_data(), module.normalize_config(cfg), "", sample=True))
+                self.assertIn(words[code], out)
+                for same in (" thinking ", " fast ", " @", " v2.", "⎇ ", "PR #", "in ", " out "):
+                    self.assertIn(same, out)
 
     def test_the_yes_key_of_each_language(self):
         # a question says (y/n), (o/n), (s/n)…: the key it names answers yes

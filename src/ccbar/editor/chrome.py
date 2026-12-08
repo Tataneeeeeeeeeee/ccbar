@@ -182,14 +182,23 @@ class ChromeMixin:
         return self._installed[1]
 
     def header_state(self, sample, short=False):
-        """The right of the header, [(text, attr)] by importance: the preset (or layout file), unsaved changes,
+        """The right of the header, [(text, attr)] by importance: the preset (or layout file: this folder's own, by
+        the folder's name; "global" when the folder has one but this is yours), unsaved changes,
         the preview's data, whether Claude Code shows it. Short: without the preset's "(modified)". While a view
         previews a preset or a theme, the preset and unsaved changes are your layout's, not the previewed one's."""
         parts = []
         cfg = self.yours()
         name, modified = self.preset_status(cfg)
-        if self.path:
+        folder, own = self.folder_layout()
+        if self.editing_folder():  # this folder's own layout, not yours: which folder
+            name = os.path.basename(folder) or folder
+            parts.append(("◆ " + (clip(name, 20) if short else _("folder {name}", name=clip(name, 30))),
+                          self.attr("claude")))
+        elif self.path:
             parts.append(("◆ " + clip(os.path.basename(self.path), 30), self.attr("claude")))
+        elif own:  # the folder has a layout of its own, but this is yours: say so
+            label = _("global", context="layout") + (f" · {name}" if name and not short else "")
+            parts.append(("◆ " + label, self.attr("claude")))
         elif name:
             parts.append((f"◆ {name}" + (_(" (modified)") if modified and not short else ""),
                           self.attr("claude")))

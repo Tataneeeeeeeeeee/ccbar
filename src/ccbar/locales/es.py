@@ -408,6 +408,8 @@ class Spanish(English):
                 "p muestra tu última sesión real de Claude Code en lugar del ejemplo.",
             "t tries the themes on your layout; ⏎ keeps one, u undoes it.":
                 "t prueba los temas en tu diseño; ⏎ conserva uno, u lo deshace.",
+            "folder {name}": "carpeta {name}",
+            ("global", "layout"): "global",
             " (modified)": " (modificado)",
             "unsaved": "sin guardar",
             "sample": "ejemplo",
@@ -515,6 +517,7 @@ class Spanish(English):
             "Themes: delete yours": "Temas: borrar los tuyos",
             "share to the gallery": "compartir en la galería",
             "Usage: budgets": "Uso: presupuestos",
+            "Settings: this folder": "Ajustes: esta carpeta",
             "Home End": "Inicio Fin",
             "first, last row": "primera, última fila",
             "Edit": "Editar",
@@ -723,6 +726,7 @@ class Spanish(English):
             "Size": "Tamaño",
             "Budgets": "Presupuestos",
             "Alerts": "Alertas",
+            "This folder": "Esta carpeta",
             "Separator": "Separador",
             ("Separator color", "short"): "Color sep.",
             ("Separator style", "short"): "Estilo sep.",
@@ -783,9 +787,30 @@ class Spanish(English):
                 "una vez por ventana, sea cual sea el número de sesiones.",
             "The quota percentage that sends an alert, when the alerts are on.":
                 "El porcentaje de cuota que envía una alerta, cuando las alertas están activadas.",
+            "this folder has its own layout: you edit {path}": "esta carpeta tiene su propio diseño: editas {path}",
+            "{path} applies here, but has commands not trusted or an error: you edit the global layout":
+                "{path} se aplica aquí, pero tiene comandos no aprobados o un error: editas el diseño global",
+            "Claude Code shows your global layout in {folder}. f gives this folder its own: this layout, in a "
+            ".ccbar.json there (as ccbar project init), which the editor then edits and saves.":
+                "Claude Code muestra tu diseño global en {folder}. f le da a esta carpeta uno propio: este diseño, en "
+                "un .ccbar.json (como ccbar project init), que el editor luego edita y guarda.",
+            "Claude Code shows this folder's own layout in {folder}, from its .ccbar.json: the editor edits and saves "
+            "it. f removes the file, after asking: back to the global layout.":
+                "Claude Code muestra el diseño propio de esta carpeta en {folder}, desde su .ccbar.json: el editor lo "
+                "edita y lo guarda. f borra el archivo, tras preguntar: vuelta al diseño global.",
+            "{folder} has its own layout, which the editor does not edit (ccbar project tells why). f removes its "
+            ".ccbar.json, after asking: back to the global layout.":
+                "{folder} tiene su propio diseño, que el editor no edita (ccbar project dice por qué). f borra su "
+                ".ccbar.json, tras preguntar: vuelta al diseño global.",
+            "back to the global layout": "volver al diseño global",
+            "use this layout here": "usar este diseño aquí",
+            "this folder has its own layout now: {path}": "esta carpeta ya tiene su propio diseño: {path}",
+            "Back to the global layout? It removes {path}": "¿Volver al diseño global? Se borra {path}",
+            "removed {path}: back to the global layout": "{path} borrado: vuelta al diseño global",
             "on": "sí",
             "auto": "auto",
             "{value} cols": "{value} col.",
+            ("its own", "layout"): "propio",
             "installed in Claude Code": "instalado en Claude Code",
             "not installed in Claude Code": "no instalado en Claude Code",
             "not showing? ": "¿no se ve? ",
@@ -971,6 +996,7 @@ class Spanish(English):
 
             # src/ccbar/elements.py
             "full": "tope",
+            "cache": "caché",
             "warm": "caliente",
             "cold": "fría",
             "in": "en",
@@ -978,16 +1004,21 @@ class Spanish(English):
             "Model name (Opus 5.5…)": "Nombre del modelo (Opus 5.5…)",
             "Effort": "Esfuerzo",
             "Reasoning effort (low → max)": "Nivel de esfuerzo (low → max)",
+            "Thinking": "Pensamiento",
             "Shown when extended thinking is on": "Se muestra cuando el pensamiento extendido está activado",
+            "Fast mode": "Modo rápido",
             "Shown when fast mode is on": "Se muestra cuando el modo rápido está activado",
             "Output style": "Estilo de salida",
             "Active output style (hidden when default)": "Output style activo (oculto si es default)",
             "Session name": "Nombre de sesión",
             "Name from /rename, else the generated title": "Nombre de /rename, si no el título generado",
+            "Agent": "Agente",
             "Active agent (--agent)": "Agente activo (--agent)",
             "Vim mode": "Modo vim",
+            "NORMAL / INSERT / VISUAL": "NORMAL / INSERT / VISUAL",
             "Update": "Actualización",
             "A newer ccbar exists (checked once a day)": "Hay un ccbar más nuevo (se comprueba una vez al día)",
+            "Version": "Versión",
             "Claude Code version": "Versión de Claude Code",
             "Context": "Contexto",
             "Context window usage": "Uso de la ventana de contexto",
@@ -995,6 +1026,7 @@ class Spanish(English):
             "Shown when the context exceeds 200k tokens": "Se muestra cuando el contexto supera 200k tokens",
             "Tokens in/out": "Tokens in/out",
             "Session token totals": "Total de tokens de la sesión",
+            "Prompt cache": "Caché de prompt",
             "Warm/cold, hit ratio, expiry": "Caliente/fría, hit ratio, caducidad",
             "Cost": "Costo",
             "Estimated session cost": "Costo estimado de la sesión",
@@ -1020,7 +1052,9 @@ class Spanish(English):
             "Changed files ●, ahead ↑ / behind ↓, stash ⚑": "Archivos cambiados ●, adelante ↑ / atrás ↓, stash ⚑",
             "Repository": "Repositorio",
             "owner/name of the origin remote": "owner/nombre del remoto origin",
+            "Worktree": "Worktree",
             "Session worktree": "Worktree de la sesión",
+            "PR": "PR",
             "Open PR + review state (clickable)": "PR abierta + estado de la review (clicable)",
             "5-hour window usage + reset": "Uso de la ventana de 5h + reinicio",
             "Weekly usage + reset": "Uso semanal + reinicio",

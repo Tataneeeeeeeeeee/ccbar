@@ -199,9 +199,9 @@ class EnterKey(unittest.TestCase):
 
     def test_every_screen(self):
         from .test_languages import SCENES, SIZES, Recorder  # every screen of the editor, in English here
-        for name, (keys, welcome) in SCENES.items():
+        for name, scene in SCENES.items():
             for cols, rows in SIZES:
-                rec = Recorder(ccbar, keys, welcome, cols, rows)
+                rec = Recorder(ccbar, *scene[:2], cols, rows, *scene[2:])
                 with self.subTest(name, size=(cols, rows)):
                     self.assertIsNone(rec.crash)
                     self.assertEqual([text for _y, _x, text in rec.drawn if "⏎" in text], [])
