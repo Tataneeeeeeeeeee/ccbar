@@ -8,7 +8,7 @@ Run `ccbar` to open the editor. From top to bottom: a header with the views as t
 
 ## The screen
 
-The **header** has the editor's views as tabs (Layout, Themes, Presets, Usage, Settings: `tab` and shift-`tab` go from one to the next) and, on the right, where you stand: `◆ framed` when the layout comes from a preset, `● unsaved` when there are changes to save, `◉ sample` or `◉ real` for the data of the preview, and `✓ installed` when Claude Code shows ccbar (`✗ not installed` otherwise). On a narrow terminal the least important of these go first.
+The **header** has the editor's views as tabs (Layout, Themes, Presets, Usage, Settings: `tab` and shift-`tab` go from one to the next) and, on the right, where you stand: `◆ framed` when the layout comes from a preset (`◆ folder my-app` when you edit a folder's own layout, see [This folder](#this-folder), and `◆ global` when the folder has one but you edit yours), `● unsaved` when there are changes to save, `◉ sample` or `◉ real` for the data of the preview, and `✓ installed` when Claude Code shows ccbar (`✗ not installed` otherwise). On a narrow terminal the least important of these go first.
 
 Under it is the **canvas**: the status line itself, drawn with sample data (or with your last real Claude Code session, press `p`). The selected element is highlighted, and so is its zone on the ruler above; the width of the canvas is under its right edge. Elements that have nothing to show right now appear as `‹placeholders›` so you can still select them (`v` hides them).
 
@@ -71,7 +71,7 @@ The views share their keys, so that one learned in a view works in the others:
 | Home / End | The first / last theme | The first / last preset | The first / last row | The first / last setting |
 | `←` `→` | | | Days, Projects, Models | Change the setting |
 | `⏎` | Apply it | Load it | | Type a value |
-| Its own keys | `n` a theme of yours from it, `e` edit its colors, `d` delete one of yours, `P` share one of yours | `s` keep it, `S` save your layout as a preset, `d` delete one of yours, `P` share one of yours | `g` the budgets | `r` reset, `tab` / shift-`tab` the next / previous group |
+| Its own keys | `n` a theme of yours from it, `e` edit its colors, `d` delete one of yours, `P` share one of yours | `s` keep it, `S` save your layout as a preset, `d` delete one of yours, `P` share one of yours | `g` the budgets | `r` reset, `tab` / shift-`tab` the next / previous group, `f` [this folder](#this-folder) |
 | `/` | Search | Search | | |
 | `tab` / shift-`tab` | The next / previous view | The next / previous view | The next / previous view | (the next / previous group) |
 | `esc` or `q` | Back to the layout | Back to the layout | Back to the layout | Back to the layout |
@@ -83,9 +83,18 @@ While a view previews a preset or a theme, the header keeps showing your own lay
 
 ![The Settings view](screenshots/editor-settings.png)
 
-`g` opens the settings of the whole status line under the canvas, which shows each change as you make it. They are in groups: **Look** (theme, separator, its color and style, ASCII only, the language: auto follows your locale, and a new one applies the next time ccbar starts), **Thresholds** (the yellow and red levels of percentages), **Size** (total width, Claude Code's padding, how often Claude Code refreshes it), **Budgets** (day, week, month) and **Alerts** (desktop alerts, the quota level that sends one). Under them, a sentence on the focused setting; on a wide terminal, an About block: the ccbar version (with `w`, [what's new](#whats-new)), whether Claude Code shows it, your config file, and `ccbar doctor` when it does not show.
+`g` opens the settings of the whole status line under the canvas, which shows each change as you make it. They are in groups: **Look** (theme, separator, its color and style, ASCII only, the language: auto follows your locale, and a new one applies the next time ccbar starts), **Thresholds** (the yellow and red levels of percentages), **Size** (total width, Claude Code's padding, how often Claude Code refreshes it), **Budgets** (day, week, month) and **Alerts** (desktop alerts, the quota level that sends one). **This folder** tells which layout Claude Code shows in the folder the editor runs in ([below](#this-folder)). Under them, a sentence on the focused setting; on a wide terminal, an About block: the ccbar version (with `w`, [what's new](#whats-new)), whether Claude Code shows it, your config file, and `ccbar doctor` when it does not show.
 
-The keys are the options' (below): `↑` `↓` pick a setting, Home and End the first and the last, `←` `→` change it, `⏎` types a value, `r` resets it, `tab` / shift-`tab` go to the next / previous group, `w` shows [what's new](#whats-new), and `esc` (or `q`) goes back. Everything changed in the settings is one step to undo. The other views' keys (`t`, `o`, `$`) open them; in Settings, `tab` is the next group rather than the next view. Budgets and alerts are [in Usage](usage.md#budgets).
+The keys are the options' (below): `↑` `↓` pick a setting, Home and End the first and the last, `←` `→` change it, `⏎` types a value, `r` resets it, `tab` / shift-`tab` go to the next / previous group, `w` shows [what's new](#whats-new), `f` is This folder's action, and `esc` (or `q`) goes back. Everything changed in the settings is one step to undo. The other views' keys (`t`, `o`, `$`) open them; in Settings, `tab` is the next group rather than the next view. Budgets and alerts are [in Usage](usage.md#budgets).
+
+### This folder
+
+A folder can have a layout of its own: a `.ccbar.json` in it (or in a parent), which Claude Code shows in the sessions started there instead of your global layout ([per-project config](presets.md#per-project-config)). The editor runs in your shell's folder and finds that file as the status line and `ccbar project` do. **This folder**, in Settings, says which layout applies there: `global`, with the folder, or `its own`, with its file.
+
+- **Use this layout here** (`f`, or `⏎` on Layout): the layout you are editing, unsaved changes included, becomes the folder's own, written to `.ccbar.json` in the folder, as `ccbar project init` does. Your global layout stays as it was saved, and the editor goes on with the folder's file: `s` saves there.
+- **Back to the global layout** (`f` again): after you answer `y`, the folder's `.ccbar.json` goes, and the editor goes back to your global layout as saved.
+
+Plain `ccbar`, run in a folder that has its own layout, opens the editor on it, as `ccbar edit` does, and says so: the header shows `◆ folder my-app`, saving writes the folder's file, and the canvas shows what Claude Code shows there. The settings that are yours whatever the layout (budgets, alerts, ASCII only, language) still go to your config. When the folder's file has commands you have not trusted (`ccbar trust`), or an error, the editor opens your global layout instead, with `◆ global` in the header and a message that tells why.
 
 ## A theme's colors
 

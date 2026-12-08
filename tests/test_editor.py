@@ -1,6 +1,7 @@
 """The editor, driven with keys against a fake screen."""
 import contextlib
 import json
+import os
 import sys
 import unittest
 from unittest import mock
@@ -22,6 +23,11 @@ class EditorTest(unittest.TestCase):
         self.tmp = stack.enter_context(isolated())
         stack.enter_context(frozen_time())
         stack.enter_context(mock.patch.dict(sys.modules, {"curses": FakeCurses()}))
+        # the editor runs in a folder of its own, which has no layout (Settings, This folder): not the checkout's
+        self.folder = os.path.join(self.tmp, "work", "my-app")
+        os.makedirs(self.folder)
+        stack.callback(os.chdir, os.getcwd())
+        os.chdir(self.folder)
 
     def write_config(self, cfg):
         ccbar.write_json(ccbar.CONF_PATH, cfg)
