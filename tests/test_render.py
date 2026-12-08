@@ -157,6 +157,41 @@ class ShrinkBars(unittest.TestCase):
             render(cfg, 100)
         self.assertEqual(len(calls), 2)
 
+    # Spent, today / this week / this month: their bar (10 columns by default) needs a budget to fill
+    SPENT = [{"type": "spent"}, {"type": "spent", "period": "week", "hide": 1},
+             {"type": "spent", "period": "month", "hide": 2}]
+
+    def test_a_bar_that_is_not_drawn_frees_nothing(self):
+        # no budget: no bar, so the row hides by level instead of shrinking bars it does not show
+        items = [{"type": "model"}, {"type": "cost"}, {"type": "burn"}] + self.SPENT
+        full = self.row(items, 200)
+        self.assertNotIn("█", full)
+        self.assertEqual(ccbar.text_width(full), 81)
+        for width in range(41, 81):
+            with self.subTest(width=width):
+                row = self.row(items, width)
+                self.assertLessEqual(ccbar.text_width(row), width)
+                self.assertNotIn("this week", row)
+        self.assertEqual(self.row(items, 80), "Opus 5.5 | $1.84 | $4.36/h | today $12.40 | this month $214.80")
+        self.assertEqual(self.row(items, 60), "Opus 5.5 | $1.84 | $4.36/h | today $12.40")
+
+    def test_a_bar_that_is_not_drawn_sets_no_width(self):
+        # stacked bars of the same full width take the narrowest: one never drawn must not make them narrower
+        context = {"type": "context", "width": 10, "show_tokens": False}
+        top, bottom = self.lines([[context], [{"type": "model"}] + self.SPENT], 60)
+        self.assertEqual(self.bar_width(top.replace("▰", "█").replace("▱", "░")), 10)
+        self.assertLessEqual(ccbar.text_width(bottom), 60)
+
+    def test_only_the_bars_drawn_shrink(self):
+        items = [{"type": "model"}, {"type": "spent", "scope": "project"}, {"type": "spent"}]
+        cfg = {"separator": " | ", "budget_day": 20, "lines": [ccbar.make_line(items)]}
+        full = plain(render(cfg, 200)).rstrip("\n")
+        self.assertEqual(self.bar_width(full), 10)  # the project's has no bar: the budgets are for all sessions
+        for less in range(1, 6):  # the one bar drawn frees all the room, down to BAR_MIN
+            with self.subTest(less=less):
+                row = plain(render(cfg, ccbar.text_width(full) - less)).rstrip("\n")
+                self.assertEqual((self.bar_width(row), ccbar.text_width(row)), (10 - less, ccbar.text_width(full) - less))
+
     def test_editor_view_keeps_full_bars(self):
         cfg = ccbar.normalize_config({"lines": [ccbar.make_line([self.QUOTA])]})
         with frozen_time():
@@ -166,6 +201,28 @@ class ShrinkBars(unittest.TestCase):
 
 
 class Invariants(unittest.TestCase):
+    def test_rows_fit_the_width(self):
+        """Every preset, built-in or in the gallery, with and without budgets: a row goes past the width only
+        when nothing in it can be hidden or narrowed any more (it is then as it is at the narrowest)."""
+        gallery = os.path.join(ROOT, "presets")
+        layouts = {name: ccbar.read_preset(name) for name in ccbar.BUILTIN_PRESETS}
+        layouts.update((f, ccbar.read_preset(os.path.join(gallery, f))) for f in sorted(os.listdir(gallery))
+                       if f.endswith(".json") and f != "index.json")
+        budgets = {"budget_day": 20, "budget_week": 100, "budget_month": 400}
+        for name, layout in layouts.items():
+            for cfg in (layout, dict(layout, **budgets)):
+                cfg = ccbar.normalize_config(cfg)
+                with frozen_time():
+                    ctx = ccbar.Ctx(ccbar.sample_data(), cfg, "", True)
+                    narrowest = ccbar.layout_all(ctx, cfg, 1)[0]
+                    for width in (40, 60, 80, 104, 140):
+                        for n, rows in enumerate(ccbar.layout_all(ctx, cfg, width)[0]):
+                            for k, (placed, _cut) in enumerate(rows):
+                                with self.subTest(preset=name, budgets="budget_day" in cfg, width=width, row=(n, k)):
+                                    text = plain(ccbar.placed_to_ansi(placed))
+                                    if ccbar.text_width(text) > width:
+                                        self.assertEqual(text, plain(ccbar.placed_to_ansi(narrowest[n][k][0])))
+
     def test_framed_rows_fill_the_width(self):
         for width in WIDTHS:
             for row in plain(render(preset("framed"), width)).splitlines():

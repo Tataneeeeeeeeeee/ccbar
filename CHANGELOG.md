@@ -29,6 +29,14 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
   `cache` prefix follows its warm / cold, which were already translated (`caché caliente`, `Cache warm`); the
   other elements print what they always did, in every language.
 
+### Fixed
+- **A narrow terminal no longer pushes a row past the edge because of a bar that is not drawn.** A Spent element
+  only draws its bar against a budget (and the budgets are for all sessions, so not with the project or model
+  scope), yet the layout counted that bar as room it could free by narrowing it. A row with such elements could
+  then shrink bars that were not there instead of hiding its lower-priority elements, and go past the width (64
+  columns at 60). Only the bars an element really draws count now, and only they set the width of the bars that
+  stay lined up across rows.
+
 ## [2.4.0] - 2026-12-07
 
 ccbar speaks Spanish and German, next to English and French, and the language is now a setting. Under the hood,
