@@ -435,7 +435,7 @@ print(json.dumps(out))
         self.assertIn("échap retour", self.footer("presets"))
 
     def test_nothing_is_cut(self):
-        self.assertIn("none         ██████████████  actuel", self.screens["themes"])
+        self.assertIn("aucun        ██████████████  actuel", self.screens["themes"])  # the theme none
         bottom = " ".join(line.strip() for line in self.screens["keys"].splitlines()[-5:-2])
         self.assertIn("g, puis Ce dossier, donne sa disposition à un dossier.", bottom)
         self.assertIn("+ sauver la disposition actuell…", self.screens["presets"])  # cut, and says so

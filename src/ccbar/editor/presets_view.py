@@ -12,7 +12,7 @@ from ..i18n import _
 from ..presets import (PRESET_DESCRIPTIONS, apply_layout, autosave, check_preset_name, delete_preset, item_name,
     layout_commands, list_presets, preset_path, preset_status, read_preset, saved_presets, write_preset)
 from ..share import PresetExists, fetch_layout, store_download, without_commands
-from ..style import ZONES
+from ..style import ZONES, theme_label
 from .options import wrap_words
 
 
@@ -499,10 +499,10 @@ class PresetsMixin:
                                                         n=len(commands), name=e["name"]), self.attr("yellow"), 3)
                 else:
                     field(_("Commands"), ", ".join(commands), self.attr("yellow"), 2)
-                theme = _("keeps yours") + f" ({own.get('theme') or 'none'})"
+                theme = _("keeps yours") + f" ({theme_label(own.get('theme'))})"
                 made = (st["original"] or {}).get("theme") if e["kind"] != "save" else None
                 if made and made != own.get("theme"):
-                    theme += _(" · made with {made}", made=made)
+                    theme += _(" · made with {made}", made=theme_label(made))
                 field(_("Theme"), theme, prio=1)
             if e["kind"] == "save":
                 actions(("⏎", _("save it as one of your presets")),

@@ -6,7 +6,8 @@ import os
 from ..gallery import GALLERY_THEMES, fetch_gallery, http_get
 from ..helpers import clip, fit, text_width
 from ..i18n import _
-from ..style import COLORS, THEMES, _theme_cache, check_theme, custom_themes, read_theme, theme_path, xterm_hex
+from ..style import (COLORS, THEMES, _theme_cache, check_theme, color_label, custom_themes, read_theme, theme_label,
+    theme_path, xterm_hex)
 from ..themes import check_theme_name, create_theme, write_theme
 from ..usage import fit_start, short_home
 from .options import wrap_words
@@ -40,11 +41,11 @@ class ThemesMixin:
         if picked is None:
             return
         if picked == (own.get("theme") or "none"):
-            self.msg = _("theme {picked}: already yours", picked=picked)
+            self.msg = _("theme {picked}: already yours", picked=theme_label(picked))
             return
         self.checkpoint()
         self.cfg["theme"] = picked
-        self.msg = "✓ " + _("theme {picked} · s to save · u to undo", picked=picked)
+        self.msg = "✓ " + _("theme {picked} · s to save · u to undo", picked=theme_label(picked))
 
     def theme_entries(self, query=""):
         """The Themes view's rows, [{kind, name, group, desc, author}]: the built-in themes, yours, then the
@@ -59,7 +60,7 @@ class ThemesMixin:
         if q:
             groups = dict(self.THEME_GROUPS)
             out = [e for e in out if e["kind"] == "fetch" or q in " ".join(
-                (e["name"], e.get("desc", ""), e.get("author", ""), groups[e["group"]])).lower()]
+                (e["name"], self.theme_name(e), e.get("desc", ""), e.get("author", ""), groups[e["group"]])).lower()]
         return out
 
     def fetch_theme_gallery(self):
@@ -284,7 +285,8 @@ class ThemesMixin:
                     (_(" — ⏎ downloads the gallery: themes made by others"), dim)]
         if st["palette"] is None:
             return [("✗ " + str(st["error"] or ""), self.attr("red")), (_(" — this is your layout"), dim)]
-        out = [(_("Previewing "), dim), (e["name"], bold)]
+        none = e["kind"] == "built-in" and e["name"] == "none"  # none is no theme: each language words its preview
+        out = [(_("Previewing ", context="none") if none else _("Previewing "), dim), (self.theme_name(e), bold)]
         if e["kind"] != "gallery" and e["name"] == st["current"]:
             return out + [(_(", your current theme"), dim)]
         return out + [(_(" on your layout — nothing changes until you apply it"), dim)]
@@ -315,7 +317,7 @@ class ThemesMixin:
             off = r - visible + 1
         off = st["off"] = max(0, min(off, len(rows) - visible))
         more = off + visible < len(rows)
-        namew = min(16, max([11] + [text_width(e["name"]) for e in entries]))
+        namew = min(16, max([11] + [text_width(self.theme_name(e)) for e in entries]))
         sx = 7 + namew  # the swatches
         for j, (what, val) in enumerate(rows[off:off + visible]):
             y = top + 1 + j
@@ -342,9 +344,10 @@ class ThemesMixin:
             mine = e["kind"] != "gallery" and e["name"] == st["current"]
             a = self.attr(None, "bold" if mine else "")
             if on:
-                self.put(y, 4, " " + fit(e["name"], min(namew, room - 7)).ljust(namew) + " ", a | self.c.A_REVERSE)
+                name = fit(self.theme_name(e), min(namew, room - 7))
+                self.put(y, 4, " " + name + " " * (namew - text_width(name)) + " ", a | self.c.A_REVERSE)
             else:
-                self.put(y, 5, fit(e["name"], min(namew, room - 6)), a)
+                self.put(y, 5, fit(self.theme_name(e), min(namew, room - 6)), a)
             palette = self.theme_entry_palette(e)[0] if e["kind"] == "gallery" else e["name"]
             x = sx
             if palette is not None and sx + 14 <= room:
@@ -354,6 +357,11 @@ class ThemesMixin:
                 self.put(y, x, fit(tag[0], room - 1 - x), tag[1])
         if more:
             self.put(bottom - 1, lw - 2, "↓", dim)
+
+    @staticmethod
+    def theme_name(e):
+        """A row's theme as the view shows it: none in the UI's language; a gallery theme by its own name."""
+        return e["name"] if e["kind"] == "gallery" else theme_label(e["name"])
 
     def theme_tag(self, e):
         """(text, attr) after a theme's colors in the list."""
@@ -412,7 +420,7 @@ class ThemesMixin:
             actions(("⏎", _("try again") if isinstance(self.theme_gallery, str)
                      else _("download the list")))
         else:
-            title = e["name"]
+            title = self.theme_name(e)
             extra = {"gallery": _("· from the gallery"), "built-in": _("· built-in"),
                      "yours": _("· yours")}[e["kind"]]
             if e.get("desc"):
@@ -432,7 +440,7 @@ class ThemesMixin:
                         key = self.PALETTE[i + 4 * j]
                         hexa = (palette.get(key) or xterm_hex(COLORS[key])).lower()
                         dx = j * colw
-                        row += [(dx, "■", self.attr(key, theme=theme), None), (dx + 2, key, 0, None)]
+                        row += [(dx, "■", self.attr(key, theme=theme), None), (dx + 2, color_label(key), 0, None)]
                         if colw >= 20:
                             row.append((dx + 11, hexa, dim, None))
                     rows.append((3, row))

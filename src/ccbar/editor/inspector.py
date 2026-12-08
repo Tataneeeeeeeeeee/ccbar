@@ -9,7 +9,7 @@ from ..helpers import clip, fit, text_width
 from ..i18n import _, ordinal
 from ..presets import item_name
 from ..render import render_text
-from ..style import COLOR_KEYS, COLOR_NAMES, HEX, ZONES, is_color
+from ..style import COLOR_KEYS, COLOR_NAMES, HEX, ZONES, color_label, is_color
 from .options import (SWATCHES, fmt_amount, fmt_value, item_fields, option_groups, option_help, short_label,
     wrap_words)
 
@@ -66,7 +66,7 @@ class InspectorMixin:
     def value_text(self, key, kind, value, unit=""):
         """An option's value as the inspector and the options panel write it."""
         if key in COLOR_KEYS and value in (None, "default"):
-            return _("none") if key == "bg" else _("default")
+            return _("none") if key == "bg" else color_label("default")
         if kind in ("text", "combo") and not value:
             return _("always") if key == "when" else _("none")
         if key == "when":
@@ -98,7 +98,8 @@ class InspectorMixin:
         if focus:
             return [(f" {text} ", self.attr("claude", "bold") | rev)]
         if key in COLOR_KEYS and key != "bg" and value == "auto":
-            return [("auto  ", 0), ("green", self.attr("green")), (" → ", dim), ("red", self.attr("red"))]
+            return [("auto  ", 0), (color_label("green"), self.attr("green")), (" → ", dim),
+                    (color_label("red"), self.attr("red"))]
         if key == "bg" and value not in (None, "default"):
             return [(f" {text} ", self.attr(None, "", value))]
         if key in COLOR_KEYS:
@@ -356,7 +357,7 @@ class InspectorMixin:
             yy, xx = y + 1 + j // 4, x + (j % 4) * 12
             self.put(yy, xx, "■", self.attr(name if name != "default" else None))
             on = key in COLOR_KEYS and value == name
-            self.put(yy, xx + 2, name, self.attr("claude", "bold") | self.c.A_REVERSE if on else dim)
+            self.put(yy, xx + 2, color_label(name), self.attr("claude", "bold") | self.c.A_REVERSE if on else dim)
         more = len(COLOR_NAMES) - len(SWATCHES) - 1
         self.put(y + 3, x, _("auto  #hex  … {more} more with ←→", more=more), dim)
 

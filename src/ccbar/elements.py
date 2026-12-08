@@ -79,7 +79,19 @@ def m_tokens(c, o):
     tout = get(c.d, "context_window.total_output_tokens")
     if tin is None and tout is None:
         return None
-    return f"in {fmt_tokens(tin or 0)} out {fmt_tokens(tout or 0)}"
+    return _("in {input} out {output}", input=fmt_tokens(tin or 0), output=fmt_tokens(tout or 0))
+
+
+# Claude Code's effort levels in the UI's language, short: the status line counts every column. A level ccbar does
+# not know shows as Claude Code sends it, and a condition (effort=high) reads the level, not this.
+EFFORT_LABELS = {"low": _("low", context="effort"), "medium": _("medium", context="effort"),
+                 "high": _("high", context="effort"), "xhigh": _("xhigh", context="effort"),
+                 "max": _("max", context="effort")}
+
+
+def m_effort(c, o):
+    level = get(c.d, "effort.level")
+    return None if level in (None, "") else EFFORT_LABELS.get(level, str(level))
 
 
 def m_cache(c, o):
@@ -193,7 +205,7 @@ def m_pr(c, o):
     out = [seg("PR ", o["color"], o["style"]), seg(label, o["color"], o["style"], get(c.d, "pr.url"))]
     state = {
         "approved": ("✓", "green", ""), "changes_requested": ("✗", "red", ""),
-        "pending": ("●", "yellow", ""), "draft": ("draft", None, "dim"),
+        "pending": ("●", "yellow", ""), "draft": (_("draft"), None, "dim"),
     }.get(get(c.d, "pr.review_state"))
     if state:
         out += [seg(" "), seg(*state)]
@@ -331,11 +343,11 @@ MODULES = {
     "model": module(_("Model"), _("Model name (Opus 5.5…)"),
                     field("model.display_name"), color="cyan"),
     "effort": module(_("Effort"), _("Reasoning effort (low → max)"),
-                     field("effort.level"), style="dim", join="space"),
+                     m_effort, style="dim", join="space"),
     "thinking": module(_("Thinking"), _("Shown when extended thinking is on"),
-                       flag("thinking.enabled", "thinking"), color="purple"),
+                       flag("thinking.enabled", _("thinking")), color="purple"),
     "fast": module(_("Fast mode"), _("Shown when fast mode is on"),
-                   flag("fast_mode", "fast"), color="gold"),
+                   flag("fast_mode", _("fast")), color="gold"),
     "output_style": module(_("Output style"),
                            _("Active output style (hidden when default)"),
                            m_output_style, style="dim"),

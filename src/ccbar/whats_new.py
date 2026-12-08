@@ -11,8 +11,14 @@ from .paths import STATE_PATH
 from .update import parse_version
 
 # A few lines per version, written for the people who use ccbar, in English (each language's table translates them,
-# _(line) shows them): the newest first. A test checks that the version being released has its lines.
+# _(line) shows them): the newest first. A test checks that the version being released has its lines: 3 to 6
+# for a minor version, 1 to 6 for a patch (2.5.1).
 WHATS_NEW = {
+    "2.5.1": [
+        "French, Spanish and German leave no English word in the status line and the editor: tokens, effort, colors, "
+        "styles and the theme none.",
+        "A wrapped text no longer leaves a short word alone on its last line, as on the welcome screen.",
+    ],
     "2.5.0": [
         "Every element's name shows in your language in the editor, Prompt cache and Fast mode included.",
         "This folder, in Settings (g): f gives the folder you are in a layout of its own, f again takes it away.",

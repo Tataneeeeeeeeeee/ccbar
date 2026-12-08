@@ -192,6 +192,39 @@ def rgb_to_8(rgb):
 
 STYLES = ["normal", "dim", "bold"]
 JOINS = ["sep", "space", "none"]
+
+# What the editor shows for a color, a style or the theme none, in the UI's language. Configs, presets and themes
+# keep the English names (they are what ccbar reads): only these labels change. claude is a name, auto a word of
+# every language, a #hex color stays as it is.
+COLOR_LABELS = {
+    "default": _("default", context="color"), "black": _("black", context="color"),
+    "red": _("red", context="color"), "green": _("green", context="color"),
+    "yellow": _("yellow", context="color"), "blue": _("blue", context="color"),
+    "magenta": _("magenta", context="color"), "cyan": _("cyan", context="color"),
+    "white": _("white", context="color"), "gray": _("gray", context="color"),
+    "darkgray": _("darkgray", context="color"), "orange": _("orange", context="color"),
+    "gold": _("gold", context="color"), "lime": _("lime", context="color"), "teal": _("teal", context="color"),
+    "sky": _("sky", context="color"), "navy": _("navy", context="color"), "purple": _("purple", context="color"),
+    "pink": _("pink", context="color"),
+}
+STYLE_LABELS = {"normal": _("normal", context="style"), "dim": _("dim", context="style"),
+                "bold": _("bold", context="style")}
+
+
+def color_label(name):
+    """A color as the editor shows it: its name in the UI's language (jaune for yellow); claude, auto, a hex
+    color or a name ccbar does not know as it is."""
+    return COLOR_LABELS.get(name, str(name))
+
+
+def style_label(name):
+    return STYLE_LABELS.get(name, str(name))
+
+
+def theme_label(name):
+    """A theme as the editor shows it: none (the terminal's colors) in the UI's language, the others by their
+    name."""
+    return _("none", context="theme") if name in (None, "none") else str(name)
 ZONES = ["left", "center", "right"]
 
 BARS = {

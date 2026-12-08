@@ -54,7 +54,7 @@ import threading
 import time
 import unicodedata
 
-__version__ = "2.5.0"
+__version__ = "2.5.1"
 USAGE = __doc__  # for ccbar --help: in the package, each module has a __doc__ of its own
 
 
@@ -597,7 +597,6 @@ class German(English):
             "· empty": "· leer",
             "Empty line · a adds an element · D deletes the line":
                 "Leere Zeile · a fügt ein Element hinzu · D löscht die Zeile",
-            "default": "Standard",
             "always": "immer",
             "global": "global",
             "off": "aus",
@@ -706,7 +705,7 @@ class German(English):
             "The text's color; auto follows the level: green, then yellow, then red.":
                 "Die Textfarbe; auto folgt dem Pegel: grün, dann gelb, dann rot.",
             "A background behind the element; none keeps the terminal's.":
-                "Ein Hintergrund hinter dem Element; none behält den des Terminals.",
+                "Ein Hintergrund hinter dem Element; keine behält den des Terminals.",
             "Normal, bold or dim text.": "Normaler, fetter oder blasser Text.",
             "Brackets around the element: [ ] ( ) ⟨ ⟩…": "Klammern um das Element: [ ] ( ) ⟨ ⟩…",
             "A text shown before the value, like 5h before a quota.": "Ein Text vor dem Wert, wie 5h vor einem Limit.",
@@ -866,7 +865,7 @@ class German(English):
                 "Steht zwischen Elementen, die der Trenner verbindet (Option Verbinden eines Elements). ⏎ tippt einen "
                 "eigenen.",
             "The separator's color; default is the terminal's text color.":
-                "Die Farbe des Trenners; default ist die Textfarbe des Terminals.",
+                "Die Farbe des Trenners; Standard ist die Textfarbe des Terminals.",
             "Normal, dim or bold: dim keeps the separators in the background.":
                 "Normal, blass oder fett: blass hält die Trenner im Hintergrund.",
             "Draws everything with ASCII stand-ins of the same width, for terminals and fonts without Unicode.":
@@ -889,9 +888,9 @@ class German(English):
             "draws it only as the session changes.":
                 "Claude Code zeichnet die Statuszeile alle paar Sekunden neu, damit Zeiten und Limits aktuell "
                 "bleiben; aus zeichnet sie nur, wenn sich die Sitzung ändert.",
-            "The spent element and the Usage view compare today's cost with it; 0 means no budget.\n"
+            "The {spent} element and the Usage view compare today's cost with it; 0 means no budget.\n"
             "Alerts, when on, also warn you once a budget is passed.":
-                "Das Element spent und die Ansicht Verbrauch vergleichen die heutigen Kosten damit; 0 heißt kein "
+                "Das Element {spent} und die Ansicht Verbrauch vergleichen die heutigen Kosten damit; 0 heißt kein "
                 "Budget.\n"
                 "Alarme warnen, wenn an, auch einmal, sobald ein Budget überschritten ist.",
             "The same for the week, from Monday (the last 7 days use it too); 0 means no budget.":
@@ -1000,21 +999,26 @@ class German(English):
             "{name}: a hex color, #rgb or #rrggbb": "{name}: eine Hex-Farbe, #rgb oder #rrggbb",
             "not a hex color: {typed} (#rgb or #rrggbb, e.g. #d97757)":
                 "keine Hex-Farbe: {typed} (#rgb oder #rrggbb, z. B. #d97757)",
+            "{name}: back to the terminal's {color}": "{name}: zurück zu {color} des Terminals",
             "{name}: back to {base}'s {color}": "{name}: zurück zu {color} von {base}",
             "Editing ": "Bearbeite ",
             ", your current theme — s saves it, and your status line follows":
                 ", dein aktuelles Theme — s speichert es, und deine Statuszeile folgt",
             " on your layout — s saves it, ⏎ in Themes applies it":
                 " auf deinem Layout — s speichert es, ⏎ in Themes wendet es an",
+            "· from none": "· ohne Basis-Theme",
             "· from {base}": "· von {base}",
             "Colors of {theme}": "Farben von {theme}",
+            "from none": "vom Terminal",
             "from {base}": "von {base}",
             "From none: the terminal's own {name}, shown here with its usual shade. ←→ makes it darker or lighter, ⏎ "
             "types a hex.":
-                "Von none: das {name} des Terminals, hier in seinem üblichen Ton. ←→ macht es dunkler oder heller, ⏎ "
+                "Ohne Theme: {name} wie im Terminal, hier in seinem üblichen Ton. ←→ macht es dunkler oder heller, ⏎ "
                 "tippt ein Hex.",
             "As in {base}. ←→ makes it darker or lighter keeping its hue, ⏎ types a hex.":
                 "Wie in {base}. ←→ macht es dunkler oder heller bei gleichem Farbton, ⏎ tippt ein Hex.",
+            "Yours: the terminal has {color}, r goes back to it.":
+                "Deins: das Terminal hat {color}, r geht dahin zurück.",
             "Yours: {base} has {color}, r goes back to it.": "Deins: {base} hat {color}, r geht dahin zurück.",
 
             # src/ccbar/editor/themes_view.py
@@ -1035,6 +1039,7 @@ class German(English):
             "n starts from a theme: highlight one first": "n geht von einem Theme aus: markiere zuerst eins",
             "No theme matches: this is your layout": "Kein Theme passt: das ist dein Layout",
             " — ⏎ downloads the gallery: themes made by others": " — ⏎ lädt die Galerie: Themes von anderen",
+            ("Previewing ", "none"): "Vorschau: ",
             ", your current theme": ", dein aktuelles Theme",
             " on your layout — nothing changes until you apply it":
                 " auf deinem Layout — nichts ändert sich, bis du es anwendest",
@@ -1045,7 +1050,7 @@ class German(English):
             "Themes that people made with ccbar and shared, from the ccbar repository on GitHub.":
                 "Themes, die Leute mit ccbar gebaut und geteilt haben, aus dem ccbar-Repository auf GitHub.",
             "Palette": "Palette",
-            "none: your terminal's own colors": "none: die Farben deines Terminals",
+            "none: your terminal's own colors": "keins: die Farben deines Terminals",
             "{n} named colors; your elements keep theirs": "{n} benannte Farben; deine Elemente behalten ihre",
             "File": "Datei",
             "install it, then apply it (one step to undo)":
@@ -1120,18 +1125,27 @@ class German(English):
 
             # src/ccbar/elements.py
             "full": "voll",
+            "in {input} out {output}": "ein {input} aus {output}",
+            ("low", "effort"): "wenig",
+            ("medium", "effort"): "mittel",
+            ("high", "effort"): "hoch",
+            ("xhigh", "effort"): "hoch+",
+            ("max", "effort"): "max",
             "cache": "Cache",
             "warm": "warm",
             "cold": "kalt",
+            "draft": "Entwurf",
             "in": "in",
             "Model": "Modell",
             "Model name (Opus 5.5…)": "Modellname (Opus 5.5…)",
             "Effort": "Effort",
-            "Reasoning effort (low → max)": "Reasoning-Effort (low → max)",
+            "Reasoning effort (low → max)": "Reasoning-Effort (wenig → max)",
             "Thinking": "Thinking",
             "Shown when extended thinking is on": "Gezeigt, wenn Extended Thinking an ist",
+            "thinking": "thinking",
             "Fast mode": "Fast Mode",
             "Shown when fast mode is on": "Gezeigt, wenn der Fast Mode an ist",
+            "fast": "fast",
             "Output style": "Output-Style",
             "Active output style (hidden when default)": "Aktiver Output-Style (verborgen, wenn default)",
             "Session name": "Sitzungsname",
@@ -1148,7 +1162,7 @@ class German(English):
             "Context window usage": "Belegung des Kontextfensters",
             "200k warning": "200k-Warnung",
             "Shown when the context exceeds 200k tokens": "Gezeigt, wenn der Kontext 200k Tokens übersteigt",
-            "Tokens in/out": "Tokens in/out",
+            "Tokens in/out": "Tokens ein/aus",
             "Session token totals": "Token-Summen der Sitzung",
             "Prompt cache": "Prompt-Cache",
             "Warm/cold, hit ratio, expiry": "Warm/kalt, Trefferquote, Ablauf",
@@ -1337,6 +1351,29 @@ class German(English):
             "unknown color name '{key}'": "unbekannter Farbname „{key}“",
             "{key}: '{value}' is not a #rrggbb color": "{key}: „{value}“ ist keine #rrggbb-Farbe",
             "no theme named '{name}'": "kein Theme namens „{name}“",
+            ("default", "color"): "Standard",
+            ("black", "color"): "schwarz",
+            ("red", "color"): "rot",
+            ("green", "color"): "grün",
+            ("yellow", "color"): "gelb",
+            ("blue", "color"): "blau",
+            ("magenta", "color"): "magenta",
+            ("cyan", "color"): "cyan",
+            ("white", "color"): "weiß",
+            ("gray", "color"): "grau",
+            ("darkgray", "color"): "dunkelgrau",
+            ("orange", "color"): "orange",
+            ("gold", "color"): "gold",
+            ("lime", "color"): "hellgrün",
+            ("teal", "color"): "petrol",
+            ("sky", "color"): "himmelblau",
+            ("navy", "color"): "marineblau",
+            ("purple", "color"): "lila",
+            ("pink", "color"): "rosa",
+            ("normal", "style"): "normal",
+            ("dim", "style"): "blass",
+            ("bold", "style"): "fett",
+            ("none", "theme"): "keins",
 
             # src/ccbar/themes.py
             "yours": "deins",
@@ -1388,6 +1425,13 @@ class German(English):
             "  … and {below} more": "  … und {below} weitere",
 
             # src/ccbar/whats_new.py
+            "French, Spanish and German leave no English word in the status line and the editor: tokens, effort, "
+            "colors, styles and the theme none.":
+                "Deutsch, Französisch und Spanisch lassen kein englisches Wort mehr in Statuszeile und Editor: "
+                "Tokens, Effort, Farben, Stile und das Theme keins.",
+            "A wrapped text no longer leaves a short word alone on its last line, as on the welcome screen.":
+                "Ein umbrochener Text lässt kein kurzes Wort mehr allein in seiner letzten Zeile, wie auf dem "
+                "Willkommensbildschirm.",
             "Every element's name shows in your language in the editor, Prompt cache and Fast mode included.":
                 "Der Name jedes Elements erscheint im Editor in deiner Sprache, auch Prompt-Cache und Fast Mode.",
             "This folder, in Settings (g): f gives the folder you are in a layout of its own, f again takes it away.":
@@ -1920,7 +1964,6 @@ class Spanish(English):
             "· empty": "· vacía",
             "Empty line · a adds an element · D deletes the line":
                 "Línea vacía · a añade un elemento · D borra la línea",
-            "default": "por defecto",
             "always": "siempre",
             "global": "global",
             "off": "no",
@@ -2193,7 +2236,7 @@ class Spanish(English):
                 "Va entre los elementos unidos por el separador (la opción Unir de un elemento). ⏎ para escribir el "
                 "tuyo.",
             "The separator's color; default is the terminal's text color.":
-                "El color del separador; «por defecto» es el color del texto del terminal.",
+                "El color del separador; «estándar» es el color del texto del terminal.",
             "Normal, dim or bold: dim keeps the separators in the background.":
                 "Normal, atenuado o negrita: atenuado deja los separadores en segundo plano.",
             "Draws everything with ASCII stand-ins of the same width, for terminals and fonts without Unicode.":
@@ -2217,9 +2260,9 @@ class Spanish(English):
             "draws it only as the session changes.":
                 "Claude Code vuelve a dibujar la status line cada tantos segundos, para que las horas y las cuotas "
                 "estén al día; con «no», solo la dibuja cuando cambia la sesión.",
-            "The spent element and the Usage view compare today's cost with it; 0 means no budget.\n"
+            "The {spent} element and the Usage view compare today's cost with it; 0 means no budget.\n"
             "Alerts, when on, also warn you once a budget is passed.":
-                "El elemento spent y la vista Uso comparan con él el costo de hoy; 0 significa sin presupuesto.\n"
+                "El elemento {spent} y la vista Uso comparan con él el costo de hoy; 0 significa sin presupuesto.\n"
                 "Las alertas, si están activadas, también te avisan una vez superado un presupuesto.",
             "The same for the week, from Monday (the last 7 days use it too); 0 means no budget.":
                 "Lo mismo para la semana, desde el lunes (los últimos 7 días también lo usan); 0 significa sin "
@@ -2324,20 +2367,24 @@ class Spanish(English):
             "{name}: a hex color, #rgb or #rrggbb": "{name}: un color hex, #rgb o #rrggbb",
             "not a hex color: {typed} (#rgb or #rrggbb, e.g. #d97757)":
                 "no es un color hex: {typed} (#rgb o #rrggbb, p. ej. #d97757)",
+            "{name}: back to the terminal's {color}": "{name}: vuelve al {color} del terminal",
             "{name}: back to {base}'s {color}": "{name}: vuelve al {color} de {base}",
             "Editing ": "Editando ",
             ", your current theme — s saves it, and your status line follows":
                 ", tu tema actual — s lo guarda, y tu status line lo sigue",
             " on your layout — s saves it, ⏎ in Themes applies it": " en tu diseño — s lo guarda, ⏎ en Temas lo aplica",
+            "· from none": "· sin tema base",
             "· from {base}": "· a partir de {base}",
             "Colors of {theme}": "Colores de {theme}",
+            "from none": "del terminal",
             "from {base}": "de {base}",
             "From none: the terminal's own {name}, shown here with its usual shade. ←→ makes it darker or lighter, ⏎ "
             "types a hex.":
-                "Desde none: el {name} propio del terminal, mostrado aquí con su tono habitual. ←→ lo oscurece o lo "
+                "Sin tema: el {name} propio del terminal, mostrado aquí con su tono habitual. ←→ lo oscurece o lo "
                 "aclara, ⏎ para escribir un hex.",
             "As in {base}. ←→ makes it darker or lighter keeping its hue, ⏎ types a hex.":
                 "Como en {base}. ←→ lo oscurece o lo aclara manteniendo su tono, ⏎ para escribir un hex.",
+            "Yours: the terminal has {color}, r goes back to it.": "Tuyo: el terminal tiene {color}, r vuelve a él.",
             "Yours: {base} has {color}, r goes back to it.": "Tuyo: {base} tiene {color}, r vuelve a él.",
 
             # src/ccbar/editor/themes_view.py
@@ -2358,6 +2405,7 @@ class Spanish(English):
             "n starts from a theme: highlight one first": "n parte de un tema: resalta uno primero",
             "No theme matches: this is your layout": "Ningún tema coincide: este es tu diseño",
             " — ⏎ downloads the gallery: themes made by others": " — ⏎ descarga la galería: temas hechos por otros",
+            ("Previewing ", "none"): "Vista previa: ",
             ", your current theme": ", tu tema actual",
             " on your layout — nothing changes until you apply it": " en tu diseño — nada cambia hasta que lo apliques",
             "none yet: n makes one from a theme": "ninguno: n crea uno desde un tema",
@@ -2441,18 +2489,27 @@ class Spanish(English):
 
             # src/ccbar/elements.py
             "full": "tope",
+            "in {input} out {output}": "ent. {input} sal. {output}",
+            ("low", "effort"): "bajo",
+            ("medium", "effort"): "medio",
+            ("high", "effort"): "alto",
+            ("xhigh", "effort"): "alto+",
+            ("max", "effort"): "máx",
             "cache": "caché",
             "warm": "caliente",
             "cold": "fría",
+            "draft": "borrador",
             "in": "en",
             "Model": "Modelo",
             "Model name (Opus 5.5…)": "Nombre del modelo (Opus 5.5…)",
             "Effort": "Esfuerzo",
-            "Reasoning effort (low → max)": "Nivel de esfuerzo (low → max)",
+            "Reasoning effort (low → max)": "Nivel de esfuerzo (bajo → máx)",
             "Thinking": "Pensamiento",
             "Shown when extended thinking is on": "Se muestra cuando el pensamiento extendido está activado",
+            "thinking": "pensando",
             "Fast mode": "Modo rápido",
             "Shown when fast mode is on": "Se muestra cuando el modo rápido está activado",
+            "fast": "rápido",
             "Output style": "Estilo de salida",
             "Active output style (hidden when default)": "Output style activo (oculto si es default)",
             "Session name": "Nombre de sesión",
@@ -2469,7 +2526,7 @@ class Spanish(English):
             "Context window usage": "Uso de la ventana de contexto",
             "200k warning": "Aviso 200k",
             "Shown when the context exceeds 200k tokens": "Se muestra cuando el contexto supera 200k tokens",
-            "Tokens in/out": "Tokens in/out",
+            "Tokens in/out": "Tokens ent./sal.",
             "Session token totals": "Total de tokens de la sesión",
             "Prompt cache": "Caché de prompt",
             "Warm/cold, hit ratio, expiry": "Caliente/fría, hit ratio, caducidad",
@@ -2658,6 +2715,29 @@ class Spanish(English):
             "unknown color name '{key}'": "nombre de color desconocido «{key}»",
             "{key}: '{value}' is not a #rrggbb color": "{key}: «{value}» no es un color #rrggbb",
             "no theme named '{name}'": "no hay ningún tema llamado «{name}»",
+            ("default", "color"): "estándar",
+            ("black", "color"): "negro",
+            ("red", "color"): "rojo",
+            ("green", "color"): "verde",
+            ("yellow", "color"): "amarillo",
+            ("blue", "color"): "azul",
+            ("magenta", "color"): "magenta",
+            ("cyan", "color"): "cian",
+            ("white", "color"): "blanco",
+            ("gray", "color"): "gris",
+            ("darkgray", "color"): "gris oscuro",
+            ("orange", "color"): "naranja",
+            ("gold", "color"): "dorado",
+            ("lime", "color"): "lima",
+            ("teal", "color"): "turquesa",
+            ("sky", "color"): "celeste",
+            ("navy", "color"): "marino",
+            ("purple", "color"): "morado",
+            ("pink", "color"): "rosa",
+            ("normal", "style"): "normal",
+            ("dim", "style"): "atenuado",
+            ("bold", "style"): "negrita",
+            ("none", "theme"): "ninguno",
 
             # src/ccbar/themes.py
             "yours": "tuyo",
@@ -2709,6 +2789,13 @@ class Spanish(English):
             "  … and {below} more": "  … y {below} más",
 
             # src/ccbar/whats_new.py
+            "French, Spanish and German leave no English word in the status line and the editor: tokens, effort, "
+            "colors, styles and the theme none.":
+                "El español, el francés y el alemán ya no dejan palabras en inglés en la status line ni en el editor: "
+                "tokens, esfuerzo, colores, estilos y el tema ninguno.",
+            "A wrapped text no longer leaves a short word alone on its last line, as on the welcome screen.":
+                "Un texto de varias líneas ya no deja una palabra corta sola en su última línea, como en la pantalla "
+                "de bienvenida.",
             "Every element's name shows in your language in the editor, Prompt cache and Fast mode included.":
                 "El nombre de cada elemento se ve en tu idioma en el editor, Caché de prompt y Modo rápido incluidos.",
             "This folder, in Settings (g): f gives the folder you are in a layout of its own, f again takes it away.":
@@ -3245,7 +3332,6 @@ class French(English):
             "· empty": "· vide",
             "Empty line · a adds an element · D deletes the line":
                 "Ligne vide · a y ajoute un élément · D supprime la ligne",
-            "default": "défaut",
             "always": "toujours",
             "global": "global",
             "off": "non",
@@ -3543,9 +3629,9 @@ class French(English):
             "draws it only as the session changes.":
                 "Claude Code redessine la status line toutes les tant de secondes, pour que les heures et les quotas "
                 "restent à jour ; non la redessine seulement quand la session change.",
-            "The spent element and the Usage view compare today's cost with it; 0 means no budget.\n"
+            "The {spent} element and the Usage view compare today's cost with it; 0 means no budget.\n"
             "Alerts, when on, also warn you once a budget is passed.":
-                "L'élément dépensé et la vue Usage y comparent le coût du jour ; 0 veut dire aucun budget.\n"
+                "L'élément {spent} et la vue Usage y comparent le coût du jour ; 0 veut dire aucun budget.\n"
                 "Les alertes, si elles sont activées, préviennent aussi quand un budget est dépassé.",
             "The same for the week, from Monday (the last 7 days use it too); 0 means no budget.":
                 "Pareil pour la semaine, depuis lundi (les 7 derniers jours aussi) ; 0 veut dire aucun budget.",
@@ -3656,21 +3742,25 @@ class French(English):
             "{name}: a hex color, #rgb or #rrggbb": "{name} : une couleur hex, #rvb ou #rrvvbb",
             "not a hex color: {typed} (#rgb or #rrggbb, e.g. #d97757)":
                 "pas une couleur hex : {typed} (#rvb ou #rrvvbb, par ex. #d97757)",
+            "{name}: back to the terminal's {color}": "{name} : retour au {color} du terminal",
             "{name}: back to {base}'s {color}": "{name} : retour à celui de {base}, {color}",
             "Editing ": "Modification de ",
             ", your current theme — s saves it, and your status line follows":
                 ", ton thème actuel — s le sauve, et ta status line suit",
             " on your layout — s saves it, ⏎ in Themes applies it":
                 " sur ta disposition — s le sauve, ⏎ dans Thèmes l'applique",
+            "· from none": "· sans thème de base",
             "· from {base}": "· depuis {base}",
             "Colors of {theme}": "Couleurs de {theme}",
+            "from none": "du terminal",
             "from {base}": "de {base}",
             "From none: the terminal's own {name}, shown here with its usual shade. ←→ makes it darker or lighter, ⏎ "
             "types a hex.":
-                "De none : le {name} du terminal, montré ici dans sa teinte habituelle. ←→ l'assombrit ou "
+                "Sans thème : le {name} du terminal, montré ici dans sa teinte habituelle. ←→ l'assombrit ou "
                 "l'éclaircit, ⏎ pour taper un hex.",
             "As in {base}. ←→ makes it darker or lighter keeping its hue, ⏎ types a hex.":
                 "Comme dans {base}. ←→ l'assombrit ou l'éclaircit en gardant sa teinte, ⏎ pour taper un hex.",
+            "Yours: the terminal has {color}, r goes back to it.": "À toi : le terminal a {color}, r y revient.",
             "Yours: {base} has {color}, r goes back to it.": "À toi : {base} a {color}, r y revient.",
 
             # src/ccbar/editor/themes_view.py
@@ -3693,6 +3783,7 @@ class French(English):
             "No theme matches: this is your layout": "Aucun thème ne correspond : voici ta disposition",
             " — ⏎ downloads the gallery: themes made by others":
                 " — ⏎ télécharge la galerie : des thèmes faits par d'autres",
+            ("Previewing ", "none"): "Aperçu : ",
             ", your current theme": ", ton thème actuel",
             " on your layout — nothing changes until you apply it":
                 " sur ta disposition — rien ne change tant que tu ne l'appliques pas",
@@ -3775,18 +3866,27 @@ class French(English):
 
             # src/ccbar/elements.py
             "full": "plein",
+            "in {input} out {output}": "ent. {input} sort. {output}",
+            ("low", "effort"): "bas",
+            ("medium", "effort"): "moyen",
+            ("high", "effort"): "élevé",
+            ("xhigh", "effort"): "élevé+",
+            ("max", "effort"): "max",
             "cache": "cache",
             "warm": "chaud",
             "cold": "froid",
+            "draft": "brouillon",
             "in": "dans",
             "Model": "Modèle",
             "Model name (Opus 5.5…)": "Nom du modèle (Opus 5.5…)",
             "Effort": "Effort",
-            "Reasoning effort (low → max)": "Niveau d'effort (low → max)",
+            "Reasoning effort (low → max)": "Niveau d'effort (bas → max)",
             "Thinking": "Réflexion",
             "Shown when extended thinking is on": "Affiché si la réflexion étendue est active",
+            "thinking": "réflexion",
             "Fast mode": "Mode rapide",
             "Shown when fast mode is on": "Affiché si le mode rapide est actif",
+            "fast": "rapide",
             "Output style": "Style de sortie",
             "Active output style (hidden when default)": "Output style actif (masqué si default)",
             "Session name": "Nom de session",
@@ -3803,7 +3903,7 @@ class French(English):
             "Context window usage": "Remplissage de la fenêtre de contexte",
             "200k warning": "Alerte 200k",
             "Shown when the context exceeds 200k tokens": "Affiché si le contexte dépasse 200k tokens",
-            "Tokens in/out": "Tokens in/out",
+            "Tokens in/out": "Tokens ent./sort.",
             "Session token totals": "Tokens consommés sur la session",
             "Prompt cache": "Cache de prompt",
             "Warm/cold, hit ratio, expiry": "Chaud/froid, hit ratio, expiration",
@@ -3993,6 +4093,29 @@ class French(English):
             "unknown color name '{key}'": "nom de couleur inconnu « {key} »",
             "{key}: '{value}' is not a #rrggbb color": "{key} : « {value} » n'est pas une couleur #rrvvbb",
             "no theme named '{name}'": "aucun thème nommé « {name} »",
+            ("default", "color"): "défaut",
+            ("black", "color"): "noir",
+            ("red", "color"): "rouge",
+            ("green", "color"): "vert",
+            ("yellow", "color"): "jaune",
+            ("blue", "color"): "bleu",
+            ("magenta", "color"): "magenta",
+            ("cyan", "color"): "cyan",
+            ("white", "color"): "blanc",
+            ("gray", "color"): "gris",
+            ("darkgray", "color"): "gris foncé",
+            ("orange", "color"): "orange",
+            ("gold", "color"): "or",
+            ("lime", "color"): "vert lime",
+            ("teal", "color"): "sarcelle",
+            ("sky", "color"): "ciel",
+            ("navy", "color"): "marine",
+            ("purple", "color"): "violet",
+            ("pink", "color"): "rose",
+            ("normal", "style"): "normal",
+            ("dim", "style"): "atténué",
+            ("bold", "style"): "gras",
+            ("none", "theme"): "aucun",
 
             # src/ccbar/themes.py
             "yours": "à toi",
@@ -4045,6 +4168,13 @@ class French(English):
             "  … and {below} more": "  … et {below} autres",
 
             # src/ccbar/whats_new.py
+            "French, Spanish and German leave no English word in the status line and the editor: tokens, effort, "
+            "colors, styles and the theme none.":
+                "Le français, l'espagnol et l'allemand ne laissent plus de mot anglais dans la status line et "
+                "l'éditeur : tokens, effort, couleurs, styles et le thème aucun.",
+            "A wrapped text no longer leaves a short word alone on its last line, as on the welcome screen.":
+                "Un texte sur plusieurs lignes ne laisse plus un mot court seul sur sa dernière ligne, comme sur "
+                "l'écran de bienvenue.",
             "Every element's name shows in your language in the editor, Prompt cache and Fast mode included.":
                 "Le nom de chaque élément s'affiche dans ta langue dans l'éditeur, Cache de prompt et Mode rapide "
                 "compris.",
@@ -4402,6 +4532,39 @@ def rgb_to_8(rgb):
 
 STYLES = ["normal", "dim", "bold"]
 JOINS = ["sep", "space", "none"]
+
+# What the editor shows for a color, a style or the theme none, in the UI's language. Configs, presets and themes
+# keep the English names (they are what ccbar reads): only these labels change. claude is a name, auto a word of
+# every language, a #hex color stays as it is.
+COLOR_LABELS = {
+    "default": _("default", context="color"), "black": _("black", context="color"),
+    "red": _("red", context="color"), "green": _("green", context="color"),
+    "yellow": _("yellow", context="color"), "blue": _("blue", context="color"),
+    "magenta": _("magenta", context="color"), "cyan": _("cyan", context="color"),
+    "white": _("white", context="color"), "gray": _("gray", context="color"),
+    "darkgray": _("darkgray", context="color"), "orange": _("orange", context="color"),
+    "gold": _("gold", context="color"), "lime": _("lime", context="color"), "teal": _("teal", context="color"),
+    "sky": _("sky", context="color"), "navy": _("navy", context="color"), "purple": _("purple", context="color"),
+    "pink": _("pink", context="color"),
+}
+STYLE_LABELS = {"normal": _("normal", context="style"), "dim": _("dim", context="style"),
+                "bold": _("bold", context="style")}
+
+
+def color_label(name):
+    """A color as the editor shows it: its name in the UI's language (jaune for yellow); claude, auto, a hex
+    color or a name ccbar does not know as it is."""
+    return COLOR_LABELS.get(name, str(name))
+
+
+def style_label(name):
+    return STYLE_LABELS.get(name, str(name))
+
+
+def theme_label(name):
+    """A theme as the editor shows it: none (the terminal's colors) in the UI's language, the others by their
+    name."""
+    return _("none", context="theme") if name in (None, "none") else str(name)
 ZONES = ["left", "center", "right"]
 
 BARS = {
@@ -5370,7 +5533,19 @@ def m_tokens(c, o):
     tout = get(c.d, "context_window.total_output_tokens")
     if tin is None and tout is None:
         return None
-    return f"in {fmt_tokens(tin or 0)} out {fmt_tokens(tout or 0)}"
+    return _("in {input} out {output}", input=fmt_tokens(tin or 0), output=fmt_tokens(tout or 0))
+
+
+# Claude Code's effort levels in the UI's language, short: the status line counts every column. A level ccbar does
+# not know shows as Claude Code sends it, and a condition (effort=high) reads the level, not this.
+EFFORT_LABELS = {"low": _("low", context="effort"), "medium": _("medium", context="effort"),
+                 "high": _("high", context="effort"), "xhigh": _("xhigh", context="effort"),
+                 "max": _("max", context="effort")}
+
+
+def m_effort(c, o):
+    level = get(c.d, "effort.level")
+    return None if level in (None, "") else EFFORT_LABELS.get(level, str(level))
 
 
 def m_cache(c, o):
@@ -5484,7 +5659,7 @@ def m_pr(c, o):
     out = [seg("PR ", o["color"], o["style"]), seg(label, o["color"], o["style"], get(c.d, "pr.url"))]
     state = {
         "approved": ("✓", "green", ""), "changes_requested": ("✗", "red", ""),
-        "pending": ("●", "yellow", ""), "draft": ("draft", None, "dim"),
+        "pending": ("●", "yellow", ""), "draft": (_("draft"), None, "dim"),
     }.get(get(c.d, "pr.review_state"))
     if state:
         out += [seg(" "), seg(*state)]
@@ -5622,11 +5797,11 @@ MODULES = {
     "model": module(_("Model"), _("Model name (Opus 5.5…)"),
                     field("model.display_name"), color="cyan"),
     "effort": module(_("Effort"), _("Reasoning effort (low → max)"),
-                     field("effort.level"), style="dim", join="space"),
+                     m_effort, style="dim", join="space"),
     "thinking": module(_("Thinking"), _("Shown when extended thinking is on"),
-                       flag("thinking.enabled", "thinking"), color="purple"),
+                       flag("thinking.enabled", _("thinking")), color="purple"),
     "fast": module(_("Fast mode"), _("Shown when fast mode is on"),
-                   flag("fast_mode", "fast"), color="gold"),
+                   flag("fast_mode", _("fast")), color="gold"),
     "output_style": module(_("Output style"),
                            _("Active output style (hidden when default)"),
                            m_output_style, style="dim"),
@@ -7416,8 +7591,14 @@ def refresh_command():
 
 
 # A few lines per version, written for the people who use ccbar, in English (each language's table translates them,
-# _(line) shows them): the newest first. A test checks that the version being released has its lines.
+# _(line) shows them): the newest first. A test checks that the version being released has its lines: 3 to 6
+# for a minor version, 1 to 6 for a patch (2.5.1).
 WHATS_NEW = {
+    "2.5.1": [
+        "French, Spanish and German leave no English word in the status line and the editor: tokens, effort, colors, "
+        "styles and the theme none.",
+        "A wrapped text no longer leaves a short word alone on its last line, as on the welcome screen.",
+    ],
     "2.5.0": [
         "Every element's name shows in your language in the editor, Prompt cache and Fast mode included.",
         "This folder, in Settings (g): f gives the folder you are in a layout of its own, f again takes it away.",
@@ -8606,6 +8787,10 @@ def fmt_value(key, kind, value):
         return _("none") if not value else "$" + fmt_num(value)
     if kind == "num":
         return _("always") if not value else fmt_num(value)
+    if key in COLOR_KEYS:
+        return color_label(value)
+    if key == "style":
+        return style_label(value)
     if key == "char" and value in RULE_CHARS:
         return f"{VALUE_LABELS.get(value, value)}  {RULE_CHARS[value] * 3}"
     if key in TRANSLATED_CHOICES:
@@ -8687,18 +8872,40 @@ OPT_HELP = {
 SWATCHES = ("default", "claude", "red", "green", "yellow", "blue", "magenta", "cyan")
 
 
+# A piece that never starts a line: a short abbreviation (i., z. B., p. ej.) or French punctuation (" :", " ?")
+STICKY = re.compile(r"(\w{1,2}\.|[:;!?»]+)$")
+ORPHAN = 6  # a last line this narrow or narrower (one short word: "i.", "mit i.") takes a word from the line before
+
+
 def wrap_words(words, width):
     """Words put on lines of at most `width` columns, a space between them, a word too long cut: `words` is a
-    text (cut between words) or a list of pieces."""
+    text (cut between words, but not at a no-break space) or a list of pieces. A piece that cannot start a line
+    stays with the one before it, and a last line of a short word or two is balanced with the line before, so no
+    word is left alone at the end of a paragraph."""
     if isinstance(words, str):
-        words = words.split()
-    lines = []
+        words = [w for w in re.split(r"[^\S\u00a0]+", words) if w]
+    groups = []  # the pieces that go on one line together
     for word in words:
-        if lines and text_width(lines[-1]) + 1 + text_width(word) <= width:
-            lines[-1] += " " + word
+        if groups and STICKY.match(word) and text_width(" ".join(groups[-1] + [word])) <= width:
+            groups[-1].append(word)
         else:
-            lines.append(clip(word, width))
-    return lines
+            groups.append([word])
+    lines = []  # [groups] per line
+    for group in groups:
+        if lines and text_width(join_groups(lines[-1] + [group])) <= width:
+            lines[-1].append(group)
+        else:
+            lines.append([group])
+    while len(lines) > 1 and len(lines[-2]) > 1 and text_width(join_groups(lines[-1])) <= ORPHAN:
+        last = [lines[-2][-1]] + lines[-1]
+        if text_width(join_groups(last)) > min(width, text_width(join_groups(lines[-2][:-1]))):
+            break
+        lines[-2:] = [lines[-2][:-1], last]
+    return [clip(join_groups(line), width) for line in lines]
+
+
+def join_groups(groups):
+    return " ".join(word for group in groups for word in group)
 
 
 def option_groups(item):
@@ -9265,7 +9472,7 @@ class CoreMixin:
             item.pop(key, None)
         else:
             item[key] = nxt
-        self.msg = f"{lowercase(OPTS[key][0])}: {nxt}"
+        self.msg = f"{lowercase(OPTS[key][0])}: {self.value_text(key, OPTS[key][1], nxt)}"
 
     def save(self):
         if self.path:
@@ -10005,7 +10212,7 @@ class InspectorMixin:
     def value_text(self, key, kind, value, unit=""):
         """An option's value as the inspector and the options panel write it."""
         if key in COLOR_KEYS and value in (None, "default"):
-            return _("none") if key == "bg" else _("default")
+            return _("none") if key == "bg" else color_label("default")
         if kind in ("text", "combo") and not value:
             return _("always") if key == "when" else _("none")
         if key == "when":
@@ -10037,7 +10244,8 @@ class InspectorMixin:
         if focus:
             return [(f" {text} ", self.attr("claude", "bold") | rev)]
         if key in COLOR_KEYS and key != "bg" and value == "auto":
-            return [("auto  ", 0), ("green", self.attr("green")), (" → ", dim), ("red", self.attr("red"))]
+            return [("auto  ", 0), (color_label("green"), self.attr("green")), (" → ", dim),
+                    (color_label("red"), self.attr("red"))]
         if key == "bg" and value not in (None, "default"):
             return [(f" {text} ", self.attr(None, "", value))]
         if key in COLOR_KEYS:
@@ -10295,7 +10503,7 @@ class InspectorMixin:
             yy, xx = y + 1 + j // 4, x + (j % 4) * 12
             self.put(yy, xx, "■", self.attr(name if name != "default" else None))
             on = key in COLOR_KEYS and value == name
-            self.put(yy, xx + 2, name, self.attr("claude", "bold") | self.c.A_REVERSE if on else dim)
+            self.put(yy, xx + 2, color_label(name), self.attr("claude", "bold") | self.c.A_REVERSE if on else dim)
         more = len(COLOR_NAMES) - len(SWATCHES) - 1
         self.put(y + 3, x, _("auto  #hex  … {more} more with ←→", more=more), dim)
 
@@ -10793,8 +11001,8 @@ class SettingsMixin:
         "padding": _("Blank columns Claude Code adds on the left of the status line; ccbar leaves room for them."),
         "refresh": _("Claude Code draws the status line again every so many seconds, so times and quotas stay current; "
                      "off draws it only as the session changes."),
-        "budget_day": _("The spent element and the Usage view compare today's cost with it; 0 means no budget.\n"
-                        "Alerts, when on, also warn you once a budget is passed."),
+        "budget_day": _("The {spent} element and the Usage view compare today's cost with it; 0 means no budget.\n"
+                        "Alerts, when on, also warn you once a budget is passed.", spent=MODULES["spent"]["name"]),
         "budget_week": _("The same for the week, from Monday (the last 7 days use it too); 0 means no budget."),
         "budget_month": _("The same for the calendar month; 0 means no budget."),
         "alerts": _("A desktop notification when a quota reaches the alert level or a budget is passed, once per "
@@ -10933,8 +11141,12 @@ class SettingsMixin:
             return f"'{value}'"
         if key == "language":
             return language_name(value)
-        if key == "separator_color" and value in (None, "default"):
-            return _("default")
+        if key == "separator_color":
+            return color_label(value or "default")
+        if key == "separator_style":
+            return style_label(value)
+        if key == "theme":
+            return theme_label(value)
         return str(value if value is not None else "none")
 
     def setting_segs(self, key, value, focus=False):
@@ -11096,11 +11308,11 @@ class ThemesMixin:
         if picked is None:
             return
         if picked == (own.get("theme") or "none"):
-            self.msg = _("theme {picked}: already yours", picked=picked)
+            self.msg = _("theme {picked}: already yours", picked=theme_label(picked))
             return
         self.checkpoint()
         self.cfg["theme"] = picked
-        self.msg = "✓ " + _("theme {picked} · s to save · u to undo", picked=picked)
+        self.msg = "✓ " + _("theme {picked} · s to save · u to undo", picked=theme_label(picked))
 
     def theme_entries(self, query=""):
         """The Themes view's rows, [{kind, name, group, desc, author}]: the built-in themes, yours, then the
@@ -11115,7 +11327,7 @@ class ThemesMixin:
         if q:
             groups = dict(self.THEME_GROUPS)
             out = [e for e in out if e["kind"] == "fetch" or q in " ".join(
-                (e["name"], e.get("desc", ""), e.get("author", ""), groups[e["group"]])).lower()]
+                (e["name"], self.theme_name(e), e.get("desc", ""), e.get("author", ""), groups[e["group"]])).lower()]
         return out
 
     def fetch_theme_gallery(self):
@@ -11340,7 +11552,8 @@ class ThemesMixin:
                     (_(" — ⏎ downloads the gallery: themes made by others"), dim)]
         if st["palette"] is None:
             return [("✗ " + str(st["error"] or ""), self.attr("red")), (_(" — this is your layout"), dim)]
-        out = [(_("Previewing "), dim), (e["name"], bold)]
+        none = e["kind"] == "built-in" and e["name"] == "none"  # none is no theme: each language words its preview
+        out = [(_("Previewing ", context="none") if none else _("Previewing "), dim), (self.theme_name(e), bold)]
         if e["kind"] != "gallery" and e["name"] == st["current"]:
             return out + [(_(", your current theme"), dim)]
         return out + [(_(" on your layout — nothing changes until you apply it"), dim)]
@@ -11371,7 +11584,7 @@ class ThemesMixin:
             off = r - visible + 1
         off = st["off"] = max(0, min(off, len(rows) - visible))
         more = off + visible < len(rows)
-        namew = min(16, max([11] + [text_width(e["name"]) for e in entries]))
+        namew = min(16, max([11] + [text_width(self.theme_name(e)) for e in entries]))
         sx = 7 + namew  # the swatches
         for j, (what, val) in enumerate(rows[off:off + visible]):
             y = top + 1 + j
@@ -11398,9 +11611,10 @@ class ThemesMixin:
             mine = e["kind"] != "gallery" and e["name"] == st["current"]
             a = self.attr(None, "bold" if mine else "")
             if on:
-                self.put(y, 4, " " + fit(e["name"], min(namew, room - 7)).ljust(namew) + " ", a | self.c.A_REVERSE)
+                name = fit(self.theme_name(e), min(namew, room - 7))
+                self.put(y, 4, " " + name + " " * (namew - text_width(name)) + " ", a | self.c.A_REVERSE)
             else:
-                self.put(y, 5, fit(e["name"], min(namew, room - 6)), a)
+                self.put(y, 5, fit(self.theme_name(e), min(namew, room - 6)), a)
             palette = self.theme_entry_palette(e)[0] if e["kind"] == "gallery" else e["name"]
             x = sx
             if palette is not None and sx + 14 <= room:
@@ -11410,6 +11624,11 @@ class ThemesMixin:
                 self.put(y, x, fit(tag[0], room - 1 - x), tag[1])
         if more:
             self.put(bottom - 1, lw - 2, "↓", dim)
+
+    @staticmethod
+    def theme_name(e):
+        """A row's theme as the view shows it: none in the UI's language; a gallery theme by its own name."""
+        return e["name"] if e["kind"] == "gallery" else theme_label(e["name"])
 
     def theme_tag(self, e):
         """(text, attr) after a theme's colors in the list."""
@@ -11468,7 +11687,7 @@ class ThemesMixin:
             actions(("⏎", _("try again") if isinstance(self.theme_gallery, str)
                      else _("download the list")))
         else:
-            title = e["name"]
+            title = self.theme_name(e)
             extra = {"gallery": _("· from the gallery"), "built-in": _("· built-in"),
                      "yours": _("· yours")}[e["kind"]]
             if e.get("desc"):
@@ -11488,7 +11707,7 @@ class ThemesMixin:
                         key = self.PALETTE[i + 4 * j]
                         hexa = (palette.get(key) or xterm_hex(COLORS[key])).lower()
                         dx = j * colw
-                        row += [(dx, "■", self.attr(key, theme=theme), None), (dx + 2, key, 0, None)]
+                        row += [(dx, "■", self.attr(key, theme=theme), None), (dx + 2, color_label(key), 0, None)]
                         if colw >= 20:
                             row.append((dx + 11, hexa, dim, None))
                     rows.append((3, row))
@@ -11678,7 +11897,7 @@ class ThemeEditorMixin:
                         _("as dark as it goes")
                 te["colors"][name], te["hls"][name] = new, (new, hls)
             elif self.is_enter(k):
-                typed = self.prompt(_("{name}: a hex color, #rgb or #rrggbb", name=name),
+                typed = self.prompt(_("{name}: a hex color, #rgb or #rrggbb", name=color_label(name)),
                                     te["colors"][name])
                 if typed is not None and typed.strip():
                     value = norm_hex(typed)
@@ -11688,8 +11907,10 @@ class ThemeEditorMixin:
                         self.msg = "✗ " + _("not a hex color: {typed} (#rgb or #rrggbb, e.g. #d97757)",
                                             typed=typed.strip())
             elif k == "r":
-                te["colors"][name] = base_color(te["base"], name)
-                self.msg = _("{name}: back to {base}'s {color}", name=name, base=te["base"], color=te["colors"][name])
+                color = te["colors"][name] = base_color(te["base"], name)
+                self.msg = _("{name}: back to the terminal's {color}", name=color_label(name), color=color) \
+                    if te["base"] == "none" else \
+                    _("{name}: back to {base}'s {color}", name=color_label(name), base=te["base"], color=color)
             elif k == "s":
                 self.save_theme_colors()
 
@@ -11746,13 +11967,15 @@ class ThemeEditorMixin:
         if frow >= off + area:
             off = frow - area + 1
         te["off"] = off = max(0, min(off, need - area))
-        extra = _("· from {base}", base=te["base"])
+        none = te["base"] == "none"  # its own texts: "from none" says what the terminal shows
+        extra = _("· from none") if none else _("· from {base}", base=te["base"])
         if self.theme_dirty():
             extra += "  ● " + _("unsaved")
         if need > area:
             extra += f"  {off + 1}-{min(need, off + area)}/{need}"
         self.section(top, 0, w, _("Colors of {theme}", theme=te["name"]), extra)
-        base_label = _("from {base}", base=te["base"])
+        base_label = _("from none") if none else _("from {base}", base=te["base"])
+        nw = max([8] + [text_width(color_label(c)) for c in keys])  # the names' column: 8, or the longest name
         for c, rows in enumerate(layout):
             x = 4 + c * colw
             maxx = min(w - 1, x + colw - 2)
@@ -11766,31 +11989,34 @@ class ThemeEditorMixin:
                     if on:
                         self.put(y, x - 2, "❯", accent)
                     self.color_swatch(y, x, name, theme)
-                    self.put(y, x + 3, clip(name, max(0, maxx - x - 3)), self.attr(None, "bold") if on else 0)
-                    if x + 12 < maxx:
+                    self.put(y, x + 3, clip(color_label(name), max(0, maxx - x - 3)),
+                             self.attr(None, "bold") if on else 0)
+                    vx = x + 4 + nw  # the value, then where it comes from
+                    if vx < maxx:
                         if on:
-                            self.put(y, x + 11, clip(f" {value} ", maxx - x - 11), accent | self.c.A_REVERSE)
+                            self.put(y, vx - 1, clip(f" {value} ", maxx - vx + 1), accent | self.c.A_REVERSE)
                         else:
-                            self.put(y, x + 12, clip(value, maxx - x - 12), dim if value == base_color(te["base"], name) else 0)
-                    if value == base_color(te["base"], name) and x + 22 < maxx:
-                        self.put(y, x + 21, fit(base_label, maxx - x - 21), dim)
+                            self.put(y, vx, clip(value, maxx - vx), dim if value == base_color(te["base"], name) else 0)
+                    if value == base_color(te["base"], name) and vx + 10 < maxx:
+                        self.put(y, vx + 9, fit(base_label, maxx - vx - 9), dim)
                     te["hits"].append((y, x - 2, maxx, val))
         name = keys[sel]
         value, inherited = te["colors"][name], te["colors"][name] == base_color(te["base"], name)
         if te["base"] == "none" and inherited:
             help_text = _("From none: the terminal's own {name}, shown here with its usual shade. ←→ makes it darker "
-                          "or lighter, ⏎ types a hex.", name=name)
+                          "or lighter, ⏎ types a hex.", name=color_label(name))
         elif inherited:
             help_text = _("As in {base}. ←→ makes it darker or lighter keeping its hue, ⏎ types a hex.",
                           base=te["base"])
         else:
-            help_text = _("Yours: {base} has {color}, r goes back to it.",
-                          base=te["base"], color=base_color(te["base"], name))
+            help_text = _("Yours: the terminal has {color}, r goes back to it.", color=base_color("none", name)) \
+                if te["base"] == "none" else _("Yours: {base} has {color}, r goes back to it.",
+                                               base=te["base"], color=base_color(te["base"], name))
         help_text = self.keys_text(help_text)
         if foot:
             y = top + 1 + area + 1
             xx = 4 + self.color_swatch(y, 4, name, theme, 6) + 1
-            xx += self.put(y, xx, clip(name, max(0, w - 2 - xx)), accent) + 1
+            xx += self.put(y, xx, clip(color_label(name), max(0, w - 2 - xx)), accent) + 1
             self.put(y, xx, clip(value, max(0, w - 2 - xx)))
             lines = wrap_words(help_text, max(10, w - 6))
             if len(lines) > foot - 2:
@@ -11799,7 +12025,7 @@ class ThemeEditorMixin:
                 self.put(y + 1 + r, 4, clip(text, w - 5), dim)
         elif not self.msg:  # no room under the colors: the help goes on the message line
             self.put(h - 3, 0, " " * w)
-            self.put(h - 3, 1, fit(f"{name} {value} · " + help_text, w - 2), dim)
+            self.put(h - 3, 1, fit(f"{color_label(name)} {value} · " + help_text, w - 2), dim)
 
 
 # --------------------------------------------------------------------------- src/ccbar/editor/key_list.py
@@ -12423,10 +12649,10 @@ class PresetsMixin:
                                                         n=len(commands), name=e["name"]), self.attr("yellow"), 3)
                 else:
                     field(_("Commands"), ", ".join(commands), self.attr("yellow"), 2)
-                theme = _("keeps yours") + f" ({own.get('theme') or 'none'})"
+                theme = _("keeps yours") + f" ({theme_label(own.get('theme'))})"
                 made = (st["original"] or {}).get("theme") if e["kind"] != "save" else None
                 if made and made != own.get("theme"):
-                    theme += _(" · made with {made}", made=made)
+                    theme += _(" · made with {made}", made=theme_label(made))
                 field(_("Theme"), theme, prio=1)
             if e["kind"] == "save":
                 actions(("⏎", _("save it as one of your presets")),
@@ -13029,7 +13255,7 @@ class WelcomeMixin:
     def welcome_done(own, cfg, picks):
         """What the step bar shows for the steps done: the layout's name, the theme."""
         layout = picks[0][0] if picks[0] else own.get("preset") or _("default", context="layout")
-        return [layout, picks[1] or cfg.get("theme") or "none"]
+        return [layout, theme_label(picks[1] or cfg.get("theme"))]
 
     def welcome_list(self, rows, preview, sel, section, note, explain=()):
         """One step of the first launch: rows [(name, tag, theme)] (theme: draw its colors), the canvas showing
@@ -13120,7 +13346,7 @@ class WelcomeMixin:
         """(action, theme): colors for the layout, starting on the theme picked before, else the layout's."""
         themes = all_themes()
         start = picked or cfg.get("theme")
-        rows = [(t, _("your terminal's own colors") if t == "none" else
+        rows = [(theme_label(t), _("your terminal's own colors") if t == "none" else
                  "" if t in THEMES else _("yours", context="welcome"), t) for t in themes]
         section = (_("Pick colors"),
                    _("· the line above follows the one you are on"))
@@ -13151,7 +13377,6 @@ class WelcomeMixin:
     def draw_welcome(self):
         """The first launch's screen: a title, the step bar, the canvas, then the step's list under a section
         header, with a note on the right when there is room."""
-        import textwrap
         s, v = self.scr, self.welcome_view
         s.erase()
         h, w = s.getmaxyx()
@@ -13226,14 +13451,14 @@ class WelcomeMixin:
         y = top + min(len(rows), visible) + 1
         if v["explain"]:
             for text in [part for paragraph in v["explain"]
-                         for part in textwrap.wrap(self.keys_text(paragraph), max(20, left - 5))]:
+                         for part in wrap_words(self.keys_text(paragraph), max(20, left - 5))]:
                 if y >= h - 3:
                     break
                 self.put(y, 5, text, dim)
                 y += 1
         y = top
         for text, style in v["note"] if note_w else ():
-            for part in textwrap.wrap(self.keys_text(text), note_w) or [""]:
+            for part in wrap_words(self.keys_text(text), note_w) or [""]:
                 if y >= h - 3:
                     break
                 self.put(y, note_x, part, self.attr("claude", "bold") if style == "head" else dim)

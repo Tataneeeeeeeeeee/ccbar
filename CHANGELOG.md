@@ -5,6 +5,30 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 
 ## [Unreleased]
 
+## [2.5.1] - 2026-12-08
+
+A patch for the translations: the French, Spanish and German status line and editor no longer show English words
+of ccbar's own, and a wrapped text no longer leaves a short word alone on its last line. Nothing to migrate:
+configs, presets and themes keep their English values and ids, and ccbar reads them as before.
+
+### Fixed
+- **No more English words in the French, Spanish and German status line and editor.** The Tokens element says
+  `ent. 152.3k sort. 9.9k` in French (`ent./sal.` in Spanish, `ein/aus` in German), the Effort element shows
+  Claude Code's level in the language (`élevé`, `alto`, `hoch`; `bas`, `moyen`, `élevé+`…), and Thinking, Fast mode
+  and a draft PR have their words too (German keeps `thinking` and `fast`, as it names these elements). The editor
+  shows the colors (`jaune` for yellow, in the options, the swatches, the theme editor and the palettes), the
+  styles (`atténué`, `gras`) and the theme `none` (`aucun`, `ninguno`, `keins`) in the language, and the daily
+  budget's help names the Spent element by its translated name, not its id. Only what is shown changes: configs,
+  presets and themes keep `yellow`, `dim`, `none`, `high` and the element ids, and ccbar reads them as before. The
+  language tests now render every built-in preset and every element in each language and fail on an English word
+  of ccbar's own, and they check the short values (a color, a style, an effort level) on every editor screen.
+- **A short word no longer ends a wrapped text alone on its line.** The welcome screen's notes wrapped greedily, so
+  German and Spanish left `i.` or `con i.` on a last line of their own. The editor's wrapper, which the welcome now
+  uses too, keeps a short abbreviation (`i.`, `z. B.`, `p. ej.`) and French `:` or `?` with the word before it, does
+  not break at a no-break space, and when the last line is only a short word or two (6 columns or fewer) it takes
+  the last word of the line before. The Presets and Themes views, What's new and the options' and settings' help
+  get it as well. A test checks every wrapped paragraph of the welcome screen, in every language and at every size.
+
 ## [2.5.0] - 2026-12-08
 
 Every element's name now shows in your language, a folder gets its own layout straight from the editor's Settings
@@ -550,7 +574,8 @@ First release.
 - English interface, French when the locale is French.
 - One-line curl installer.
 
-[Unreleased]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.5.0...HEAD
+[Unreleased]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.5.1...HEAD
+[2.5.1]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.5.0...v2.5.1
 [2.5.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.4.0...v2.5.0
 [2.4.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.3.0...v2.4.0
 [2.3.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.2.0...v2.3.0

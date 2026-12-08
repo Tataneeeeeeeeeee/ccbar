@@ -2,10 +2,10 @@
 
 import json
 
-from ..helpers import clip, fit
+from ..helpers import clip, fit, text_width
 from ..i18n import _
 from ..render import no_color
-from ..style import HEX, THEMEABLE, THEMES, theme_path
+from ..style import HEX, THEMEABLE, THEMES, color_label, theme_path
 from ..themes import base_color, norm_hex, shift_lightness, write_theme
 from ..usage import short_home
 from .options import wrap_words
@@ -149,7 +149,7 @@ class ThemeEditorMixin:
                         _("as dark as it goes")
                 te["colors"][name], te["hls"][name] = new, (new, hls)
             elif self.is_enter(k):
-                typed = self.prompt(_("{name}: a hex color, #rgb or #rrggbb", name=name),
+                typed = self.prompt(_("{name}: a hex color, #rgb or #rrggbb", name=color_label(name)),
                                     te["colors"][name])
                 if typed is not None and typed.strip():
                     value = norm_hex(typed)
@@ -159,8 +159,10 @@ class ThemeEditorMixin:
                         self.msg = "✗ " + _("not a hex color: {typed} (#rgb or #rrggbb, e.g. #d97757)",
                                             typed=typed.strip())
             elif k == "r":
-                te["colors"][name] = base_color(te["base"], name)
-                self.msg = _("{name}: back to {base}'s {color}", name=name, base=te["base"], color=te["colors"][name])
+                color = te["colors"][name] = base_color(te["base"], name)
+                self.msg = _("{name}: back to the terminal's {color}", name=color_label(name), color=color) \
+                    if te["base"] == "none" else \
+                    _("{name}: back to {base}'s {color}", name=color_label(name), base=te["base"], color=color)
             elif k == "s":
                 self.save_theme_colors()
 
@@ -217,13 +219,15 @@ class ThemeEditorMixin:
         if frow >= off + area:
             off = frow - area + 1
         te["off"] = off = max(0, min(off, need - area))
-        extra = _("· from {base}", base=te["base"])
+        none = te["base"] == "none"  # its own texts: "from none" says what the terminal shows
+        extra = _("· from none") if none else _("· from {base}", base=te["base"])
         if self.theme_dirty():
             extra += "  ● " + _("unsaved")
         if need > area:
             extra += f"  {off + 1}-{min(need, off + area)}/{need}"
         self.section(top, 0, w, _("Colors of {theme}", theme=te["name"]), extra)
-        base_label = _("from {base}", base=te["base"])
+        base_label = _("from none") if none else _("from {base}", base=te["base"])
+        nw = max([8] + [text_width(color_label(c)) for c in keys])  # the names' column: 8, or the longest name
         for c, rows in enumerate(layout):
             x = 4 + c * colw
             maxx = min(w - 1, x + colw - 2)
@@ -237,31 +241,34 @@ class ThemeEditorMixin:
                     if on:
                         self.put(y, x - 2, "❯", accent)
                     self.color_swatch(y, x, name, theme)
-                    self.put(y, x + 3, clip(name, max(0, maxx - x - 3)), self.attr(None, "bold") if on else 0)
-                    if x + 12 < maxx:
+                    self.put(y, x + 3, clip(color_label(name), max(0, maxx - x - 3)),
+                             self.attr(None, "bold") if on else 0)
+                    vx = x + 4 + nw  # the value, then where it comes from
+                    if vx < maxx:
                         if on:
-                            self.put(y, x + 11, clip(f" {value} ", maxx - x - 11), accent | self.c.A_REVERSE)
+                            self.put(y, vx - 1, clip(f" {value} ", maxx - vx + 1), accent | self.c.A_REVERSE)
                         else:
-                            self.put(y, x + 12, clip(value, maxx - x - 12), dim if value == base_color(te["base"], name) else 0)
-                    if value == base_color(te["base"], name) and x + 22 < maxx:
-                        self.put(y, x + 21, fit(base_label, maxx - x - 21), dim)
+                            self.put(y, vx, clip(value, maxx - vx), dim if value == base_color(te["base"], name) else 0)
+                    if value == base_color(te["base"], name) and vx + 10 < maxx:
+                        self.put(y, vx + 9, fit(base_label, maxx - vx - 9), dim)
                     te["hits"].append((y, x - 2, maxx, val))
         name = keys[sel]
         value, inherited = te["colors"][name], te["colors"][name] == base_color(te["base"], name)
         if te["base"] == "none" and inherited:
             help_text = _("From none: the terminal's own {name}, shown here with its usual shade. ←→ makes it darker "
-                          "or lighter, ⏎ types a hex.", name=name)
+                          "or lighter, ⏎ types a hex.", name=color_label(name))
         elif inherited:
             help_text = _("As in {base}. ←→ makes it darker or lighter keeping its hue, ⏎ types a hex.",
                           base=te["base"])
         else:
-            help_text = _("Yours: {base} has {color}, r goes back to it.",
-                          base=te["base"], color=base_color(te["base"], name))
+            help_text = _("Yours: the terminal has {color}, r goes back to it.", color=base_color("none", name)) \
+                if te["base"] == "none" else _("Yours: {base} has {color}, r goes back to it.",
+                                               base=te["base"], color=base_color(te["base"], name))
         help_text = self.keys_text(help_text)
         if foot:
             y = top + 1 + area + 1
             xx = 4 + self.color_swatch(y, 4, name, theme, 6) + 1
-            xx += self.put(y, xx, clip(name, max(0, w - 2 - xx)), accent) + 1
+            xx += self.put(y, xx, clip(color_label(name), max(0, w - 2 - xx)), accent) + 1
             self.put(y, xx, clip(value, max(0, w - 2 - xx)))
             lines = wrap_words(help_text, max(10, w - 6))
             if len(lines) > foot - 2:
@@ -270,4 +277,4 @@ class ThemeEditorMixin:
                 self.put(y + 1 + r, 4, clip(text, w - 5), dim)
         elif not self.msg:  # no room under the colors: the help goes on the message line
             self.put(h - 3, 0, " " * w)
-            self.put(h - 3, 1, fit(f"{name} {value} · " + help_text, w - 2), dim)
+            self.put(h - 3, 1, fit(f"{color_label(name)} {value} · " + help_text, w - 2), dim)

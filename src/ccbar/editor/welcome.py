@@ -6,7 +6,8 @@ from ..presets import apply_layout, list_presets, read_preset
 from ..render import layout_all, layout_rows
 from ..settings import install
 from ..share import without_commands
-from ..style import THEMES, all_themes, seg
+from ..style import THEMES, all_themes, seg, theme_label
+from .options import wrap_words
 
 
 class WelcomeMixin:
@@ -60,7 +61,7 @@ class WelcomeMixin:
     def welcome_done(own, cfg, picks):
         """What the step bar shows for the steps done: the layout's name, the theme."""
         layout = picks[0][0] if picks[0] else own.get("preset") or _("default", context="layout")
-        return [layout, picks[1] or cfg.get("theme") or "none"]
+        return [layout, theme_label(picks[1] or cfg.get("theme"))]
 
     def welcome_list(self, rows, preview, sel, section, note, explain=()):
         """One step of the first launch: rows [(name, tag, theme)] (theme: draw its colors), the canvas showing
@@ -151,7 +152,7 @@ class WelcomeMixin:
         """(action, theme): colors for the layout, starting on the theme picked before, else the layout's."""
         themes = all_themes()
         start = picked or cfg.get("theme")
-        rows = [(t, _("your terminal's own colors") if t == "none" else
+        rows = [(theme_label(t), _("your terminal's own colors") if t == "none" else
                  "" if t in THEMES else _("yours", context="welcome"), t) for t in themes]
         section = (_("Pick colors"),
                    _("· the line above follows the one you are on"))
@@ -182,7 +183,6 @@ class WelcomeMixin:
     def draw_welcome(self):
         """The first launch's screen: a title, the step bar, the canvas, then the step's list under a section
         header, with a note on the right when there is room."""
-        import textwrap
         s, v = self.scr, self.welcome_view
         s.erase()
         h, w = s.getmaxyx()
@@ -257,14 +257,14 @@ class WelcomeMixin:
         y = top + min(len(rows), visible) + 1
         if v["explain"]:
             for text in [part for paragraph in v["explain"]
-                         for part in textwrap.wrap(self.keys_text(paragraph), max(20, left - 5))]:
+                         for part in wrap_words(self.keys_text(paragraph), max(20, left - 5))]:
                 if y >= h - 3:
                     break
                 self.put(y, 5, text, dim)
                 y += 1
         y = top
         for text, style in v["note"] if note_w else ():
-            for part in textwrap.wrap(self.keys_text(text), note_w) or [""]:
+            for part in wrap_words(self.keys_text(text), note_w) or [""]:
                 if y >= h - 3:
                     break
                 self.put(y, note_x, part, self.attr("claude", "bold") if style == "head" else dim)

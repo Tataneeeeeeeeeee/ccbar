@@ -93,6 +93,13 @@ PAGES = {
 }
 
 
+# Ids the editor shows as names, in every language: the built-in presets (default, framed…) and themes (nord, light…)
+NAMES = sorted(set(ccbar.BUILTIN_PRESETS) | set(ccbar.THEMES) - {"none"}, key=len, reverse=True)
+# The contexts of the values the editor shows by name (yellow, dim, high, the theme none): configs keep them in
+# English, the editor translates them, short words included
+VALUES = ("color", "style", "effort", "theme")
+
+
 def literal_parts(template):
     """The text of a template around its {placeholders}."""
     return [literal for literal, _f, _s, _c in string.Formatter().parse(template) if literal]
@@ -112,7 +119,8 @@ class Texts:
     must not show in it."""
 
     def __init__(self, code):
-        self.table = ccbar.LANGUAGES[code].strings()
+        self.table_class = ccbar.LANGUAGES[code]
+        self.table = self.table_class.strings()
         self.translated = sorted({p.strip() for value in self.table.values() for p in literal_parts(value) if p.strip()})
         self.translated_set = set(self.translated)
         english = {p.strip() for key in self.table for p in literal_parts(key[0] if isinstance(key, tuple) else key)}
@@ -145,15 +153,22 @@ class Texts:
 
     def english_leaks(self):
         """English strings that must not show: templates without placeholders of 5 characters or more, translated
-        to something else, and never a word of the translations."""
+        to something else, and never a word of the translations; and the values the editor shows (a color, a style,
+        an effort level, the theme none), short as they are, unless another value or a date of the language has
+        the same word (dim. is Sunday in French)."""
         text = "\n".join(self.translated)
+        dates = self.table_class.dates or {}
+        values = "\n".join([v for k, v in self.table.items() if isinstance(k, tuple) and k[1] in VALUES]
+                           + [d for names in dates.values() for d in names])
         out = set()
         for key, value in self.table.items():
             en = key[0] if isinstance(key, tuple) else key
             if "{" in en or en == value:
                 continue
             s = en.strip()
-            if len(s) >= 5 and re.search(r"\w", s) and not re.search(r"(?<!\w)" + re.escape(s) + r"(?!\w)", text):
+            short = isinstance(key, tuple) and key[1] in VALUES
+            if len(s) >= (1 if short else 5) and re.search(r"\w", s) and \
+                    not re.search(r"(?<!\w)" + re.escape(s) + r"(?!\w)", values if short else text):
                 out.add(s)
         return sorted(out)
 
@@ -257,11 +272,12 @@ class Scenes:
         self.assertEqual(self.problems(cuts), {})
 
     def test_nothing_is_glued_to_what_follows(self):
-        # a label drawn whole, then a value right against it: "Rafraîchissement (s)60"
+        # a label drawn whole, then a value right against it: "Rafraîchissement (s)60"; not a word, then its
+        # punctuation: "Aperçu : aucun, ton thème actuel"
         def glued(rec):
             return [(y, text, rec.lines[y][x:x + 3]) for y, text, x in rec.visible()
                     if text.strip() in self.texts.translated_set and len(text.strip()) > 3 and text[-1] not in " …"
-                    and rec.screen.chars[y][x:x + 1] not in ([" "], [""], [])]
+                    and rec.screen.chars[y][x:x + 1] not in ([" "], [""], [], [","], ["."])]
         self.assertEqual(self.problems(glued), {})
 
     def test_the_footer_keeps_enter_and_esc(self):
@@ -282,8 +298,10 @@ class Scenes:
         days = re.compile(r"\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun)\b")  # the system's locale is C here
 
         def leaks(rec):
-            # not a command (ccbar usage) nor a file name (config.json): those are not translated
+            # not a command (ccbar usage) nor a file name (config.json), nor an id shown as a name (the preset
+            # default): those are not translated
             text = re.sub(r"\bccbar [a-z]+", "", "\n".join(rec.lines))
+            text = re.sub(r"(?<!\w)(" + "|".join(map(re.escape, NAMES)) + r")(?!\w)", "", text)
             found = [s for s in self.texts.english if re.search(r"(?<!\w)" + re.escape(s) + r"(?!\w|\.\w)", text)]
             return found + (days.findall(text) if dates else [])
         self.assertEqual(self.problems(leaks), {})
@@ -346,17 +364,119 @@ class Checks(unittest.TestCase):
                 self.assertEqual(module.normalize_config(cfg)["lines"], ccbar.normalize_config(cfg)["lines"])
 
     def test_the_status_line_words(self):
-        # an element that translates its output translates all of it: the cache's "cache" with its warm / cold; the
-        # others print what they always did, in every language (thinking, fast, @agent, v2.1…, ⎇, PR, in/out)
+        # the status line's own words are in the language, short (fitting a row depends on them): the tokens' in /
+        # out, the effort, thinking, fast, the cache; @agent, v2.1…, ⎇ and PR are not words
         cfg = {"width": 200, "lines": [{"left": [{"type": key} for key in (
-            "cache", "thinking", "fast", "agent", "version", "worktree", "pr", "tokens")]}]}
-        words = {"en": "cache warm", "fr": "cache chaud", "es": "caché caliente", "de": "Cache warm"}
+            "cache", "effort", "thinking", "fast", "agent", "version", "worktree", "pr", "tokens")]}]}
+        words = {"en": ("cache warm", "high", "thinking", "fast", "in 152.3k out 9.9k"),
+                 "fr": ("cache chaud", "élevé", "réflexion", "rapide", "ent. 152.3k sort. 9.9k"),
+                 "es": ("caché caliente", "alto", "pensando", "rápido", "ent. 152.3k sal. 9.9k"),
+                 "de": ("Cache warm", "hoch", "thinking", "fast", "ein 152.3k aus 9.9k")}  # German says Thinking
         for code, module in [("en", ccbar), *COPIES.items()]:
             with self.subTest(code), frozen_time():
                 out = plain(module.render_text(module.sample_data(), module.normalize_config(cfg), "", sample=True))
-                self.assertIn(words[code], out)
-                for same in (" thinking ", " fast ", " @", " v2.", "⎇ ", "PR #", "in ", " out "):
+                out = out.strip()
+                for word in words[code]:
+                    self.assertIn(f" {word} ", f" {out} ")
+                for same in (" @", " v2.", "⎇ ", "PR #"):
                     self.assertIn(same, out)
+                english = [w for w in words["en"] if f" {w} " in f" {out} "]
+                self.assertEqual(english, [] if code in ("fr", "es") else ["thinking", "fast"] if code == "de"
+                                 else list(words["en"]))
+        for code, module in COPIES.items():  # each word about as wide as the English: at most 2 columns more
+            for key in ["in {input} out {output}", *((w, "effort") for w in ("low", "medium", "high", "xhigh", "max")),
+                        "thinking", "fast", "draft"]:
+                english = (key[0] if isinstance(key, tuple) else key).split()
+                shown = module.LANGUAGES[code].strings()[key].split()
+                with self.subTest(code=code, key=key):
+                    self.assertEqual(len(shown), len(english))
+                    for en, word in zip(english, shown):
+                        self.assertLessEqual(len(word), len(en) + (4 if en == "draft" else 2), word)
+
+    def test_no_english_in_the_status_line(self):
+        # every built-in preset and every element (with each effort level and review state) in each language: a
+        # word of ccbar's own in English is a leftover. Not one: what the layout or the session gives (a rule's
+        # title, a label, the model, the branch…), a word the language has too (in, max, Cache in German), or one
+        # of these: an abbreviation (api, ctx, min), a command (ccbar update), a name (PR)
+        allowed = {"api", "ctx", "min", "ccbar", "update", "PR"}
+        layouts = dict(ccbar.BUILTIN_PRESETS)
+        layouts["every element"] = {"lines": [{"left": [dict(item, type=key)]} for key in ccbar.MODULES if key != "cmd"
+                                              for item in ([{"period": p} for p in ccbar.PERIODS] if key == "spent"
+                                                           else [{"show_name": True, "how": True, "forecast": True}])]}
+        variants = [{"effort": {"level": level}, "pr": {"number": 7, "review_state": state}}
+                    for level, state in zip(("low", "medium", "high", "xhigh", "max"),
+                                            ("draft", "approved", "changes_requested", "pending", "draft"))]
+
+        def words(module, name, layout, extra):
+            data = dict(module.sample_data(), **extra)
+            cfg = module.normalize_config(dict(layout, width=250))
+            out = plain(module.render_text(data, cfg, "", sample=True))
+            return set(re.findall(r"[^\W\d_]{2,}", out))
+
+        for code, module in COPIES.items():
+            table = module.LANGUAGES[code].strings()
+            same = {w for k, v in table.items() for w in re.findall(r"[^\W\d_]{2,}", v)
+                    if w in re.findall(r"[^\W\d_]{2,}", k[0] if isinstance(k, tuple) else k)}  # in, max, Cache
+            for name, layout in layouts.items():
+                given = [item.get(f) for line in layout["lines"] for zone in line.values() for item in zone
+                         for f in ("label", "title", "text")] + ["main"]  # and the sample's branch
+                data = dict(ccbar.sample_data(), effort=None, pr=None)  # ccbar words these two
+                data_words = set(re.findall(r"[^\W\d_]{2,}", " ".join(map(str, given)) + json.dumps(data)))
+                for extra in [{}] + variants:
+                    with self.subTest(code=code, layout=name, data=extra), frozen_time():
+                        english = words(ccbar, name, layout, extra)
+                        left = (english & words(module, name, layout, extra)) - data_words - same - allowed
+                        self.assertEqual(left, set())
+
+    def test_colors_and_styles_in_the_language(self):
+        # the editor shows a color, a style and the theme none in the language; the config keeps the English
+        text = "\n".join(Recorder(fr, [ENTER], False, 110, 32).lines)
+        for shown in ("■ défaut", "■ rouge", "■ jaune", "Couleur    cyan", "normal  atténué  gras"):
+            self.assertIn(shown, text)
+        settings = "\n".join(Recorder(COPIES["de"], ["g"], False, 110, 32).lines)
+        for shown in ("Theme           keins", "Trennerfarbe    Standard", "Trennerstil     blass"):
+            self.assertIn(shown, settings)
+        self.assertEqual((fr.color_label("yellow"), fr.color_label("#d97757"), fr.color_label("claude")),
+                         ("jaune", "#d97757", "claude"))
+        self.assertEqual(fr.DEFAULT_CONFIG["theme"], "none")  # nothing stored changes
+        self.assertEqual(fr.normalize_config({"lines": [{"left": [{"type": "cost", "color": "yellow"}]}]})
+                         ["lines"][0]["left"][0]["color"], "yellow")
+
+    def test_the_welcome_leaves_no_word_alone(self):
+        # a wrapped paragraph of the welcome screen (its notes, the install step's explanation) never ends with a
+        # line of one short word, in any language, at any size: "später mit" / "i." becomes "oder" / "später mit i."
+        for code, module in [("en", ccbar), *COPIES.items()]:
+            wrapped = []
+            wrap = module.wrap_words
+
+            def recording(words, width):
+                lines = wrap(words, width)
+                wrapped.append((words, width, lines))
+                return lines
+
+            with mock.patch.object(module, "wrap_words", recording):
+                for name, (keys, welcome, *own) in SCENES.items():
+                    if name.startswith("welcome"):
+                        for cols, rows in SIZES:
+                            Recorder(module, keys, welcome, cols, rows, *own)
+            self.assertTrue(wrapped, code)
+            alone = [(words, width, lines) for words, width, lines in wrapped
+                     if len(lines) > 1 and len(lines[-1].split()) == 1 and len(lines[-1]) <= 3]
+            self.assertEqual(alone, [], code)
+
+    def test_wrapping(self):
+        wrap = ccbar.wrap_words
+        self.assertEqual(wrap("Jetzt in Claude Code zeigen, oder später mit i.", 45),
+                         ["Jetzt in Claude Code zeigen, oder", "später mit i."])  # balanced, i. kept with mit
+        self.assertEqual(wrap("Muéstralo en Claude Code ahora, o más tarde con i.", 45),
+                         ["Muéstralo en Claude Code ahora, o más", "tarde con i."])
+        self.assertEqual(wrap("ab cd : ef", 5), ["ab", "cd :", "ef"])  # a French : never starts a line
+        self.assertEqual(wrap("un\u00a0deux trois", 8), ["un\u00a0deux", "trois"])  # a no-break space holds
+        self.assertEqual(wrap("a long enough first line, then one", 30), ["a long enough first line,", "then one"])
+        self.assertEqual(wrap("a long enough first line, then a longer one", 30),
+                         ["a long enough first line, then", "a longer one"])  # not short: as it was
+        self.assertEqual(wrap(["Model,", "Effort,", "Git branch,", "PR"], 20), ["Model, Effort,", "Git branch, PR"])
+        self.assertEqual(wrap("", 10), [])
 
     def test_the_yes_key_of_each_language(self):
         # a question says (y/n), (o/n), (s/n)…: the key it names answers yes

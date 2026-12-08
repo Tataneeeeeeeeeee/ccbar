@@ -480,7 +480,6 @@ class German(English):
             "· empty": "· leer",
             "Empty line · a adds an element · D deletes the line":
                 "Leere Zeile · a fügt ein Element hinzu · D löscht die Zeile",
-            "default": "Standard",
             "always": "immer",
             "global": "global",
             "off": "aus",
@@ -589,7 +588,7 @@ class German(English):
             "The text's color; auto follows the level: green, then yellow, then red.":
                 "Die Textfarbe; auto folgt dem Pegel: grün, dann gelb, dann rot.",
             "A background behind the element; none keeps the terminal's.":
-                "Ein Hintergrund hinter dem Element; none behält den des Terminals.",
+                "Ein Hintergrund hinter dem Element; keine behält den des Terminals.",
             "Normal, bold or dim text.": "Normaler, fetter oder blasser Text.",
             "Brackets around the element: [ ] ( ) ⟨ ⟩…": "Klammern um das Element: [ ] ( ) ⟨ ⟩…",
             "A text shown before the value, like 5h before a quota.": "Ein Text vor dem Wert, wie 5h vor einem Limit.",
@@ -749,7 +748,7 @@ class German(English):
                 "Steht zwischen Elementen, die der Trenner verbindet (Option Verbinden eines Elements). ⏎ tippt einen "
                 "eigenen.",
             "The separator's color; default is the terminal's text color.":
-                "Die Farbe des Trenners; default ist die Textfarbe des Terminals.",
+                "Die Farbe des Trenners; Standard ist die Textfarbe des Terminals.",
             "Normal, dim or bold: dim keeps the separators in the background.":
                 "Normal, blass oder fett: blass hält die Trenner im Hintergrund.",
             "Draws everything with ASCII stand-ins of the same width, for terminals and fonts without Unicode.":
@@ -772,9 +771,9 @@ class German(English):
             "draws it only as the session changes.":
                 "Claude Code zeichnet die Statuszeile alle paar Sekunden neu, damit Zeiten und Limits aktuell "
                 "bleiben; aus zeichnet sie nur, wenn sich die Sitzung ändert.",
-            "The spent element and the Usage view compare today's cost with it; 0 means no budget.\n"
+            "The {spent} element and the Usage view compare today's cost with it; 0 means no budget.\n"
             "Alerts, when on, also warn you once a budget is passed.":
-                "Das Element spent und die Ansicht Verbrauch vergleichen die heutigen Kosten damit; 0 heißt kein "
+                "Das Element {spent} und die Ansicht Verbrauch vergleichen die heutigen Kosten damit; 0 heißt kein "
                 "Budget.\n"
                 "Alarme warnen, wenn an, auch einmal, sobald ein Budget überschritten ist.",
             "The same for the week, from Monday (the last 7 days use it too); 0 means no budget.":
@@ -883,21 +882,26 @@ class German(English):
             "{name}: a hex color, #rgb or #rrggbb": "{name}: eine Hex-Farbe, #rgb oder #rrggbb",
             "not a hex color: {typed} (#rgb or #rrggbb, e.g. #d97757)":
                 "keine Hex-Farbe: {typed} (#rgb oder #rrggbb, z. B. #d97757)",
+            "{name}: back to the terminal's {color}": "{name}: zurück zu {color} des Terminals",
             "{name}: back to {base}'s {color}": "{name}: zurück zu {color} von {base}",
             "Editing ": "Bearbeite ",
             ", your current theme — s saves it, and your status line follows":
                 ", dein aktuelles Theme — s speichert es, und deine Statuszeile folgt",
             " on your layout — s saves it, ⏎ in Themes applies it":
                 " auf deinem Layout — s speichert es, ⏎ in Themes wendet es an",
+            "· from none": "· ohne Basis-Theme",
             "· from {base}": "· von {base}",
             "Colors of {theme}": "Farben von {theme}",
+            "from none": "vom Terminal",
             "from {base}": "von {base}",
             "From none: the terminal's own {name}, shown here with its usual shade. ←→ makes it darker or lighter, ⏎ "
             "types a hex.":
-                "Von none: das {name} des Terminals, hier in seinem üblichen Ton. ←→ macht es dunkler oder heller, ⏎ "
+                "Ohne Theme: {name} wie im Terminal, hier in seinem üblichen Ton. ←→ macht es dunkler oder heller, ⏎ "
                 "tippt ein Hex.",
             "As in {base}. ←→ makes it darker or lighter keeping its hue, ⏎ types a hex.":
                 "Wie in {base}. ←→ macht es dunkler oder heller bei gleichem Farbton, ⏎ tippt ein Hex.",
+            "Yours: the terminal has {color}, r goes back to it.":
+                "Deins: das Terminal hat {color}, r geht dahin zurück.",
             "Yours: {base} has {color}, r goes back to it.": "Deins: {base} hat {color}, r geht dahin zurück.",
 
             # src/ccbar/editor/themes_view.py
@@ -918,6 +922,7 @@ class German(English):
             "n starts from a theme: highlight one first": "n geht von einem Theme aus: markiere zuerst eins",
             "No theme matches: this is your layout": "Kein Theme passt: das ist dein Layout",
             " — ⏎ downloads the gallery: themes made by others": " — ⏎ lädt die Galerie: Themes von anderen",
+            ("Previewing ", "none"): "Vorschau: ",
             ", your current theme": ", dein aktuelles Theme",
             " on your layout — nothing changes until you apply it":
                 " auf deinem Layout — nichts ändert sich, bis du es anwendest",
@@ -928,7 +933,7 @@ class German(English):
             "Themes that people made with ccbar and shared, from the ccbar repository on GitHub.":
                 "Themes, die Leute mit ccbar gebaut und geteilt haben, aus dem ccbar-Repository auf GitHub.",
             "Palette": "Palette",
-            "none: your terminal's own colors": "none: die Farben deines Terminals",
+            "none: your terminal's own colors": "keins: die Farben deines Terminals",
             "{n} named colors; your elements keep theirs": "{n} benannte Farben; deine Elemente behalten ihre",
             "File": "Datei",
             "install it, then apply it (one step to undo)":
@@ -1003,18 +1008,27 @@ class German(English):
 
             # src/ccbar/elements.py
             "full": "voll",
+            "in {input} out {output}": "ein {input} aus {output}",
+            ("low", "effort"): "wenig",
+            ("medium", "effort"): "mittel",
+            ("high", "effort"): "hoch",
+            ("xhigh", "effort"): "hoch+",
+            ("max", "effort"): "max",
             "cache": "Cache",
             "warm": "warm",
             "cold": "kalt",
+            "draft": "Entwurf",
             "in": "in",
             "Model": "Modell",
             "Model name (Opus 5.5…)": "Modellname (Opus 5.5…)",
             "Effort": "Effort",
-            "Reasoning effort (low → max)": "Reasoning-Effort (low → max)",
+            "Reasoning effort (low → max)": "Reasoning-Effort (wenig → max)",
             "Thinking": "Thinking",
             "Shown when extended thinking is on": "Gezeigt, wenn Extended Thinking an ist",
+            "thinking": "thinking",
             "Fast mode": "Fast Mode",
             "Shown when fast mode is on": "Gezeigt, wenn der Fast Mode an ist",
+            "fast": "fast",
             "Output style": "Output-Style",
             "Active output style (hidden when default)": "Aktiver Output-Style (verborgen, wenn default)",
             "Session name": "Sitzungsname",
@@ -1031,7 +1045,7 @@ class German(English):
             "Context window usage": "Belegung des Kontextfensters",
             "200k warning": "200k-Warnung",
             "Shown when the context exceeds 200k tokens": "Gezeigt, wenn der Kontext 200k Tokens übersteigt",
-            "Tokens in/out": "Tokens in/out",
+            "Tokens in/out": "Tokens ein/aus",
             "Session token totals": "Token-Summen der Sitzung",
             "Prompt cache": "Prompt-Cache",
             "Warm/cold, hit ratio, expiry": "Warm/kalt, Trefferquote, Ablauf",
@@ -1220,6 +1234,29 @@ class German(English):
             "unknown color name '{key}'": "unbekannter Farbname „{key}“",
             "{key}: '{value}' is not a #rrggbb color": "{key}: „{value}“ ist keine #rrggbb-Farbe",
             "no theme named '{name}'": "kein Theme namens „{name}“",
+            ("default", "color"): "Standard",
+            ("black", "color"): "schwarz",
+            ("red", "color"): "rot",
+            ("green", "color"): "grün",
+            ("yellow", "color"): "gelb",
+            ("blue", "color"): "blau",
+            ("magenta", "color"): "magenta",
+            ("cyan", "color"): "cyan",
+            ("white", "color"): "weiß",
+            ("gray", "color"): "grau",
+            ("darkgray", "color"): "dunkelgrau",
+            ("orange", "color"): "orange",
+            ("gold", "color"): "gold",
+            ("lime", "color"): "hellgrün",
+            ("teal", "color"): "petrol",
+            ("sky", "color"): "himmelblau",
+            ("navy", "color"): "marineblau",
+            ("purple", "color"): "lila",
+            ("pink", "color"): "rosa",
+            ("normal", "style"): "normal",
+            ("dim", "style"): "blass",
+            ("bold", "style"): "fett",
+            ("none", "theme"): "keins",
 
             # src/ccbar/themes.py
             "yours": "deins",
@@ -1271,6 +1308,13 @@ class German(English):
             "  … and {below} more": "  … und {below} weitere",
 
             # src/ccbar/whats_new.py
+            "French, Spanish and German leave no English word in the status line and the editor: tokens, effort, "
+            "colors, styles and the theme none.":
+                "Deutsch, Französisch und Spanisch lassen kein englisches Wort mehr in Statuszeile und Editor: "
+                "Tokens, Effort, Farben, Stile und das Theme keins.",
+            "A wrapped text no longer leaves a short word alone on its last line, as on the welcome screen.":
+                "Ein umbrochener Text lässt kein kurzes Wort mehr allein in seiner letzten Zeile, wie auf dem "
+                "Willkommensbildschirm.",
             "Every element's name shows in your language in the editor, Prompt cache and Fast mode included.":
                 "Der Name jedes Elements erscheint im Editor in deiner Sprache, auch Prompt-Cache und Fast Mode.",
             "This folder, in Settings (g): f gives the folder you are in a layout of its own, f again takes it away.":
