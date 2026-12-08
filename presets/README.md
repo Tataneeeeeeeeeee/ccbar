@@ -34,6 +34,42 @@ A gauge per resource, aligned, with the pace. `ccbar load gallery/gauges`
 
 ![gauges](screenshots/gauges.png)
 
+## focus
+
+One line, only what runs out: context, 5h and weekly quotas. `ccbar load gallery/focus`
+
+![focus](screenshots/focus.png)
+
+## workbench
+
+Two lines for coding: folder, branch, worktree, git status and PR, then model and context. `ccbar load gallery/workbench`
+
+![workbench](screenshots/workbench.png)
+
+## ledger
+
+Watch the money: session cost and rate, spending by day, week and month, against your budgets. `ccbar load gallery/ledger`
+
+![ledger](screenshots/ledger.png)
+
+## stage
+
+For demos and screen sharing: session, repo, PR and model, no costs or limits. `ccbar load gallery/stage`
+
+![stage](screenshots/stage.png)
+
+## blueprint
+
+Double rules and frames around the session, a dashed rule over the quotas. `ccbar load gallery/blueprint`
+
+![blueprint](screenshots/blueprint.png)
+
+## pulse
+
+Sparklines of the context, the cost rate and the 5h quota over the session. `ccbar load gallery/pulse`
+
+![pulse](screenshots/pulse.png)
+
 ## Add yours
 
 The easy way: make your layout in the editor, then run `ccbar share NAME`. It checks the layout and opens a prefilled issue here; once it is accepted, a bot adds the preset, its screenshot and its test.

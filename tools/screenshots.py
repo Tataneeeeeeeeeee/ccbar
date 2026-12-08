@@ -202,12 +202,12 @@ def editor_screen(env, cols, rows, keys):
 
 # A recipe is (its path, make(lang="en")): the line and editor ones can be made in another language, into
 # localized(path, lang); the others are English only.
-def line(out, *args, cols=92, **setup):
+def line(out, *args, cols=92, light=False, **setup):
     def make(lang="en"):
         from screenshot import screenshot
         with Env(lang) as env:
             env.setup(**setup)
-            screenshot(env.preview(*args, columns=cols + 4), cols, os.path.join(ROOT, localized(out, lang)))
+            screenshot(env.preview(*args, columns=cols + 4), cols, os.path.join(ROOT, localized(out, lang)), light)
     return out, make
 
 
@@ -245,16 +245,17 @@ def trends(out):
 def gallery():
     """A recipe per preset and per theme of the online gallery, from their index."""
     def index(*path):
-        with open(os.path.join(ROOT, "presets", *path, "index.json"), encoding="utf-8") as f:
+        with open(os.path.join(ROOT, "presets", *path), encoding="utf-8") as f:
             return json.load(f)
     out = {}
-    for entry in index():
+    for entry in index("index.json"):
         name = entry["name"]
         out["gallery-" + name] = line(f"presets/screenshots/{name}.png", os.path.join(ROOT, "presets", name + ".json"))
-    for entry in index("themes"):
+    for entry in index("themes", "index.json"):
         name = entry["name"]
+        light = index("themes", name + ".json").get("base") == "light"  # made for a light terminal: shown in one
         out["theme-" + name] = line(f"presets/themes/screenshots/{name}.png", "--theme", name, preset="default",
-                                    themes=[name])
+                                    themes=[name], light=light)
     return out
 
 

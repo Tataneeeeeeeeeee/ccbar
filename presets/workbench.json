@@ -1,0 +1,79 @@
+{
+  "separator": "  ",
+  "lines": [
+    {
+      "left": [
+        {
+          "type": "deco",
+          "symbol": "❯"
+        },
+        {
+          "type": "dir",
+          "style": "bold",
+          "join": "space"
+        },
+        {
+          "type": "branch",
+          "label": "on"
+        },
+        {
+          "type": "git_status"
+        },
+        {
+          "type": "worktree",
+          "hide": 4
+        },
+        {
+          "type": "pr",
+          "hide": 3
+        }
+      ],
+      "center": [],
+      "right": [
+        {
+          "type": "lines",
+          "hide": 2
+        },
+        {
+          "type": "repo",
+          "hide": 1
+        }
+      ]
+    },
+    {
+      "left": [
+        {
+          "type": "text",
+          "text": " ",
+          "join": "none"
+        },
+        {
+          "type": "model",
+          "join": "space"
+        },
+        {
+          "type": "effort"
+        },
+        {
+          "type": "context",
+          "width": 6,
+          "show_tokens": false
+        },
+        {
+          "type": "cache",
+          "hide": 1
+        }
+      ],
+      "center": [],
+      "right": [
+        {
+          "type": "quota_5h",
+          "width": 6,
+          "bar": "pills",
+          "reset": false,
+          "remaining": true
+        }
+      ]
+    }
+  ]
+}

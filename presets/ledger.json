@@ -1,0 +1,54 @@
+{
+  "separator": " │ ",
+  "separator_color": "gray",
+  "lines": [
+    {
+      "left": [
+        {
+          "type": "cost",
+          "label": "session",
+          "warn_at": 5,
+          "crit_at": 15,
+          "style": "bold"
+        },
+        {
+          "type": "burn",
+          "warn_at": 6,
+          "crit_at": 12
+        },
+        {
+          "type": "trend",
+          "metric": "burn",
+          "points": 10,
+          "show_name": false,
+          "join": "space",
+          "hide": 2
+        },
+        {
+          "type": "duration",
+          "hide": 1
+        }
+      ],
+      "center": [],
+      "right": [
+        {
+          "type": "spent",
+          "width": 0,
+          "forecast": true
+        },
+        {
+          "type": "spent",
+          "period": "week",
+          "width": 0,
+          "hide": 3
+        },
+        {
+          "type": "spent",
+          "period": "month",
+          "width": 0,
+          "hide": 4
+        }
+      ]
+    }
+  ]
+}
