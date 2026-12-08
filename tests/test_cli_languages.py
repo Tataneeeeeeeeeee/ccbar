@@ -30,7 +30,7 @@ BROKEN = {"lines": [{"left": [{"type": "model", "when": "colour=red"}, {"type": 
 # What the commands are given, by name or as data: words of it are not leftovers
 IDS = ["mine", "mine-too", "zen", "risky", "braise", "brume", "rouille", "nosuch", "frobnicate", "tcsh", "hologram",
        "nowhere", "colour", "echo", "hi", "starship", "statusline", "Out-String", "Invoke-Expression",
-       "main"]  # main: the branch of the sample
+       "main", "cp1252"]  # main: the branch of the sample; cp1252: an encoding
 SYSTEM = "python3: can't open file: [Errno 2] No such file or directory"  # what Python says, not ccbar
 
 
@@ -84,7 +84,7 @@ def scrub(module, text):
     for row in text.splitlines():
         tokens, kept, in_command = row.split(), [], False
         for k, token in enumerate(tokens):
-            if token in ("ccbar", "ccbar:") or re.search(r"[/\\]ccbar(\.py|_run\.py)?$", token):  # ccbar: an error
+            if token in ("ccbar", "ccbar:") or re.search(r"[/\\]ccbar(\.py|_run\.py)?[\"']?$", token):  # ccbar: an error
                 in_command = token != "ccbar:"
                 continue
             if in_command and is_command_part(token):
@@ -137,6 +137,8 @@ COMMANDS = {
     "install": (["install"],),
     "doctor": (["doctor"],),
     "doctor, NO_COLOR and ASCII": (["doctor"], env(NO_COLOR="1", CCBAR_ASCII="1")),
+    "doctor, not UTF-8": (["doctor"], lambda module, folder: mock.patch("locale.getpreferredencoding",
+                                                                         return_value="cp1252")),
     "modules": (["modules"],),
     "presets": (["presets"],),
     "save": (["save", "mine"],),
@@ -260,6 +262,7 @@ def outputs(module, code):
         os.chdir(folder)
         stack.enter_context(frozen_time())
         stack.enter_context(mock.patch.dict(os.environ, {"COLUMNS": "100", "COLORTERM": "truecolor"}))
+        stack.enter_context(mock.patch("locale.getpreferredencoding", return_value="UTF-8"))  # Windows: cp1252
         stack.enter_context(render_here(module))
         for name in ("NO_COLOR", "CCBAR_ASCII"):
             stack.enter_context(mock.patch.dict(os.environ))
