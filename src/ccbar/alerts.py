@@ -1,4 +1,5 @@
-"""Desktop notifications when a quota reaches the alert level or a budget is passed."""
+"""Desktop notifications when a quota reaches the alert level, a budget is passed, or a quota or the context
+will run out soon at the current pace."""
 
 import datetime
 import json
@@ -12,12 +13,15 @@ from .config import write_json
 from .helpers import get
 from .i18n import _, fmt_date
 from .paths import HISTORY, WINDOWS
-from .usage import budget_for, day_key, fmt_money, locked, period_bounds, read_history, spent
+from .usage import (_point, budget_for, context_forecast, context_since_compaction, day_key, fmt_minutes, fmt_money,
+                    forecast, locked, period_bounds, read_history, spent)
 
 
-# One desktop notification when a quota reaches the alert level or a budget is passed: once per quota window
-# or budget period, whatever the number of sessions (the state is in the history, under its lock). There is
-# no custom command on purpose: settings can come from a project's .ccbar.json, which never runs anything.
+# One desktop notification when a quota reaches the alert level or a budget is passed, or when a quota or the
+# context will be full within alert_ahead minutes at the current pace: once per quota window, budget period or
+# context (a session, until it is compacted), whatever the number of sessions (the state is in the history, under
+# its lock). There is no custom command on purpose: settings can come from a project's .ccbar.json, which never
+# runs anything.
 
 # A Windows toast from Windows PowerShell (on every Windows 10 and 11). The message comes from CCBAR_MESSAGE,
 # never from the script's text, and the toast is sent as PowerShell, an app Windows already knows.
@@ -61,26 +65,35 @@ def notify(message):
             pass
 
 
+def setting_num(cfg, key):
+    """A number setting, 0 when it is missing or not a number (a hand-edited config)."""
+    try:
+        return float(cfg.get(key) or 0)
+    except (TypeError, ValueError):
+        return 0
+
+
 def due_alerts(data, cfg, h, now):
     """[(key, window, message)] of the alerts that apply now, sent or not."""
     out = []
-    try:
-        level = float(cfg.get("alert_at") or 0)
-    except (TypeError, ValueError):
-        level = 0
-    for key, path, name in (("quota_5h", "rate_limits.five_hour", _("5h quota")),
-                            ("quota_7d", "rate_limits.seven_day", _("Weekly quota"))):
+    level, ahead = setting_num(cfg, "alert_at"), setting_num(cfg, "alert_ahead")
+    for key, path, name, length in (("quota_5h", "rate_limits.five_hour", _("5h quota"), 5 * 3600),
+                                    ("quota_7d", "rate_limits.seven_day", _("Weekly quota"), 7 * 86400)):
         try:
             pct = float(get(data, path + ".used_percentage"))
         except (TypeError, ValueError):
-            continue
-        if level <= 0 or pct < level:
             continue
         resets = get(data, path + ".resets_at")
         try:
             window, when = int(float(resets) // 60), datetime.datetime.fromtimestamp(float(resets))
         except (TypeError, ValueError, OverflowError, OSError):
             window, when = day_key(now), None
+        if level <= 0 or pct < level:  # under the alert level (which says more): maybe full soon at this pace
+            minutes = full_in(forecast(pct, resets, now, length), now) if ahead > 0 and when else None
+            if minutes is not None and minutes <= ahead:
+                out.append(("ahead_" + key, window, _("{name} full in ~{time} at this pace ({pct}% now)",
+                                                      name=name, time=fmt_minutes(minutes), pct=format(pct, ".0f"))))
+            continue
         fmt = "%H:%M" if key == "quota_5h" else "%a %H:%M"
         message = _("{name} at {pct}%", name=name, pct=format(pct, ".0f"))
         if when:
@@ -96,7 +109,39 @@ def due_alerts(data, cfg, h, now):
             out.append(("budget_" + period, window,
                         _("{name} passed: ${value} of {budget}",
                           name=name, value=format(value, ".2f"), budget=fmt_money(budget))))
+    if ahead > 0:
+        out += context_alert(data, h, now, ahead)
     return out
+
+
+def full_in(f, now):
+    """Minutes until a quota's forecast (usage.forecast) says it is full, or None when it is not before the reset."""
+    return (f[1] - now) / 60 if f and f[0] == "full" else None
+
+
+def context_alert(data, h, now, ahead):
+    """The context's alert, when it will be full within `ahead` minutes at the pace of its forecast: one per
+    session and compaction (its window is the time of the last compaction the session's points show; once that
+    leaves the points, the one noted before)."""
+    sid = data.get("session_id")
+    if not isinstance(sid, str):
+        return []
+    sess = h["sessions"].get(sid)
+    points = list(sess.get("points") or []) if isinstance(sess, dict) else []
+    live = _point(data, now)
+    if live[1] is None:
+        return []
+    if not points or live[0] > points[-1][0]:
+        points.append(live)
+    minutes = context_forecast(points, now)
+    if minutes is None or minutes > ahead:
+        return []
+    key = "ahead_context:" + sid
+    compacted = context_since_compaction(points)[1]
+    state = h.get("alerts") if isinstance(h.get("alerts"), dict) else {}
+    window = int(compacted) if compacted is not None else state.get(key, 0)
+    return [(key, window, _("Context full in ~{time} at this pace ({pct}% now)",
+                            time=fmt_minutes(minutes), pct=format(live[1], ".0f")))]
 
 
 def check_alerts(data, cfg, now=None):
@@ -114,6 +159,9 @@ def check_alerts(data, cfg, now=None):
                 state[key] = window
                 sent.append(message)
         if sent:
+            for key in [k for k in state if k.startswith("ahead_context:")]:
+                if key.split(":", 1)[1] not in h["sessions"]:  # a session the history forgot
+                    del state[key]
             h["alerts"] = state
             try:
                 write_json(HISTORY, h)

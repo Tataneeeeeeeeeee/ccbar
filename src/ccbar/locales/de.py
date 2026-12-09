@@ -30,12 +30,16 @@ class German(English):
             # src/ccbar/alerts.py
             "5h quota": "5h-Limit",
             "Weekly quota": "Wochenlimit",
+            "{name} full in ~{time} at this pace ({pct}% now)":
+                "{name} voll in ~{time} bei diesem Tempo (jetzt {pct} %)",
             "{name} at {pct}%": "{name} bei {pct} %",
             ", resets {when}": ", Reset {when}",
             "Today's budget": "Budget heute",
             "This week's budget": "Budget dieser Woche",
             "This month's budget": "Budget dieses Monats",
             "{name} passed: ${value} of {budget}": "{name} überschritten: ${value} von {budget}",
+            "Context full in ~{time} at this pace ({pct}% now)":
+                "Kontext voll in ~{time} bei diesem Tempo (jetzt {pct} %)",
 
             # src/ccbar/backup.py
             "preset '{name}'": "Preset „{name}“",
@@ -247,6 +251,7 @@ class German(English):
             "Monthly budget ($, 0 = none)": "Monatsbudget ($, 0 = keins)",
             "Desktop alerts (quotas, budgets)": "Desktop-Alarme (Limits, Budgets)",
             "Alert when a quota reaches (%)": "Alarm, wenn ein Limit erreicht (%)",
+            "Warn ahead of time (min, 0 = off)": "Vorwarnung (Min., 0 = aus)",
             "ASCII only (terminals without Unicode)": "Nur ASCII (Terminals ohne Unicode)",
             "Language (auto: the system's)": "Sprache (auto: die des Systems)",
             "Separator": "Trenner",
@@ -264,6 +269,7 @@ class German(English):
             "Month": "Monat",
             "Desktop alerts": "Desktop-Alarme",
             "Alert at": "Alarm bei",
+            "Warn ahead": "Vorwarnung",
             "on": "an",
             "off": "aus",
             "auto": "auto",
@@ -836,6 +842,10 @@ class German(English):
                 "ist, einmal pro Fenster, egal wie viele Sitzungen.",
             "The quota percentage that sends an alert, when the alerts are on.":
                 "Der Limit-Prozentwert, der einen Alarm auslöst, wenn Alarme an sind.",
+            "An alert when a quota or the context will be full within so many minutes at the current pace, once per "
+            "window, when the alerts are on; off sends none.":
+                "Ein Alarm, wenn ein Limit oder der Kontext beim aktuellen Tempo in so vielen Minuten voll ist, "
+                "einmal pro Fenster, wenn Alarme an sind; aus sendet keinen.",
             "this folder has its own layout: you edit {path}":
                 "dieser Ordner hat ein eigenes Layout: du bearbeitest {path}",
             "{path} applies here, but has commands not trusted or an error: you edit the global layout":
