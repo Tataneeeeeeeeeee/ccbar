@@ -14,7 +14,7 @@ from .commands import load_last_columns
 from .config import load_config
 from .elements import MODULES, parse_when
 from .helpers import Ctx, _git_cache, _status_cache
-from .i18n import _
+from .i18n import _, _n
 from .paths import CONF_PATH, HISTORY, HOME, LAST_COLUMNS, LAST_INPUT, SELF, SETTINGS, WINDOWS
 from .presets import PRESET_NAME, item_name
 from .project import effective_config, project_config
@@ -189,7 +189,8 @@ def doctor_checks(folder=None):
             elif first.startswith("ccbar:"):
                 add("fail", _("ccbar fails while rendering"), first)
             else:
-                add("ok", _("the command works: {n} lines in {ms} ms", n=len(lines), ms=format(took * 1000, ".0f")), first[:100])
+                add("ok", _n("the command works: {n} line in {ms} ms", "the command works: {n} lines in {ms} ms",
+                             len(lines), ms=format(took * 1000, ".0f")), first[:100])
                 if took > 1:
                     add("warn", _("the status line is slow"),
                         _("Claude Code waits for it at each update: see the slow elements below"))

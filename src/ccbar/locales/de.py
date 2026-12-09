@@ -62,6 +62,9 @@ class German(English):
             "replaces yours (kept as .bak)": "ersetzt deine (als .bak behalten)",
             "already the same": "bereits gleich",
             "merged with yours": "mit deinen zusammengeführt",
+            ("preset", "backup"): "Preset",
+            ("theme", "backup"): "Theme",
+            ("history", "backup"): "Verbrauch",
             "Backup of ccbar {version}, {created}:": "Backup von ccbar {version}, {created}:",
             "replaces yours (kept as .bak; your layout as the autosave preset unless it is one already)":
                 "ersetzt deine (als .bak behalten; dein Layout als Preset autosave, falls es noch keins ist)",
@@ -74,6 +77,9 @@ class German(English):
             "cancelled": "abgebrochen",
             "add --allow-commands if you trust these commands": "--allow-commands, wenn du diesen Befehlen vertraust",
             "restored: {n} changes": "wiederhergestellt: {n} Änderungen",
+
+            # src/ccbar/cli.py
+            "unknown command '{cmd}'": "unbekannter Befehl „{cmd}“",
 
             # src/ccbar/commands.py
             "no theme named '{theme}' (themes: {themes})": "kein Theme namens „{theme}“ (Themes: {themes})",
@@ -246,6 +252,7 @@ class German(English):
             "the status line command prints nothing": "der Befehl der Statuszeile gibt nichts aus",
             "check your layout: ccbar preview -s": "prüfe dein Layout: ccbar preview -s",
             "ccbar fails while rendering": "ccbar schlägt beim Rendern fehl",
+            "the command works: {n} line in {ms} ms": "der Befehl funktioniert: {n} Zeile in {ms} ms",
             "the command works: {n} lines in {ms} ms": "der Befehl funktioniert: {n} Zeilen in {ms} ms",
             "the status line is slow": "die Statuszeile ist langsam",
             "Claude Code waits for it at each update: see the slow elements below":
@@ -298,7 +305,7 @@ class German(English):
             "hex colors or a theme are used, but this terminal does not say it shows 24-bit color":
                 "Hex-Farben oder ein Theme sind in Gebrauch, aber dieses Terminal meldet keine 24-Bit-Farben",
             "if colors look wrong, use theme none and named colors":
-                "wenn die Farben falsch aussehen, nimm das Theme none und benannte Farben",
+                "wenn die Farben falsch aussehen, nimm das Theme keins und benannte Farben",
             "{fails} problem(s) to fix": "{fails} Problem(e) zu beheben",
             "everything looks fine": "alles sieht gut aus",
             " ({warns} warning(s))": " ({warns} Warnung(en))",
@@ -1308,6 +1315,12 @@ class German(English):
             "  … and {below} more": "  … und {below} weitere",
 
             # src/ccbar/whats_new.py
+            "Type a color as the editor shows it in your language (rouge, rojo, rot), and none as aucun, ninguno or "
+            "keins in ccbar theme use.":
+                "Gib eine Farbe so ein, wie der Editor sie in deiner Sprache zeigt (rot, gelb), und das Theme keins "
+                "in ccbar theme use.",
+            "The commands' messages leave no English word in French, Spanish and German either.":
+                "Auch die Meldungen der Befehle lassen kein englisches Wort mehr übrig.",
             "French, Spanish and German leave no English word in the status line and the editor: tokens, effort, "
             "colors, styles and the theme none.":
                 "Deutsch, Französisch und Spanisch lassen kein englisches Wort mehr in Statuszeile und Editor: "

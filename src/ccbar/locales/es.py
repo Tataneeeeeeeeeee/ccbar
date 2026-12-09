@@ -60,6 +60,9 @@ class Spanish(English):
             "replaces yours (kept as .bak)": "reemplaza el tuyo (guardado como .bak)",
             "already the same": "ya es igual",
             "merged with yours": "combinado con el tuyo",
+            ("preset", "backup"): "preset",
+            ("theme", "backup"): "tema",
+            ("history", "backup"): "uso",
             "Backup of ccbar {version}, {created}:": "Copia de seguridad de ccbar {version}, {created}:",
             "replaces yours (kept as .bak; your layout as the autosave preset unless it is one already)":
                 "reemplaza la tuya (guardada como .bak; tu diseño en el preset autosave si no es ya un preset)",
@@ -72,6 +75,9 @@ class Spanish(English):
             "cancelled": "cancelado",
             "add --allow-commands if you trust these commands": "añade --allow-commands si confías en estos comandos",
             "restored: {n} changes": "restaurado: {n} cambios",
+
+            # src/ccbar/cli.py
+            "unknown command '{cmd}'": "comando desconocido «{cmd}»",
 
             # src/ccbar/commands.py
             "no theme named '{theme}' (themes: {themes})": "no hay ningún tema llamado «{theme}» (temas: {themes})",
@@ -240,6 +246,7 @@ class Spanish(English):
             "the status line command prints nothing": "el comando de la status line no imprime nada",
             "check your layout: ccbar preview -s": "revisa tu diseño: ccbar preview -s",
             "ccbar fails while rendering": "ccbar falla al renderizar",
+            "the command works: {n} line in {ms} ms": "el comando funciona: {n} línea en {ms} ms",
             "the command works: {n} lines in {ms} ms": "el comando funciona: {n} líneas en {ms} ms",
             "the status line is slow": "la status line es lenta",
             "Claude Code waits for it at each update: see the slow elements below":
@@ -293,7 +300,7 @@ class Spanish(English):
             "hex colors or a theme are used, but this terminal does not say it shows 24-bit color":
                 "se usan colores hex o un tema, pero este terminal no dice que muestre color de 24 bits",
             "if colors look wrong, use theme none and named colors":
-                "si los colores se ven mal, usa el tema none y colores con nombre",
+                "si los colores se ven mal, usa el tema ninguno y colores con nombre",
             "{fails} problem(s) to fix": "{fails} problema(s) que corregir",
             "everything looks fine": "todo parece estar bien",
             " ({warns} warning(s))": " ({warns} aviso(s))",
@@ -1022,7 +1029,7 @@ class Spanish(English):
             "Shown when fast mode is on": "Se muestra cuando el modo rápido está activado",
             "fast": "rápido",
             "Output style": "Estilo de salida",
-            "Active output style (hidden when default)": "Output style activo (oculto si es default)",
+            "Active output style (hidden when default)": "Estilo de salida activo (oculto si es default)",
             "Session name": "Nombre de sesión",
             "Name from /rename, else the generated title": "Nombre de /rename, si no el título generado",
             "Agent": "Agente",
@@ -1300,6 +1307,12 @@ class Spanish(English):
             "  … and {below} more": "  … y {below} más",
 
             # src/ccbar/whats_new.py
+            "Type a color as the editor shows it in your language (rouge, rojo, rot), and none as aucun, ninguno or "
+            "keins in ccbar theme use.":
+                "Escribe un color como lo muestra el editor en tu idioma (rojo, amarillo), y el tema ninguno en "
+                "ccbar theme use.",
+            "The commands' messages leave no English word in French, Spanish and German either.":
+                "Los mensajes de los comandos tampoco dejan ya palabras en inglés.",
             "French, Spanish and German leave no English word in the status line and the editor: tokens, effort, "
             "colors, styles and the theme none.":
                 "El español, el francés y el alemán ya no dejan palabras en inglés en la status line ni en el editor: "

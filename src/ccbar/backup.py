@@ -9,6 +9,7 @@ import sys
 
 from . import __version__
 from .config import load_config, normalize_config, pruned, write_json
+from .helpers import text_width
 from .i18n import _
 from .paths import CONF_PATH, HISTORY
 from .presets import PRESET_NAME, autosave, layout_commands, preset_path, read_preset, saved_presets
@@ -209,6 +210,9 @@ def cmd_restore(args):
     plan = restore_plan(data)
     labels = {"new": _("new"), "replace": _("replaces yours (kept as .bak)"),
               "same": _("already the same"), "merge": _("merged with yours")}
+    kinds = {"config": _("config"), "preset": _("preset", context="backup"), "theme": _("theme", context="backup"),
+             "history": _("history", context="backup")}
+    width = max(8, *(text_width(k) for k in kinds.values()))
     print(_("Backup of ccbar {version}, {created}:", version=data.get("version", "?"), created=data.get("created", "?")))
     for what, name, action in plan:
         label = labels[action]
@@ -216,7 +220,7 @@ def cmd_restore(args):
             label = _("replaces yours (kept as .bak; your layout as the autosave preset unless it is one already)")
         if what == "history":
             label += f" ({len((data['history'].get('days') or {}))} " + _("days") + ")"
-        print(f"  {what:<8} {name:<16} {label}")
+        print(f"  {kinds[what]:<{width}} {name:<16} {label}")
     changes = [p for p in plan if p[2] != "same"]
     if not changes:
         print(_("Nothing to change."))

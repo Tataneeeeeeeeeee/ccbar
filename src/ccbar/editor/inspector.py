@@ -9,7 +9,7 @@ from ..helpers import clip, fit, text_width
 from ..i18n import _, ordinal
 from ..presets import item_name
 from ..render import render_text
-from ..style import COLOR_KEYS, COLOR_NAMES, HEX, ZONES, color_label, is_color
+from ..style import COLOR_KEYS, COLOR_NAMES, ZONES, color_label, typed_color
 from .options import (SWATCHES, fmt_amount, fmt_value, item_fields, option_groups, option_help, short_label,
     wrap_words)
 
@@ -377,15 +377,13 @@ class InspectorMixin:
         if kind == "bool":
             set_value(not current)
         elif kind == "choice" and key in COLOR_KEYS and self.is_enter(k):
-            v = self.prompt(_("Color: a name or #rrggbb"),
-                            current if isinstance(current, str) else "")
-            v = (v or "").strip().lower()
-            if v and not v.startswith("#") and HEX.match("#" + v):
-                v = "#" + v
-            if is_color(v) and not (key == "bg" and v == "auto"):
+            typed = self.prompt(_("Color: a name or #rrggbb"),
+                                color_label(current) if isinstance(current, str) else "")
+            v = typed_color(typed)  # rouge or red: red
+            if v and not (key == "bg" and v == "auto"):
                 set_value(v)
-            elif v:
-                self.msg = "✗ " + _("not a color: {color}", color=v)
+            elif typed and typed.strip():
+                self.msg = "✗ " + _("not a color: {color}", color=typed.strip())
         elif kind == "choice":
             i = choices.index(current) if current in choices else 0
             set_value(choices[(i + step) % len(choices)])

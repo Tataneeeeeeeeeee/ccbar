@@ -16,6 +16,7 @@ import re
 import string
 import sys
 import traceback
+import unicodedata
 import unittest
 from unittest import mock
 
@@ -98,6 +99,37 @@ NAMES = sorted(set(ccbar.BUILTIN_PRESETS) | set(ccbar.THEMES) - {"none"}, key=le
 # The contexts of the values the editor shows by name (yellow, dim, high, the theme none): configs keep them in
 # English, the editor translates them, short words included
 VALUES = ("color", "style", "effort", "theme")
+
+
+# What the checks for English leftovers share, here and in tests/test_cli_languages.py: a word (two letters or
+# more), and the words that are never leftovers, in any language: an abbreviation (api, ctx, min), a command (ccbar
+# update), a name (PR)
+WORD = r"[^\W\d_]{2,}"
+ALLOWED = {"api", "ctx", "min", "ccbar", "update", "PR"}
+
+
+def words(text):
+    return set(re.findall(WORD, text))
+
+
+def same_words(table, clean=str):
+    """The words a language has too: in a translation and in its English (in, max, Cache in German), not counting
+    their {placeholders}, nor what clean() takes out of both (tests/test_cli_languages.py: the commands they name)."""
+    def text(template):
+        return clean(" ".join(literal_parts(template)))
+    return {w for k, v in table.items() for w in words(text(v)) & words(text(k[0] if isinstance(k, tuple) else k))}
+
+
+def leftovers(english, shown, same, given=()):
+    """The words of ccbar's own left in English in `shown`, what ccbar shows in a language, when it shows `english`
+    in English: the words both have, but those of `given` (what the data or the layout gave: a label, the model,
+    the branch…), those the language has too (`same`: same_words() of its table), and ALLOWED."""
+    return (words(english) & words(shown)) - words(" ".join(map(str, given))) - same - ALLOWED
+
+
+def english_strings(texts, text):
+    """The English strings of a table (Texts.english) found in a text."""
+    return [s for s in texts.english if re.search(r"(?<!\w)" + re.escape(s) + r"(?!\w|\.\w)", text)]
 
 
 def literal_parts(template):
@@ -198,7 +230,7 @@ class Recorder:
             if own:
                 module.write_json(os.path.join(folder, ".ccbar.json"), {"lines": [module.make_line([{"type": "model"}])]})
             self.screen = FakeScreen(rows, cols, keys)
-            editor = module.Editor(self.screen, module.start_path() if own else None, welcome=welcome)
+            editor = self.editor = module.Editor(self.screen, module.start_path() if own else None, welcome=welcome)
             self.wrap(editor)
             try:
                 editor.run()
@@ -302,7 +334,7 @@ class Scenes:
             # default): those are not translated
             text = re.sub(r"\bccbar [a-z]+", "", "\n".join(rec.lines))
             text = re.sub(r"(?<!\w)(" + "|".join(map(re.escape, NAMES)) + r")(?!\w)", "", text)
-            found = [s for s in self.texts.english if re.search(r"(?<!\w)" + re.escape(s) + r"(?!\w|\.\w)", text)]
+            found = english_strings(self.texts, text)
             return found + (days.findall(text) if dates else [])
         self.assertEqual(self.problems(leaks), {})
         if dates:  # the usage view's days in this language: Wednesday 2 December
@@ -313,6 +345,87 @@ for _code in CODES:
     _name = "Scenes" + ccbar.LANGUAGES[_code].__name__  # ScenesFrench
     globals()[_name] = type(_name, (Scenes, unittest.TestCase), {"code": _code, "__qualname__": _name})
 del _code, _name
+
+
+def unaccented(text):
+    return "".join(c for c in unicodedata.normalize("NFKD", text) if not unicodedata.combining(c))
+
+
+def typed_kinds(module):
+    """{kind: ({English name: shown name}, the function that reads a typed name)}: what you can type by name."""
+    styles = {n: module.style_label(n) for n in module.STYLES}
+    return {"color": ({n: module.color_label(n) for n in module.COLOR_NAMES}, module.typed_color),
+            # no prompt takes a style (←→ and ⏎ step through them): typed_name() as one would
+            "style": (styles, lambda text: module.typed_name(text, styles)),
+            "theme": ({n: module.theme_label(n) for n in module.THEMES}, module.typed_theme)}
+
+
+# A shown name of a language that is the English name of another value, per language and kind: English wins there.
+# None so far; a new translation that makes one fails test_collisions until it is listed here (or renamed).
+COLLISIONS = {code: {} for code in CODES}
+
+
+class TypedNames(unittest.TestCase):
+    """A color, a style or the theme none typed as the UI shows it (rouge, atténué, aucun: in any case, with or
+    without accents or spaces), or in English: ccbar keeps the English name."""
+
+    def setUp(self):
+        stack = contextlib.ExitStack()
+        self.addCleanup(stack.close)
+        for module in COPIES.values():
+            stack.enter_context(isolated(module))  # no theme of yours named aucun
+
+    def test_shown_names(self):
+        for code, module in COPIES.items():
+            for kind, (labels, typed) in typed_kinds(module).items():
+                for name, shown in labels.items():
+                    folded = module.folded(shown)
+                    for text in (shown, shown.upper(), f" {shown.title()} ", unaccented(shown), folded, name,
+                                 name.upper()):
+                        with self.subTest(code=code, kind=kind, text=text):
+                            self.assertEqual(typed(text), name)
+        self.assertEqual(fr.typed_color("Gris fonce"), "darkgray")
+        self.assertEqual(COPIES["de"].typed_color("weiss"), "white")
+        self.assertEqual(fr.typed_color("abc"), "#abc")  # not a name: a hex color without its #
+        self.assertEqual(fr.typed_color("#D97757"), "#d97757")
+        for wrong in ("", "  ", "rougee", "#12", "bleu marine"):
+            self.assertIsNone(fr.typed_color(wrong), wrong)
+        self.assertEqual(fr.typed_theme("nord"), "nord")
+        self.assertEqual(fr.typed_theme("nowhere"), "nowhere")  # as it is: the caller says it has no such theme
+
+    def test_collisions(self):
+        # a shown name that reads as the English name of another value (or as another shown name, or as a hex
+        # color) would be ambiguous: English wins, then the name; the hex needs its #
+        for code, module in COPIES.items():
+            found = {}
+            for kind, (labels, typed) in typed_kinds(module).items():
+                english = {module.folded(n): n for n in labels}
+                shown = {}
+                for name, label in labels.items():
+                    key = module.folded(label)
+                    other = english.get(key, name)
+                    if other != name:
+                        found[(kind, label)] = other
+                        self.assertEqual(typed(label), other)  # English wins
+                    self.assertEqual(shown.setdefault(key, name), name, (code, kind, label))  # two values, one name
+                    if kind == "color" and re.fullmatch(r"[0-9a-f]{3}|[0-9a-f]{6}", key):
+                        found[(kind, label)] = "#" + key
+            self.assertEqual(found, COLLISIONS[code], code)
+
+    def test_in_the_editor(self):
+        # the options' color prompt: the shown name or the English one, stored in English; the prompt shows the
+        # current color by its shown name; a wrong one is told in the language
+        for code, typed, stored in (("fr", "rouge", "red"), ("fr", "Gris fonce", "darkgray"), ("fr", "yellow", "yellow"),
+                                    ("es", "Amarillo", "yellow"), ("de", "weiß", "white"), ("de", "ff8800", "#ff8800")):
+            module = COPIES[code]
+            rec = Recorder(module, [ENTER, ENTER, "\x15", *typed, ENTER, ENTER], False, 110, 32)
+            with self.subTest(code=code, typed=typed):
+                self.assertEqual(rec.editor.lines()[0]["left"][0]["color"], stored)
+                prompt = module._("Color: a name or #rrggbb")
+                self.assertIn(f"{prompt}› {module.color_label(stored)}", "\n".join(rec.lines))
+        rec = Recorder(fr, [ENTER, ENTER, "\x15", *"bleuu", ENTER], False, 110, 32)
+        self.assertIn("✗ " + fr._("not a color: {color}", color="bleuu"), "\n".join(rec.lines))
+        self.assertNotEqual(fr._("not a color: {color}", color="x"), "not a color: x")
 
 
 class Checks(unittest.TestCase):
@@ -397,8 +510,7 @@ class Checks(unittest.TestCase):
         # every built-in preset and every element (with each effort level and review state) in each language: a
         # word of ccbar's own in English is a leftover. Not one: what the layout or the session gives (a rule's
         # title, a label, the model, the branch…), a word the language has too (in, max, Cache in German), or one
-        # of these: an abbreviation (api, ctx, min), a command (ccbar update), a name (PR)
-        allowed = {"api", "ctx", "min", "ccbar", "update", "PR"}
+        # of ALLOWED: an abbreviation (api, ctx, min), a command (ccbar update), a name (PR)
         layouts = dict(ccbar.BUILTIN_PRESETS)
         layouts["every element"] = {"lines": [{"left": [dict(item, type=key)]} for key in ccbar.MODULES if key != "cmd"
                                               for item in ([{"period": p} for p in ccbar.PERIODS] if key == "spent"
@@ -407,25 +519,21 @@ class Checks(unittest.TestCase):
                     for level, state in zip(("low", "medium", "high", "xhigh", "max"),
                                             ("draft", "approved", "changes_requested", "pending", "draft"))]
 
-        def words(module, name, layout, extra):
+        def shown(module, layout, extra):
             data = dict(module.sample_data(), **extra)
             cfg = module.normalize_config(dict(layout, width=250))
-            out = plain(module.render_text(data, cfg, "", sample=True))
-            return set(re.findall(r"[^\W\d_]{2,}", out))
+            return plain(module.render_text(data, cfg, "", sample=True))
 
         for code, module in COPIES.items():
-            table = module.LANGUAGES[code].strings()
-            same = {w for k, v in table.items() for w in re.findall(r"[^\W\d_]{2,}", v)
-                    if w in re.findall(r"[^\W\d_]{2,}", k[0] if isinstance(k, tuple) else k)}  # in, max, Cache
+            same = same_words(module.LANGUAGES[code].strings())
             for name, layout in layouts.items():
                 given = [item.get(f) for line in layout["lines"] for zone in line.values() for item in zone
                          for f in ("label", "title", "text")] + ["main"]  # and the sample's branch
                 data = dict(ccbar.sample_data(), effort=None, pr=None)  # ccbar words these two
-                data_words = set(re.findall(r"[^\W\d_]{2,}", " ".join(map(str, given)) + json.dumps(data)))
                 for extra in [{}] + variants:
                     with self.subTest(code=code, layout=name, data=extra), frozen_time():
-                        english = words(ccbar, name, layout, extra)
-                        left = (english & words(module, name, layout, extra)) - data_words - same - allowed
+                        left = leftovers(shown(ccbar, layout, extra), shown(module, layout, extra), same,
+                                         given + [json.dumps(data)])
                         self.assertEqual(left, set())
 
     def test_colors_and_styles_in_the_language(self):

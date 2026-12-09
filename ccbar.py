@@ -54,7 +54,7 @@ import threading
 import time
 import unicodedata
 
-__version__ = "2.5.1"
+__version__ = "2.5.2"
 USAGE = __doc__  # for ccbar --help: in the package, each module has a __doc__ of its own
 
 
@@ -179,6 +179,9 @@ class German(English):
             "replaces yours (kept as .bak)": "ersetzt deine (als .bak behalten)",
             "already the same": "bereits gleich",
             "merged with yours": "mit deinen zusammengeführt",
+            ("preset", "backup"): "Preset",
+            ("theme", "backup"): "Theme",
+            ("history", "backup"): "Verbrauch",
             "Backup of ccbar {version}, {created}:": "Backup von ccbar {version}, {created}:",
             "replaces yours (kept as .bak; your layout as the autosave preset unless it is one already)":
                 "ersetzt deine (als .bak behalten; dein Layout als Preset autosave, falls es noch keins ist)",
@@ -191,6 +194,9 @@ class German(English):
             "cancelled": "abgebrochen",
             "add --allow-commands if you trust these commands": "--allow-commands, wenn du diesen Befehlen vertraust",
             "restored: {n} changes": "wiederhergestellt: {n} Änderungen",
+
+            # src/ccbar/cli.py
+            "unknown command '{cmd}'": "unbekannter Befehl „{cmd}“",
 
             # src/ccbar/commands.py
             "no theme named '{theme}' (themes: {themes})": "kein Theme namens „{theme}“ (Themes: {themes})",
@@ -363,6 +369,7 @@ class German(English):
             "the status line command prints nothing": "der Befehl der Statuszeile gibt nichts aus",
             "check your layout: ccbar preview -s": "prüfe dein Layout: ccbar preview -s",
             "ccbar fails while rendering": "ccbar schlägt beim Rendern fehl",
+            "the command works: {n} line in {ms} ms": "der Befehl funktioniert: {n} Zeile in {ms} ms",
             "the command works: {n} lines in {ms} ms": "der Befehl funktioniert: {n} Zeilen in {ms} ms",
             "the status line is slow": "die Statuszeile ist langsam",
             "Claude Code waits for it at each update: see the slow elements below":
@@ -415,7 +422,7 @@ class German(English):
             "hex colors or a theme are used, but this terminal does not say it shows 24-bit color":
                 "Hex-Farben oder ein Theme sind in Gebrauch, aber dieses Terminal meldet keine 24-Bit-Farben",
             "if colors look wrong, use theme none and named colors":
-                "wenn die Farben falsch aussehen, nimm das Theme none und benannte Farben",
+                "wenn die Farben falsch aussehen, nimm das Theme keins und benannte Farben",
             "{fails} problem(s) to fix": "{fails} Problem(e) zu beheben",
             "everything looks fine": "alles sieht gut aus",
             " ({warns} warning(s))": " ({warns} Warnung(en))",
@@ -1425,6 +1432,12 @@ class German(English):
             "  … and {below} more": "  … und {below} weitere",
 
             # src/ccbar/whats_new.py
+            "Type a color as the editor shows it in your language (rouge, rojo, rot), and none as aucun, ninguno or "
+            "keins in ccbar theme use.":
+                "Gib eine Farbe so ein, wie der Editor sie in deiner Sprache zeigt (rot, gelb), und das Theme keins "
+                "in ccbar theme use.",
+            "The commands' messages leave no English word in French, Spanish and German either.":
+                "Auch die Meldungen der Befehle lassen kein englisches Wort mehr übrig.",
             "French, Spanish and German leave no English word in the status line and the editor: tokens, effort, "
             "colors, styles and the theme none.":
                 "Deutsch, Französisch und Spanisch lassen kein englisches Wort mehr in Statuszeile und Editor: "
@@ -1549,6 +1562,9 @@ class Spanish(English):
             "replaces yours (kept as .bak)": "reemplaza el tuyo (guardado como .bak)",
             "already the same": "ya es igual",
             "merged with yours": "combinado con el tuyo",
+            ("preset", "backup"): "preset",
+            ("theme", "backup"): "tema",
+            ("history", "backup"): "uso",
             "Backup of ccbar {version}, {created}:": "Copia de seguridad de ccbar {version}, {created}:",
             "replaces yours (kept as .bak; your layout as the autosave preset unless it is one already)":
                 "reemplaza la tuya (guardada como .bak; tu diseño en el preset autosave si no es ya un preset)",
@@ -1561,6 +1577,9 @@ class Spanish(English):
             "cancelled": "cancelado",
             "add --allow-commands if you trust these commands": "añade --allow-commands si confías en estos comandos",
             "restored: {n} changes": "restaurado: {n} cambios",
+
+            # src/ccbar/cli.py
+            "unknown command '{cmd}'": "comando desconocido «{cmd}»",
 
             # src/ccbar/commands.py
             "no theme named '{theme}' (themes: {themes})": "no hay ningún tema llamado «{theme}» (temas: {themes})",
@@ -1729,6 +1748,7 @@ class Spanish(English):
             "the status line command prints nothing": "el comando de la status line no imprime nada",
             "check your layout: ccbar preview -s": "revisa tu diseño: ccbar preview -s",
             "ccbar fails while rendering": "ccbar falla al renderizar",
+            "the command works: {n} line in {ms} ms": "el comando funciona: {n} línea en {ms} ms",
             "the command works: {n} lines in {ms} ms": "el comando funciona: {n} líneas en {ms} ms",
             "the status line is slow": "la status line es lenta",
             "Claude Code waits for it at each update: see the slow elements below":
@@ -1782,7 +1802,7 @@ class Spanish(English):
             "hex colors or a theme are used, but this terminal does not say it shows 24-bit color":
                 "se usan colores hex o un tema, pero este terminal no dice que muestre color de 24 bits",
             "if colors look wrong, use theme none and named colors":
-                "si los colores se ven mal, usa el tema none y colores con nombre",
+                "si los colores se ven mal, usa el tema ninguno y colores con nombre",
             "{fails} problem(s) to fix": "{fails} problema(s) que corregir",
             "everything looks fine": "todo parece estar bien",
             " ({warns} warning(s))": " ({warns} aviso(s))",
@@ -2511,7 +2531,7 @@ class Spanish(English):
             "Shown when fast mode is on": "Se muestra cuando el modo rápido está activado",
             "fast": "rápido",
             "Output style": "Estilo de salida",
-            "Active output style (hidden when default)": "Output style activo (oculto si es default)",
+            "Active output style (hidden when default)": "Estilo de salida activo (oculto si es default)",
             "Session name": "Nombre de sesión",
             "Name from /rename, else the generated title": "Nombre de /rename, si no el título generado",
             "Agent": "Agente",
@@ -2789,6 +2809,12 @@ class Spanish(English):
             "  … and {below} more": "  … y {below} más",
 
             # src/ccbar/whats_new.py
+            "Type a color as the editor shows it in your language (rouge, rojo, rot), and none as aucun, ninguno or "
+            "keins in ccbar theme use.":
+                "Escribe un color como lo muestra el editor en tu idioma (rojo, amarillo), y el tema ninguno en "
+                "ccbar theme use.",
+            "The commands' messages leave no English word in French, Spanish and German either.":
+                "Los mensajes de los comandos tampoco dejan ya palabras en inglés.",
             "French, Spanish and German leave no English word in the status line and the editor: tokens, effort, "
             "colors, styles and the theme none.":
                 "El español, el francés y el alemán ya no dejan palabras en inglés en la status line ni en el editor: "
@@ -2917,6 +2943,9 @@ class French(English):
             "replaces yours (kept as .bak)": "remplace le tien (gardé en .bak)",
             "already the same": "déjà identique",
             "merged with yours": "fusionné avec le tien",
+            ("preset", "backup"): "preset",
+            ("theme", "backup"): "thème",
+            ("history", "backup"): "usage",
             "Backup of ccbar {version}, {created}:": "Sauvegarde de ccbar {version}, {created} :",
             "replaces yours (kept as .bak; your layout as the autosave preset unless it is one already)":
                 "remplace la tienne (gardée en .bak ; ta disposition dans le preset autosave si ce n'est pas déjà un "
@@ -2931,6 +2960,9 @@ class French(English):
             "add --allow-commands if you trust these commands":
                 "ajoute --allow-commands si tu fais confiance à ces commandes",
             "restored: {n} changes": "restauré : {n} changements",
+
+            # src/ccbar/cli.py
+            "unknown command '{cmd}'": "commande inconnue « {cmd} »",
 
             # src/ccbar/commands.py
             "no theme named '{theme}' (themes: {themes})": "aucun thème nommé « {theme} » (thèmes : {themes})",
@@ -3100,6 +3132,7 @@ class French(English):
             "the status line command prints nothing": "la commande de la status line n'affiche rien",
             "check your layout: ccbar preview -s": "vérifie ta disposition : ccbar preview -s",
             "ccbar fails while rendering": "ccbar échoue pendant le rendu",
+            "the command works: {n} line in {ms} ms": "la commande marche : {n} ligne en {ms} ms",
             "the command works: {n} lines in {ms} ms": "la commande marche : {n} lignes en {ms} ms",
             "the status line is slow": "la status line est lente",
             "Claude Code waits for it at each update: see the slow elements below":
@@ -3152,7 +3185,7 @@ class French(English):
             "hex colors or a theme are used, but this terminal does not say it shows 24-bit color":
                 "des couleurs hex ou un thème sont utilisés, mais ce terminal n'annonce pas les couleurs 24 bits",
             "if colors look wrong, use theme none and named colors":
-                "si les couleurs sont fausses, prends le thème none et des couleurs nommées",
+                "si les couleurs sont fausses, prends le thème aucun et des couleurs nommées",
             "{fails} problem(s) to fix": "{fails} problème(s) à corriger",
             "everything looks fine": "tout a l'air bon",
             " ({warns} warning(s))": " ({warns} avertissement(s))",
@@ -3888,7 +3921,7 @@ class French(English):
             "Shown when fast mode is on": "Affiché si le mode rapide est actif",
             "fast": "rapide",
             "Output style": "Style de sortie",
-            "Active output style (hidden when default)": "Output style actif (masqué si default)",
+            "Active output style (hidden when default)": "Style de sortie actif (masqué si default)",
             "Session name": "Nom de session",
             "Name from /rename, else the generated title": "Nom donné par /rename, sinon titre auto",
             "Agent": "Agent",
@@ -4168,6 +4201,12 @@ class French(English):
             "  … and {below} more": "  … et {below} autres",
 
             # src/ccbar/whats_new.py
+            "Type a color as the editor shows it in your language (rouge, rojo, rot), and none as aucun, ninguno or "
+            "keins in ccbar theme use.":
+                "Tape une couleur comme l'éditeur l'affiche dans ta langue (rouge, jaune), et le thème aucun dans "
+                "ccbar theme use.",
+            "The commands' messages leave no English word in French, Spanish and German either.":
+                "Les messages des commandes ne laissent plus de mot anglais non plus.",
             "French, Spanish and German leave no English word in the status line and the editor: tokens, effort, "
             "colors, styles and the theme none.":
                 "Le français, l'espagnol et l'allemand ne laissent plus de mot anglais dans la status line et "
@@ -4410,10 +4449,6 @@ def hex_rgb(value):
     return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
 
 
-def is_color(value):
-    return value in COLORS or hex_rgb(value) is not None
-
-
 THEMEABLE = [c for c in COLOR_NAMES if c not in ("default", "auto")]  # the 19 names a theme shades
 XTERM16 = ["#000000", "#cd0000", "#00cd00", "#cdcd00", "#0000ee", "#cd00cd", "#00cdcd", "#e5e5e5",
            "#7f7f7f", "#ff0000", "#00ff00", "#ffff00", "#5c5cff", "#ff00ff", "#00ffff", "#ffffff"]
@@ -4565,6 +4600,53 @@ def theme_label(name):
     """A theme as the editor shows it: none (the terminal's colors) in the UI's language, the others by their
     name."""
     return _("none", context="theme") if name in (None, "none") else str(name)
+
+
+# What you type for a color or a theme (the editor's color prompt, ccbar theme use, --theme): its English name, or
+# the name the UI shows in your language (rouge or red for red, aucun or none), whatever the case, with or without
+# accents (defaut for défaut) or spaces (gris fonce). ccbar stores the English name. A shown name that is another
+# value's English name (none so far: tests/test_languages.py lists them) names that value: English wins. A style is
+# never typed (←→ and ⏎ step through them), but typed_name() would read one as well.
+
+def folded(text):
+    """A typed name, to compare: in lower case, without accents, spaces or dashes (Gris foncé → grisfonce)."""
+    text = unicodedata.normalize("NFKD", str(text).casefold())
+    return "".join(c for c in text if c.isalnum() and not unicodedata.combining(c))
+
+
+def typed_name(text, labels):
+    """The English name in `labels` ({English name: shown name}) that a typed text names, or None."""
+    key = folded(text)
+    if not key:
+        return None
+    for name in labels:  # English first
+        if folded(name) == key:
+            return name
+    return next((name for name, shown in labels.items() if folded(shown) == key), None)
+
+
+def typed_color(text):
+    """The color a typed text names, as configs keep it: a name (red for rouge), or #rrggbb / #rgb (the # may be
+    left out when it is not a name); None if it is not one."""
+    v = str(text or "").strip()
+    name = None if v.startswith("#") else typed_name(v, {name: color_label(name) for name in COLOR_NAMES})
+    if name is None and hex_rgb(v if v.startswith("#") else "#" + v):
+        return (v if v.startswith("#") else "#" + v).lower()
+    return name
+
+
+def typed_theme(text):
+    """The theme a typed name names: one of the themes by its name (exactly, else in any case), or none by its name
+    in your language (aucun); else the text as it is, which the caller refuses."""
+    text, themes = str(text), all_themes()
+    if text in themes:
+        return text
+    return typed_name(text, {name: theme_label(name) for name in themes}) or text
+
+
+def theme_names():
+    """The themes, as a list in a message: none in your language (aucun, catppuccin…)."""
+    return ", ".join(theme_label(name) for name in all_themes())
 ZONES = ["left", "center", "right"]
 
 BARS = {
@@ -7245,8 +7327,9 @@ def theme_arg(args):
             theme = a.split("=", 1)[1]
         else:
             rest.append(a)
+    theme = None if theme is None else typed_theme(theme)  # none or aucun
     if theme is not None and theme not in all_themes():
-        raise ValueError(_("no theme named '{theme}' (themes: {themes})", theme=theme, themes=", ".join(all_themes())))
+        raise ValueError(_("no theme named '{theme}' (themes: {themes})", theme=theme, themes=theme_names()))
     return theme, rest
 
 
@@ -7594,6 +7677,11 @@ def refresh_command():
 # _(line) shows them): the newest first. A test checks that the version being released has its lines: 3 to 6
 # for a minor version, 1 to 6 for a patch (2.5.1).
 WHATS_NEW = {
+    "2.5.2": [
+        "Type a color as the editor shows it in your language (rouge, rojo, rot), and none as aucun, ninguno or "
+        "keins in ccbar theme use.",
+        "The commands' messages leave no English word in French, Spanish and German either.",
+    ],
     "2.5.1": [
         "French, Spanish and German leave no English word in the status line and the editor: tokens, effort, colors, "
         "styles and the theme none.",
@@ -7796,7 +7884,7 @@ def cmd_themes(args=()):
         kind = "" if name in THEMES else "\033[2m" + _("yours") + "\033[0m"
         problems = [] if name in THEMES else read_theme(name)[1]
         warn = f" \033[33m⚠ {problems[0]}\033[0m" if problems else ""
-        print(f"  {mark} {name:<16} {swatch(name)}  {kind}{warn}")
+        print(f"  {mark} {theme_label(name):<16} {swatch(name)}  {kind}{warn}")
     print("\033[2m  " + _("ccbar theme use NAME · ccbar theme new NAME [BASE] · ccbar theme add FILE|URL [NAME]")
           + "\033[0m")
 
@@ -7858,7 +7946,7 @@ def cmd_theme(args):
     if sub == "list":
         return cmd_themes()
     if sub == "new" and 1 <= len(rest) <= 2:
-        name, base = rest[0], rest[1] if len(rest) > 1 else "none"
+        name, base = rest[0], typed_theme(rest[1]) if len(rest) > 1 else "none"  # none or aucun
         create_theme(name, base, force=force)
         print("✓ " + _("theme '{name}' created: edit {path}, then ccbar theme use {name}",
                        name=name, path=theme_path(name)))
@@ -7894,13 +7982,13 @@ def cmd_theme(args):
         print(f"  {swatch(name)}")
         return
     if sub == "use" and len(rest) == 1:
-        name = rest[0]
+        name = typed_theme(rest[0])  # none or aucun
         if name not in all_themes():
-            raise ValueError(_("no theme named '{name}' (themes: {themes})", name=name, themes=", ".join(all_themes())))
+            raise ValueError(_("no theme named '{name}' (themes: {themes})", name=name, themes=theme_names()))
         cfg = load_config()
         cfg["theme"] = name
         write_json(CONF_PATH, pruned(cfg))
-        print("✓ " + _("theme: {name}", name=name) + f"  {swatch(name)}")
+        print("✓ " + _("theme: {name}", name=theme_label(name)) + f"  {swatch(name)}")
         return
     if sub == "delete" and len(rest) == 1:
         name = rest[0]
@@ -8375,6 +8463,9 @@ def cmd_restore(args):
     plan = restore_plan(data)
     labels = {"new": _("new"), "replace": _("replaces yours (kept as .bak)"),
               "same": _("already the same"), "merge": _("merged with yours")}
+    kinds = {"config": _("config"), "preset": _("preset", context="backup"), "theme": _("theme", context="backup"),
+             "history": _("history", context="backup")}
+    width = max(8, *(text_width(k) for k in kinds.values()))
     print(_("Backup of ccbar {version}, {created}:", version=data.get("version", "?"), created=data.get("created", "?")))
     for what, name, action in plan:
         label = labels[action]
@@ -8382,7 +8473,7 @@ def cmd_restore(args):
             label = _("replaces yours (kept as .bak; your layout as the autosave preset unless it is one already)")
         if what == "history":
             label += f" ({len((data['history'].get('days') or {}))} " + _("days") + ")"
-        print(f"  {what:<8} {name:<16} {label}")
+        print(f"  {kinds[what]:<{width}} {name:<16} {label}")
     changes = [p for p in plan if p[2] != "same"]
     if not changes:
         print(_("Nothing to change."))
@@ -10523,15 +10614,13 @@ class InspectorMixin:
         if kind == "bool":
             set_value(not current)
         elif kind == "choice" and key in COLOR_KEYS and self.is_enter(k):
-            v = self.prompt(_("Color: a name or #rrggbb"),
-                            current if isinstance(current, str) else "")
-            v = (v or "").strip().lower()
-            if v and not v.startswith("#") and HEX.match("#" + v):
-                v = "#" + v
-            if is_color(v) and not (key == "bg" and v == "auto"):
+            typed = self.prompt(_("Color: a name or #rrggbb"),
+                                color_label(current) if isinstance(current, str) else "")
+            v = typed_color(typed)  # rouge or red: red
+            if v and not (key == "bg" and v == "auto"):
                 set_value(v)
-            elif v:
-                self.msg = "✗ " + _("not a color: {color}", color=v)
+            elif typed and typed.strip():
+                self.msg = "✗ " + _("not a color: {color}", color=typed.strip())
         elif kind == "choice":
             i = choices.index(current) if current in choices else 0
             set_value(choices[(i + step) % len(choices)])
@@ -14019,7 +14108,8 @@ def doctor_checks(folder=None):
             elif first.startswith("ccbar:"):
                 add("fail", _("ccbar fails while rendering"), first)
             else:
-                add("ok", _("the command works: {n} lines in {ms} ms", n=len(lines), ms=format(took * 1000, ".0f")), first[:100])
+                add("ok", _n("the command works: {n} line in {ms} ms", "the command works: {n} lines in {ms} ms",
+                             len(lines), ms=format(took * 1000, ".0f")), first[:100])
                 if took > 1:
                     add("warn", _("the status line is slow"),
                         _("Claude Code waits for it at each update: see the slow elements below"))
@@ -14191,7 +14281,7 @@ def main():
     elif cmd == "":
         cmd_editor()
     else:
-        print(f"ccbar: unknown command '{cmd}'\n{USAGE}", file=sys.stderr)
+        print("ccbar: " + _("unknown command '{cmd}'", cmd=cmd) + f"\n{USAGE}", file=sys.stderr)  # the usage: English
         sys.exit(1)
 
 

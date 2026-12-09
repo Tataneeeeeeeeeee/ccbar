@@ -11,7 +11,7 @@ from .paths import CONF_PATH
 from .presets import PRESET_NAME, check_preset_name
 from .render import ansi_code
 from .style import (COLORS, THEMEABLE, THEMES, _theme_cache, all_themes, check_theme, hex_rgb, read_theme,
-    theme_palette, theme_path, xterm_hex)
+    theme_label, theme_names, theme_palette, theme_path, typed_theme, xterm_hex)
 
 
 SWATCH = ["black", "red", "green", "yellow", "blue", "magenta", "cyan", "white", "gray", "claude", "orange",
@@ -29,7 +29,7 @@ def cmd_themes(args=()):
         kind = "" if name in THEMES else "\033[2m" + _("yours") + "\033[0m"
         problems = [] if name in THEMES else read_theme(name)[1]
         warn = f" \033[33m⚠ {problems[0]}\033[0m" if problems else ""
-        print(f"  {mark} {name:<16} {swatch(name)}  {kind}{warn}")
+        print(f"  {mark} {theme_label(name):<16} {swatch(name)}  {kind}{warn}")
     print("\033[2m  " + _("ccbar theme use NAME · ccbar theme new NAME [BASE] · ccbar theme add FILE|URL [NAME]")
           + "\033[0m")
 
@@ -91,7 +91,7 @@ def cmd_theme(args):
     if sub == "list":
         return cmd_themes()
     if sub == "new" and 1 <= len(rest) <= 2:
-        name, base = rest[0], rest[1] if len(rest) > 1 else "none"
+        name, base = rest[0], typed_theme(rest[1]) if len(rest) > 1 else "none"  # none or aucun
         create_theme(name, base, force=force)
         print("✓ " + _("theme '{name}' created: edit {path}, then ccbar theme use {name}",
                        name=name, path=theme_path(name)))
@@ -127,13 +127,13 @@ def cmd_theme(args):
         print(f"  {swatch(name)}")
         return
     if sub == "use" and len(rest) == 1:
-        name = rest[0]
+        name = typed_theme(rest[0])  # none or aucun
         if name not in all_themes():
-            raise ValueError(_("no theme named '{name}' (themes: {themes})", name=name, themes=", ".join(all_themes())))
+            raise ValueError(_("no theme named '{name}' (themes: {themes})", name=name, themes=theme_names()))
         cfg = load_config()
         cfg["theme"] = name
         write_json(CONF_PATH, pruned(cfg))
-        print("✓ " + _("theme: {name}", name=name) + f"  {swatch(name)}")
+        print("✓ " + _("theme: {name}", name=theme_label(name)) + f"  {swatch(name)}")
         return
     if sub == "delete" and len(rest) == 1:
         name = rest[0]
