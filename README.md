@@ -98,6 +98,8 @@ ccbar speaks English, French, Spanish and German: it follows your locale, or the
 - [Languages](docs/languages.md): choosing one, with screenshots in each
 - [Troubleshooting](docs/troubleshooting.md) · [Development](docs/development.md) · [Changelog](CHANGELOG.md)
 
+The same pages, with the gallery and the changelog, are also made into a website for https://ethanvertforest.fr/ccbar/ ([how](docs/development.md#the-site)).
+
 ## License
 
 [MIT](LICENSE)
