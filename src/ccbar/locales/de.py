@@ -42,6 +42,8 @@ class German(English):
                 "Kontext voll in ~{time} bei diesem Tempo (jetzt {pct} %)",
 
             # src/ccbar/backup.py
+            "preset '{name}'": "Preset „{name}“",
+            "theme '{name}'": "Theme „{name}“",
             "cannot read {path}: {error}": "{path} nicht lesbar: {error}",
             "{path} is not a ccbar backup (ccbar backup makes one)":
                 "{path} ist kein ccbar-Backup (ccbar backup erstellt eins)",
@@ -52,7 +54,9 @@ class German(English):
             "theme '{name}': not a name for your own theme": "Theme „{name}“: ungültiger Name",
             "theme '{name}': ": "Theme „{name}“: ",
             "history: not a usage history": "Verlauf: kein Nutzungsverlauf",
+            "undo: not what a restore added": "undo: nicht das, was eine Wiederherstellung hinzugefügt hat",
             "{path} cannot be restored:": "{path} kann nicht wiederhergestellt werden:",
+            "{setting}: {yours} → {theirs}": "{setting}: {yours} → {theirs}",
             "usage: ccbar backup [FILE] [--history] [--force]": "Aufruf: ccbar backup [DATEI] [--history] [--force]",
             "{path} already exists: add --force to replace it": "{path} existiert bereits: --force ersetzt die Datei",
             "config": "Config",
@@ -60,19 +64,43 @@ class German(English):
             "{themes} themes": "{themes} Themes",
             "usage of {days} days": "Verbrauch von {days} Tagen",
             "on the other machine: ccbar restore {file}": "auf dem anderen Rechner: ccbar restore {file}",
-            "usage: ccbar restore FILE [--yes] [--allow-commands]":
-                "Aufruf: ccbar restore DATEI [--yes] [--allow-commands]",
+            "left out, since a restore would refuse it: {names}":
+                "weggelassen, eine Wiederherstellung würde es ablehnen: {names}",
+            "it holds the shell commands of your layouts: check that none has a password, a token or a path of this "
+            "machine before you send it":
+                "es enthält die Shell-Befehle deiner Layouts: prüfe vor dem Weitergeben, dass keiner ein Passwort, "
+                "ein Token oder einen Pfad dieses Rechners enthält",
             "new": "neu",
             "replaces yours (kept as .bak)": "ersetzt deine (als .bak behalten)",
             "already the same": "bereits gleich",
             "merged with yours": "mit deinen zusammengeführt",
-            ("preset", "backup"): "Preset",
-            ("theme", "backup"): "Theme",
-            ("history", "backup"): "Verbrauch",
-            "Backup of ccbar {version}, {created}:": "Backup von ccbar {version}, {created}:",
-            "replaces yours (kept as .bak; your layout as the autosave preset unless it is one already)":
-                "ersetzt deine (als .bak behalten; dein Layout als Preset autosave, falls es noch keins ist)",
+            "added by the restore: removed (kept as .bak)":
+                "von der Wiederherstellung hinzugefügt: entfernt (als .bak behalten)",
+            "added by the restore, changed since: kept":
+                "von der Wiederherstellung hinzugefügt, seitdem geändert: bleibt",
+            "the days the restore added are taken out":
+                "die Tage, die die Wiederherstellung hinzugefügt hat, werden entfernt",
+            "Config": "Config",
+            "Preset": "Preset",
+            "Theme": "Theme",
+            "Usage": "Verbrauch",
+            "Layout": "Layout",
+            "Settings": "Einstellungen",
+            "Budgets": "Budgets",
+            "Alerts": "Alarme",
+            "{n} is already the same": "{n} bereits gleich",
+            "{n} are already the same": "{n} bereits gleich",
+            "replaces yours (kept as the autosave preset unless it is one of your presets)":
+                "ersetzt deins (als Preset autosave behalten, falls es nicht schon eins deiner Presets ist)",
+            "replaces yours": "ersetzt deine Werte",
             "days": "Tage",
+            "usage: ccbar restore FILE [--yes] [--allow-commands] · ccbar restore --undo":
+                "Aufruf: ccbar restore DATEI [--yes] [--allow-commands] · ccbar restore --undo",
+            "no restore to take back: each restore keeps how things were in {folder}":
+                "keine Wiederherstellung zum Rückgängigmachen: jede hält den Stand davor in {folder} fest",
+            "Back to how things were before the restore of {created}:":
+                "Zurück zum Stand vor der Wiederherstellung vom {created}:",
+            "Backup of ccbar {version}, {created}:": "Backup von ccbar {version}, {created}:",
             "Nothing to change.": "Nichts zu ändern.",
             "these layouts run shell commands at every render:":
                 "diese Layouts führen bei jedem Rendern Shell-Befehle aus:",
@@ -81,6 +109,8 @@ class German(English):
             "cancelled": "abgebrochen",
             "add --allow-commands if you trust these commands": "--allow-commands, wenn du diesen Befehlen vertraust",
             "restored: {n} changes": "wiederhergestellt: {n} Änderungen",
+            "to take it back: ccbar restore --undo (how things were is in {path})":
+                "zum Rückgängigmachen: ccbar restore --undo (der Stand davor ist in {path})",
 
             # src/ccbar/cli.py
             "unknown command '{cmd}'": "unbekannter Befehl „{cmd}“",
@@ -224,6 +254,26 @@ class German(English):
             "Warn ahead of time (min, 0 = off)": "Vorwarnung (Min., 0 = aus)",
             "ASCII only (terminals without Unicode)": "Nur ASCII (Terminals ohne Unicode)",
             "Language (auto: the system's)": "Sprache (auto: die des Systems)",
+            "Separator": "Trenner",
+            ("Separator color", "short"): "Trennerfarbe",
+            ("Separator style", "short"): "Trennerstil",
+            "ASCII only": "Nur ASCII",
+            "Language": "Sprache",
+            ("Yellow from", "short"): "Gelb ab",
+            ("Red from", "short"): "Rot ab",
+            "Total width": "Gesamtbreite",
+            "Padding": "Padding",
+            "Auto refresh": "Auto-Refresh",
+            "Day": "Tag",
+            "Week": "Woche",
+            "Month": "Monat",
+            "Desktop alerts": "Desktop-Alarme",
+            "Alert at": "Alarm bei",
+            "Warn ahead": "Vorwarnung",
+            "on": "an",
+            "off": "aus",
+            "auto": "auto",
+            "{value} cols": "{value} Sp.",
 
             # src/ccbar/doctor.py
             "{seconds} s ago": "vor {seconds} s",
@@ -336,11 +386,8 @@ class German(English):
             "(empty with this data)": "(leer mit diesen Daten)",
 
             # src/ccbar/editor/chrome.py
-            "Layout": "Layout",
             "Themes": "Themes",
             "Presets": "Presets",
-            "Usage": "Verbrauch",
-            "Settings": "Einstellungen",
             "esc": "esc",
             "all keys": "Tasten",
             "quit": "beenden",
@@ -494,7 +541,6 @@ class German(English):
                 "Leere Zeile · a fügt ein Element hinzu · D löscht die Zeile",
             "always": "immer",
             "global": "global",
-            "off": "aus",
             "Margins": "Ränder",
             "… {more} more: ⏎": "… {more} weitere: ⏎",
             "all options": "alle Optionen",
@@ -595,8 +641,6 @@ class German(English):
             "Title": "Titel",
             "Symbol": "Symbol",
             "Ahead / behind": "Voraus / zurück",
-            ("Yellow from", "short"): "Gelb ab",
-            ("Red from", "short"): "Rot ab",
             "The text's color; auto follows the level: green, then yellow, then red.":
                 "Die Textfarbe; auto folgt dem Pegel: grün, dann gelb, dann rot.",
             "A background behind the element; none keeps the terminal's.":
@@ -723,7 +767,6 @@ class German(English):
                 "{n}, entfernt, bis du es mit ccbar load gallery/{name} lädst",
             "keeps yours": "behält deins",
             " · made with {made}": " · gemacht mit {made}",
-            "Theme": "Theme",
             "save it as one of your presets": "als eins deiner Presets speichern",
             ("share it to the gallery", "layout"): "in die Galerie teilen",
             "load it (your layout goes to autosave)": "laden (dein Layout geht nach autosave)",
@@ -736,23 +779,7 @@ class German(English):
             "Look": "Aussehen",
             "Thresholds": "Schwellen",
             "Size": "Größe",
-            "Budgets": "Budgets",
-            "Alerts": "Alarme",
             "This folder": "Dieser Ordner",
-            "Separator": "Trenner",
-            ("Separator color", "short"): "Trennerfarbe",
-            ("Separator style", "short"): "Trennerstil",
-            "ASCII only": "Nur ASCII",
-            "Language": "Sprache",
-            "Total width": "Gesamtbreite",
-            "Padding": "Padding",
-            "Auto refresh": "Auto-Refresh",
-            "Day": "Tag",
-            "Week": "Woche",
-            "Month": "Monat",
-            "Desktop alerts": "Desktop-Alarme",
-            "Alert at": "Alarm bei",
-            "Warn ahead": "Vorwarnung",
             "Gives the named colors its own shades; hex colors stay as they are. t shows each theme on your layout "
             "before you pick one.":
                 "Gibt den benannten Farben eigene Töne; Hex-Farben bleiben, wie sie sind. t zeigt jedes Theme auf "
@@ -825,9 +852,6 @@ class German(English):
             "this folder has its own layout now: {path}": "dieser Ordner hat jetzt ein eigenes Layout: {path}",
             "Back to the global layout? It removes {path}": "Zurück zum globalen Layout? Das entfernt {path}",
             "removed {path}: back to the global layout": "{path} entfernt: zurück zum globalen Layout",
-            "on": "an",
-            "auto": "auto",
-            "{value} cols": "{value} Sp.",
             ("its own", "layout"): "eigenes",
             "installed in Claude Code": "Claude Code: installiert",
             "not installed in Claude Code": "Claude Code: nicht installiert",

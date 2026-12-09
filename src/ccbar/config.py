@@ -4,11 +4,11 @@ import copy
 import json
 import os
 
-from .i18n import _
+from .i18n import _, language_name
 from .locales import LANGUAGES
 from .paths import CONF_PATH
 from .style import (BARS, BG_NAMES, COLOR_NAMES, DECO_CHARS, JOINS, RULE_CHARS, SEPARATORS, STYLES, THEMES, WRAPS,
-    ZONES, all_themes)
+    ZONES, all_themes, color_label, style_label, theme_label)
 from .usage import PERIODS, SCOPES, TREND_METRICS
 
 
@@ -96,6 +96,51 @@ GLOBAL_FIELDS = [
     ("ascii", (_("ASCII only (terminals without Unicode)"), "bool", None)),
     ("language", (_("Language (auto: the system's)"), "choice", ["auto", *LANGUAGES])),
 ]
+
+
+# The settings' short names and their values as the Settings view (g) shows them; ccbar restore shows a change so
+SETTING_NAMES = {
+    "theme": _("Theme"), "separator": _("Separator"),
+    "separator_color": _("Separator color", context="short"),
+    "separator_style": _("Separator style", context="short"),
+    "ascii": _("ASCII only"), "language": _("Language"),
+    "warn": _("Yellow from", context="short"), "crit": _("Red from", context="short"),
+    "width": _("Total width"), "padding": _("Padding"),
+    "refresh": _("Auto refresh"), "budget_day": _("Day"), "budget_week": _("Week"),
+    "budget_month": _("Month"), "alerts": _("Desktop alerts"),
+    "alert_at": _("Alert at"), "alert_ahead": _("Warn ahead"),
+}
+
+
+def setting_value(key, value):
+    """A setting's value as the Settings view writes it: 50 %, 60 s, $15, auto, off."""
+    from .elements import fmt_num  # here, not at the top: elements imports settings, which imports config
+    try:
+        if key in ("ascii", "alerts"):
+            return _("on") if value else _("off")
+        if key in ("warn", "crit", "alert_at"):
+            return f"{fmt_num(value or 0)} %"
+        if key == "width":
+            return _("auto") if not value else _("{value} cols", value=fmt_num(value))
+        if key == "refresh":
+            return _("off") if not value else f"{fmt_num(value)} s"
+        if key == "alert_ahead":
+            return _("off") if not value else f"{fmt_num(value)} min"
+        if key.startswith("budget_"):
+            return _("none") if not value else "$" + fmt_num(value)
+    except (TypeError, ValueError):  # a hand-edited config
+        return str(value)
+    if key == "separator":
+        return f"'{value}'"
+    if key == "language":
+        return language_name(value)
+    if key == "separator_color":
+        return color_label(value or "default")
+    if key == "separator_style":
+        return style_label(value)
+    if key == "theme":
+        return theme_label(value)
+    return str(value if value is not None else "none")
 
 
 def settings_fields():

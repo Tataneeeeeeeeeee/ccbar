@@ -24,8 +24,9 @@ Usage:
   ccbar trust [FILE]    let a project's .ccbar.json run its commands
   ccbar edit [FILE]     open the editor on a layout file (default: this project's .ccbar.json)
   ccbar usage           what your sessions cost, day by day (--projects, --models, --csv)
-  ccbar backup [FILE]   save your config, presets and themes in one file (--history: your usage too)
-  ccbar restore FILE    put a backup back, after showing what it changes
+  ccbar backup [FILE]   save your config, presets and themes in one file, to move them to another machine
+                        (--history: your usage too)
+  ccbar restore FILE    put a backup back, after showing what it changes (--undo: take the last restore back)
   ccbar doctor          find out why the status line does not show (or is slow)
   ccbar update          update ccbar (--check: only look · --ref TAG: install that version)
   ccbar modules         list the available elements
@@ -77,6 +78,7 @@ HISTORY = os.path.join(CONF_DIR, "history.json")  # cost per day, last cost and 
 THEMES_DIR = os.path.join(CONF_DIR, "themes")  # your own themes, NAME.json
 UPDATE_CHECK = os.path.join(CONF_DIR, "update-check.json")  # the update element's last check: when, what it found
 STATE_PATH = os.path.join(CONF_DIR, "state.json")  # what the editor remembers: the last version whose news you saw
+BACKUPS_DIR = os.path.join(CONF_DIR, "backups")  # what ccbar restore replaced, to undo it (ccbar restore --undo)
 PROJECT_FILE = ".ccbar.json"
 SETTINGS = os.path.join(os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join(HOME, ".claude"), "settings.json")
 SELF = os.path.realpath(__file__)
@@ -159,6 +161,8 @@ class German(English):
                 "Kontext voll in ~{time} bei diesem Tempo (jetzt {pct} %)",
 
             # src/ccbar/backup.py
+            "preset '{name}'": "Preset „{name}“",
+            "theme '{name}'": "Theme „{name}“",
             "cannot read {path}: {error}": "{path} nicht lesbar: {error}",
             "{path} is not a ccbar backup (ccbar backup makes one)":
                 "{path} ist kein ccbar-Backup (ccbar backup erstellt eins)",
@@ -169,7 +173,9 @@ class German(English):
             "theme '{name}': not a name for your own theme": "Theme „{name}“: ungültiger Name",
             "theme '{name}': ": "Theme „{name}“: ",
             "history: not a usage history": "Verlauf: kein Nutzungsverlauf",
+            "undo: not what a restore added": "undo: nicht das, was eine Wiederherstellung hinzugefügt hat",
             "{path} cannot be restored:": "{path} kann nicht wiederhergestellt werden:",
+            "{setting}: {yours} → {theirs}": "{setting}: {yours} → {theirs}",
             "usage: ccbar backup [FILE] [--history] [--force]": "Aufruf: ccbar backup [DATEI] [--history] [--force]",
             "{path} already exists: add --force to replace it": "{path} existiert bereits: --force ersetzt die Datei",
             "config": "Config",
@@ -177,19 +183,43 @@ class German(English):
             "{themes} themes": "{themes} Themes",
             "usage of {days} days": "Verbrauch von {days} Tagen",
             "on the other machine: ccbar restore {file}": "auf dem anderen Rechner: ccbar restore {file}",
-            "usage: ccbar restore FILE [--yes] [--allow-commands]":
-                "Aufruf: ccbar restore DATEI [--yes] [--allow-commands]",
+            "left out, since a restore would refuse it: {names}":
+                "weggelassen, eine Wiederherstellung würde es ablehnen: {names}",
+            "it holds the shell commands of your layouts: check that none has a password, a token or a path of this "
+            "machine before you send it":
+                "es enthält die Shell-Befehle deiner Layouts: prüfe vor dem Weitergeben, dass keiner ein Passwort, "
+                "ein Token oder einen Pfad dieses Rechners enthält",
             "new": "neu",
             "replaces yours (kept as .bak)": "ersetzt deine (als .bak behalten)",
             "already the same": "bereits gleich",
             "merged with yours": "mit deinen zusammengeführt",
-            ("preset", "backup"): "Preset",
-            ("theme", "backup"): "Theme",
-            ("history", "backup"): "Verbrauch",
-            "Backup of ccbar {version}, {created}:": "Backup von ccbar {version}, {created}:",
-            "replaces yours (kept as .bak; your layout as the autosave preset unless it is one already)":
-                "ersetzt deine (als .bak behalten; dein Layout als Preset autosave, falls es noch keins ist)",
+            "added by the restore: removed (kept as .bak)":
+                "von der Wiederherstellung hinzugefügt: entfernt (als .bak behalten)",
+            "added by the restore, changed since: kept":
+                "von der Wiederherstellung hinzugefügt, seitdem geändert: bleibt",
+            "the days the restore added are taken out":
+                "die Tage, die die Wiederherstellung hinzugefügt hat, werden entfernt",
+            "Config": "Config",
+            "Preset": "Preset",
+            "Theme": "Theme",
+            "Usage": "Verbrauch",
+            "Layout": "Layout",
+            "Settings": "Einstellungen",
+            "Budgets": "Budgets",
+            "Alerts": "Alarme",
+            "{n} is already the same": "{n} bereits gleich",
+            "{n} are already the same": "{n} bereits gleich",
+            "replaces yours (kept as the autosave preset unless it is one of your presets)":
+                "ersetzt deins (als Preset autosave behalten, falls es nicht schon eins deiner Presets ist)",
+            "replaces yours": "ersetzt deine Werte",
             "days": "Tage",
+            "usage: ccbar restore FILE [--yes] [--allow-commands] · ccbar restore --undo":
+                "Aufruf: ccbar restore DATEI [--yes] [--allow-commands] · ccbar restore --undo",
+            "no restore to take back: each restore keeps how things were in {folder}":
+                "keine Wiederherstellung zum Rückgängigmachen: jede hält den Stand davor in {folder} fest",
+            "Back to how things were before the restore of {created}:":
+                "Zurück zum Stand vor der Wiederherstellung vom {created}:",
+            "Backup of ccbar {version}, {created}:": "Backup von ccbar {version}, {created}:",
             "Nothing to change.": "Nichts zu ändern.",
             "these layouts run shell commands at every render:":
                 "diese Layouts führen bei jedem Rendern Shell-Befehle aus:",
@@ -198,6 +228,8 @@ class German(English):
             "cancelled": "abgebrochen",
             "add --allow-commands if you trust these commands": "--allow-commands, wenn du diesen Befehlen vertraust",
             "restored: {n} changes": "wiederhergestellt: {n} Änderungen",
+            "to take it back: ccbar restore --undo (how things were is in {path})":
+                "zum Rückgängigmachen: ccbar restore --undo (der Stand davor ist in {path})",
 
             # src/ccbar/cli.py
             "unknown command '{cmd}'": "unbekannter Befehl „{cmd}“",
@@ -341,6 +373,26 @@ class German(English):
             "Warn ahead of time (min, 0 = off)": "Vorwarnung (Min., 0 = aus)",
             "ASCII only (terminals without Unicode)": "Nur ASCII (Terminals ohne Unicode)",
             "Language (auto: the system's)": "Sprache (auto: die des Systems)",
+            "Separator": "Trenner",
+            ("Separator color", "short"): "Trennerfarbe",
+            ("Separator style", "short"): "Trennerstil",
+            "ASCII only": "Nur ASCII",
+            "Language": "Sprache",
+            ("Yellow from", "short"): "Gelb ab",
+            ("Red from", "short"): "Rot ab",
+            "Total width": "Gesamtbreite",
+            "Padding": "Padding",
+            "Auto refresh": "Auto-Refresh",
+            "Day": "Tag",
+            "Week": "Woche",
+            "Month": "Monat",
+            "Desktop alerts": "Desktop-Alarme",
+            "Alert at": "Alarm bei",
+            "Warn ahead": "Vorwarnung",
+            "on": "an",
+            "off": "aus",
+            "auto": "auto",
+            "{value} cols": "{value} Sp.",
 
             # src/ccbar/doctor.py
             "{seconds} s ago": "vor {seconds} s",
@@ -453,11 +505,8 @@ class German(English):
             "(empty with this data)": "(leer mit diesen Daten)",
 
             # src/ccbar/editor/chrome.py
-            "Layout": "Layout",
             "Themes": "Themes",
             "Presets": "Presets",
-            "Usage": "Verbrauch",
-            "Settings": "Einstellungen",
             "esc": "esc",
             "all keys": "Tasten",
             "quit": "beenden",
@@ -611,7 +660,6 @@ class German(English):
                 "Leere Zeile · a fügt ein Element hinzu · D löscht die Zeile",
             "always": "immer",
             "global": "global",
-            "off": "aus",
             "Margins": "Ränder",
             "… {more} more: ⏎": "… {more} weitere: ⏎",
             "all options": "alle Optionen",
@@ -712,8 +760,6 @@ class German(English):
             "Title": "Titel",
             "Symbol": "Symbol",
             "Ahead / behind": "Voraus / zurück",
-            ("Yellow from", "short"): "Gelb ab",
-            ("Red from", "short"): "Rot ab",
             "The text's color; auto follows the level: green, then yellow, then red.":
                 "Die Textfarbe; auto folgt dem Pegel: grün, dann gelb, dann rot.",
             "A background behind the element; none keeps the terminal's.":
@@ -840,7 +886,6 @@ class German(English):
                 "{n}, entfernt, bis du es mit ccbar load gallery/{name} lädst",
             "keeps yours": "behält deins",
             " · made with {made}": " · gemacht mit {made}",
-            "Theme": "Theme",
             "save it as one of your presets": "als eins deiner Presets speichern",
             ("share it to the gallery", "layout"): "in die Galerie teilen",
             "load it (your layout goes to autosave)": "laden (dein Layout geht nach autosave)",
@@ -853,23 +898,7 @@ class German(English):
             "Look": "Aussehen",
             "Thresholds": "Schwellen",
             "Size": "Größe",
-            "Budgets": "Budgets",
-            "Alerts": "Alarme",
             "This folder": "Dieser Ordner",
-            "Separator": "Trenner",
-            ("Separator color", "short"): "Trennerfarbe",
-            ("Separator style", "short"): "Trennerstil",
-            "ASCII only": "Nur ASCII",
-            "Language": "Sprache",
-            "Total width": "Gesamtbreite",
-            "Padding": "Padding",
-            "Auto refresh": "Auto-Refresh",
-            "Day": "Tag",
-            "Week": "Woche",
-            "Month": "Monat",
-            "Desktop alerts": "Desktop-Alarme",
-            "Alert at": "Alarm bei",
-            "Warn ahead": "Vorwarnung",
             "Gives the named colors its own shades; hex colors stay as they are. t shows each theme on your layout "
             "before you pick one.":
                 "Gibt den benannten Farben eigene Töne; Hex-Farben bleiben, wie sie sind. t zeigt jedes Theme auf "
@@ -942,9 +971,6 @@ class German(English):
             "this folder has its own layout now: {path}": "dieser Ordner hat jetzt ein eigenes Layout: {path}",
             "Back to the global layout? It removes {path}": "Zurück zum globalen Layout? Das entfernt {path}",
             "removed {path}: back to the global layout": "{path} entfernt: zurück zum globalen Layout",
-            "on": "an",
-            "auto": "auto",
-            "{value} cols": "{value} Sp.",
             ("its own", "layout"): "eigenes",
             "installed in Claude Code": "Claude Code: installiert",
             "not installed in Claude Code": "Claude Code: nicht installiert",
@@ -1540,8 +1566,7 @@ class Spanish(English):
             # src/ccbar/alerts.py
             "5h quota": "Cuota 5h",
             "Weekly quota": "Cuota semanal",
-            "{name} full in ~{time} at this pace ({pct}% now)":
-                "{name} agotada en ~{time} a este ritmo ({pct}% ahora)",
+            "{name} full in ~{time} at this pace ({pct}% now)": "{name} agotada en ~{time} a este ritmo ({pct}% ahora)",
             "{name} at {pct}%": "{name} al {pct}%",
             ", resets {when}": ", se reinicia {when}",
             "Today's budget": "Presupuesto de hoy",
@@ -1552,6 +1577,8 @@ class Spanish(English):
                 "Contexto lleno en ~{time} a este ritmo ({pct}% ahora)",
 
             # src/ccbar/backup.py
+            "preset '{name}'": "preset «{name}»",
+            "theme '{name}'": "tema «{name}»",
             "cannot read {path}: {error}": "no se puede leer {path}: {error}",
             "{path} is not a ccbar backup (ccbar backup makes one)":
                 "{path} no es una copia de seguridad de ccbar (ccbar backup crea una)",
@@ -1562,7 +1589,9 @@ class Spanish(English):
             "theme '{name}': not a name for your own theme": "tema «{name}»: nombre no válido",
             "theme '{name}': ": "tema «{name}»: ",
             "history: not a usage history": "historial: no es un historial de uso",
+            "undo: not what a restore added": "undo: no es lo que añadió una restauración",
             "{path} cannot be restored:": "{path} no se puede restaurar:",
+            "{setting}: {yours} → {theirs}": "{setting}: {yours} → {theirs}",
             "usage: ccbar backup [FILE] [--history] [--force]": "uso: ccbar backup [ARCHIVO] [--history] [--force]",
             "{path} already exists: add --force to replace it": "{path} ya existe: añade --force para reemplazarlo",
             "config": "config",
@@ -1570,19 +1599,42 @@ class Spanish(English):
             "{themes} themes": "{themes} temas",
             "usage of {days} days": "uso de {days} días",
             "on the other machine: ccbar restore {file}": "en la otra máquina: ccbar restore {file}",
-            "usage: ccbar restore FILE [--yes] [--allow-commands]":
-                "uso: ccbar restore ARCHIVO [--yes] [--allow-commands]",
+            "left out, since a restore would refuse it: {names}":
+                "se deja fuera, una restauración lo rechazaría: {names}",
+            "it holds the shell commands of your layouts: check that none has a password, a token or a path of this "
+            "machine before you send it":
+                "contiene los comandos de shell de tus diseños: comprueba que ninguno tenga una contraseña, un token "
+                "o una ruta de esta máquina antes de enviarlo",
             "new": "nuevo",
             "replaces yours (kept as .bak)": "reemplaza el tuyo (guardado como .bak)",
             "already the same": "ya es igual",
             "merged with yours": "combinado con el tuyo",
-            ("preset", "backup"): "preset",
-            ("theme", "backup"): "tema",
-            ("history", "backup"): "uso",
-            "Backup of ccbar {version}, {created}:": "Copia de seguridad de ccbar {version}, {created}:",
-            "replaces yours (kept as .bak; your layout as the autosave preset unless it is one already)":
-                "reemplaza la tuya (guardada como .bak; tu diseño en el preset autosave si no es ya un preset)",
+            "added by the restore: removed (kept as .bak)":
+                "añadido por la restauración: se quita (guardado como .bak)",
+            "added by the restore, changed since: kept":
+                "añadido por la restauración, cambiado desde entonces: se queda",
+            "the days the restore added are taken out": "se quitan los días que añadió la restauración",
+            "Config": "Config",
+            "Preset": "Preset",
+            "Theme": "Tema",
+            "Usage": "Uso",
+            "Layout": "Diseño",
+            "Settings": "Ajustes",
+            "Budgets": "Presupuestos",
+            "Alerts": "Alertas",
+            "{n} is already the same": "{n} ya es igual",
+            "{n} are already the same": "{n} ya son iguales",
+            "replaces yours (kept as the autosave preset unless it is one of your presets)":
+                "reemplaza el tuyo (guardado en el preset autosave si no es ya uno de tus presets)",
+            "replaces yours": "reemplaza tus valores",
             "days": "días",
+            "usage: ccbar restore FILE [--yes] [--allow-commands] · ccbar restore --undo":
+                "uso: ccbar restore ARCHIVO [--yes] [--allow-commands] · ccbar restore --undo",
+            "no restore to take back: each restore keeps how things were in {folder}":
+                "ninguna restauración que deshacer: cada restauración guarda el estado anterior en {folder}",
+            "Back to how things were before the restore of {created}:":
+                "Vuelta al estado de antes de la restauración del {created}:",
+            "Backup of ccbar {version}, {created}:": "Copia de seguridad de ccbar {version}, {created}:",
             "Nothing to change.": "Nada que cambiar.",
             "these layouts run shell commands at every render:":
                 "estos diseños ejecutan comandos de shell en cada renderizado:",
@@ -1591,6 +1643,8 @@ class Spanish(English):
             "cancelled": "cancelado",
             "add --allow-commands if you trust these commands": "añade --allow-commands si confías en estos comandos",
             "restored: {n} changes": "restaurado: {n} cambios",
+            "to take it back: ccbar restore --undo (how things were is in {path})":
+                "para deshacerla: ccbar restore --undo (el estado anterior está en {path})",
 
             # src/ccbar/cli.py
             "unknown command '{cmd}'": "comando desconocido «{cmd}»",
@@ -1731,6 +1785,26 @@ class Spanish(English):
             "Warn ahead of time (min, 0 = off)": "Avisar con antelación (min, 0 = no)",
             "ASCII only (terminals without Unicode)": "Solo ASCII (terminales sin Unicode)",
             "Language (auto: the system's)": "Idioma (auto: el del sistema)",
+            "Separator": "Separador",
+            ("Separator color", "short"): "Color sep.",
+            ("Separator style", "short"): "Estilo sep.",
+            "ASCII only": "Solo ASCII",
+            "Language": "Idioma",
+            ("Yellow from", "short"): "Amarillo desde",
+            ("Red from", "short"): "Rojo desde",
+            "Total width": "Ancho total",
+            "Padding": "Padding",
+            "Auto refresh": "Refresco",
+            "Day": "Día",
+            "Week": "Semana",
+            "Month": "Mes",
+            "Desktop alerts": "Alertas escritorio",
+            "Alert at": "Alertar al",
+            "Warn ahead": "Avisar antes",
+            "on": "sí",
+            "off": "no",
+            "auto": "auto",
+            "{value} cols": "{value} col.",
 
             # src/ccbar/doctor.py
             "{seconds} s ago": "hace {seconds} s",
@@ -1843,11 +1917,8 @@ class Spanish(English):
             "(empty with this data)": "(vacío con estos datos)",
 
             # src/ccbar/editor/chrome.py
-            "Layout": "Diseño",
             "Themes": "Temas",
             "Presets": "Presets",
-            "Usage": "Uso",
-            "Settings": "Ajustes",
             "esc": "esc",
             "all keys": "teclas",
             "quit": "salir",
@@ -2001,7 +2072,6 @@ class Spanish(English):
                 "Línea vacía · a añade un elemento · D borra la línea",
             "always": "siempre",
             "global": "global",
-            "off": "no",
             "Margins": "Márgenes",
             "… {more} more: ⏎": "… {more} más: ⏎",
             "all options": "todas las opciones",
@@ -2102,8 +2172,6 @@ class Spanish(English):
             "Title": "Título",
             "Symbol": "Símbolo",
             "Ahead / behind": "Adelante / atrás",
-            ("Yellow from", "short"): "Amarillo desde",
-            ("Red from", "short"): "Rojo desde",
             "The text's color; auto follows the level: green, then yellow, then red.":
                 "El color del texto; auto sigue el nivel: verde, luego amarillo, luego rojo.",
             "A background behind the element; none keeps the terminal's.":
@@ -2234,7 +2302,6 @@ class Spanish(English):
                 "{n}, quitados hasta que lo cargues con ccbar load gallery/{name}",
             "keeps yours": "conserva el tuyo",
             " · made with {made}": " · hecho con {made}",
-            "Theme": "Tema",
             "save it as one of your presets": "guardarlo entre tus presets",
             ("share it to the gallery", "layout"): "compartirlo en la galería",
             "load it (your layout goes to autosave)": "cargarlo (tu diseño va a autosave)",
@@ -2247,23 +2314,7 @@ class Spanish(English):
             "Look": "Aspecto",
             "Thresholds": "Umbrales",
             "Size": "Tamaño",
-            "Budgets": "Presupuestos",
-            "Alerts": "Alertas",
             "This folder": "Esta carpeta",
-            "Separator": "Separador",
-            ("Separator color", "short"): "Color sep.",
-            ("Separator style", "short"): "Estilo sep.",
-            "ASCII only": "Solo ASCII",
-            "Language": "Idioma",
-            "Total width": "Ancho total",
-            "Padding": "Padding",
-            "Auto refresh": "Refresco",
-            "Day": "Día",
-            "Week": "Semana",
-            "Month": "Mes",
-            "Desktop alerts": "Alertas escritorio",
-            "Alert at": "Alertar al",
-            "Warn ahead": "Avisar antes",
             "Gives the named colors its own shades; hex colors stay as they are. t shows each theme on your layout "
             "before you pick one.":
                 "Da sus propios tonos a los colores con nombre; los colores hex se quedan como están. t muestra cada "
@@ -2335,9 +2386,6 @@ class Spanish(English):
             "this folder has its own layout now: {path}": "esta carpeta ya tiene su propio diseño: {path}",
             "Back to the global layout? It removes {path}": "¿Volver al diseño global? Se borra {path}",
             "removed {path}: back to the global layout": "{path} borrado: vuelta al diseño global",
-            "on": "sí",
-            "auto": "auto",
-            "{value} cols": "{value} col.",
             ("its own", "layout"): "propio",
             "installed in Claude Code": "instalado en Claude Code",
             "not installed in Claude Code": "no instalado en Claude Code",
@@ -2943,6 +2991,8 @@ class French(English):
                 "Contexte plein dans ~{time} à ce rythme ({pct} % maintenant)",
 
             # src/ccbar/backup.py
+            "preset '{name}'": "preset « {name} »",
+            "theme '{name}'": "thème « {name} »",
             "cannot read {path}: {error}": "impossible de lire {path} : {error}",
             "{path} is not a ccbar backup (ccbar backup makes one)":
                 "{path} n'est pas une sauvegarde ccbar (ccbar backup en fait une)",
@@ -2953,7 +3003,9 @@ class French(English):
             "theme '{name}': not a name for your own theme": "thème « {name} » : nom invalide",
             "theme '{name}': ": "thème « {name} » : ",
             "history: not a usage history": "historique : pas un historique d'usage",
+            "undo: not what a restore added": "undo : pas ce qu'une restauration a ajouté",
             "{path} cannot be restored:": "{path} ne peut pas être restauré :",
+            "{setting}: {yours} → {theirs}": "{setting} : {yours} → {theirs}",
             "usage: ccbar backup [FILE] [--history] [--force]": "usage : ccbar backup [FICHIER] [--history] [--force]",
             "{path} already exists: add --force to replace it": "{path} existe déjà : ajoute --force pour le remplacer",
             "config": "config",
@@ -2961,20 +3013,40 @@ class French(English):
             "{themes} themes": "{themes} thèmes",
             "usage of {days} days": "usage de {days} jours",
             "on the other machine: ccbar restore {file}": "sur l'autre machine : ccbar restore {file}",
-            "usage: ccbar restore FILE [--yes] [--allow-commands]":
-                "usage : ccbar restore FICHIER [--yes] [--allow-commands]",
+            "left out, since a restore would refuse it: {names}":
+                "laissé de côté, une restauration le refuserait : {names}",
+            "it holds the shell commands of your layouts: check that none has a password, a token or a path of this "
+            "machine before you send it":
+                "il contient les commandes shell de tes dispositions : vérifie qu'aucune n'a de mot de passe, de "
+                "jeton ou de chemin de cette machine avant de l'envoyer",
             "new": "nouveau",
             "replaces yours (kept as .bak)": "remplace le tien (gardé en .bak)",
             "already the same": "déjà identique",
             "merged with yours": "fusionné avec le tien",
-            ("preset", "backup"): "preset",
-            ("theme", "backup"): "thème",
-            ("history", "backup"): "usage",
-            "Backup of ccbar {version}, {created}:": "Sauvegarde de ccbar {version}, {created} :",
-            "replaces yours (kept as .bak; your layout as the autosave preset unless it is one already)":
-                "remplace la tienne (gardée en .bak ; ta disposition dans le preset autosave si ce n'est pas déjà un "
-                "preset)",
+            "added by the restore: removed (kept as .bak)": "ajouté par la restauration : supprimé (gardé en .bak)",
+            "added by the restore, changed since: kept": "ajouté par la restauration, modifié depuis : gardé",
+            "the days the restore added are taken out": "les jours ajoutés par la restauration sont retirés",
+            "Config": "Config",
+            "Preset": "Preset",
+            "Theme": "Thème",
+            "Usage": "Usage",
+            "Layout": "Disposition",
+            "Settings": "Réglages",
+            "Budgets": "Budgets",
+            "Alerts": "Alertes",
+            "{n} is already the same": "{n} déjà identique",
+            "{n} are already the same": "{n} déjà identiques",
+            "replaces yours (kept as the autosave preset unless it is one of your presets)":
+                "remplace la tienne (gardée dans le preset autosave si ce n'est pas déjà un de tes presets)",
+            "replaces yours": "remplace tes valeurs",
             "days": "jours",
+            "usage: ccbar restore FILE [--yes] [--allow-commands] · ccbar restore --undo":
+                "usage : ccbar restore FICHIER [--yes] [--allow-commands] · ccbar restore --undo",
+            "no restore to take back: each restore keeps how things were in {folder}":
+                "aucune restauration à annuler : chaque restauration garde l'état d'avant dans {folder}",
+            "Back to how things were before the restore of {created}:":
+                "Retour à l'état d'avant la restauration du {created} :",
+            "Backup of ccbar {version}, {created}:": "Sauvegarde de ccbar {version}, {created} :",
             "Nothing to change.": "Rien à changer.",
             "these layouts run shell commands at every render:":
                 "ces dispositions exécutent des commandes shell à chaque rendu :",
@@ -2984,6 +3056,8 @@ class French(English):
             "add --allow-commands if you trust these commands":
                 "ajoute --allow-commands si tu fais confiance à ces commandes",
             "restored: {n} changes": "restauré : {n} changements",
+            "to take it back: ccbar restore --undo (how things were is in {path})":
+                "pour l'annuler : ccbar restore --undo (l'état d'avant est dans {path})",
 
             # src/ccbar/cli.py
             "unknown command '{cmd}'": "commande inconnue « {cmd} »",
@@ -3125,6 +3199,26 @@ class French(English):
             "Warn ahead of time (min, 0 = off)": "Prévenir à l'avance (min, 0 = non)",
             "ASCII only (terminals without Unicode)": "ASCII seulement (terminaux sans Unicode)",
             "Language (auto: the system's)": "Langue (auto : celle du système)",
+            "Separator": "Séparateur",
+            ("Separator color", "short"): "Couleur sép.",
+            ("Separator style", "short"): "Style sép.",
+            "ASCII only": "ASCII seul",
+            "Language": "Langue",
+            ("Yellow from", "short"): "Jaune dès",
+            ("Red from", "short"): "Rouge dès",
+            "Total width": "Largeur totale",
+            "Padding": "Marge",
+            "Auto refresh": "Rafraîchir",
+            "Day": "Jour",
+            "Week": "Semaine",
+            "Month": "Mois",
+            "Desktop alerts": "Alertes bureau",
+            "Alert at": "Alerte à",
+            "Warn ahead": "Prévenir avant",
+            "on": "oui",
+            "off": "non",
+            "auto": "auto",
+            "{value} cols": "{value} col.",
 
             # src/ccbar/doctor.py
             "{seconds} s ago": "il y a {seconds} s",
@@ -3235,11 +3329,8 @@ class French(English):
             "(empty with this data)": "(vide avec ces données)",
 
             # src/ccbar/editor/chrome.py
-            "Layout": "Disposition",
             "Themes": "Thèmes",
             "Presets": "Presets",
-            "Usage": "Usage",
-            "Settings": "Réglages",
             "esc": "échap",
             "all keys": "touches",
             "quit": "quitter",
@@ -3392,7 +3483,6 @@ class French(English):
                 "Ligne vide · a y ajoute un élément · D supprime la ligne",
             "always": "toujours",
             "global": "global",
-            "off": "non",
             "Margins": "Marges",
             "… {more} more: ⏎": "… {more} de plus : ⏎",
             "all options": "toutes les options",
@@ -3493,8 +3583,6 @@ class French(English):
             "Title": "Titre",
             "Symbol": "Symbole",
             "Ahead / behind": "Avance / retard",
-            ("Yellow from", "short"): "Jaune dès",
-            ("Red from", "short"): "Rouge dès",
             "The text's color; auto follows the level: green, then yellow, then red.":
                 "La couleur du texte ; auto suit le niveau : vert, puis jaune, puis rouge.",
             "A background behind the element; none keeps the terminal's.":
@@ -3626,7 +3714,6 @@ class French(English):
                 "{n}, retirées tant que tu ne le charges pas avec ccbar load gallery/{name}",
             "keeps yours": "garde le tien",
             " · made with {made}": " · fait avec {made}",
-            "Theme": "Thème",
             "save it as one of your presets": "la garder parmi tes presets",
             ("share it to the gallery", "layout"): "la proposer à la galerie",
             "load it (your layout goes to autosave)": "le charger (ta disposition va dans autosave)",
@@ -3639,23 +3726,7 @@ class French(English):
             "Look": "Apparence",
             "Thresholds": "Seuils",
             "Size": "Taille",
-            "Budgets": "Budgets",
-            "Alerts": "Alertes",
             "This folder": "Ce dossier",
-            "Separator": "Séparateur",
-            ("Separator color", "short"): "Couleur sép.",
-            ("Separator style", "short"): "Style sép.",
-            "ASCII only": "ASCII seul",
-            "Language": "Langue",
-            "Total width": "Largeur totale",
-            "Padding": "Marge",
-            "Auto refresh": "Rafraîchir",
-            "Day": "Jour",
-            "Week": "Semaine",
-            "Month": "Mois",
-            "Desktop alerts": "Alertes bureau",
-            "Alert at": "Alerte à",
-            "Warn ahead": "Prévenir avant",
             "Gives the named colors its own shades; hex colors stay as they are. t shows each theme on your layout "
             "before you pick one.":
                 "Donne ses teintes aux couleurs nommées ; les couleurs hex restent telles quelles. t montre chaque "
@@ -3730,9 +3801,6 @@ class French(English):
             "this folder has its own layout now: {path}": "ce dossier a maintenant sa propre disposition : {path}",
             "Back to the global layout? It removes {path}": "Revenir à la disposition globale ? Cela supprime {path}",
             "removed {path}: back to the global layout": "{path} supprimé : retour à la disposition globale",
-            "on": "oui",
-            "auto": "auto",
-            "{value} cols": "{value} col.",
             ("its own", "layout"): "dédiée",
             "installed in Claude Code": "installé dans Claude Code",
             "not installed in Claude Code": "pas installé dans Claude Code",
@@ -6330,6 +6398,50 @@ GLOBAL_FIELDS = [
 ]
 
 
+# The settings' short names and their values as the Settings view (g) shows them; ccbar restore shows a change so
+SETTING_NAMES = {
+    "theme": _("Theme"), "separator": _("Separator"),
+    "separator_color": _("Separator color", context="short"),
+    "separator_style": _("Separator style", context="short"),
+    "ascii": _("ASCII only"), "language": _("Language"),
+    "warn": _("Yellow from", context="short"), "crit": _("Red from", context="short"),
+    "width": _("Total width"), "padding": _("Padding"),
+    "refresh": _("Auto refresh"), "budget_day": _("Day"), "budget_week": _("Week"),
+    "budget_month": _("Month"), "alerts": _("Desktop alerts"),
+    "alert_at": _("Alert at"), "alert_ahead": _("Warn ahead"),
+}
+
+
+def setting_value(key, value):
+    """A setting's value as the Settings view writes it: 50 %, 60 s, $15, auto, off."""
+    try:
+        if key in ("ascii", "alerts"):
+            return _("on") if value else _("off")
+        if key in ("warn", "crit", "alert_at"):
+            return f"{fmt_num(value or 0)} %"
+        if key == "width":
+            return _("auto") if not value else _("{value} cols", value=fmt_num(value))
+        if key == "refresh":
+            return _("off") if not value else f"{fmt_num(value)} s"
+        if key == "alert_ahead":
+            return _("off") if not value else f"{fmt_num(value)} min"
+        if key.startswith("budget_"):
+            return _("none") if not value else "$" + fmt_num(value)
+    except (TypeError, ValueError):  # a hand-edited config
+        return str(value)
+    if key == "separator":
+        return f"'{value}'"
+    if key == "language":
+        return language_name(value)
+    if key == "separator_color":
+        return color_label(value or "default")
+    if key == "separator_style":
+        return style_label(value)
+    if key == "theme":
+        return theme_label(value)
+    return str(value if value is not None else "none")
+
+
 def settings_fields():
     """The settings, with your own themes among the theme choices."""
     return [(key, (f[0], f[1], all_themes()) if key == "theme" else f) for key, f in GLOBAL_FIELDS]
@@ -8352,17 +8464,27 @@ def confirm_commands(commands, allowed):
 
 
 # --------------------------------------------------------------------------- src/ccbar/backup.py
-# Backup and restore: your config, presets, themes and usage in one file.
+# Backup and restore: your config, presets, themes and usage in one file, to move them to another machine; and
+# the backup each restore makes first, to take it back.
 
 
-# One file with what makes your status line yours, to move it to another machine. What belongs to this machine
-# stays out: the status line ccbar replaced, the projects you trusted, the last input.
+# One file with what makes your status line yours, to move it to another machine: the config (layout, settings,
+# budgets, alerts), your presets and your themes; your usage history only when asked. What belongs to this machine
+# stays out: the status line ccbar replaced, the projects you trusted, the last input, the editor's state.
+# Before a restore writes anything, it makes a backup of how things are, in BACKUPS_DIR, with what the restore
+# adds: restoring that one (ccbar restore --undo) takes the restore back.
 
 BACKUP_KIND = "ccbar backup"
 HISTORY_KEYS = ("days", "projects", "models")
+CONFIG_KINDS = ("layout", "settings", "budgets", "alerts")  # the parts of the config a restore shows apart
+KEEP_BACKUPS = 10  # the newest backups made before a restore stay, the older ones go
+UNDO_PREFIX = "before-restore-"
 
 
-def make_backup(history=False):
+def make_backup(history=False, skipped=None):
+    """The backup of this machine's setup. A preset or theme that a restore would refuse (a file broken by hand)
+    is left out, so the rest can be restored: its name goes into `skipped`."""
+    skipped = [] if skipped is None else skipped
     data = {"kind": BACKUP_KIND, "version": __version__,
             "created": datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
             "config": None, "presets": {}, "themes": {}}
@@ -8372,15 +8494,17 @@ def make_backup(history=False):
         data["config"] = cfg
     for name in saved_presets():
         try:
+            if not PRESET_NAME.match(name):
+                raise ValueError(name)
             data["presets"][name] = read_preset(preset_path(name))
         except ValueError:
-            pass
+            skipped.append(_("preset '{name}'", name=name))
     for name in custom_themes():
-        try:
-            with open(theme_path(name), encoding="utf-8") as f:
-                data["themes"][name] = json.load(f)
-        except (OSError, ValueError):
-            pass
+        theme = _current_json(theme_path(name))
+        if theme is None or check_theme(theme)[1]:
+            skipped.append(_("theme '{name}'", name=name))
+        else:
+            data["themes"][name] = theme
     if history:
         h = read_history()
         data["history"] = {k: h[k] for k in HISTORY_KEYS}
@@ -8416,10 +8540,27 @@ def read_backup(path):
     hist = data.get("history")
     if hist is not None and not (isinstance(hist, dict) and all(isinstance(hist.get(k, {}), dict) for k in HISTORY_KEYS)):
         problems.append(_("history: not a usage history"))
+    if data.get("undo") is not None and not good_undo(data["undo"]):
+        problems.append(_("undo: not what a restore added"))
     if problems:
         raise ValueError(_("{path} cannot be restored:", path=path)
                          + "".join("\n  ✗ " + p for p in problems))
     return data
+
+
+def good_undo(undo):
+    """Whether a backup's undo part (what the restore it was made for added) has the shape undo_backup() writes."""
+    if not isinstance(undo, dict) or not isinstance(undo.get("config", ""), str):
+        return False
+    if not isinstance(undo.get("history", {}), dict):
+        return False
+    for group in ("presets", "themes"):
+        part = undo.get(group, {})
+        if not isinstance(part, dict):
+            return False
+        if not all(PRESET_NAME.match(str(n)) and isinstance(v, str) for n, v in part.items()):
+            return False
+    return True
 
 
 def _current_json(path):
@@ -8430,25 +8571,154 @@ def _current_json(path):
         return None
 
 
-def restore_plan(data):
-    """[(what, name, action)]: action is new, replace or same."""
-    plan = []
+def digest(value):
+    """A short fingerprint of some JSON, to tell later whether a file is still what a restore wrote."""
+    import hashlib  # here, not at the top: a render must not load it (tests/test_speed.py)
+    text = json.dumps(value, sort_keys=True, ensure_ascii=False)
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
 
-    def comparable(cfg):
-        c = pruned(normalize_config(copy.deepcopy(cfg)))
-        c.pop("previous_statusline", None)
-        return c
+
+def config_kind(key):
+    """The part of the config a key belongs to: layout (what a preset holds, and which preset it is), settings,
+    budgets or alerts; None for this machine's (the status line ccbar replaced)."""
+    if key == "previous_statusline":
+        return None
+    if key.startswith("budget"):
+        return "budgets"
+    if key.startswith("alert"):
+        return "alerts"
+    return "settings" if key in LAYOUT_ONLY and key != "preset" else "layout"
+
+
+def config_part(cfg, kind):
+    return {k: v for k, v in cfg.items() if config_kind(k) == kind}
+
+
+def setting_change(key, mine, theirs):
+    return _("{setting}: {yours} → {theirs}", setting=SETTING_NAMES.get(key, key), yours=setting_value(key, mine),
+             theirs=setting_value(key, theirs))
+
+
+def config_plan(theirs_raw):
+    """[(kind, "", action, details)] for each part of the config: the layout as a whole (a backup's layout is
+    complete), the other parts setting by setting; a setting the backup does not have (from an older ccbar) stays
+    yours. details: the settings that change, as the Settings view shows them."""
+    exists = os.path.exists(CONF_PATH)
+    mine = pruned(load_config())
+    theirs = pruned(normalize_config(copy.deepcopy(theirs_raw)))
+    plan = []
+    for kind in CONFIG_KINDS:
+        a, b = config_part(mine, kind), config_part(theirs, kind)
+        if kind == "layout":
+            a.pop("preset", None)
+            b.pop("preset", None)
+            details = []
+            changed = a != b
+        else:
+            details = [setting_change(k, a.get(k), b[k]) for k in b if k in theirs_raw and a.get(k) != b[k]]
+            changed = bool(details)
+        plan.append((kind, "", "same" if not changed else "replace" if exists else "new", details))
+    return plan
+
+
+def planned_config(data, plan):
+    """The config a restore writes, or None when it keeps yours: your settings, with the parts that change taken
+    from the backup. The status line ccbar replaced stays this machine's."""
+    changed = {what for what, _name, action, _d in plan if what in CONFIG_KINDS and action != "same"}
+    if not changed:
+        return None
+    new = load_config()
+    theirs_raw = data["config"]
+    theirs = normalize_config(copy.deepcopy(theirs_raw))
+    if "layout" in changed:
+        for key in [k for k in new if config_kind(k) == "layout"]:
+            del new[key]
+        new.update(config_part(theirs, "layout"))
+    for kind in changed - {"layout"}:
+        new.update({k: v for k, v in config_part(theirs, kind).items() if k in theirs_raw})
+    return normalize_config(new)
+
+
+def history_changes(old, new):
+    """What changed between two histories, day by day: {days: {day: [before, after]}, projects: {name: {...}},
+    models: {...}}, None for a day that is not there."""
+    out = {}
+    for key in HISTORY_KEYS:
+        if key == "days":
+            groups = [(None, old["days"], new["days"])]
+        else:
+            groups = [(name, old[key].get(name) or {}, new[key].get(name) or {}) for name in {*old[key], *new[key]}]
+        for name, before, after in groups:
+            diff = {day: [before.get(day), after.get(day)] for day in sorted({*before, *after})
+                    if before.get(day) != after.get(day)}
+            if diff and name is None:
+                out["days"] = diff
+            elif diff:
+                out.setdefault(key, {})[name] = diff
+    return out
+
+
+def _amount(value):
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def unmerged_history(h, changes):
+    """The history with changes (history_changes()) taken back: each day goes back to what it was, unless it has
+    changed again since (a session counted after the restore stays)."""
+    h = copy.deepcopy(h)
+    for key in HISTORY_KEYS:
+        part = changes.get(key) if isinstance(changes, dict) else None
+        if not isinstance(part, dict):
+            continue
+        groups = [(h["days"], part)] if key == "days" else \
+            [(h[key].setdefault(name, {}), days) for name, days in part.items() if isinstance(days, dict)]
+        for mine, days in groups:
+            if not isinstance(mine, dict):
+                continue
+            for day, pair in days.items():
+                if not (isinstance(pair, list) and len(pair) == 2):
+                    continue
+                before, after = pair
+                if _amount(mine.get(day)) != _amount(after):  # changed since, or not an amount
+                    continue
+                if before is None:
+                    mine.pop(day, None)
+                else:
+                    mine[day] = before
+        if key != "days":
+            for name in [n for n, days in h[key].items() if days == {} and n in part]:
+                del h[key][name]
+    return h
+
+
+def restore_plan(data):
+    """[(what, name, action, details)]. action: new, replace or same; for the usage history, merge; for what a
+    restore added, when its backup is restored (undo): remove, kept (changed since) or unmerge."""
+    plan = []
     if data.get("config") is not None:
-        mine = comparable(load_config()) if os.path.exists(CONF_PATH) else None
-        theirs = comparable(data["config"])
-        plan.append(("config", "", "new" if mine is None else "same" if mine == theirs else "replace"))
+        plan += config_plan(data["config"])
     for group, path in (("presets", preset_path), ("themes", theme_path)):
         for name, value in sorted((data.get(group) or {}).items()):
             current = _current_json(path(name))
-            plan.append((group[:-1], name, "new" if current is None else "same" if current == value else "replace"))
+            plan.append((group[:-1], name, "new" if current is None else "same" if current == value else "replace", []))
+    h = read_history()
     if data.get("history"):
-        h = read_history()
-        plan.append(("history", "", "same" if merged_history(h, data["history"]) == h else "merge"))
+        plan.append(("history", "", "same" if merged_history(h, data["history"]) == h else "merge", []))
+    undo = data.get("undo") or {}
+    if undo.get("config") and os.path.exists(CONF_PATH):
+        current = _current_json(CONF_PATH)
+        same = current is not None and digest(current) == undo["config"]
+        plan.append(("config", "", "remove" if same else "kept", []))
+    for group, path in (("presets", preset_path), ("themes", theme_path)):
+        for name, fingerprint in sorted((undo.get(group) or {}).items()):
+            current = _current_json(path(name))
+            if current is not None:
+                plan.append((group[:-1], name, "remove" if digest(current) == fingerprint else "kept", []))
+    if undo.get("history") and unmerged_history(h, undo["history"]) != h:
+        plan.append(("history", "", "unmerge", []))
     return plan
 
 
@@ -8478,35 +8748,105 @@ def merged_history(h, theirs):
     return h
 
 
-def merge_history(theirs):
-    with locked(HISTORY + ".lock"):
-        write_json(HISTORY, merged_history(read_history(), theirs))
+def restored_history(h, data, plan):
+    """The history once a restore is done: the backup's merged in, what an undone restore added taken out."""
+    actions = {action for what, _name, action, _d in plan if what == "history"}
+    if "merge" in actions:
+        h = merged_history(h, data["history"])
+    if "unmerge" in actions:
+        h = unmerged_history(h, data["undo"]["history"])
+    return h
+
+
+def undo_backup(data, plan):
+    """Before a restore writes anything: a backup of how things are, plus what the restore adds (presets, themes,
+    the config when you had none, the days of usage it changes), which restoring this backup takes out again
+    when it is still as the restore left it. Returns its path; the oldest go once there are KEEP_BACKUPS."""
+    snapshot = make_backup()
+    undo = {}
+    for what, name, action, _d in plan:
+        if what in ("preset", "theme") and action == "new":
+            undo.setdefault(what + "s", {})[name] = digest(data[what + "s"][name])
+    new = planned_config(data, plan) if data.get("config") is not None else None
+    if new is not None and snapshot["config"] is None:
+        undo["config"] = digest(pruned(new))
+    if any(what == "history" and action != "same" for what, _name, action, _d in plan):
+        h = read_history()
+        undo["history"] = history_changes(h, restored_history(h, data, plan))
+    snapshot["undo"] = undo
+    os.makedirs(BACKUPS_DIR, exist_ok=True)
+    stamp = datetime.datetime.now().strftime("%Y-%m-%d-%H%M%S")
+    same_second = [backup_order(os.path.basename(p))[1] for p in undo_backups()
+                   if backup_order(os.path.basename(p))[0] == stamp]
+    n = max(same_second) + 1 if same_second else 1
+    path = os.path.join(BACKUPS_DIR, f"{UNDO_PREFIX}{stamp}" + (f"-{n}" if n > 1 else "") + ".json")
+    write_json(path, snapshot)
+    for old in undo_backups()[:-KEEP_BACKUPS]:
+        try:
+            os.remove(old)
+        except OSError:
+            pass
+    return path
+
+
+def undo_backups():
+    """The backups restore made before it wrote, oldest first."""
+    try:
+        names = [f for f in os.listdir(BACKUPS_DIR) if f.startswith(UNDO_PREFIX) and f.endswith(".json")]
+    except OSError:
+        return []
+    return [os.path.join(BACKUPS_DIR, f) for f in sorted(names, key=backup_order)]
+
+
+def backup_order(name):
+    """(its time, its number) of a before-restore-DATE-TIME[-N].json: a second can see two restores."""
+    parts = name[len(UNDO_PREFIX):-len(".json")].split("-")
+    n = parts[4] if len(parts) > 4 else ""
+    return "-".join(parts[:4]), int(n) if n.isdigit() else 1
 
 
 def apply_backup(data, plan):
-    for what, name, action in plan:
-        if action == "same":
-            continue
-        if what == "config":
-            current = load_config() if os.path.exists(CONF_PATH) else None
-            new = normalize_config(copy.deepcopy(data["config"]))
-            new.pop("previous_statusline", None)  # this machine's, not the backup's
-            if current is not None:
+    new = planned_config(data, plan) if data.get("config") is not None else None
+    if new is not None:
+        current = load_config() if os.path.exists(CONF_PATH) else None
+        if current is not None:
+            if any(what == "layout" and action != "same" for what, _name, action, _d in plan):
                 autosave(current)
-                _keep(CONF_PATH)
-                if current.get("previous_statusline"):
-                    new["previous_statusline"] = current["previous_statusline"]
-            write_json(CONF_PATH, pruned(new))
-            sync_if_installed(new)
+            _keep(CONF_PATH)
+        write_json(CONF_PATH, pruned(new))
+        sync_if_installed(new)
+    history = False
+    for what, name, action, _d in plan:
+        if action in ("same", "kept"):
+            continue
+        if what == "history":
+            history = True
+        elif what == "config" and action == "remove":
+            _keep(CONF_PATH)
+            os.remove(CONF_PATH)
+            sync_if_installed(load_config())
         elif what == "preset":
             _keep(preset_path(name))
-            write_json(preset_path(name), data["presets"][name])
+            if action == "remove":
+                os.remove(preset_path(name))
+            else:
+                write_json(preset_path(name), data["presets"][name])
         elif what == "theme":
             _keep(theme_path(name))
-            write_json(theme_path(name), data["themes"][name])
+            if action == "remove":
+                os.remove(theme_path(name))
+            else:
+                write_json(theme_path(name), data["themes"][name])
             _theme_cache.pop(theme_path(name), None)
-        elif what == "history":
-            merge_history(data["history"])
+    if history:
+        with locked(HISTORY + ".lock"):
+            write_json(HISTORY, restored_history(read_history(), data, plan))
+
+
+def shell_commands(data):
+    """The shell commands of the layouts in a backup (its config's and its presets'), each once."""
+    layouts = ([data["config"]] if data.get("config") is not None else []) + list((data.get("presets") or {}).values())
+    return sorted({c for layout in layouts for c in layout_commands(layout)})
 
 
 def cmd_backup(args):
@@ -8517,10 +8857,13 @@ def cmd_backup(args):
     if len(rest) > 1:
         raise ValueError(_("usage: ccbar backup [FILE] [--history] [--force]"))
     path = rest[0] if rest else f"ccbar-backup-{datetime.date.today().isoformat()}.json"
-    data = make_backup(history)
+    skipped = []
+    data = make_backup(history, skipped)
     text = json.dumps(data, indent=2, ensure_ascii=False) + "\n"
+    commands = shell_commands(data)
     if path == "-":
         sys.stdout.write(text)
+        warn_backup(commands, skipped, sys.stderr)
         return
     path = os.path.expanduser(path)
     if os.path.exists(path) and not force:
@@ -8533,37 +8876,87 @@ def cmd_backup(args):
     if history:
         parts.append(_("usage of {days} days", days=len(data["history"]["days"])))
     print("✓ " + ", ".join(parts) + f" → {path}")
+    warn_backup(commands, skipped, sys.stdout)
     print("  " + _("on the other machine: ccbar restore {file}", file=os.path.basename(path)))
 
 
+def warn_backup(commands, skipped, out):
+    """What a backup left out (broken files), and the shell commands it holds as they are: one may hold a secret
+    or a path."""
+    if skipped:
+        print("⚠ " + _("left out, since a restore would refuse it: {names}",
+                       names=", ".join(skipped)), file=out)
+    if commands:
+        print("⚠ " + _("it holds the shell commands of your layouts: check that none has a password, a token or a "
+                       "path of this machine before you send it"), file=out)
+        for c in commands:
+            print(f"    $ {c}", file=out)
+
+
+def plan_rows(data, plan):
+    """The rows that show a restore's plan: one per part of the config, preset, theme and the history, with the
+    settings that change under their part; the presets (themes) that are already the same, on one row."""
+    labels = {"new": _("new"), "replace": _("replaces yours (kept as .bak)"),
+              "same": _("already the same"), "merge": _("merged with yours"),
+              "remove": _("added by the restore: removed (kept as .bak)"),
+              "kept": _("added by the restore, changed since: kept"),
+              "unmerge": _("the days the restore added are taken out")}
+    kinds = {"config": _("Config"), "preset": _("Preset"), "theme": _("Theme"), "history": _("Usage"),
+             "layout": _("Layout"), "settings": _("Settings"), "budgets": _("Budgets"), "alerts": _("Alerts")}
+    same = {what: sum(1 for w, _name, action, _d in plan if w == what and action == "same")
+            for what in ("preset", "theme")}
+    shown = []
+    for what, name, action, details in plan:
+        if what in same and action == "same":
+            if same[what]:
+                shown.append((what, "", _n("{n} is already the same", "{n} are already the same", same.pop(what)), []))
+            continue
+        label = labels[action]
+        if what == "layout" and action == "replace":
+            label = _("replaces yours (kept as the autosave preset unless it is one of your presets)")
+        elif what in CONFIG_KINDS and action == "replace":
+            label = _("replaces yours")
+        if what == "history" and action == "merge":
+            label += f" ({len((data['history'].get('days') or {}))} " + _("days") + ")"
+        shown.append((what, name, label, details))
+    width = max([text_width(kinds[what]) for what, *_rest in shown] or [0])
+    names = max([text_width(name) for _what, name, *_rest in shown] or [0])
+    rows = []
+    for what, name, label, details in shown:
+        name = name + " " * (names - text_width(name) + 1) if names else ""
+        rows.append(f"  {kinds[what]}{' ' * (width - text_width(kinds[what]))} {name}{label}")
+        rows += [" " * (2 + width + 1 + (names + 1 if names else 0) + 2) + detail for detail in details]
+    return rows
+
+
 def cmd_restore(args):
-    """ccbar restore FILE [--yes] [--allow-commands]"""
+    """ccbar restore FILE [--yes] [--allow-commands] · ccbar restore --undo"""
     args = list(args)
-    yes, allow = "--yes" in args or "-y" in args, "--allow-commands" in args
-    rest = [a for a in args if a not in ("--yes", "-y", "--allow-commands")]
-    if len(rest) != 1:
-        raise ValueError(_("usage: ccbar restore FILE [--yes] [--allow-commands]"))
+    yes, allow, undo = "--yes" in args or "-y" in args, "--allow-commands" in args, "--undo" in args
+    rest = [a for a in args if a not in ("--yes", "-y", "--allow-commands", "--undo")]
+    if len(rest) != (0 if undo else 1):
+        raise ValueError(_("usage: ccbar restore FILE [--yes] [--allow-commands] · ccbar restore --undo"))
+    if undo:
+        backups = undo_backups()
+        if not backups:
+            raise ValueError(_("no restore to take back: each restore keeps how things were in {folder}",
+                               folder=BACKUPS_DIR))
+        rest = [backups[-1]]
     data = read_backup(rest[0])
     plan = restore_plan(data)
-    labels = {"new": _("new"), "replace": _("replaces yours (kept as .bak)"),
-              "same": _("already the same"), "merge": _("merged with yours")}
-    kinds = {"config": _("config"), "preset": _("preset", context="backup"), "theme": _("theme", context="backup"),
-             "history": _("history", context="backup")}
-    width = max(8, *(text_width(k) for k in kinds.values()))
-    print(_("Backup of ccbar {version}, {created}:", version=data.get("version", "?"), created=data.get("created", "?")))
-    for what, name, action in plan:
-        label = labels[action]
-        if what == "config" and action == "replace":
-            label = _("replaces yours (kept as .bak; your layout as the autosave preset unless it is one already)")
-        if what == "history":
-            label += f" ({len((data['history'].get('days') or {}))} " + _("days") + ")"
-        print(f"  {kinds[what]:<{width}} {name:<16} {label}")
-    changes = [p for p in plan if p[2] != "same"]
+    if undo:
+        print(_("Back to how things were before the restore of {created}:", created=data.get("created", "?")))
+    else:
+        print(_("Backup of ccbar {version}, {created}:", version=data.get("version", "?"),
+                created=data.get("created", "?")))
+    for row in plan_rows(data, plan):
+        print(row)
+    changes = [p for p in plan if p[2] not in ("same", "kept")]
     if not changes:
         print(_("Nothing to change."))
         return
-    layouts = ([data["config"]] if data.get("config") is not None else []) + list((data.get("presets") or {}).values())
-    commands = sorted({c for layout in layouts for c in layout_commands(layout)})
+    yours = set(shell_commands(make_backup()))  # those already run here need no consent again
+    commands = [c for c in shell_commands(data) if c not in yours]
     if commands:
         print("⚠ " + _("these layouts run shell commands at every render:"))
         for c in commands:
@@ -8573,10 +8966,15 @@ def cmd_restore(args):
             raise ValueError(_("add --yes to restore it"))
         if input(_("Restore? [y/N] ")).strip().lower() not in ("y", "yes", "o", "oui", "j", "ja", "s", "si", "sí"):
             raise ValueError(_("cancelled"))
-    elif commands and not allow and not sys.stdin.isatty():
-        raise ValueError(_("add --allow-commands if you trust these commands"))
+    elif commands and not allow:  # as for a downloaded layout: --yes is not consent to run commands
+        if not sys.stdin.isatty():
+            raise ValueError(_("add --allow-commands if you trust these commands"))
+        if input(_("Restore? [y/N] ")).strip().lower() not in ("y", "yes", "o", "oui", "j", "ja", "s", "si", "sí"):
+            raise ValueError(_("cancelled"))
+    kept = undo_backup(data, changes)
     apply_backup(data, changes)
     print("✓ " + _("restored: {n} changes", n=len(changes)))
+    print("  " + _("to take it back: ccbar restore --undo (how things were is in {path})", path=kept))
 
 
 # --------------------------------------------------------------------------- src/ccbar/completion.py
@@ -8598,7 +8996,7 @@ COMPLETE = {  # command: (its options, what its arguments are)
     "theme": (["--force"], "theme"), "project": ([], "project"),
     "trust": ([], "files"), "edit": ([], "files"),
     "usage": (["--projects", "--models", "--csv"], None),
-    "backup": (["--history", "--force"], "files"), "restore": (["--yes", "--allow-commands"], "files"),
+    "backup": (["--history", "--force"], "files"), "restore": (["--yes", "--allow-commands", "--undo"], "files"),
     "update": (["--check", "--ref", "--force"], None),
     "completion": ([], "shells"),
 }
@@ -11146,18 +11544,7 @@ class SettingsMixin:
     )
     SETTING_COLUMNS = {3: [[0, 1], [2, 3, 4], [5]], 2: [[0, 1, 5], [2, 3, 4]], 1: [[0, 1, 2, 3, 4, 5]]}  # per column
     FOLDER_GROUP = 5
-    SETTING_LABELS = {
-        "theme": _("Theme"), "separator": _("Separator"),
-        "separator_color": _("Separator color", context="short"),
-        "separator_style": _("Separator style", context="short"),
-        "ascii": _("ASCII only"), "language": _("Language"),
-        "warn": _("Yellow from", context="short"), "crit": _("Red from", context="short"),
-        "width": _("Total width"), "padding": _("Padding"),
-        "refresh": _("Auto refresh"), "budget_day": _("Day"), "budget_week": _("Week"),
-        "budget_month": _("Month"), "alerts": _("Desktop alerts"),
-        "alert_at": _("Alert at"), "alert_ahead": _("Warn ahead"),
-        "folder": _("Layout"),
-    }
+    SETTING_LABELS = {**SETTING_NAMES, "folder": _("Layout")}
     SETTING_HELP = {  # a sentence on each setting; a line break starts a new row
         "theme": _("Gives the named colors its own shades; hex colors stay as they are. t shows each theme on your "
                    "layout before you pick one."),
@@ -11296,35 +11683,10 @@ class SettingsMixin:
         self.msg = "✓ " + _("removed {path}: back to the global layout", path=self.short_file(own))
 
     def setting_text(self, key, value):
-        """A setting's value as the Settings view writes it: 50 %, 60 s, $15, auto, off."""
-        try:
-            if key in ("ascii", "alerts"):
-                return _("on") if value else _("off")
-            if key in ("warn", "crit", "alert_at"):
-                return f"{fmt_num(value or 0)} %"
-            if key == "width":
-                return _("auto") if not value else _("{value} cols", value=fmt_num(value))
-            if key == "refresh":
-                return _("off") if not value else f"{fmt_num(value)} s"
-            if key == "alert_ahead":
-                return _("off") if not value else f"{fmt_num(value)} min"
-            if key.startswith("budget_"):
-                return _("none") if not value else "$" + fmt_num(value)
-        except (TypeError, ValueError):  # a hand-edited config
-            return str(value)
+        """A setting's value as the Settings view writes it: 50 %, 60 s, $15, auto, off (setting_value())."""
         if key == "folder":
             return _("its own", context="layout") if self.folder_layout()[1] else _("global", context="layout")
-        if key == "separator":
-            return f"'{value}'"
-        if key == "language":
-            return language_name(value)
-        if key == "separator_color":
-            return color_label(value or "default")
-        if key == "separator_style":
-            return style_label(value)
-        if key == "theme":
-            return theme_label(value)
-        return str(value if value is not None else "none")
+        return setting_value(key, value)
 
     def setting_segs(self, key, value, focus=False):
         """[(text, attr)] of a setting's value: thresholds in their color, the separator's color and style shown,
