@@ -147,12 +147,16 @@ class German(English):
             # src/ccbar/alerts.py
             "5h quota": "5h-Limit",
             "Weekly quota": "Wochenlimit",
+            "{name} full in ~{time} at this pace ({pct}% now)":
+                "{name} voll in ~{time} bei diesem Tempo (jetzt {pct} %)",
             "{name} at {pct}%": "{name} bei {pct} %",
             ", resets {when}": ", Reset {when}",
             "Today's budget": "Budget heute",
             "This week's budget": "Budget dieser Woche",
             "This month's budget": "Budget dieses Monats",
             "{name} passed: ${value} of {budget}": "{name} überschritten: ${value} von {budget}",
+            "Context full in ~{time} at this pace ({pct}% now)":
+                "Kontext voll in ~{time} bei diesem Tempo (jetzt {pct} %)",
 
             # src/ccbar/backup.py
             "cannot read {path}: {error}": "{path} nicht lesbar: {error}",
@@ -334,6 +338,7 @@ class German(English):
             "Monthly budget ($, 0 = none)": "Monatsbudget ($, 0 = keins)",
             "Desktop alerts (quotas, budgets)": "Desktop-Alarme (Limits, Budgets)",
             "Alert when a quota reaches (%)": "Alarm, wenn ein Limit erreicht (%)",
+            "Warn ahead of time (min, 0 = off)": "Vorwarnung (Min., 0 = aus)",
             "ASCII only (terminals without Unicode)": "Nur ASCII (Terminals ohne Unicode)",
             "Language (auto: the system's)": "Sprache (auto: die des Systems)",
 
@@ -864,6 +869,7 @@ class German(English):
             "Month": "Monat",
             "Desktop alerts": "Desktop-Alarme",
             "Alert at": "Alarm bei",
+            "Warn ahead": "Vorwarnung",
             "Gives the named colors its own shades; hex colors stay as they are. t shows each theme on your layout "
             "before you pick one.":
                 "Gibt den benannten Farben eigene Töne; Hex-Farben bleiben, wie sie sind. t zeigt jedes Theme auf "
@@ -910,6 +916,10 @@ class German(English):
                 "ist, einmal pro Fenster, egal wie viele Sitzungen.",
             "The quota percentage that sends an alert, when the alerts are on.":
                 "Der Limit-Prozentwert, der einen Alarm auslöst, wenn Alarme an sind.",
+            "An alert when a quota or the context will be full within so many minutes at the current pace, once per "
+            "window, when the alerts are on; off sends none.":
+                "Ein Alarm, wenn ein Limit oder der Kontext beim aktuellen Tempo in so vielen Minuten voll ist, "
+                "einmal pro Fenster, wenn Alarme an sind; aus sendet keinen.",
             "this folder has its own layout: you edit {path}":
                 "dieser Ordner hat ein eigenes Layout: du bearbeitest {path}",
             "{path} applies here, but has commands not trusted or an error: you edit the global layout":
@@ -1530,12 +1540,16 @@ class Spanish(English):
             # src/ccbar/alerts.py
             "5h quota": "Cuota 5h",
             "Weekly quota": "Cuota semanal",
+            "{name} full in ~{time} at this pace ({pct}% now)":
+                "{name} agotada en ~{time} a este ritmo ({pct}% ahora)",
             "{name} at {pct}%": "{name} al {pct}%",
             ", resets {when}": ", se reinicia {when}",
             "Today's budget": "Presupuesto de hoy",
             "This week's budget": "Presupuesto de la semana",
             "This month's budget": "Presupuesto del mes",
             "{name} passed: ${value} of {budget}": "{name} superado: ${value} de {budget}",
+            "Context full in ~{time} at this pace ({pct}% now)":
+                "Contexto lleno en ~{time} a este ritmo ({pct}% ahora)",
 
             # src/ccbar/backup.py
             "cannot read {path}: {error}": "no se puede leer {path}: {error}",
@@ -1714,6 +1728,7 @@ class Spanish(English):
             "Monthly budget ($, 0 = none)": "Presupuesto mensual ($, 0 = sin)",
             "Desktop alerts (quotas, budgets)": "Alertas de escritorio (cuotas, presupuestos)",
             "Alert when a quota reaches (%)": "Alertar cuando una cuota llega a (%)",
+            "Warn ahead of time (min, 0 = off)": "Avisar con antelación (min, 0 = no)",
             "ASCII only (terminals without Unicode)": "Solo ASCII (terminales sin Unicode)",
             "Language (auto: the system's)": "Idioma (auto: el del sistema)",
 
@@ -2248,6 +2263,7 @@ class Spanish(English):
             "Month": "Mes",
             "Desktop alerts": "Alertas escritorio",
             "Alert at": "Alertar al",
+            "Warn ahead": "Avisar antes",
             "Gives the named colors its own shades; hex colors stay as they are. t shows each theme on your layout "
             "before you pick one.":
                 "Da sus propios tonos a los colores con nombre; los colores hex se quedan como están. t muestra cada "
@@ -2295,6 +2311,10 @@ class Spanish(English):
                 "una vez por ventana, sea cual sea el número de sesiones.",
             "The quota percentage that sends an alert, when the alerts are on.":
                 "El porcentaje de cuota que envía una alerta, cuando las alertas están activadas.",
+            "An alert when a quota or the context will be full within so many minutes at the current pace, once per "
+            "window, when the alerts are on; off sends none.":
+                "Una alerta cuando una cuota o el contexto se llenará en tantos minutos al ritmo actual, una vez por "
+                "ventana, cuando las alertas están activadas; con «no», ninguna.",
             "this folder has its own layout: you edit {path}": "esta carpeta tiene su propio diseño: editas {path}",
             "{path} applies here, but has commands not trusted or an error: you edit the global layout":
                 "{path} se aplica aquí, pero tiene comandos no aprobados o un error: editas el diseño global",
@@ -2811,8 +2831,8 @@ class Spanish(English):
             # src/ccbar/whats_new.py
             "Type a color as the editor shows it in your language (rouge, rojo, rot), and none as aucun, ninguno or "
             "keins in ccbar theme use.":
-                "Escribe un color como lo muestra el editor en tu idioma (rojo, amarillo), y el tema ninguno en "
-                "ccbar theme use.",
+                "Escribe un color como lo muestra el editor en tu idioma (rojo, amarillo), y el tema ninguno en ccbar "
+                "theme use.",
             "The commands' messages leave no English word in French, Spanish and German either.":
                 "Los mensajes de los comandos tampoco dejan ya palabras en inglés.",
             "French, Spanish and German leave no English word in the status line and the editor: tokens, effort, "
@@ -2911,12 +2931,16 @@ class French(English):
             # src/ccbar/alerts.py
             "5h quota": "Quota 5h",
             "Weekly quota": "Quota semaine",
+            "{name} full in ~{time} at this pace ({pct}% now)":
+                "{name} plein dans ~{time} à ce rythme ({pct} % maintenant)",
             "{name} at {pct}%": "{name} à {pct} %",
             ", resets {when}": ", reset {when}",
             "Today's budget": "Budget du jour",
             "This week's budget": "Budget de la semaine",
             "This month's budget": "Budget du mois",
             "{name} passed: ${value} of {budget}": "{name} dépassé : ${value} sur {budget}",
+            "Context full in ~{time} at this pace ({pct}% now)":
+                "Contexte plein dans ~{time} à ce rythme ({pct} % maintenant)",
 
             # src/ccbar/backup.py
             "cannot read {path}: {error}": "impossible de lire {path} : {error}",
@@ -3098,6 +3122,7 @@ class French(English):
             "Monthly budget ($, 0 = none)": "Budget par mois ($, 0 = aucun)",
             "Desktop alerts (quotas, budgets)": "Alertes bureau (quotas, budgets)",
             "Alert when a quota reaches (%)": "Alerte quand un quota atteint (%)",
+            "Warn ahead of time (min, 0 = off)": "Prévenir à l'avance (min, 0 = non)",
             "ASCII only (terminals without Unicode)": "ASCII seulement (terminaux sans Unicode)",
             "Language (auto: the system's)": "Langue (auto : celle du système)",
 
@@ -3630,6 +3655,7 @@ class French(English):
             "Month": "Mois",
             "Desktop alerts": "Alertes bureau",
             "Alert at": "Alerte à",
+            "Warn ahead": "Prévenir avant",
             "Gives the named colors its own shades; hex colors stay as they are. t shows each theme on your layout "
             "before you pick one.":
                 "Donne ses teintes aux couleurs nommées ; les couleurs hex restent telles quelles. t montre chaque "
@@ -3676,6 +3702,10 @@ class French(English):
                 "fois par fenêtre, quel que soit le nombre de sessions.",
             "The quota percentage that sends an alert, when the alerts are on.":
                 "Le pourcentage de quota qui déclenche une alerte, quand les alertes sont activées.",
+            "An alert when a quota or the context will be full within so many minutes at the current pace, once per "
+            "window, when the alerts are on; off sends none.":
+                "Une alerte quand un quota ou le contexte sera plein dans ce nombre de minutes au rythme actuel, une "
+                "fois par fenêtre, quand les alertes sont activées ; avec « non », aucune.",
             "this folder has its own layout: you edit {path}":
                 "ce dossier a sa propre disposition : tu modifies {path}",
             "{path} applies here, but has commands not trusted or an error: you edit the global layout":
@@ -5241,16 +5271,38 @@ def session_points(c, live=None):
     return points
 
 
-def context_forecast(points, now):
-    """Minutes until the context window is full at the pace of the last 30 minutes since the last compaction.
+def forecast(pct, resets, now, window):
+    """Where the current pace leads: ("full", when) if it hits 100% before the reset, else ("end", pct at reset).
 
-    None without enough history (3 points over 3 minutes), when it is not growing, or beyond 4 hours."""
+    None when it means little: start of the window (under 10% elapsed), nothing used yet, already full.
+    """
+    pct, resets = float(pct), float(resets)
+    elapsed = now - (resets - window)
+    if elapsed < window * 0.1 or pct <= 0 or pct >= 100 or resets <= now:
+        return None
+    rate = pct / elapsed  # % per second
+    full_at = now + (100 - pct) / rate
+    if full_at < resets:
+        return "full", full_at
+    return "end", min(100.0, pct + rate * (resets - now))
+
+
+def context_since_compaction(points):
+    """[(time, context %)] of a session's points since its last compaction, and the time of that compaction
+    (None when the points show none)."""
     pts = [(float(p[0]), float(p[1])) for p in points if len(p) > 1 and p[1] is not None]
     start = 0
     for i in range(1, len(pts)):
         if pts[i][1] < pts[i - 1][1] - 5:  # compacted (or cleared): the pace starts again
             start = i
-    pts = [p for p in pts[start:] if now - p[0] <= 1800]
+    return pts[start:], (pts[start][0] if start else None)
+
+
+def context_forecast(points, now):
+    """Minutes until the context window is full at the pace of the last 30 minutes since the last compaction.
+
+    None without enough history (3 points over 3 minutes), when it is not growing, or beyond 4 hours."""
+    pts = [p for p in context_since_compaction(points)[0] if now - p[0] <= 1800]
     if len(pts) < 3 or pts[-1][0] - pts[0][0] < 180:
         return None
     mt = sum(t for t, _v in pts) / len(pts)
@@ -5436,12 +5488,15 @@ def usage_table(h, now, group, heading, top=20):
 
 
 # --------------------------------------------------------------------------- src/ccbar/alerts.py
-# Desktop notifications when a quota reaches the alert level or a budget is passed.
+# Desktop notifications when a quota reaches the alert level, a budget is passed, or a quota or the context
+# will run out soon at the current pace.
 
 
-# One desktop notification when a quota reaches the alert level or a budget is passed: once per quota window
-# or budget period, whatever the number of sessions (the state is in the history, under its lock). There is
-# no custom command on purpose: settings can come from a project's .ccbar.json, which never runs anything.
+# One desktop notification when a quota reaches the alert level or a budget is passed, or when a quota or the
+# context will be full within alert_ahead minutes at the current pace: once per quota window, budget period or
+# context (a session, until it is compacted), whatever the number of sessions (the state is in the history, under
+# its lock). There is no custom command on purpose: settings can come from a project's .ccbar.json, which never
+# runs anything.
 
 # A Windows toast from Windows PowerShell (on every Windows 10 and 11). The message comes from CCBAR_MESSAGE,
 # never from the script's text, and the toast is sent as PowerShell, an app Windows already knows.
@@ -5485,26 +5540,35 @@ def notify(message):
             pass
 
 
+def setting_num(cfg, key):
+    """A number setting, 0 when it is missing or not a number (a hand-edited config)."""
+    try:
+        return float(cfg.get(key) or 0)
+    except (TypeError, ValueError):
+        return 0
+
+
 def due_alerts(data, cfg, h, now):
     """[(key, window, message)] of the alerts that apply now, sent or not."""
     out = []
-    try:
-        level = float(cfg.get("alert_at") or 0)
-    except (TypeError, ValueError):
-        level = 0
-    for key, path, name in (("quota_5h", "rate_limits.five_hour", _("5h quota")),
-                            ("quota_7d", "rate_limits.seven_day", _("Weekly quota"))):
+    level, ahead = setting_num(cfg, "alert_at"), setting_num(cfg, "alert_ahead")
+    for key, path, name, length in (("quota_5h", "rate_limits.five_hour", _("5h quota"), 5 * 3600),
+                                    ("quota_7d", "rate_limits.seven_day", _("Weekly quota"), 7 * 86400)):
         try:
             pct = float(get(data, path + ".used_percentage"))
         except (TypeError, ValueError):
-            continue
-        if level <= 0 or pct < level:
             continue
         resets = get(data, path + ".resets_at")
         try:
             window, when = int(float(resets) // 60), datetime.datetime.fromtimestamp(float(resets))
         except (TypeError, ValueError, OverflowError, OSError):
             window, when = day_key(now), None
+        if level <= 0 or pct < level:  # under the alert level (which says more): maybe full soon at this pace
+            minutes = full_in(forecast(pct, resets, now, length), now) if ahead > 0 and when else None
+            if minutes is not None and minutes <= ahead:
+                out.append(("ahead_" + key, window, _("{name} full in ~{time} at this pace ({pct}% now)",
+                                                      name=name, time=fmt_minutes(minutes), pct=format(pct, ".0f"))))
+            continue
         fmt = "%H:%M" if key == "quota_5h" else "%a %H:%M"
         message = _("{name} at {pct}%", name=name, pct=format(pct, ".0f"))
         if when:
@@ -5520,7 +5584,39 @@ def due_alerts(data, cfg, h, now):
             out.append(("budget_" + period, window,
                         _("{name} passed: ${value} of {budget}",
                           name=name, value=format(value, ".2f"), budget=fmt_money(budget))))
+    if ahead > 0:
+        out += context_alert(data, h, now, ahead)
     return out
+
+
+def full_in(f, now):
+    """Minutes until a quota's forecast (usage.forecast) says it is full, or None when it is not before the reset."""
+    return (f[1] - now) / 60 if f and f[0] == "full" else None
+
+
+def context_alert(data, h, now, ahead):
+    """The context's alert, when it will be full within `ahead` minutes at the pace of its forecast: one per
+    session and compaction (its window is the time of the last compaction the session's points show; once that
+    leaves the points, the one noted before)."""
+    sid = data.get("session_id")
+    if not isinstance(sid, str):
+        return []
+    sess = h["sessions"].get(sid)
+    points = list(sess.get("points") or []) if isinstance(sess, dict) else []
+    live = _point(data, now)
+    if live[1] is None:
+        return []
+    if not points or live[0] > points[-1][0]:
+        points.append(live)
+    minutes = context_forecast(points, now)
+    if minutes is None or minutes > ahead:
+        return []
+    key = "ahead_context:" + sid
+    compacted = context_since_compaction(points)[1]
+    state = h.get("alerts") if isinstance(h.get("alerts"), dict) else {}
+    window = int(compacted) if compacted is not None else state.get(key, 0)
+    return [(key, window, _("Context full in ~{time} at this pace ({pct}% now)",
+                            time=fmt_minutes(minutes), pct=format(live[1], ".0f")))]
 
 
 def check_alerts(data, cfg, now=None):
@@ -5538,6 +5634,9 @@ def check_alerts(data, cfg, now=None):
                 state[key] = window
                 sent.append(message)
         if sent:
+            for key in [k for k in state if k.startswith("ahead_context:")]:
+                if key.split(":", 1)[1] not in h["sessions"]:  # a session the history forgot
+                    del state[key]
             h["alerts"] = state
             try:
                 write_json(HISTORY, h)
@@ -5746,22 +5845,6 @@ def m_pr(c, o):
     if state:
         out += [seg(" "), seg(*state)]
     return out
-
-
-def forecast(pct, resets, now, window):
-    """Where the current pace leads: ("full", when) if it hits 100% before the reset, else ("end", pct at reset).
-
-    None when it means little: start of the window (under 10% elapsed), nothing used yet, already full.
-    """
-    pct, resets = float(pct), float(resets)
-    elapsed = now - (resets - window)
-    if elapsed < window * 0.1 or pct <= 0 or pct >= 100 or resets <= now:
-        return None
-    rate = pct / elapsed  # % per second
-    full_at = now + (100 - pct) / rate
-    if full_at < resets:
-        return "full", full_at
-    return "end", min(100.0, pct + rate * (resets - now))
 
 
 def quota(path, datefmt, window=None):
@@ -6241,6 +6324,7 @@ GLOBAL_FIELDS = [
     ("budget_month", (_("Monthly budget ($, 0 = none)"), "num", None)),
     ("alerts", (_("Desktop alerts (quotas, budgets)"), "bool", None)),
     ("alert_at", (_("Alert when a quota reaches (%)"), "int", None)),
+    ("alert_ahead", (_("Warn ahead of time (min, 0 = off)"), "int", None)),
     ("ascii", (_("ASCII only (terminals without Unicode)"), "bool", None)),
     ("language", (_("Language (auto: the system's)"), "choice", ["auto", *LANGUAGES])),
 ]
@@ -6258,8 +6342,8 @@ def make_line(left=(), center=(), right=()):
 DEFAULT_CONFIG = {
     "separator": " | ", "separator_color": "default", "separator_style": "dim",
     "warn": 50, "crit": 80, "width": 0, "refresh": 60, "padding": 0, "theme": "none",
-    "budget_day": 0, "budget_week": 0, "budget_month": 0, "alerts": False, "alert_at": 90, "ascii": False,
-    "language": "auto",
+    "budget_day": 0, "budget_week": 0, "budget_month": 0, "alerts": False, "alert_at": 90, "alert_ahead": 30,
+    "ascii": False, "language": "auto",
     "lines": [
         make_line([{"type": "model"}, {"type": "effort", "hide": 3}, {"type": "dir"}, {"type": "branch"},
                    {"type": "git_status", "hide": 2}, {"type": "pr", "hide": 2}]),
@@ -6399,7 +6483,7 @@ PRESET_DESCRIPTIONS = {
     "sections": _("Titled rules split the session from the usage"),
 }
 # yours, whatever the layout
-PERSONAL = ("budget_day", "budget_week", "budget_month", "alerts", "alert_at", "ascii", "language")
+PERSONAL = ("budget_day", "budget_week", "budget_month", "alerts", "alert_at", "alert_ahead", "ascii", "language")
 LAYOUT_ONLY = ("previous_statusline", "preset", "theme") + PERSONAL  # config keys that are not part of a layout
 KEPT_ON_LOAD = ("previous_statusline", "theme") + PERSONAL  # ...and those of them that a new layout keeps
 PRESET_NAME = re.compile(r"^[\w][\w.-]{0,63}$")
@@ -11057,7 +11141,7 @@ class SettingsMixin:
         (_("Thresholds"), ["warn", "crit"]),
         (_("Size"), ["width", "padding", "refresh"]),
         (_("Budgets"), ["budget_day", "budget_week", "budget_month"]),
-        (_("Alerts"), ["alerts", "alert_at"]),
+        (_("Alerts"), ["alerts", "alert_at", "alert_ahead"]),
         (_("This folder"), ["folder"]),  # not a setting: an action (folder_action), with two rows under it
     )
     SETTING_COLUMNS = {3: [[0, 1], [2, 3, 4], [5]], 2: [[0, 1, 5], [2, 3, 4]], 1: [[0, 1, 2, 3, 4, 5]]}  # per column
@@ -11071,7 +11155,7 @@ class SettingsMixin:
         "width": _("Total width"), "padding": _("Padding"),
         "refresh": _("Auto refresh"), "budget_day": _("Day"), "budget_week": _("Week"),
         "budget_month": _("Month"), "alerts": _("Desktop alerts"),
-        "alert_at": _("Alert at"),
+        "alert_at": _("Alert at"), "alert_ahead": _("Warn ahead"),
         "folder": _("Layout"),
     }
     SETTING_HELP = {  # a sentence on each setting; a line break starts a new row
@@ -11097,6 +11181,8 @@ class SettingsMixin:
         "alerts": _("A desktop notification when a quota reaches the alert level or a budget is passed, once per "
                     "window, whatever the number of sessions."),
         "alert_at": _("The quota percentage that sends an alert, when the alerts are on."),
+        "alert_ahead": _("An alert when a quota or the context will be full within so many minutes at the current "
+                         "pace, once per window, when the alerts are on; off sends none."),
     }
 
     def settings(self):
@@ -11220,6 +11306,8 @@ class SettingsMixin:
                 return _("auto") if not value else _("{value} cols", value=fmt_num(value))
             if key == "refresh":
                 return _("off") if not value else f"{fmt_num(value)} s"
+            if key == "alert_ahead":
+                return _("off") if not value else f"{fmt_num(value)} min"
             if key.startswith("budget_"):
                 return _("none") if not value else "$" + fmt_num(value)
         except (TypeError, ValueError):  # a hand-edited config
@@ -11252,7 +11340,7 @@ class SettingsMixin:
             return [(text, self.attr("yellow" if key == "warn" else "red"))]
         if key == "folder":
             return [(text, self.attr("claude") if self.folder_layout()[1] else self.attr(None, "dim"))]
-        off = (key in ("ascii", "alerts", "refresh") or key.startswith("budget_")) and not value \
+        off = (key in ("ascii", "alerts", "refresh", "alert_ahead") or key.startswith("budget_")) and not value \
             or key == "language" and value == "auto"
         return [(text, self.attr(None, "dim") if off else 0)]
 

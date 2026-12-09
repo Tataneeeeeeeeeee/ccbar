@@ -33,12 +33,16 @@ class French(English):
             # src/ccbar/alerts.py
             "5h quota": "Quota 5h",
             "Weekly quota": "Quota semaine",
+            "{name} full in ~{time} at this pace ({pct}% now)":
+                "{name} plein dans ~{time} à ce rythme ({pct} % maintenant)",
             "{name} at {pct}%": "{name} à {pct} %",
             ", resets {when}": ", reset {when}",
             "Today's budget": "Budget du jour",
             "This week's budget": "Budget de la semaine",
             "This month's budget": "Budget du mois",
             "{name} passed: ${value} of {budget}": "{name} dépassé : ${value} sur {budget}",
+            "Context full in ~{time} at this pace ({pct}% now)":
+                "Contexte plein dans ~{time} à ce rythme ({pct} % maintenant)",
 
             # src/ccbar/backup.py
             "cannot read {path}: {error}": "impossible de lire {path} : {error}",
@@ -220,6 +224,7 @@ class French(English):
             "Monthly budget ($, 0 = none)": "Budget par mois ($, 0 = aucun)",
             "Desktop alerts (quotas, budgets)": "Alertes bureau (quotas, budgets)",
             "Alert when a quota reaches (%)": "Alerte quand un quota atteint (%)",
+            "Warn ahead of time (min, 0 = off)": "Prévenir à l'avance (min, 0 = non)",
             "ASCII only (terminals without Unicode)": "ASCII seulement (terminaux sans Unicode)",
             "Language (auto: the system's)": "Langue (auto : celle du système)",
 
@@ -752,6 +757,7 @@ class French(English):
             "Month": "Mois",
             "Desktop alerts": "Alertes bureau",
             "Alert at": "Alerte à",
+            "Warn ahead": "Prévenir avant",
             "Gives the named colors its own shades; hex colors stay as they are. t shows each theme on your layout "
             "before you pick one.":
                 "Donne ses teintes aux couleurs nommées ; les couleurs hex restent telles quelles. t montre chaque "
@@ -798,6 +804,10 @@ class French(English):
                 "fois par fenêtre, quel que soit le nombre de sessions.",
             "The quota percentage that sends an alert, when the alerts are on.":
                 "Le pourcentage de quota qui déclenche une alerte, quand les alertes sont activées.",
+            "An alert when a quota or the context will be full within so many minutes at the current pace, once per "
+            "window, when the alerts are on; off sends none.":
+                "Une alerte quand un quota ou le contexte sera plein dans ce nombre de minutes au rythme actuel, une "
+                "fois par fenêtre, quand les alertes sont activées ; avec « non », aucune.",
             "this folder has its own layout: you edit {path}":
                 "ce dossier a sa propre disposition : tu modifies {path}",
             "{path} applies here, but has commands not trusted or an error: you edit the global layout":

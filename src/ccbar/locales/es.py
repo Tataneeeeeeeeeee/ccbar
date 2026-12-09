@@ -28,12 +28,16 @@ class Spanish(English):
             # src/ccbar/alerts.py
             "5h quota": "Cuota 5h",
             "Weekly quota": "Cuota semanal",
+            "{name} full in ~{time} at this pace ({pct}% now)":
+                "{name} agotada en ~{time} a este ritmo ({pct}% ahora)",
             "{name} at {pct}%": "{name} al {pct}%",
             ", resets {when}": ", se reinicia {when}",
             "Today's budget": "Presupuesto de hoy",
             "This week's budget": "Presupuesto de la semana",
             "This month's budget": "Presupuesto del mes",
             "{name} passed: ${value} of {budget}": "{name} superado: ${value} de {budget}",
+            "Context full in ~{time} at this pace ({pct}% now)":
+                "Contexto lleno en ~{time} a este ritmo ({pct}% ahora)",
 
             # src/ccbar/backup.py
             "cannot read {path}: {error}": "no se puede leer {path}: {error}",
@@ -212,6 +216,7 @@ class Spanish(English):
             "Monthly budget ($, 0 = none)": "Presupuesto mensual ($, 0 = sin)",
             "Desktop alerts (quotas, budgets)": "Alertas de escritorio (cuotas, presupuestos)",
             "Alert when a quota reaches (%)": "Alertar cuando una cuota llega a (%)",
+            "Warn ahead of time (min, 0 = off)": "Avisar con antelación (min, 0 = no)",
             "ASCII only (terminals without Unicode)": "Solo ASCII (terminales sin Unicode)",
             "Language (auto: the system's)": "Idioma (auto: el del sistema)",
 
@@ -746,6 +751,7 @@ class Spanish(English):
             "Month": "Mes",
             "Desktop alerts": "Alertas escritorio",
             "Alert at": "Alertar al",
+            "Warn ahead": "Avisar antes",
             "Gives the named colors its own shades; hex colors stay as they are. t shows each theme on your layout "
             "before you pick one.":
                 "Da sus propios tonos a los colores con nombre; los colores hex se quedan como están. t muestra cada "
@@ -793,6 +799,10 @@ class Spanish(English):
                 "una vez por ventana, sea cual sea el número de sesiones.",
             "The quota percentage that sends an alert, when the alerts are on.":
                 "El porcentaje de cuota que envía una alerta, cuando las alertas están activadas.",
+            "An alert when a quota or the context will be full within so many minutes at the current pace, once per "
+            "window, when the alerts are on; off sends none.":
+                "Una alerta cuando una cuota o el contexto se llenará en tantos minutos al ritmo actual, una vez por "
+                "ventana, cuando las alertas están activadas; con «no», ninguna.",
             "this folder has its own layout: you edit {path}": "esta carpeta tiene su propio diseño: editas {path}",
             "{path} applies here, but has commands not trusted or an error: you edit the global layout":
                 "{path} se aplica aquí, pero tiene comandos no aprobados o un error: editas el diseño global",
@@ -1309,8 +1319,8 @@ class Spanish(English):
             # src/ccbar/whats_new.py
             "Type a color as the editor shows it in your language (rouge, rojo, rot), and none as aucun, ninguno or "
             "keins in ccbar theme use.":
-                "Escribe un color como lo muestra el editor en tu idioma (rojo, amarillo), y el tema ninguno en "
-                "ccbar theme use.",
+                "Escribe un color como lo muestra el editor en tu idioma (rojo, amarillo), y el tema ninguno en ccbar "
+                "theme use.",
             "The commands' messages leave no English word in French, Spanish and German either.":
                 "Los mensajes de los comandos tampoco dejan ya palabras en inglés.",
             "French, Spanish and German leave no English word in the status line and the editor: tokens, effort, "

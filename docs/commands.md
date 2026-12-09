@@ -110,7 +110,7 @@ The layout lives in `~/.config/ccbar/config.json` (set `CCBAR_HOME` to use anoth
 }
 ```
 
-Settings: `separator`, `separator_color`, `separator_style`, `warn` / `crit` (thresholds for `auto` colors, in %), `width` (0 = terminal width), `refresh` (seconds between automatic refreshes, written to Claude Code's `refreshInterval`; 0 = only on events), `padding`, `budget_day` / `budget_week` / `budget_month` (in $, 0 = none), `alerts` (desktop notifications, `false` by default), `alert_at` (quota level for them, %), `ascii` (only ASCII characters, `false` by default), `language` (`auto`, the default, or a language: `en`, `de`, `es`, `fr`; see below).
+Settings: `separator`, `separator_color`, `separator_style`, `warn` / `crit` (thresholds for `auto` colors, in %), `width` (0 = terminal width), `refresh` (seconds between automatic refreshes, written to Claude Code's `refreshInterval`; 0 = only on events), `padding`, `budget_day` / `budget_week` / `budget_month` (in $, 0 = none), `alerts` (desktop notifications, `false` by default), `alert_at` (quota level for them, %), `alert_ahead` (minutes: an alert when a quota or the context will be full that soon at the current pace; 30 by default, 0 = off), `ascii` (only ASCII characters, `false` by default), `language` (`auto`, the default, or a language: `en`, `de`, `es`, `fr`; see below).
 
 Element options only need to be present when they differ from the defaults; `ccbar modules` lists the element types.
 

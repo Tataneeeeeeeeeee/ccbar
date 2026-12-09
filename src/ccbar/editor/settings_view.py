@@ -22,7 +22,7 @@ class SettingsMixin:
         (_("Thresholds"), ["warn", "crit"]),
         (_("Size"), ["width", "padding", "refresh"]),
         (_("Budgets"), ["budget_day", "budget_week", "budget_month"]),
-        (_("Alerts"), ["alerts", "alert_at"]),
+        (_("Alerts"), ["alerts", "alert_at", "alert_ahead"]),
         (_("This folder"), ["folder"]),  # not a setting: an action (folder_action), with two rows under it
     )
     SETTING_COLUMNS = {3: [[0, 1], [2, 3, 4], [5]], 2: [[0, 1, 5], [2, 3, 4]], 1: [[0, 1, 2, 3, 4, 5]]}  # per column
@@ -36,7 +36,7 @@ class SettingsMixin:
         "width": _("Total width"), "padding": _("Padding"),
         "refresh": _("Auto refresh"), "budget_day": _("Day"), "budget_week": _("Week"),
         "budget_month": _("Month"), "alerts": _("Desktop alerts"),
-        "alert_at": _("Alert at"),
+        "alert_at": _("Alert at"), "alert_ahead": _("Warn ahead"),
         "folder": _("Layout"),
     }
     SETTING_HELP = {  # a sentence on each setting; a line break starts a new row
@@ -62,6 +62,8 @@ class SettingsMixin:
         "alerts": _("A desktop notification when a quota reaches the alert level or a budget is passed, once per "
                     "window, whatever the number of sessions."),
         "alert_at": _("The quota percentage that sends an alert, when the alerts are on."),
+        "alert_ahead": _("An alert when a quota or the context will be full within so many minutes at the current "
+                         "pace, once per window, when the alerts are on; off sends none."),
     }
 
     def settings(self):
@@ -186,6 +188,8 @@ class SettingsMixin:
                 return _("auto") if not value else _("{value} cols", value=fmt_num(value))
             if key == "refresh":
                 return _("off") if not value else f"{fmt_num(value)} s"
+            if key == "alert_ahead":
+                return _("off") if not value else f"{fmt_num(value)} min"
             if key.startswith("budget_"):
                 return _("none") if not value else "$" + fmt_num(value)
         except (TypeError, ValueError):  # a hand-edited config
@@ -218,7 +222,7 @@ class SettingsMixin:
             return [(text, self.attr("yellow" if key == "warn" else "red"))]
         if key == "folder":
             return [(text, self.attr("claude") if self.folder_layout()[1] else self.attr(None, "dim"))]
-        off = (key in ("ascii", "alerts", "refresh") or key.startswith("budget_")) and not value \
+        off = (key in ("ascii", "alerts", "refresh", "alert_ahead") or key.startswith("budget_")) and not value \
             or key == "language" and value == "auto"
         return [(text, self.attr(None, "dim") if off else 0)]
 
