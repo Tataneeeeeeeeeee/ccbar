@@ -28,6 +28,15 @@
 <h2 id="unreleased"><a href="https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.5.2...HEAD" rel="noopener">Unreleased</a><a class="hash" href="#unreleased" aria-label="Link to this section">#</a></h2>
 <h3 id="added">Added<a class="hash" href="#added" aria-label="Link to this section">#</a></h3>
 <ul>
+<li><strong><code>ccbar demo</code>: a tour of the presets and themes in the terminal.</strong> It shows every built-in preset, then the
+gallery&#x27;s, then every theme, built-in and the gallery&#x27;s (on the default layout), each with its name, where it
+comes from, its description and the status line it gives with the sample data, never your sessions; it changes
+nothing. In a terminal a step takes the screen every 4 seconds (<code>--delay SECONDS</code>, <code>--loop</code> to start over), and
+the screen and cursor come back at the end or on Ctrl-C; piped, every step is printed once, without waiting.
+<code>--presets</code> or <code>--themes</code> shows only those, <code>--no-gallery</code> stays offline; without network it shows the built-in
+ones and says so. Commands of a gallery preset are never run. It follows the terminal&#x27;s width, <code>NO_COLOR</code> and
+the ASCII mode, and the built-in themes now have a description. Help, Tab completion, docs, and tests with the
+time and the network mocked.</li>
 <li><strong>A documentation site</strong>, for <a href="https://ethanvertforest.fr/ccbar/">https://ethanvertforest.fr/ccbar/</a>: a home page, the docs with a nav and &quot;on this
 page&quot;, the gallery of presets and themes with their screenshots and the command to load each, and the changelog.
 <code>tools/site.py</code> writes it from the README, <code>docs/</code>, the gallery&#x27;s index files and <code>CHANGELOG.md</code> (standard library

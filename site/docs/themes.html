@@ -47,6 +47,7 @@
 <p><strong>Your own theme</strong> is a small file in <code>~/.config/ccbar/themes/</code>: a base theme and the shades you change, for any of the 19 color names. The editor edits it for you (<code>e</code> in the Themes view, <a href="#editing-a-themes-colors">below</a>), or you can write it by hand.</p>
 <pre tabindex="0"><code class="language-json">{ &quot;base&quot;: &quot;nord&quot;, &quot;colors&quot;: { &quot;claude&quot;: &quot;#e07a5f&quot;, &quot;cyan&quot;: &quot;#00ffcc&quot; } }</code></pre>
 <pre tabindex="0"><code class="language-sh">ccbar themes                       # all themes, yours too, with a swatch of each
+ccbar demo --themes                # every theme in turn, the gallery&#x27;s too, on the default layout
 ccbar theme new sunset nord        # start from nord: writes every color, to edit
 ccbar theme use sunset             # use it (or pick it in the settings, g)
 ccbar theme add gallery/ember     # install one from the gallery (a file or a URL works too)

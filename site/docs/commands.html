@@ -59,6 +59,8 @@ ccbar share NAME [PRESET]  propose your layout (or a preset) for the gallery (--
 ccbar themes          list the themes, yours too (ccbar theme new|add|use|delete)
 ccbar theme new|add|use|delete NAME  make, install, use or delete a theme of yours
 ccbar preview NAME    preview a preset without loading it (--theme NAME to try a theme)
+ccbar demo            show every preset and theme in turn, the gallery&#x27;s too, with sample data
+                      (--presets or --themes only, --delay SECONDS, --loop, --no-gallery)
 ccbar project         which config applies in this folder (a .ccbar.json here or above)
 ccbar project init [PRESET]  create ./.ccbar.json from your layout or a preset
 ccbar trust [FILE]    let a project&#x27;s .ccbar.json run its commands
@@ -73,6 +75,13 @@ ccbar completion SHELL  print the Tab completion for bash, zsh, fish or powershe
                       (powershell --install: add it to your PowerShell profile, --uninstall: take it out)
 ccbar path            print the config file path</code></pre>
 <p>A folder of its own: <code>ccbar project</code>, <code>ccbar project init</code> and <code>ccbar edit</code> give a folder its own layout, in a <code>.ccbar.json</code> (<a href="presets.html#per-project-config">per-project config</a>). The editor does it too: <code>g</code> (Settings), then <a href="editor.html#this-folder">This folder</a>, shows which layout applies in the current folder, uses the layout you edit for it, or goes back to the global layout; and plain <code>ccbar</code>, in a folder that has its own layout, edits that one.</p>
+<h2 id="a-tour-ccbar-demo">A tour: ccbar demo<a class="hash" href="#a-tour-ccbar-demo" aria-label="Link to this section">#</a></h2>
+<p><code>ccbar demo</code> shows what ccbar can look like, without changing anything: every built-in preset, then the gallery&#x27;s, then every theme, built-in and the gallery&#x27;s, each with its name, where it comes from, its description and the status line it gives. It always uses the sample data, never your sessions; of your config it keeps only your theme (on the presets) and the ASCII mode. A theme is shown on the default layout, and a gallery theme is not installed to be shown.</p>
+<pre tabindex="0"><code class="language-sh">ccbar demo                  # everything, a step every 4 seconds; Ctrl-C stops
+ccbar demo --themes         # only the themes (--presets: only the presets)
+ccbar demo --delay 2 --loop # faster, and again from the start until Ctrl-C
+ccbar demo --no-gallery     # only the built-in ones, without the network</code></pre>
+<p>In a terminal, each step takes the screen, which comes back as it was at the end or on Ctrl-C. Piped or written to a file (<code>ccbar demo | less -R</code>), every step is printed once, one after the other, without waiting. Without network, or when the gallery cannot be downloaded, it shows the built-in presets and themes and says so. A gallery preset&#x27;s commands are never run (gallery presets contain none, and a <code>cmd</code> element would show as <code>‹cmd›</code>). It follows the terminal&#x27;s width, <code>NO_COLOR</code> and the ASCII mode, as the status line does.</p>
 <h2 id="tab-completion">Tab completion<a class="hash" href="#tab-completion" aria-label="Link to this section">#</a></h2>
 <p><code>ccbar completion bash|zsh|fish|powershell</code> prints a completion script: commands, options, and the names of your presets and themes where a command takes one (<code>ccbar load &lt;Tab&gt;</code>, <code>--theme &lt;Tab&gt;</code>), files too where a command takes a file. Turn it on once:</p>
 <pre tabindex="0"><code class="language-sh">ccbar completion bash &gt; ~/.local/share/bash-completion/completions/ccbar     # bash
@@ -133,6 +142,7 @@ ccbar restore my.json             # on the other machine: shows what it changes,
 <p class="label" id="toc-title">on this page</p>
 <ul>
 <li class="l1"><a href="#commands-and-configuration">Commands and configuration</a></li>
+<li class="l2"><a href="#a-tour-ccbar-demo">A tour: ccbar demo</a></li>
 <li class="l2"><a href="#tab-completion">Tab completion</a></li>
 <li class="l2"><a href="#moving-to-another-machine">Moving to another machine</a></li>
 <li class="l2"><a href="#configuration">Configuration</a></li>
