@@ -92,6 +92,7 @@ GLOBAL_FIELDS = [
     ("budget_month", (_("Monthly budget ($, 0 = none)"), "num", None)),
     ("alerts", (_("Desktop alerts (quotas, budgets)"), "bool", None)),
     ("alert_at", (_("Alert when a quota reaches (%)"), "int", None)),
+    ("alert_ahead", (_("Warn ahead of time (min, 0 = off)"), "int", None)),
     ("ascii", (_("ASCII only (terminals without Unicode)"), "bool", None)),
     ("language", (_("Language (auto: the system's)"), "choice", ["auto", *LANGUAGES])),
 ]
@@ -109,8 +110,8 @@ def make_line(left=(), center=(), right=()):
 DEFAULT_CONFIG = {
     "separator": " | ", "separator_color": "default", "separator_style": "dim",
     "warn": 50, "crit": 80, "width": 0, "refresh": 60, "padding": 0, "theme": "none",
-    "budget_day": 0, "budget_week": 0, "budget_month": 0, "alerts": False, "alert_at": 90, "ascii": False,
-    "language": "auto",
+    "budget_day": 0, "budget_week": 0, "budget_month": 0, "alerts": False, "alert_at": 90, "alert_ahead": 30,
+    "ascii": False, "language": "auto",
     "lines": [
         make_line([{"type": "model"}, {"type": "effort", "hide": 3}, {"type": "dir"}, {"type": "branch"},
                    {"type": "git_status", "hide": 2}, {"type": "pr", "hide": 2}]),

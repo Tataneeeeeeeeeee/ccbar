@@ -13,7 +13,7 @@ from .paths import HOME, REPO, SELF
 from .settings import managed_by
 from .style import RULE_CHARS, SEP_CHARS, seg
 from .update import is_git_checkout, parse_version, update_available
-from .usage import context_forecast, fmt_minutes, m_spent, m_trend, project_key, session_points, spent_value
+from .usage import context_forecast, fmt_minutes, forecast, m_spent, m_trend, project_key, session_points, spent_value
 
 
 # A module function takes (ctx, opts) and returns a string, a list of segments, or None (nothing to show).
@@ -210,22 +210,6 @@ def m_pr(c, o):
     if state:
         out += [seg(" "), seg(*state)]
     return out
-
-
-def forecast(pct, resets, now, window):
-    """Where the current pace leads: ("full", when) if it hits 100% before the reset, else ("end", pct at reset).
-
-    None when it means little: start of the window (under 10% elapsed), nothing used yet, already full.
-    """
-    pct, resets = float(pct), float(resets)
-    elapsed = now - (resets - window)
-    if elapsed < window * 0.1 or pct <= 0 or pct >= 100 or resets <= now:
-        return None
-    rate = pct / elapsed  # % per second
-    full_at = now + (100 - pct) / rate
-    if full_at < resets:
-        return "full", full_at
-    return "end", min(100.0, pct + rate * (resets - now))
 
 
 def quota(path, datefmt, window=None):
