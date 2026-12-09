@@ -3,14 +3,14 @@
 import os
 
 from .. import __version__
-from ..config import GLOBAL_DEFAULTS, load_config, make_line, settings_fields
-from ..elements import MODULES, fmt_num
+from ..config import GLOBAL_DEFAULTS, SETTING_NAMES, load_config, make_line, setting_value, settings_fields
+from ..elements import MODULES
 from ..helpers import clip, fit, text_width
-from ..i18n import _, language_name
+from ..i18n import _
 from ..paths import CONF_PATH, PROJECT_FILE
 from ..project import folder_layout
 from ..settings import same_file
-from ..style import STYLES, color_label, style_label, theme_label
+from ..style import STYLES
 from ..usage import fit_start, short_home
 from .options import wrap_words
 
@@ -22,23 +22,12 @@ class SettingsMixin:
         (_("Thresholds"), ["warn", "crit"]),
         (_("Size"), ["width", "padding", "refresh"]),
         (_("Budgets"), ["budget_day", "budget_week", "budget_month"]),
-        (_("Alerts"), ["alerts", "alert_at"]),
+        (_("Alerts"), ["alerts", "alert_at", "alert_ahead"]),
         (_("This folder"), ["folder"]),  # not a setting: an action (folder_action), with two rows under it
     )
     SETTING_COLUMNS = {3: [[0, 1], [2, 3, 4], [5]], 2: [[0, 1, 5], [2, 3, 4]], 1: [[0, 1, 2, 3, 4, 5]]}  # per column
     FOLDER_GROUP = 5
-    SETTING_LABELS = {
-        "theme": _("Theme"), "separator": _("Separator"),
-        "separator_color": _("Separator color", context="short"),
-        "separator_style": _("Separator style", context="short"),
-        "ascii": _("ASCII only"), "language": _("Language"),
-        "warn": _("Yellow from", context="short"), "crit": _("Red from", context="short"),
-        "width": _("Total width"), "padding": _("Padding"),
-        "refresh": _("Auto refresh"), "budget_day": _("Day"), "budget_week": _("Week"),
-        "budget_month": _("Month"), "alerts": _("Desktop alerts"),
-        "alert_at": _("Alert at"),
-        "folder": _("Layout"),
-    }
+    SETTING_LABELS = {**SETTING_NAMES, "folder": _("Layout")}
     SETTING_HELP = {  # a sentence on each setting; a line break starts a new row
         "theme": _("Gives the named colors its own shades; hex colors stay as they are. t shows each theme on your "
                    "layout before you pick one."),
@@ -62,6 +51,8 @@ class SettingsMixin:
         "alerts": _("A desktop notification when a quota reaches the alert level or a budget is passed, once per "
                     "window, whatever the number of sessions."),
         "alert_at": _("The quota percentage that sends an alert, when the alerts are on."),
+        "alert_ahead": _("An alert when a quota or the context will be full within so many minutes at the current "
+                         "pace, once per window, when the alerts are on; off sends none."),
     }
 
     def settings(self):
@@ -176,33 +167,10 @@ class SettingsMixin:
         self.msg = "✓ " + _("removed {path}: back to the global layout", path=self.short_file(own))
 
     def setting_text(self, key, value):
-        """A setting's value as the Settings view writes it: 50 %, 60 s, $15, auto, off."""
-        try:
-            if key in ("ascii", "alerts"):
-                return _("on") if value else _("off")
-            if key in ("warn", "crit", "alert_at"):
-                return f"{fmt_num(value or 0)} %"
-            if key == "width":
-                return _("auto") if not value else _("{value} cols", value=fmt_num(value))
-            if key == "refresh":
-                return _("off") if not value else f"{fmt_num(value)} s"
-            if key.startswith("budget_"):
-                return _("none") if not value else "$" + fmt_num(value)
-        except (TypeError, ValueError):  # a hand-edited config
-            return str(value)
+        """A setting's value as the Settings view writes it: 50 %, 60 s, $15, auto, off (setting_value())."""
         if key == "folder":
             return _("its own", context="layout") if self.folder_layout()[1] else _("global", context="layout")
-        if key == "separator":
-            return f"'{value}'"
-        if key == "language":
-            return language_name(value)
-        if key == "separator_color":
-            return color_label(value or "default")
-        if key == "separator_style":
-            return style_label(value)
-        if key == "theme":
-            return theme_label(value)
-        return str(value if value is not None else "none")
+        return setting_value(key, value)
 
     def setting_segs(self, key, value, focus=False):
         """[(text, attr)] of a setting's value: thresholds in their color, the separator's color and style shown,
@@ -218,7 +186,7 @@ class SettingsMixin:
             return [(text, self.attr("yellow" if key == "warn" else "red"))]
         if key == "folder":
             return [(text, self.attr("claude") if self.folder_layout()[1] else self.attr(None, "dim"))]
-        off = (key in ("ascii", "alerts", "refresh") or key.startswith("budget_")) and not value \
+        off = (key in ("ascii", "alerts", "refresh", "alert_ahead") or key.startswith("budget_")) and not value \
             or key == "language" and value == "auto"
         return [(text, self.attr(None, "dim") if off else 0)]
 

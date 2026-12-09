@@ -33,14 +33,20 @@ class French(English):
             # src/ccbar/alerts.py
             "5h quota": "Quota 5h",
             "Weekly quota": "Quota semaine",
+            "{name} full in ~{time} at this pace ({pct}% now)":
+                "{name} plein dans ~{time} à ce rythme ({pct} % maintenant)",
             "{name} at {pct}%": "{name} à {pct} %",
             ", resets {when}": ", reset {when}",
             "Today's budget": "Budget du jour",
             "This week's budget": "Budget de la semaine",
             "This month's budget": "Budget du mois",
             "{name} passed: ${value} of {budget}": "{name} dépassé : ${value} sur {budget}",
+            "Context full in ~{time} at this pace ({pct}% now)":
+                "Contexte plein dans ~{time} à ce rythme ({pct} % maintenant)",
 
             # src/ccbar/backup.py
+            "preset '{name}'": "preset « {name} »",
+            "theme '{name}'": "thème « {name} »",
             "cannot read {path}: {error}": "impossible de lire {path} : {error}",
             "{path} is not a ccbar backup (ccbar backup makes one)":
                 "{path} n'est pas une sauvegarde ccbar (ccbar backup en fait une)",
@@ -51,7 +57,9 @@ class French(English):
             "theme '{name}': not a name for your own theme": "thème « {name} » : nom invalide",
             "theme '{name}': ": "thème « {name} » : ",
             "history: not a usage history": "historique : pas un historique d'usage",
+            "undo: not what a restore added": "undo : pas ce qu'une restauration a ajouté",
             "{path} cannot be restored:": "{path} ne peut pas être restauré :",
+            "{setting}: {yours} → {theirs}": "{setting} : {yours} → {theirs}",
             "usage: ccbar backup [FILE] [--history] [--force]": "usage : ccbar backup [FICHIER] [--history] [--force]",
             "{path} already exists: add --force to replace it": "{path} existe déjà : ajoute --force pour le remplacer",
             "config": "config",
@@ -59,20 +67,40 @@ class French(English):
             "{themes} themes": "{themes} thèmes",
             "usage of {days} days": "usage de {days} jours",
             "on the other machine: ccbar restore {file}": "sur l'autre machine : ccbar restore {file}",
-            "usage: ccbar restore FILE [--yes] [--allow-commands]":
-                "usage : ccbar restore FICHIER [--yes] [--allow-commands]",
+            "left out, since a restore would refuse it: {names}":
+                "laissé de côté, une restauration le refuserait : {names}",
+            "it holds the shell commands of your layouts: check that none has a password, a token or a path of this "
+            "machine before you send it":
+                "il contient les commandes shell de tes dispositions : vérifie qu'aucune n'a de mot de passe, de "
+                "jeton ou de chemin de cette machine avant de l'envoyer",
             "new": "nouveau",
             "replaces yours (kept as .bak)": "remplace le tien (gardé en .bak)",
             "already the same": "déjà identique",
             "merged with yours": "fusionné avec le tien",
-            ("preset", "backup"): "preset",
-            ("theme", "backup"): "thème",
-            ("history", "backup"): "usage",
-            "Backup of ccbar {version}, {created}:": "Sauvegarde de ccbar {version}, {created} :",
-            "replaces yours (kept as .bak; your layout as the autosave preset unless it is one already)":
-                "remplace la tienne (gardée en .bak ; ta disposition dans le preset autosave si ce n'est pas déjà un "
-                "preset)",
+            "added by the restore: removed (kept as .bak)": "ajouté par la restauration : supprimé (gardé en .bak)",
+            "added by the restore, changed since: kept": "ajouté par la restauration, modifié depuis : gardé",
+            "the days the restore added are taken out": "les jours ajoutés par la restauration sont retirés",
+            "Config": "Config",
+            "Preset": "Preset",
+            "Theme": "Thème",
+            "Usage": "Usage",
+            "Layout": "Disposition",
+            "Settings": "Réglages",
+            "Budgets": "Budgets",
+            "Alerts": "Alertes",
+            "{n} is already the same": "{n} déjà identique",
+            "{n} are already the same": "{n} déjà identiques",
+            "replaces yours (kept as the autosave preset unless it is one of your presets)":
+                "remplace la tienne (gardée dans le preset autosave si ce n'est pas déjà un de tes presets)",
+            "replaces yours": "remplace tes valeurs",
             "days": "jours",
+            "usage: ccbar restore FILE [--yes] [--allow-commands] · ccbar restore --undo":
+                "usage : ccbar restore FICHIER [--yes] [--allow-commands] · ccbar restore --undo",
+            "no restore to take back: each restore keeps how things were in {folder}":
+                "aucune restauration à annuler : chaque restauration garde l'état d'avant dans {folder}",
+            "Back to how things were before the restore of {created}:":
+                "Retour à l'état d'avant la restauration du {created} :",
+            "Backup of ccbar {version}, {created}:": "Sauvegarde de ccbar {version}, {created} :",
             "Nothing to change.": "Rien à changer.",
             "these layouts run shell commands at every render:":
                 "ces dispositions exécutent des commandes shell à chaque rendu :",
@@ -82,6 +110,8 @@ class French(English):
             "add --allow-commands if you trust these commands":
                 "ajoute --allow-commands si tu fais confiance à ces commandes",
             "restored: {n} changes": "restauré : {n} changements",
+            "to take it back: ccbar restore --undo (how things were is in {path})":
+                "pour l'annuler : ccbar restore --undo (l'état d'avant est dans {path})",
 
             # src/ccbar/cli.py
             "unknown command '{cmd}'": "commande inconnue « {cmd} »",
@@ -220,8 +250,29 @@ class French(English):
             "Monthly budget ($, 0 = none)": "Budget par mois ($, 0 = aucun)",
             "Desktop alerts (quotas, budgets)": "Alertes bureau (quotas, budgets)",
             "Alert when a quota reaches (%)": "Alerte quand un quota atteint (%)",
+            "Warn ahead of time (min, 0 = off)": "Prévenir à l'avance (min, 0 = non)",
             "ASCII only (terminals without Unicode)": "ASCII seulement (terminaux sans Unicode)",
             "Language (auto: the system's)": "Langue (auto : celle du système)",
+            "Separator": "Séparateur",
+            ("Separator color", "short"): "Couleur sép.",
+            ("Separator style", "short"): "Style sép.",
+            "ASCII only": "ASCII seul",
+            "Language": "Langue",
+            ("Yellow from", "short"): "Jaune dès",
+            ("Red from", "short"): "Rouge dès",
+            "Total width": "Largeur totale",
+            "Padding": "Marge",
+            "Auto refresh": "Rafraîchir",
+            "Day": "Jour",
+            "Week": "Semaine",
+            "Month": "Mois",
+            "Desktop alerts": "Alertes bureau",
+            "Alert at": "Alerte à",
+            "Warn ahead": "Prévenir avant",
+            "on": "oui",
+            "off": "non",
+            "auto": "auto",
+            "{value} cols": "{value} col.",
 
             # src/ccbar/demo.py
             "--delay takes a number of seconds, such as 2.5": "--delay prend un nombre de secondes, comme 2.5",
@@ -348,11 +399,8 @@ class French(English):
             "(empty with this data)": "(vide avec ces données)",
 
             # src/ccbar/editor/chrome.py
-            "Layout": "Disposition",
             "Themes": "Thèmes",
             "Presets": "Presets",
-            "Usage": "Usage",
-            "Settings": "Réglages",
             "esc": "échap",
             "all keys": "touches",
             "quit": "quitter",
@@ -505,7 +553,6 @@ class French(English):
                 "Ligne vide · a y ajoute un élément · D supprime la ligne",
             "always": "toujours",
             "global": "global",
-            "off": "non",
             "Margins": "Marges",
             "… {more} more: ⏎": "… {more} de plus : ⏎",
             "all options": "toutes les options",
@@ -606,8 +653,6 @@ class French(English):
             "Title": "Titre",
             "Symbol": "Symbole",
             "Ahead / behind": "Avance / retard",
-            ("Yellow from", "short"): "Jaune dès",
-            ("Red from", "short"): "Rouge dès",
             "The text's color; auto follows the level: green, then yellow, then red.":
                 "La couleur du texte ; auto suit le niveau : vert, puis jaune, puis rouge.",
             "A background behind the element; none keeps the terminal's.":
@@ -739,7 +784,6 @@ class French(English):
                 "{n}, retirées tant que tu ne le charges pas avec ccbar load gallery/{name}",
             "keeps yours": "garde le tien",
             " · made with {made}": " · fait avec {made}",
-            "Theme": "Thème",
             "save it as one of your presets": "la garder parmi tes presets",
             ("share it to the gallery", "layout"): "la proposer à la galerie",
             "load it (your layout goes to autosave)": "le charger (ta disposition va dans autosave)",
@@ -752,22 +796,7 @@ class French(English):
             "Look": "Apparence",
             "Thresholds": "Seuils",
             "Size": "Taille",
-            "Budgets": "Budgets",
-            "Alerts": "Alertes",
             "This folder": "Ce dossier",
-            "Separator": "Séparateur",
-            ("Separator color", "short"): "Couleur sép.",
-            ("Separator style", "short"): "Style sép.",
-            "ASCII only": "ASCII seul",
-            "Language": "Langue",
-            "Total width": "Largeur totale",
-            "Padding": "Marge",
-            "Auto refresh": "Rafraîchir",
-            "Day": "Jour",
-            "Week": "Semaine",
-            "Month": "Mois",
-            "Desktop alerts": "Alertes bureau",
-            "Alert at": "Alerte à",
             "Gives the named colors its own shades; hex colors stay as they are. t shows each theme on your layout "
             "before you pick one.":
                 "Donne ses teintes aux couleurs nommées ; les couleurs hex restent telles quelles. t montre chaque "
@@ -814,6 +843,10 @@ class French(English):
                 "fois par fenêtre, quel que soit le nombre de sessions.",
             "The quota percentage that sends an alert, when the alerts are on.":
                 "Le pourcentage de quota qui déclenche une alerte, quand les alertes sont activées.",
+            "An alert when a quota or the context will be full within so many minutes at the current pace, once per "
+            "window, when the alerts are on; off sends none.":
+                "Une alerte quand un quota ou le contexte sera plein dans ce nombre de minutes au rythme actuel, une "
+                "fois par fenêtre, quand les alertes sont activées ; avec « non », aucune.",
             "this folder has its own layout: you edit {path}":
                 "ce dossier a sa propre disposition : tu modifies {path}",
             "{path} applies here, but has commands not trusted or an error: you edit the global layout":
@@ -838,9 +871,6 @@ class French(English):
             "this folder has its own layout now: {path}": "ce dossier a maintenant sa propre disposition : {path}",
             "Back to the global layout? It removes {path}": "Revenir à la disposition globale ? Cela supprime {path}",
             "removed {path}: back to the global layout": "{path} supprimé : retour à la disposition globale",
-            "on": "oui",
-            "auto": "auto",
-            "{value} cols": "{value} col.",
             ("its own", "layout"): "dédiée",
             "installed in Claude Code": "installé dans Claude Code",
             "not installed in Claude Code": "pas installé dans Claude Code",

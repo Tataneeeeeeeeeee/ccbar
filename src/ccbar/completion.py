@@ -26,7 +26,7 @@ COMPLETE = {  # command: (its options, what its arguments are)
     "theme": (["--force"], "theme"), "project": ([], "project"),
     "trust": ([], "files"), "edit": ([], "files"),
     "usage": (["--projects", "--models", "--csv"], None),
-    "backup": (["--history", "--force"], "files"), "restore": (["--yes", "--allow-commands"], "files"),
+    "backup": (["--history", "--force"], "files"), "restore": (["--yes", "--allow-commands", "--undo"], "files"),
     "update": (["--check", "--ref", "--force"], None),
     "completion": ([], "shells"),
     "demo": (["--presets", "--themes", "--delay", "--loop", "--no-gallery"], None),

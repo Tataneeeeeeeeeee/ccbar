@@ -228,11 +228,13 @@ class Demo(unittest.TestCase):
                 raise ValueError(f"cannot download {url}: timed out")
             if url.endswith("/lagoon.json"):
                 return json.dumps({"base": "nowhere", "colors": {"red": "not a color"}})
+            if url.endswith("/gauges.json"):  # a layout that does not render
+                return json.dumps({"lines": [{"left": [{"type": "model"}]}], "width": "wide"})
             return gallery_get(url)
         with mock.patch.object(ccbar, "http_get", side_effect=get):
             shown = plain(self.main())
         names = [line.split("  ")[0] for line in shown.splitlines()]
-        for gone in ("zen", "ember", "lagoon"):
+        for gone in ("zen", "ember", "lagoon", "gauges"):
             self.assertNotIn(gone, names)
         for kept in ("powerline", "pastel"):
             self.assertIn(kept, names)

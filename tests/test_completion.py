@@ -50,7 +50,7 @@ class Completions(unittest.TestCase):
         self.assertEqual(self.c("completion", "pwsh"), ["--install", "--uninstall"])
         self.assertEqual(self.c("completion", "powershell", "--install"), [])
         self.assertEqual(self.c("completion", "bash"), [])
-        self.assertEqual(self.c("restore"), ["--yes", "--allow-commands", ccbar.FILES])
+        self.assertEqual(self.c("restore"), ["--yes", "--allow-commands", "--undo", ccbar.FILES])
 
     def test_options_and_ends(self):
         self.assertEqual(self.c("usage"), ["--projects", "--models", "--csv"])

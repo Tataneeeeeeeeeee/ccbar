@@ -29,8 +29,9 @@ ccbar project init [PRESET]  create ./.ccbar.json from your layout or a preset
 ccbar trust [FILE]    let a project's .ccbar.json run its commands
 ccbar edit [FILE]     open the editor on a layout file (default: this project's .ccbar.json)
 ccbar usage           what your sessions cost, day by day (--projects, --models, --csv)
-ccbar backup [FILE]   save your config, presets and themes in one file (--history: your usage too)
-ccbar restore FILE    put a backup back, after showing what it changes
+ccbar backup [FILE]   save your config, presets and themes in one file, to move them to another machine
+                      (--history: your usage too)
+ccbar restore FILE    put a backup back, after showing what it changes (--undo: take the last restore back)
 ccbar doctor          find out why the status line does not show (or is slow)
 ccbar update          update ccbar (--check: only look · --ref TAG: install that version)
 ccbar modules         list the available elements
@@ -87,13 +88,22 @@ At each Tab the script asks `ccbar complete` what fits, so new presets and theme
 
 ## Moving to another machine
 
+One file holds your whole setup, to move it to another machine (or keep it safe):
+
 ```sh
 ccbar backup                      # ccbar-backup-2026-12-03.json: config, presets, themes
 ccbar backup my.json --history    # with your usage history too (- writes it to stdout)
 ccbar restore my.json             # on the other machine: shows what it changes, then asks
+ccbar restore --undo              # changed your mind: back to how things were before
 ```
 
-`ccbar restore` checks the whole file before it writes anything, lists each change (new, replaces yours, already the same) and the shell commands of the layouts it brings, then asks (`--yes` when not in a terminal, plus `--allow-commands` when it brings commands). What it replaces is kept: each replaced file as `.bak`, and your layout as the `autosave` preset unless it is one of your presets already. The usage history is merged, not replaced: each day keeps the larger amount, so restoring twice counts nothing twice. What belongs to the machine stays out of a backup: the status line ccbar replaced, the projects you trusted.
+**What the file holds:** your layout (its lines, the separator, the thresholds, the width, the refresh and the padding, and which preset it came from), your settings (theme, language, ASCII only), your budgets, your alerts, every preset you saved and every theme you made. With `--history`, your usage history too: the cost of each day, per project folder and per model.
+
+**What stays out:** what belongs to this machine or tells about you: the status line ccbar replaced (`ccbar uninstall` puts it back), the projects you trusted to run commands, the `.ccbar.json` of your project folders, the last input Claude Code sent (with its folders and session), the editor's state and the last update check; and your usage history unless you add `--history`. A backup holds nothing secret of ccbar's own, but it holds the shell commands of your Command elements as they are: `ccbar backup` lists them, so you can check that none has a password, a token or a path of this machine before you send the file. A preset or theme broken by hand, which a restore would refuse, is left out, and `ccbar backup` names it.
+
+**Restoring** checks the whole file before it writes anything, then shows each change, part by part: the layout, the settings, the budgets and the alerts (each setting that changes, from your value to the file's, as the Settings view shows them; a setting the file does not have, from an older ccbar, stays yours), then each preset and theme: new, replaces yours, or already the same. The usage history is merged, not replaced: each day keeps the larger amount, so restoring twice counts nothing twice. It asks before it writes; `--yes` restores without asking, for scripts. A file whose layouts run shell commands (Command elements) follows the rule of a downloaded layout: they are listed, and `--yes` does not cover them: in a terminal it still asks, elsewhere it needs `--allow-commands` too. Commands your own layouts already run need no consent again.
+
+**Undoing:** before it writes, each restore keeps how things were in `~/.config/ccbar/backups/` (the 10 latest), with what it adds. `ccbar restore --undo` restores the latest one, after showing what it changes as any restore does: what the restore replaced comes back, what it added (presets, themes, your config if you had none, the days of usage it merged) goes, unless you changed it since. Run it again to redo. What a restore replaces is also kept next to it: each replaced file as `.bak`, and your layout as the `autosave` preset unless it is one of your presets.
 
 ## Configuration
 
@@ -125,7 +135,7 @@ The layout lives in `~/.config/ccbar/config.json` (set `CCBAR_HOME` to use anoth
 }
 ```
 
-Settings: `separator`, `separator_color`, `separator_style`, `warn` / `crit` (thresholds for `auto` colors, in %), `width` (0 = terminal width), `refresh` (seconds between automatic refreshes, written to Claude Code's `refreshInterval`; 0 = only on events), `padding`, `budget_day` / `budget_week` / `budget_month` (in $, 0 = none), `alerts` (desktop notifications, `false` by default), `alert_at` (quota level for them, %), `ascii` (only ASCII characters, `false` by default), `language` (`auto`, the default, or a language: `en`, `de`, `es`, `fr`; see below).
+Settings: `separator`, `separator_color`, `separator_style`, `warn` / `crit` (thresholds for `auto` colors, in %), `width` (0 = terminal width), `refresh` (seconds between automatic refreshes, written to Claude Code's `refreshInterval`; 0 = only on events), `padding`, `budget_day` / `budget_week` / `budget_month` (in $, 0 = none), `alerts` (desktop notifications, `false` by default), `alert_at` (quota level for them, %), `alert_ahead` (minutes: an alert when a quota or the context will be full that soon at the current pace; 30 by default, 0 = off), `ascii` (only ASCII characters, `false` by default), `language` (`auto`, the default, or a language: `en`, `de`, `es`, `fr`; see below).
 
 Element options only need to be present when they differ from the defaults; `ccbar modules` lists the element types.
 
