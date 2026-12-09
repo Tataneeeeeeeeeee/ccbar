@@ -6,6 +6,15 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 ## [Unreleased]
 
 ### Added
+- **`ccbar demo`: a tour of the presets and themes in the terminal.** It shows every built-in preset, then the
+  gallery's, then every theme, built-in and the gallery's (on the default layout), each with its name, where it
+  comes from, its description and the status line it gives with the sample data, never your sessions; it changes
+  nothing. In a terminal a step takes the screen every 4 seconds (`--delay SECONDS`, `--loop` to start over), and
+  the screen and cursor come back at the end or on Ctrl-C; piped, every step is printed once, without waiting.
+  `--presets` or `--themes` shows only those, `--no-gallery` stays offline; without network it shows the built-in
+  ones and says so. Commands of a gallery preset are never run. It follows the terminal's width, `NO_COLOR` and
+  the ASCII mode, and the built-in themes now have a description. Help, Tab completion, docs, and tests with the
+  time and the network mocked.
 - **A documentation site**, for https://ethanvertforest.fr/ccbar/: a home page, the docs with a nav and "on this
   page", the gallery of presets and themes with their screenshots and the command to load each, and the changelog.
   `tools/site.py` writes it from the README, `docs/`, the gallery's index files and `CHANGELOG.md` (standard library

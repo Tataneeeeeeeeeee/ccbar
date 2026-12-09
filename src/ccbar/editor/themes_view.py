@@ -3,7 +3,7 @@
 import json
 import os
 
-from ..gallery import GALLERY_THEMES, fetch_gallery, http_get
+from ..gallery import GALLERY_THEMES, fetch_gallery, fetch_gallery_theme
 from ..helpers import clip, fit, text_width
 from ..i18n import _
 from ..style import (COLORS, THEMES, _theme_cache, check_theme, color_label, custom_themes, read_theme, theme_label,
@@ -81,7 +81,7 @@ class ThemesMixin:
         """The JSON of a gallery theme (downloaded once), or None."""
         if name not in self.gallery_themes:
             try:
-                data = json.loads(http_get(f"{GALLERY_THEMES}/{name}.json", limit=100_000, timeout=8))
+                data = fetch_gallery_theme(name, timeout=8)
                 problems = check_theme(data)[1]
                 self.gallery_themes[name] = "; ".join(problems) if problems else data
             except ValueError as e:
