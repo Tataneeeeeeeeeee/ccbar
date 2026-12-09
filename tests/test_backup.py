@@ -185,8 +185,9 @@ class Backup(unittest.TestCase):
 
     def test_config_kinds(self):
         self.assertEqual([ccbar.config_kind(k) for k in ("lines", "separator", "width", "preset", "theme", "language",
-                                                          "budget_day", "alerts", "alert_at", "previous_statusline")],
-                         ["layout"] * 4 + ["settings"] * 2 + ["budgets", "alerts", "alerts", None])
+                                                          "budget_day", "alerts", "alert_at", "alert_ahead",
+                                                          "previous_statusline")],
+                         ["layout"] * 4 + ["settings"] * 2 + ["budgets", "alerts", "alerts", "alerts", None])
 
     def undo(self, *args, tty=False):
         return run(ccbar.cmd_restore, "--undo", *args, tty=tty)

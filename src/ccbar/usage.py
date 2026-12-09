@@ -333,16 +333,38 @@ def session_points(c, live=None):
     return points
 
 
-def context_forecast(points, now):
-    """Minutes until the context window is full at the pace of the last 30 minutes since the last compaction.
+def forecast(pct, resets, now, window):
+    """Where the current pace leads: ("full", when) if it hits 100% before the reset, else ("end", pct at reset).
 
-    None without enough history (3 points over 3 minutes), when it is not growing, or beyond 4 hours."""
+    None when it means little: start of the window (under 10% elapsed), nothing used yet, already full.
+    """
+    pct, resets = float(pct), float(resets)
+    elapsed = now - (resets - window)
+    if elapsed < window * 0.1 or pct <= 0 or pct >= 100 or resets <= now:
+        return None
+    rate = pct / elapsed  # % per second
+    full_at = now + (100 - pct) / rate
+    if full_at < resets:
+        return "full", full_at
+    return "end", min(100.0, pct + rate * (resets - now))
+
+
+def context_since_compaction(points):
+    """[(time, context %)] of a session's points since its last compaction, and the time of that compaction
+    (None when the points show none)."""
     pts = [(float(p[0]), float(p[1])) for p in points if len(p) > 1 and p[1] is not None]
     start = 0
     for i in range(1, len(pts)):
         if pts[i][1] < pts[i - 1][1] - 5:  # compacted (or cleared): the pace starts again
             start = i
-    pts = [p for p in pts[start:] if now - p[0] <= 1800]
+    return pts[start:], (pts[start][0] if start else None)
+
+
+def context_forecast(points, now):
+    """Minutes until the context window is full at the pace of the last 30 minutes since the last compaction.
+
+    None without enough history (3 points over 3 minutes), when it is not growing, or beyond 4 hours."""
+    pts = [p for p in context_since_compaction(points)[0] if now - p[0] <= 1800]
     if len(pts) < 3 or pts[-1][0] - pts[0][0] < 180:
         return None
     mt = sum(t for t, _v in pts) / len(pts)

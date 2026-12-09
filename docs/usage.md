@@ -34,6 +34,8 @@ Set a **budget** in the settings (`g`, the Budgets group: Day, Week, Month; the 
 
 **Desktop alerts** (settings, off by default): one notification when the 5-hour or weekly quota reaches the alert level (90% by default) or a budget is passed, e.g. `5h quota at 91%, resets 16:40`. Once per quota window or budget period, however many sessions are open. It uses `notify-send` on Linux, `osascript` on macOS and a Windows PowerShell toast on Windows.
 
+They also **warn ahead**: when a quota or the context will be full within so many minutes at the current pace (**Warn ahead** in the settings, 30 minutes by default, off at 0), e.g. `5h quota full in ~25 min at this pace (78% now)`. The pace is the one of the forecasts: since the start of the window for the quotas, as their `⚠ full 15:46`, and over the last 30 minutes since the last compaction for the [context](#when-the-context-will-be-full). Once per quota window, and once per session and compaction for the context. It says nothing while the pace is unknown (the first tenth of a quota's window, nothing used yet, under 3 minutes of context history), when the quota will last until its reset, or once it reaches the alert level, whose own alert says more.
+
 ## Trends
 
 **Trend** draws how a value moved during the session: the context, the cost rate (between two minutes), the 5-hour or the weekly quota. The history keeps a point a minute for the last 4 hours of each session; the sparkline squeezes them into its number of characters (12 by default), ends with the live value, and is green, yellow or red like that value (the cost rate is yellow). It shows once a session has two minutes of history.

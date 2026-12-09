@@ -6,6 +6,14 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 ## [Unreleased]
 
 ### Added
+- **Forecast alerts: a warning before a quota or the context runs out.** With the desktop alerts on, ccbar now also
+  warns when the 5-hour quota, the weekly quota or the context window will be full within so many minutes at the
+  current pace: `5h quota full in ~25 min at this pace (78% now)`. **Warn ahead** in the settings (`g`, Alerts;
+  `alert_ahead` in the config) sets how many minutes ahead, 30 by default, 0 for none. The pace is the forecasts'
+  (since the start of the window for the quotas, the last 30 minutes since the last compaction for the context), and
+  it fires once per quota window, or once per session and compaction for the context. It stays quiet while the pace
+  is unknown (the start of a window, nothing used yet, under 3 minutes of context history), when the quota lasts
+  until its reset, and once the quota reaches the alert level, whose own alert says more.
 - **Move your whole setup to another machine, and take a restore back.** `ccbar backup` already wrote one file with
   your config, presets and themes; `ccbar restore` now shows what it changes part by part: the layout, the
   settings, the budgets and the alerts apart, each setting that changes from your value to the file's as the

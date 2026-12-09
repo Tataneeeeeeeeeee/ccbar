@@ -70,7 +70,7 @@ PRESET_DESCRIPTIONS = {
     "sections": _("Titled rules split the session from the usage"),
 }
 # yours, whatever the layout
-PERSONAL = ("budget_day", "budget_week", "budget_month", "alerts", "alert_at", "ascii", "language")
+PERSONAL = ("budget_day", "budget_week", "budget_month", "alerts", "alert_at", "alert_ahead", "ascii", "language")
 LAYOUT_ONLY = ("previous_statusline", "preset", "theme") + PERSONAL  # config keys that are not part of a layout
 KEPT_ON_LOAD = ("previous_statusline", "theme") + PERSONAL  # ...and those of them that a new layout keeps
 PRESET_NAME = re.compile(r"^[\w][\w.-]{0,63}$")
