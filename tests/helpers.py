@@ -118,6 +118,7 @@ def isolated(module=None):
         "THEMES_DIR": os.path.join(conf, "themes"),
         "UPDATE_CHECK": os.path.join(conf, "update-check.json"),
         "STATE_PATH": os.path.join(conf, "state.json"),
+        "BACKUPS_DIR": os.path.join(conf, "backups"),
         "SETTINGS": os.path.join(tmp, "claude", "settings.json"),
     }
     try:

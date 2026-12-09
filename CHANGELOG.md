@@ -6,6 +6,18 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 ## [Unreleased]
 
 ### Added
+- **Move your whole setup to another machine, and take a restore back.** `ccbar backup` already wrote one file with
+  your config, presets and themes; `ccbar restore` now shows what it changes part by part: the layout, the
+  settings, the budgets and the alerts apart, each setting that changes from your value to the file's as the
+  Settings view shows it (`Day: $5 → $20`), then each preset and theme (new, replaces yours; those already the same
+  on one row). A setting the file lacks (from an older ccbar) stays yours. Before it writes, each restore keeps
+  how things were in `~/.config/ccbar/backups/` (the 10 latest), with what it adds: `ccbar restore --undo` puts it
+  back, after showing what it changes, and removes what the restore added (presets, themes, the config you did not
+  have, the days of usage it merged), unless you changed it since; run it again to redo. `docs/commands.md` says
+  what a backup holds and what stays out.
+- **`ccbar backup` lists the shell commands the file holds**, so you can check that none has a password, a token or
+  a path of this machine before you send it, and leaves out a preset or theme broken by hand (with a word), which
+  made the whole backup impossible to restore.
 - **`ccbar demo`: a tour of the presets and themes in the terminal.** It shows every built-in preset, then the
   gallery's, then every theme, built-in and the gallery's (on the default layout), each with its name, where it
   comes from, its description and the status line it gives with the sample data, never your sessions; it changes
@@ -15,6 +27,11 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
   ones and says so. Commands of a gallery preset are never run. It follows the terminal's width, `NO_COLOR` and
   the ASCII mode, and the built-in themes now have a description. Help, Tab completion, docs, and tests with the
   time and the network mocked.
+
+### Changed
+- **`--yes` is no longer consent to run commands in a terminal.** As for a downloaded layout, `ccbar restore --yes`
+  of a file whose layouts run shell commands asks about them, unless `--allow-commands`; commands your own layouts
+  already run need no consent again.
 
 ## [2.5.2] - 2026-12-08
 
