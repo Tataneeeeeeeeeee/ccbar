@@ -8700,6 +8700,16 @@ def step_text(step, cfg, columns):
     return in_ascii(f"{head}\n{desc}\n", cfg) + render_text(data, cfg, json.dumps(data), True)
 
 
+def shown_step(step, base, cache):
+    """step_text() at the terminal's width, or None when the step cannot be shown (not downloaded, or a layout of
+    the gallery that does not render): the demo goes on with the next one."""
+    try:
+        cfg = step_config(step, base, cache)
+        return None if cfg is None else step_text(step, cfg, shutil.get_terminal_size((100, 24)).columns)
+    except Exception:
+        return None
+
+
 def in_ascii(text, cfg):
     """What the demo writes around the status line, in ASCII in ASCII mode, as the status line is."""
     return ascii_text(text) if ascii_mode(cfg) else text
@@ -8722,9 +8732,9 @@ def run_demo(opts, out=None, sleep=time.sleep, clock=time.monotonic, tty=None):
     if not tty:
         out.write(note)
         for step in steps:
-            cfg = step_config(step, base, cache)
-            if cfg is not None:
-                out.write(step_text(step, cfg, shutil.get_terminal_size((100, 24)).columns) + "\n")
+            text = shown_step(step, base, cache)
+            if text is not None:
+                out.write(text + "\n")
         out.write(in_ascii("\033[2m" + _("(sample data)") + "\033[0m\n" + demo_hint(), base))
         return
     out.write("\033[?1049h\033[?25l")  # the terminal's other screen, without the cursor
@@ -8733,14 +8743,14 @@ def run_demo(opts, out=None, sleep=time.sleep, clock=time.monotonic, tty=None):
         shown = None
         while True:
             for k, step in enumerate(steps):
-                cfg = step_config(step, base, cache)  # a download takes from the time of the step before
-                if cfg is None:
+                text = shown_step(step, base, cache)  # a download takes from the time of the step before
+                if text is None:
                     continue
                 if shown is not None:
                     sleep(max(0.0, opts["delay"] - (clock() - shown)))
                 columns = shutil.get_terminal_size((100, 24)).columns
                 footer = _("{n}/{total} · sample data · Ctrl-C to stop", n=k + 1, total=len(steps))
-                out.write("\033[H\033[2J" + step_text(step, cfg, columns) + "\n" + note
+                out.write("\033[H\033[2J" + text + "\n" + note
                           + in_ascii(f"\033[2m{fit(footer, columns)}\033[0m", base))
                 out.flush()
                 shown = clock()
