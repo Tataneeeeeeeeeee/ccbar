@@ -56,6 +56,15 @@ THEMES = {
         "sky": "#2f7fc1", "navy": "#dce6f7", "purple": "#7c4dcc", "pink": "#c2477f",
     },
 }
+# What the built-in themes look like, for ccbar demo
+THEME_DESCRIPTIONS = {
+    "none": _("Your terminal's own colors"),
+    "catppuccin": _("Soft pastels on a dark background (Catppuccin Mocha)"),
+    "nord": _("Cool, muted arctic blues"),
+    "dracula": _("Bright, vivid colors on a dark background"),
+    "gruvbox": _("Warm, earthy retro colors"),
+    "light": _("For light terminals: dark text, light backgrounds"),
+}
 BASIC_RGB = [(0, 0, 0), (205, 49, 49), (13, 188, 121), (229, 229, 16), (36, 114, 200), (188, 63, 188),
              (17, 168, 205), (229, 229, 229)]
 

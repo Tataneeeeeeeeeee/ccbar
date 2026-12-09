@@ -54,6 +54,16 @@ def fetch_gallery(timeout=20, url=None, full=False):
             if isinstance(e, dict) and PRESET_NAME.match(str(e.get("name", "")))]
 
 
+def fetch_gallery_theme(name, timeout=20):
+    """The JSON of a theme of the gallery, as it is (check_theme() says what it gives). Raises ValueError."""
+    from .presets import check_preset_name  # here, not at the top: presets imports gallery (elements, update)
+    url = f"{GALLERY_THEMES}/{check_preset_name(name)}.json"
+    try:
+        return json.loads(http_get(url, limit=100_000, timeout=timeout))
+    except json.JSONDecodeError:
+        raise ValueError(_("{url} is not JSON", url=url))
+
+
 def cmd_gallery():
     for name, description in fetch_gallery():
         print(f"  \033[1m{name:<14}\033[0m {description}")

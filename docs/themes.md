@@ -14,6 +14,7 @@ A **theme** gives the named colors its own shades, so the same layout follows yo
 
 ```sh
 ccbar themes                       # all themes, yours too, with a swatch of each
+ccbar demo --themes                # every theme in turn, the gallery's too, on the default layout
 ccbar theme new sunset nord        # start from nord: writes every color, to edit
 ccbar theme use sunset             # use it (or pick it in the settings, g)
 ccbar theme add gallery/ember     # install one from the gallery (a file or a URL works too)
