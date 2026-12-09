@@ -145,6 +145,7 @@ COMMANDS = {
     "save again": (["save", "mine"],),
     "backup": (["backup", "backup.json", "--history"],),
     "restore, the same": (["restore", "backup.json", "--yes"],),
+    "restore --undo, nothing to undo": (["restore", "--undo", "--yes"],),
     "load": (["load", "framed"],),
     "presets, one loaded": (["presets"], write(lambda m: m.CONF_PATH, {"preset": "framed", "lines": []})),
     "load gallery": (["load", "gallery/zen"],),
@@ -172,6 +173,9 @@ COMMANDS = {
     "path": (["path"],),
     "restore": (["restore", "backup.json", "--yes", "--allow-commands"],),
     "restore, not sure": (["restore", "backup.json"], write(lambda m: m.preset_path("mine"), LAYOUT)),
+    "restore --undo": (["restore", "--undo", "--yes", "--allow-commands"],),
+    "restore --undo, again": (["restore", "--undo", "--yes", "--allow-commands"],),
+    "backup, a command": (["backup", "backup-2.json"], write(lambda m: m.CONF_PATH, LAYOUT)),
     "update --check": (["update", "--check", "--force"],),
     "update": (["update", "--force"], a_copy_to_update),
     "update, up to date": (["update"], lambda module, folder: mock.patch.object(
