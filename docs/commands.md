@@ -22,6 +22,8 @@ ccbar share NAME [PRESET]  propose your layout (or a preset) for the gallery (--
 ccbar themes          list the themes, yours too (ccbar theme new|add|use|delete)
 ccbar theme new|add|use|delete NAME  make, install, use or delete a theme of yours
 ccbar preview NAME    preview a preset without loading it (--theme NAME to try a theme)
+ccbar demo            show every preset and theme in turn, the gallery's too, with sample data
+                      (--presets or --themes only, --delay SECONDS, --loop, --no-gallery)
 ccbar project         which config applies in this folder (a .ccbar.json here or above)
 ccbar project init [PRESET]  create ./.ccbar.json from your layout or a preset
 ccbar trust [FILE]    let a project's .ccbar.json run its commands
@@ -39,6 +41,19 @@ ccbar path            print the config file path
 <!-- end generated -->
 
 A folder of its own: `ccbar project`, `ccbar project init` and `ccbar edit` give a folder its own layout, in a `.ccbar.json` ([per-project config](presets.md#per-project-config)). The editor does it too: `g` (Settings), then [This folder](editor.md#this-folder), shows which layout applies in the current folder, uses the layout you edit for it, or goes back to the global layout; and plain `ccbar`, in a folder that has its own layout, edits that one.
+
+## A tour: ccbar demo
+
+`ccbar demo` shows what ccbar can look like, without changing anything: every built-in preset, then the gallery's, then every theme, built-in and the gallery's, each with its name, where it comes from, its description and the status line it gives. It always uses the sample data, never your sessions; of your config it keeps only your theme (on the presets) and the ASCII mode. A theme is shown on the default layout, and a gallery theme is not installed to be shown.
+
+```sh
+ccbar demo                  # everything, a step every 4 seconds; Ctrl-C stops
+ccbar demo --themes         # only the themes (--presets: only the presets)
+ccbar demo --delay 2 --loop # faster, and again from the start until Ctrl-C
+ccbar demo --no-gallery     # only the built-in ones, without the network
+```
+
+In a terminal, each step takes the screen, which comes back as it was at the end or on Ctrl-C. Piped or written to a file (`ccbar demo | less -R`), every step is printed once, one after the other, without waiting. Without network, or when the gallery cannot be downloaded, it shows the built-in presets and themes and says so. A gallery preset's commands are never run (gallery presets contain none, and a `cmd` element would show as `‹cmd›`). It follows the terminal's width, `NO_COLOR` and the ASCII mode, as the status line does.
 
 ## Tab completion
 

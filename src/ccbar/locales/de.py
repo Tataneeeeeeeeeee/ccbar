@@ -220,6 +220,22 @@ class German(English):
             "ASCII only (terminals without Unicode)": "Nur ASCII (Terminals ohne Unicode)",
             "Language (auto: the system's)": "Sprache (auto: die des Systems)",
 
+            # src/ccbar/demo.py
+            "--delay takes a number of seconds, such as 2.5": "--delay erwartet Sekunden, etwa 2.5",
+            "usage: ccbar demo [--presets] [--themes] [--delay SECONDS] [--loop] [--no-gallery]":
+                "Aufruf: ccbar demo [--presets] [--themes] [--delay SEKUNDEN] [--loop] [--no-gallery]",
+            "the gallery could not be downloaded: built-in presets and themes only":
+                "die Galerie ließ sich nicht laden: nur die eingebauten Presets und Themes",
+            "built-in preset": "eingebautes Preset",
+            "gallery preset": "Preset der Galerie",
+            "built-in theme": "eingebautes Theme",
+            "gallery theme": "Theme der Galerie",
+            "to use a preset: ccbar load NAME, or gallery/NAME\n"
+            "to use a theme: ccbar theme use NAME, or ccbar theme add gallery/NAME":
+                "ein Preset nutzen: ccbar load NAME oder gallery/NAME\n"
+                "ein Theme nutzen: ccbar theme use NAME oder ccbar theme add gallery/NAME",
+            "{n}/{total} · sample data · Ctrl-C to stop": "{n}/{total} · Beispieldaten · Strg-C beendet",
+
             # src/ccbar/doctor.py
             "{seconds} s ago": "vor {seconds} s",
             "{minutes} min ago": "vor {minutes} min",
@@ -1140,6 +1156,7 @@ class German(English):
             "{url} is too big": "{url} ist zu groß",
             "{url} is not text": "{url} ist kein Text",
             "the gallery index is not JSON": "der Index der Galerie ist kein JSON",
+            "{url} is not JSON": "{url} ist kein JSON",
             "ccbar preview gallery/NAME -s to look · ccbar load gallery/NAME to use":
                 "ccbar preview gallery/NAME -s zum Ansehen · ccbar load gallery/NAME zum Nutzen",
             "ccbar theme add gallery/NAME to install one": "ccbar theme add gallery/NAME installiert eins",
@@ -1228,13 +1245,20 @@ class German(English):
             "One-line description: ": "Beschreibung in einer Zeile: ",
             "you already have a different preset named '{name}': add --force to replace it":
                 "du hast schon ein anderes Preset namens „{name}“: --force ersetzt es",
-            "{url} is not JSON": "{url} ist kein JSON",
             "this preset runs shell commands at every render:\n{listing}":
                 "dieses Preset führt bei jedem Rendern Shell-Befehle aus:\n{listing}",
             "load it with --allow-commands if you trust them": "lade es mit --allow-commands, wenn du ihnen vertraust",
             "Load it anyway? [y/N] ": "Trotzdem laden? [j/N] ",
 
             # src/ccbar/style.py
+            "Your terminal's own colors": "Die Farben deines Terminals",
+            "Soft pastels on a dark background (Catppuccin Mocha)":
+                "Sanfte Pastelltöne auf dunklem Grund (Catppuccin Mocha)",
+            "Cool, muted arctic blues": "Kühle, gedämpfte arktische Blautöne",
+            "Bright, vivid colors on a dark background": "Kräftige, leuchtende Farben auf dunklem Grund",
+            "Warm, earthy retro colors": "Warme, erdige Retrofarben",
+            "For light terminals: dark text, light backgrounds":
+                "Für helle Terminals: dunkler Text, helle Hintergründe",
             "a theme is a JSON object": "ein Theme ist ein JSON-Objekt",
             "unknown base '{base}' (bases: {themes})": "unbekannte Basis „{base}“ (Basen: {themes})",
             '"colors" is not an object': '"colors" ist kein Objekt',

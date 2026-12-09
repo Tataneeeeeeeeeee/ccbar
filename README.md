@@ -79,6 +79,8 @@ Run `ccbar`. The first time, three steps pick a layout, colors, and whether Clau
 
 Nothing showing? `ccbar doctor` says why.
 
+Just looking? `ccbar demo` shows every preset and theme in turn, the gallery's too, with sample data, and changes nothing ([more](docs/commands.md#a-tour-ccbar-demo)).
+
 ### In your language
 
 ccbar speaks English, French, Spanish and German: it follows your locale, or the **Language** setting (`g`), or `CCBAR_LANG=en|de|es|fr` ([more](docs/languages.md)).

@@ -26,6 +26,7 @@ ccbar save work                # save the current layout as "work"
 ccbar load minimal             # switch to a preset
 ccbar load ~/Downloads/x.json  # or to a layout file someone shared
 ccbar preview sections -s      # look at a preset without loading it
+ccbar demo --presets           # every preset in turn, the gallery's too, with sample data
 ccbar export my-bar.json       # write the current layout to a file, to share it
 ccbar delete work              # delete a saved preset
 ```

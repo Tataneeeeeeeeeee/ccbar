@@ -45,6 +45,9 @@ def values(data):
 
 GIVEN = [v for data in (LAYOUT, BROKEN, ccbar.sample_data(), *map(json.loads, PAGES.values())) for v in values(data)]
 GIVEN += [*HISTORY["projects"], *HISTORY["models"], *IDS, SYSTEM]
+# What the built-in presets' layouts say themselves (ccbar demo shows them): the titles of their rules, in English
+GIVEN += [str(item[f]) for layout in ccbar.BUILTIN_PRESETS.values() for line in layout["lines"]
+          for zone in line.values() for item in zone for f in ("label", "title", "text") if item.get(f)]
 # Lists of keys, as a file or a condition takes them: the bases of a theme file, the fields of a condition
 KEY_LISTS = [", ".join(ccbar.THEMES), ", ".join(ccbar.WHEN_FIELDS)]
 # Names, not words to translate: products, and a key of the keyboard
@@ -161,6 +164,9 @@ COMMANDS = {
     "gallery": (["gallery"],),
     "preview": (["preview", "-s"],),
     "preview a theme": (["preview", "minimal", "-s", "--theme", "nord"],),
+    "demo": (["demo"],),
+    "demo, offline": (["demo", "--themes"], lambda module, folder: mock.patch.object(
+        module, "http_get", side_effect=ValueError("cannot download: no network"))),
     "usage": (["usage"],),
     "usage --projects": (["usage", "--projects"],),
     "usage --models": (["usage", "--models"],),
@@ -205,6 +211,8 @@ COMMANDS = {
     "theme new, built-in": (["theme", "new", "nord"],),
     "theme delete, no such": (["theme", "delete", "nosuch"],),
     "preview, no such theme": (["preview", "-s", "--theme", "nosuch"],),
+    "demo, bad delay": (["demo", "--delay", "soon"],),
+    "demo, bad argument": (["demo", "zen"],),
     "completion, bad": (["completion", "tcsh"],),
     "backup, too many": (["backup", "a", "b"],),
     "backup, exists": (["backup", "backup.json"],),
@@ -309,8 +317,8 @@ class CliLanguages(unittest.TestCase):
                     continue
                 english, out = scrub(ccbar, self.english[name]), scrub(module, out)
                 with self.subTest(code=code, command=name):
-                    self.assertEqual((leftovers(english, out, same, GIVEN) - NAMES_TOO, english_strings(texts, out)),
-                                     (set(), []))
+                    self.assertEqual((leftovers(english, out, same, GIVEN) - NAMES_TOO,
+                                      [s for s in english_strings(texts, out) if s not in GIVEN]), (set(), []))
 
     def test_the_check_sees_a_leftover(self):
         # an English message in a French output is found; the commands, paths and ids around it are not

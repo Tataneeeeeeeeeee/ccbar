@@ -215,6 +215,22 @@ class Spanish(English):
             "ASCII only (terminals without Unicode)": "Solo ASCII (terminales sin Unicode)",
             "Language (auto: the system's)": "Idioma (auto: el del sistema)",
 
+            # src/ccbar/demo.py
+            "--delay takes a number of seconds, such as 2.5": "--delay toma un número de segundos, como 2.5",
+            "usage: ccbar demo [--presets] [--themes] [--delay SECONDS] [--loop] [--no-gallery]":
+                "uso: ccbar demo [--presets] [--themes] [--delay SEGUNDOS] [--loop] [--no-gallery]",
+            "the gallery could not be downloaded: built-in presets and themes only":
+                "no se pudo descargar la galería: solo los presets y temas incluidos",
+            "built-in preset": "preset incluido",
+            "gallery preset": "preset de la galería",
+            "built-in theme": "tema incluido",
+            "gallery theme": "tema de la galería",
+            "to use a preset: ccbar load NAME, or gallery/NAME\n"
+            "to use a theme: ccbar theme use NAME, or ccbar theme add gallery/NAME":
+                "para usar un preset: ccbar load NOMBRE, o gallery/NOMBRE\n"
+                "para usar un tema: ccbar theme use NOMBRE, o ccbar theme add gallery/NOMBRE",
+            "{n}/{total} · sample data · Ctrl-C to stop": "{n}/{total} · datos de ejemplo · Ctrl-C para parar",
+
             # src/ccbar/doctor.py
             "{seconds} s ago": "hace {seconds} s",
             "{minutes} min ago": "hace {minutes} min",
@@ -1132,6 +1148,7 @@ class Spanish(English):
             "{url} is too big": "{url} es demasiado grande",
             "{url} is not text": "{url} no es texto",
             "the gallery index is not JSON": "el índice de la galería no es JSON",
+            "{url} is not JSON": "{url} no es JSON",
             "ccbar preview gallery/NAME -s to look · ccbar load gallery/NAME to use":
                 "ccbar preview gallery/NOMBRE -s para verlo · ccbar load gallery/NOMBRE para usarlo",
             "ccbar theme add gallery/NAME to install one": "ccbar theme add gallery/NOMBRE para instalar uno",
@@ -1220,13 +1237,19 @@ class Spanish(English):
             "One-line description: ": "Descripción en una línea: ",
             "you already have a different preset named '{name}': add --force to replace it":
                 "ya tienes otro preset llamado «{name}»: añade --force para reemplazarlo",
-            "{url} is not JSON": "{url} no es JSON",
             "this preset runs shell commands at every render:\n{listing}":
                 "este preset ejecuta comandos de shell en cada renderizado:\n{listing}",
             "load it with --allow-commands if you trust them": "cárgalo con --allow-commands si confías en ellos",
             "Load it anyway? [y/N] ": "¿Cargarlo de todos modos? [s/N] ",
 
             # src/ccbar/style.py
+            "Your terminal's own colors": "Los colores de tu terminal",
+            "Soft pastels on a dark background (Catppuccin Mocha)":
+                "Pasteles suaves sobre fondo oscuro (Catppuccin Mocha)",
+            "Cool, muted arctic blues": "Azules árticos, fríos y apagados",
+            "Bright, vivid colors on a dark background": "Colores vivos y brillantes sobre fondo oscuro",
+            "Warm, earthy retro colors": "Colores retro, cálidos y terrosos",
+            "For light terminals: dark text, light backgrounds": "Para terminales claras: texto oscuro, fondos claros",
             "a theme is a JSON object": "un tema es un objeto JSON",
             "unknown base '{base}' (bases: {themes})": "base desconocida «{base}» (bases: {themes})",
             '"colors" is not an object': '"colors" no es un objeto',
@@ -1309,8 +1332,8 @@ class Spanish(English):
             # src/ccbar/whats_new.py
             "Type a color as the editor shows it in your language (rouge, rojo, rot), and none as aucun, ninguno or "
             "keins in ccbar theme use.":
-                "Escribe un color como lo muestra el editor en tu idioma (rojo, amarillo), y el tema ninguno en "
-                "ccbar theme use.",
+                "Escribe un color como lo muestra el editor en tu idioma (rojo, amarillo), y el tema ninguno en ccbar "
+                "theme use.",
             "The commands' messages leave no English word in French, Spanish and German either.":
                 "Los mensajes de los comandos tampoco dejan ya palabras en inglés.",
             "French, Spanish and German leave no English word in the status line and the editor: tokens, effort, "

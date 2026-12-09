@@ -19,6 +19,8 @@ Usage:
   ccbar themes          list the themes, yours too (ccbar theme new|add|use|delete)
   ccbar theme new|add|use|delete NAME  make, install, use or delete a theme of yours
   ccbar preview NAME    preview a preset without loading it (--theme NAME to try a theme)
+  ccbar demo            show every preset and theme in turn, the gallery's too, with sample data
+                        (--presets or --themes only, --delay SECONDS, --loop, --no-gallery)
   ccbar project         which config applies in this folder (a .ccbar.json here or above)
   ccbar project init [PRESET]  create ./.ccbar.json from your layout or a preset
   ccbar trust [FILE]    let a project's .ccbar.json run its commands
@@ -336,6 +338,22 @@ class German(English):
             "Alert when a quota reaches (%)": "Alarm, wenn ein Limit erreicht (%)",
             "ASCII only (terminals without Unicode)": "Nur ASCII (Terminals ohne Unicode)",
             "Language (auto: the system's)": "Sprache (auto: die des Systems)",
+
+            # src/ccbar/demo.py
+            "--delay takes a number of seconds, such as 2.5": "--delay erwartet Sekunden, etwa 2.5",
+            "usage: ccbar demo [--presets] [--themes] [--delay SECONDS] [--loop] [--no-gallery]":
+                "Aufruf: ccbar demo [--presets] [--themes] [--delay SEKUNDEN] [--loop] [--no-gallery]",
+            "the gallery could not be downloaded: built-in presets and themes only":
+                "die Galerie ließ sich nicht laden: nur die eingebauten Presets und Themes",
+            "built-in preset": "eingebautes Preset",
+            "gallery preset": "Preset der Galerie",
+            "built-in theme": "eingebautes Theme",
+            "gallery theme": "Theme der Galerie",
+            "to use a preset: ccbar load NAME, or gallery/NAME\n"
+            "to use a theme: ccbar theme use NAME, or ccbar theme add gallery/NAME":
+                "ein Preset nutzen: ccbar load NAME oder gallery/NAME\n"
+                "ein Theme nutzen: ccbar theme use NAME oder ccbar theme add gallery/NAME",
+            "{n}/{total} · sample data · Ctrl-C to stop": "{n}/{total} · Beispieldaten · Strg-C beendet",
 
             # src/ccbar/doctor.py
             "{seconds} s ago": "vor {seconds} s",
@@ -1257,6 +1275,7 @@ class German(English):
             "{url} is too big": "{url} ist zu groß",
             "{url} is not text": "{url} ist kein Text",
             "the gallery index is not JSON": "der Index der Galerie ist kein JSON",
+            "{url} is not JSON": "{url} ist kein JSON",
             "ccbar preview gallery/NAME -s to look · ccbar load gallery/NAME to use":
                 "ccbar preview gallery/NAME -s zum Ansehen · ccbar load gallery/NAME zum Nutzen",
             "ccbar theme add gallery/NAME to install one": "ccbar theme add gallery/NAME installiert eins",
@@ -1345,13 +1364,20 @@ class German(English):
             "One-line description: ": "Beschreibung in einer Zeile: ",
             "you already have a different preset named '{name}': add --force to replace it":
                 "du hast schon ein anderes Preset namens „{name}“: --force ersetzt es",
-            "{url} is not JSON": "{url} ist kein JSON",
             "this preset runs shell commands at every render:\n{listing}":
                 "dieses Preset führt bei jedem Rendern Shell-Befehle aus:\n{listing}",
             "load it with --allow-commands if you trust them": "lade es mit --allow-commands, wenn du ihnen vertraust",
             "Load it anyway? [y/N] ": "Trotzdem laden? [j/N] ",
 
             # src/ccbar/style.py
+            "Your terminal's own colors": "Die Farben deines Terminals",
+            "Soft pastels on a dark background (Catppuccin Mocha)":
+                "Sanfte Pastelltöne auf dunklem Grund (Catppuccin Mocha)",
+            "Cool, muted arctic blues": "Kühle, gedämpfte arktische Blautöne",
+            "Bright, vivid colors on a dark background": "Kräftige, leuchtende Farben auf dunklem Grund",
+            "Warm, earthy retro colors": "Warme, erdige Retrofarben",
+            "For light terminals: dark text, light backgrounds":
+                "Für helle Terminals: dunkler Text, helle Hintergründe",
             "a theme is a JSON object": "ein Theme ist ein JSON-Objekt",
             "unknown base '{base}' (bases: {themes})": "unbekannte Basis „{base}“ (Basen: {themes})",
             '"colors" is not an object': '"colors" ist kein Objekt',
@@ -1716,6 +1742,22 @@ class Spanish(English):
             "Alert when a quota reaches (%)": "Alertar cuando una cuota llega a (%)",
             "ASCII only (terminals without Unicode)": "Solo ASCII (terminales sin Unicode)",
             "Language (auto: the system's)": "Idioma (auto: el del sistema)",
+
+            # src/ccbar/demo.py
+            "--delay takes a number of seconds, such as 2.5": "--delay toma un número de segundos, como 2.5",
+            "usage: ccbar demo [--presets] [--themes] [--delay SECONDS] [--loop] [--no-gallery]":
+                "uso: ccbar demo [--presets] [--themes] [--delay SEGUNDOS] [--loop] [--no-gallery]",
+            "the gallery could not be downloaded: built-in presets and themes only":
+                "no se pudo descargar la galería: solo los presets y temas incluidos",
+            "built-in preset": "preset incluido",
+            "gallery preset": "preset de la galería",
+            "built-in theme": "tema incluido",
+            "gallery theme": "tema de la galería",
+            "to use a preset: ccbar load NAME, or gallery/NAME\n"
+            "to use a theme: ccbar theme use NAME, or ccbar theme add gallery/NAME":
+                "para usar un preset: ccbar load NOMBRE, o gallery/NOMBRE\n"
+                "para usar un tema: ccbar theme use NOMBRE, o ccbar theme add gallery/NOMBRE",
+            "{n}/{total} · sample data · Ctrl-C to stop": "{n}/{total} · datos de ejemplo · Ctrl-C para parar",
 
             # src/ccbar/doctor.py
             "{seconds} s ago": "hace {seconds} s",
@@ -2634,6 +2676,7 @@ class Spanish(English):
             "{url} is too big": "{url} es demasiado grande",
             "{url} is not text": "{url} no es texto",
             "the gallery index is not JSON": "el índice de la galería no es JSON",
+            "{url} is not JSON": "{url} no es JSON",
             "ccbar preview gallery/NAME -s to look · ccbar load gallery/NAME to use":
                 "ccbar preview gallery/NOMBRE -s para verlo · ccbar load gallery/NOMBRE para usarlo",
             "ccbar theme add gallery/NAME to install one": "ccbar theme add gallery/NOMBRE para instalar uno",
@@ -2722,13 +2765,19 @@ class Spanish(English):
             "One-line description: ": "Descripción en una línea: ",
             "you already have a different preset named '{name}': add --force to replace it":
                 "ya tienes otro preset llamado «{name}»: añade --force para reemplazarlo",
-            "{url} is not JSON": "{url} no es JSON",
             "this preset runs shell commands at every render:\n{listing}":
                 "este preset ejecuta comandos de shell en cada renderizado:\n{listing}",
             "load it with --allow-commands if you trust them": "cárgalo con --allow-commands si confías en ellos",
             "Load it anyway? [y/N] ": "¿Cargarlo de todos modos? [s/N] ",
 
             # src/ccbar/style.py
+            "Your terminal's own colors": "Los colores de tu terminal",
+            "Soft pastels on a dark background (Catppuccin Mocha)":
+                "Pasteles suaves sobre fondo oscuro (Catppuccin Mocha)",
+            "Cool, muted arctic blues": "Azules árticos, fríos y apagados",
+            "Bright, vivid colors on a dark background": "Colores vivos y brillantes sobre fondo oscuro",
+            "Warm, earthy retro colors": "Colores retro, cálidos y terrosos",
+            "For light terminals: dark text, light backgrounds": "Para terminales claras: texto oscuro, fondos claros",
             "a theme is a JSON object": "un tema es un objeto JSON",
             "unknown base '{base}' (bases: {themes})": "base desconocida «{base}» (bases: {themes})",
             '"colors" is not an object': '"colors" no es un objeto',
@@ -2811,8 +2860,8 @@ class Spanish(English):
             # src/ccbar/whats_new.py
             "Type a color as the editor shows it in your language (rouge, rojo, rot), and none as aucun, ninguno or "
             "keins in ccbar theme use.":
-                "Escribe un color como lo muestra el editor en tu idioma (rojo, amarillo), y el tema ninguno en "
-                "ccbar theme use.",
+                "Escribe un color como lo muestra el editor en tu idioma (rojo, amarillo), y el tema ninguno en ccbar "
+                "theme use.",
             "The commands' messages leave no English word in French, Spanish and German either.":
                 "Los mensajes de los comandos tampoco dejan ya palabras en inglés.",
             "French, Spanish and German leave no English word in the status line and the editor: tokens, effort, "
@@ -3100,6 +3149,22 @@ class French(English):
             "Alert when a quota reaches (%)": "Alerte quand un quota atteint (%)",
             "ASCII only (terminals without Unicode)": "ASCII seulement (terminaux sans Unicode)",
             "Language (auto: the system's)": "Langue (auto : celle du système)",
+
+            # src/ccbar/demo.py
+            "--delay takes a number of seconds, such as 2.5": "--delay prend un nombre de secondes, comme 2.5",
+            "usage: ccbar demo [--presets] [--themes] [--delay SECONDS] [--loop] [--no-gallery]":
+                "usage : ccbar demo [--presets] [--themes] [--delay SECONDES] [--loop] [--no-gallery]",
+            "the gallery could not be downloaded: built-in presets and themes only":
+                "la galerie n'a pas pu être téléchargée : presets et thèmes fournis seulement",
+            "built-in preset": "preset fourni",
+            "gallery preset": "preset de la galerie",
+            "built-in theme": "thème fourni",
+            "gallery theme": "thème de la galerie",
+            "to use a preset: ccbar load NAME, or gallery/NAME\n"
+            "to use a theme: ccbar theme use NAME, or ccbar theme add gallery/NAME":
+                "pour un preset : ccbar load NOM, ou gallery/NOM\n"
+                "pour un thème : ccbar theme use NOM, ou ccbar theme add gallery/NOM",
+            "{n}/{total} · sample data · Ctrl-C to stop": "{n}/{total} · données d'exemple · Ctrl-C pour arrêter",
 
             # src/ccbar/doctor.py
             "{seconds} s ago": "il y a {seconds} s",
@@ -4023,6 +4088,7 @@ class French(English):
             "{url} is too big": "{url} est trop gros",
             "{url} is not text": "{url} n'est pas du texte",
             "the gallery index is not JSON": "l'index de la galerie n'est pas du JSON",
+            "{url} is not JSON": "{url} n'est pas du JSON",
             "ccbar preview gallery/NAME -s to look · ccbar load gallery/NAME to use":
                 "ccbar preview gallery/NOM -s pour voir · ccbar load gallery/NOM pour l'utiliser",
             "ccbar theme add gallery/NAME to install one": "ccbar theme add gallery/NOM pour en installer un",
@@ -4112,7 +4178,6 @@ class French(English):
             "One-line description: ": "Description en une ligne : ",
             "you already have a different preset named '{name}': add --force to replace it":
                 "tu as déjà un autre preset nommé « {name} » : ajoute --force pour le remplacer",
-            "{url} is not JSON": "{url} n'est pas du JSON",
             "this preset runs shell commands at every render:\n{listing}":
                 "ce preset exécute des commandes shell à chaque rendu :\n{listing}",
             "load it with --allow-commands if you trust them":
@@ -4120,6 +4185,14 @@ class French(English):
             "Load it anyway? [y/N] ": "Le charger quand même ? [o/N] ",
 
             # src/ccbar/style.py
+            "Your terminal's own colors": "Les couleurs de ton terminal",
+            "Soft pastels on a dark background (Catppuccin Mocha)":
+                "Des pastels doux sur fond sombre (Catppuccin Mocha)",
+            "Cool, muted arctic blues": "Des bleus arctiques, froids et sourds",
+            "Bright, vivid colors on a dark background": "Des couleurs vives et éclatantes sur fond sombre",
+            "Warm, earthy retro colors": "Des couleurs rétro, chaudes et terreuses",
+            "For light terminals: dark text, light backgrounds":
+                "Pour les terminaux clairs : texte foncé, fonds clairs",
             "a theme is a JSON object": "un thème est un objet JSON",
             "unknown base '{base}' (bases: {themes})": "base inconnue « {base} » (bases : {themes})",
             '"colors" is not an object': "\"colors\" n'est pas un objet",
@@ -4436,6 +4509,15 @@ THEMES = {
         "claude": "#c15f3c", "orange": "#c25400", "gold": "#9a7700", "lime": "#4d8a1f", "teal": "#0f7f86",
         "sky": "#2f7fc1", "navy": "#dce6f7", "purple": "#7c4dcc", "pink": "#c2477f",
     },
+}
+# What the built-in themes look like, for ccbar demo
+THEME_DESCRIPTIONS = {
+    "none": _("Your terminal's own colors"),
+    "catppuccin": _("Soft pastels on a dark background (Catppuccin Mocha)"),
+    "nord": _("Cool, muted arctic blues"),
+    "dracula": _("Bright, vivid colors on a dark background"),
+    "gruvbox": _("Warm, earthy retro colors"),
+    "light": _("For light terminals: dark text, light backgrounds"),
 }
 BASIC_RGB = [(0, 0, 0), (205, 49, 49), (13, 188, 121), (229, 229, 16), (36, 114, 200), (188, 63, 188),
              (17, 168, 205), (229, 229, 229)]
@@ -7848,6 +7930,15 @@ def fetch_gallery(timeout=20, url=None, full=False):
             if isinstance(e, dict) and PRESET_NAME.match(str(e.get("name", "")))]
 
 
+def fetch_gallery_theme(name, timeout=20):
+    """The JSON of a theme of the gallery, as it is (check_theme() says what it gives). Raises ValueError."""
+    url = f"{GALLERY_THEMES}/{check_preset_name(name)}.json"
+    try:
+        return json.loads(http_get(url, limit=100_000, timeout=timeout))
+    except json.JSONDecodeError:
+        raise ValueError(_("{url} is not JSON", url=url))
+
+
 def cmd_gallery():
     for name, description in fetch_gallery():
         print(f"  \033[1m{name:<14}\033[0m {description}")
@@ -8495,6 +8586,191 @@ def cmd_restore(args):
     print("✓ " + _("restored: {n} changes", n=len(changes)))
 
 
+# --------------------------------------------------------------------------- src/ccbar/demo.py
+# ccbar demo: the presets and the themes, built-in and the gallery's, one after the other, with sample data.
+
+
+DEMO_DELAY = 4.0  # seconds a step stays on screen
+DEMO_TIMEOUT = 8  # seconds a download of the gallery may take
+
+
+def demo_options(args):
+    """{presets, themes, delay, loop, gallery} of ccbar demo's arguments. Raises ValueError."""
+    opts = dict(presets=False, themes=False, delay=DEMO_DELAY, loop=False, gallery=True)
+    it = iter(args)
+    for a in it:
+        if a in ("--presets", "--themes", "--loop"):
+            opts[a[2:]] = True
+        elif a == "--no-gallery":
+            opts["gallery"] = False
+        elif a == "--delay" or a.startswith("--delay="):
+            value = a.split("=", 1)[1] if "=" in a else next(it, "")
+            try:
+                delay = float(value)
+            except ValueError:
+                delay = -1.0
+            if not 0 <= delay <= 3600:  # nan too
+                raise ValueError(_("--delay takes a number of seconds, such as 2.5"))
+            opts["delay"] = delay
+        else:
+            raise ValueError(_("usage: ccbar demo [--presets] [--themes] [--delay SECONDS] [--loop] [--no-gallery]"))
+    if not opts["presets"] and not opts["themes"]:
+        opts["presets"] = opts["themes"] = True
+    return opts
+
+
+def printable(text):
+    """A text of the gallery, without what would act on the terminal (escapes, new lines)."""
+    return "".join(c for c in str(text) if c.isprintable())
+
+
+def demo_steps(presets=True, themes=True, gallery=True, timeout=DEMO_TIMEOUT):
+    """([{kind, source, name, desc}], notes): the built-in presets, the gallery's, the built-in themes, the
+    gallery's. When the gallery cannot be downloaded, the built-in ones only, and a note that says so."""
+    steps, notes = [], []
+    lists = {"preset": [], "theme": []}
+    if gallery:
+        for kind, url in (("preset", None), ("theme", GALLERY_THEMES)):
+            if kind == "preset" and presets or kind == "theme" and themes:
+                try:
+                    lists[kind] = fetch_gallery(timeout=timeout, url=url)
+                except ValueError:
+                    notes.append(_("the gallery could not be downloaded: built-in presets and themes only"))
+                    break  # no network: do not wait for the other list too
+    if presets:
+        steps += [dict(kind="preset", source="built-in", name=n, desc=PRESET_DESCRIPTIONS.get(n, ""))
+                  for n in BUILTIN_PRESETS]
+        steps += [dict(kind="preset", source="gallery", name=n, desc=printable(d)) for n, d in lists["preset"]]
+    if themes:
+        steps += [dict(kind="theme", source="built-in", name=n, desc=THEME_DESCRIPTIONS.get(n, "")) for n in THEMES]
+        steps += [dict(kind="theme", source="gallery", name=n, desc=printable(d)) for n, d in lists["theme"]]
+    return steps, notes
+
+
+def demo_base():
+    """What a step keeps of your config: your theme (for the presets) and the ASCII mode; nothing else of yours."""
+    cfg = load_config()
+    return {k: cfg[k] for k in ("theme", "ascii") if cfg.get(k)}
+
+
+def step_config(step, base, cache, timeout=DEMO_TIMEOUT):
+    """The config a step shows: a preset as it is, its commands not run, or a theme on the default layout. None
+    when a preset or a theme of the gallery cannot be downloaded (cache keeps what was, for --loop)."""
+    name, got = step["name"], None
+    if step["source"] == "gallery":
+        key = (step["kind"], name)
+        if key not in cache:
+            try:
+                if step["kind"] == "preset":
+                    cache[key] = without_commands(fetch_layout("gallery/" + name, timeout=timeout)[1])
+                else:
+                    palette, problems = check_theme(fetch_gallery_theme(name, timeout=timeout))
+                    cache[key] = None if problems else palette
+            except ValueError:
+                cache[key] = None
+        got = cache[key]
+        if got is None:
+            return None
+    if step["kind"] == "preset":
+        layout = got if step["source"] == "gallery" else without_commands(BUILTIN_PRESETS[name])
+        return apply_layout(base, layout)
+    cfg = apply_layout(base, DEFAULT_CONFIG)
+    cfg["theme"] = got if step["source"] == "gallery" else name
+    return cfg
+
+
+STEP_LABELS = {
+    ("preset", "built-in"): _("built-in preset"), ("preset", "gallery"): _("gallery preset"),
+    ("theme", "built-in"): _("built-in theme"), ("theme", "gallery"): _("gallery theme"),
+}
+
+
+def step_text(step, cfg, columns):
+    """A step as it shows: its name and where it comes from, its description, then the status line it gives with
+    the sample data, as wide as the terminal lets it be."""
+    if not int(cfg.get("width") or 0) > 0:
+        cfg = dict(cfg, width=output_width(cfg, columns))
+    data = sample_data()
+    name = theme_label(step["name"]) if step["kind"] == "theme" else step["name"]
+    label = STEP_LABELS[step["kind"], step["source"]]
+    head = f"\033[1m{fit(name, columns)}\033[0m"
+    if text_width(name) + 2 + text_width(label) <= columns:
+        head += f"  \033[2m{label}\033[0m"
+    desc = f"\033[2m{fit(step['desc'], columns)}\033[0m\n" if step["desc"] else ""
+    return in_ascii(f"{head}\n{desc}\n", cfg) + render_text(data, cfg, json.dumps(data), True)
+
+
+def in_ascii(text, cfg):
+    """What the demo writes around the status line, in ASCII in ASCII mode, as the status line is."""
+    return ascii_text(text) if ascii_mode(cfg) else text
+
+
+def demo_hint():
+    return "\033[2m" + _("to use a preset: ccbar load NAME, or gallery/NAME\n"
+                          "to use a theme: ccbar theme use NAME, or ccbar theme add gallery/NAME") + "\033[0m\n"
+
+
+def run_demo(opts, out=None, sleep=time.sleep, clock=time.monotonic, tty=None):
+    """ccbar demo: in a terminal, a screen per step at opts["delay"] seconds each (again and again with --loop),
+    the cursor hidden and the screen given back at the end; elsewhere (a pipe, a file), every step once, at once.
+    Ctrl-C stops it; the terminal is restored."""
+    out = out or sys.stdout
+    tty = out.isatty() if tty is None else tty
+    steps, notes = demo_steps(opts["presets"], opts["themes"], opts["gallery"])
+    base, cache = demo_base(), {}
+    note = in_ascii("".join(f"\033[2m({n})\033[0m\n" for n in notes), base)
+    if not tty:
+        out.write(note)
+        for step in steps:
+            cfg = step_config(step, base, cache)
+            if cfg is not None:
+                out.write(step_text(step, cfg, shutil.get_terminal_size((100, 24)).columns) + "\n")
+        out.write(in_ascii("\033[2m" + _("(sample data)") + "\033[0m\n" + demo_hint(), base))
+        return
+    out.write("\033[?1049h\033[?25l")  # the terminal's other screen, without the cursor
+    out.flush()
+    try:
+        shown = None
+        while True:
+            for k, step in enumerate(steps):
+                cfg = step_config(step, base, cache)  # a download takes from the time of the step before
+                if cfg is None:
+                    continue
+                if shown is not None:
+                    sleep(max(0.0, opts["delay"] - (clock() - shown)))
+                columns = shutil.get_terminal_size((100, 24)).columns
+                footer = _("{n}/{total} · sample data · Ctrl-C to stop", n=k + 1, total=len(steps))
+                out.write("\033[H\033[2J" + step_text(step, cfg, columns) + "\n" + note
+                          + in_ascii(f"\033[2m{fit(footer, columns)}\033[0m", base))
+                out.flush()
+                shown = clock()
+            if not opts["loop"] or shown is None:
+                break
+        if shown is not None:
+            sleep(max(0.0, opts["delay"] - (clock() - shown)))
+    except KeyboardInterrupt:
+        pass
+    finally:
+        out.write("\n\033[?25h\033[?1049l")  # a terminal without the other screen keeps the last step
+        out.flush()
+    out.write(note + in_ascii(demo_hint(), base))
+    out.flush()
+
+
+def cmd_demo(args):
+    opts = demo_options(args)
+    set_time_locale()
+    try:
+        run_demo(opts)
+    except KeyboardInterrupt:  # while the gallery downloads, before the screen is taken
+        print()
+    except BrokenPipeError:  # ccbar demo | head: the reader is gone
+        try:
+            os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+        except (OSError, ValueError, AttributeError):
+            pass
+
+
 # --------------------------------------------------------------------------- src/ccbar/completion.py
 # Shell completion: ccbar complete and ccbar completion SHELL.
 
@@ -8517,6 +8793,7 @@ COMPLETE = {  # command: (its options, what its arguments are)
     "backup": (["--history", "--force"], "files"), "restore": (["--yes", "--allow-commands"], "files"),
     "update": (["--check", "--ref", "--force"], None),
     "completion": ([], "shells"),
+    "demo": (["--presets", "--themes", "--delay", "--loop", "--no-gallery"], None),
 }
 
 
@@ -8529,7 +8806,7 @@ def completions(words):
         return []
     if rest and rest[-1] == "--theme":
         return all_themes()
-    if rest and rest[-1] == "--ref":
+    if rest and rest[-1] in ("--ref", "--delay"):
         return []
     options, kind = COMPLETE[cmd]
     args = [w for w in rest if not w.startswith("-")]
@@ -11437,7 +11714,7 @@ class ThemesMixin:
         """The JSON of a gallery theme (downloaded once), or None."""
         if name not in self.gallery_themes:
             try:
-                data = json.loads(http_get(f"{GALLERY_THEMES}/{name}.json", limit=100_000, timeout=8))
+                data = fetch_gallery_theme(name, timeout=8)
                 problems = check_theme(data)[1]
                 self.gallery_themes[name] = "; ".join(problems) if problems else data
             except ValueError as e:
@@ -14253,14 +14530,14 @@ def main():
             move_to_launcher()
     elif cmd in ("preview", "presets", "save", "load", "delete", "export", "update", "gallery", "project", "trust",
                  "edit", "doctor", "usage", "share", "theme", "themes", "backup", "restore", "check-update",
-                 "complete", "completion", "whats-new"):
+                 "complete", "completion", "whats-new", "demo"):
         commands = {"preview": cmd_preview, "save": cmd_save, "load": cmd_load, "delete": cmd_delete,
                     "export": cmd_export, "update": cmd_update, "presets": lambda _args: cmd_presets(),
                     "gallery": lambda _args: cmd_gallery(), "project": cmd_project, "trust": cmd_trust,
                     "edit": cmd_edit, "doctor": cmd_doctor, "usage": cmd_usage,
                     "share": cmd_share, "theme": cmd_theme, "themes": cmd_themes, "backup": cmd_backup,
                     "restore": cmd_restore, "check-update": cmd_check_update, "complete": cmd_complete,
-                    "completion": cmd_completion, "whats-new": cmd_whats_new}
+                    "completion": cmd_completion, "whats-new": cmd_whats_new, "demo": cmd_demo}
         try:
             commands[cmd](args[1:])
         except ValueError as e:

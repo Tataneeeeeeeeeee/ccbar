@@ -29,6 +29,7 @@ COMPLETE = {  # command: (its options, what its arguments are)
     "backup": (["--history", "--force"], "files"), "restore": (["--yes", "--allow-commands"], "files"),
     "update": (["--check", "--ref", "--force"], None),
     "completion": ([], "shells"),
+    "demo": (["--presets", "--themes", "--delay", "--loop", "--no-gallery"], None),
 }
 
 
@@ -41,7 +42,7 @@ def completions(words):
         return []
     if rest and rest[-1] == "--theme":
         return all_themes()
-    if rest and rest[-1] == "--ref":
+    if rest and rest[-1] in ("--ref", "--delay"):
         return []
     options, kind = COMPLETE[cmd]
     args = [w for w in rest if not w.startswith("-")]
