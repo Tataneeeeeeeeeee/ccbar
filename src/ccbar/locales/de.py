@@ -621,9 +621,9 @@ class German(English):
             "save as a preset": "als Preset speichern",
             "show it in Claude Code": "in Claude Code zeigen",
             "back to the default": "zurück zum Standard",
-            "New in 2.5:": "Neu in 2.5:",
-            "g, then This folder, gives a folder its own layout.":
-                "g, dann Dieser Ordner, gibt einem Ordner ein eigenes Layout.",
+            "New in 2.6:": "Neu in 2.6:",
+            "g, then Warn ahead, warns before a quota runs out.":
+                "g, dann Vorwarnung, warnt, bevor ein Limit ausgeht.",
             "All keys": "Alle Tasten",
             "· the line at the bottom shows the ones for what you are doing":
                 "· die Zeile unten zeigt die für das, was du gerade tust",
@@ -1373,6 +1373,20 @@ class German(English):
             "  … and {below} more": "  … und {below} weitere",
 
             # src/ccbar/whats_new.py
+            "The desktop alerts also warn before a quota or the context runs out at your pace: Warn ahead, in "
+            "Settings (g), says how many minutes ahead.":
+                "Die Desktop-Alarme warnen jetzt auch, bevor ein Limit oder der Kontext bei deinem Tempo ausgeht: "
+                "Vorwarnung, in den Einstellungen (g), legt fest, wie viele Minuten vorher.",
+            "ccbar restore shows what it changes, setting by setting, and ccbar restore --undo takes a restore back.":
+                "ccbar restore zeigt, was es ändert, Einstellung für Einstellung, und ccbar restore --undo macht "
+                "eine Wiederherstellung rückgängig.",
+            "ccbar backup lists the shell commands the file holds, so you can check them before you send it.":
+                "ccbar backup listet die Shell-Befehle in der Datei auf, damit du sie prüfen kannst, bevor du sie "
+                "verschickst.",
+            "ccbar demo shows every preset and theme in your terminal, one after the other.":
+                "ccbar demo zeigt jedes Preset und jedes Theme in deinem Terminal, eins nach dem anderen.",
+            "ccbar has a website: the docs, the gallery and the changelog, at ethanvertforest.fr/ccbar.":
+                "ccbar hat eine Website: die Doku, die Galerie und das Changelog, unter ethanvertforest.fr/ccbar.",
             "Type a color as the editor shows it in your language (rouge, rojo, rot), and none as aucun, ninguno or "
             "keins in ccbar theme use.":
                 "Gib eine Farbe so ein, wie der Editor sie in deiner Sprache zeigt (rot, gelb), und das Theme keins "

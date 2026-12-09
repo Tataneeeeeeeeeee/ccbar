@@ -25,7 +25,13 @@
 <h1 id="changelog">Changelog<a class="hash" href="#changelog" aria-label="Link to this section">#</a></h1>
 <p>All notable changes to ccbar. Versions follow <a href="https://semver.org" rel="noopener">semantic versioning</a>; each one is a
 <a href="https://github.com/Tataneeeeeeeeeee/ccbar/releases" rel="noopener">GitHub release</a> and a git tag (<code>v1.1.0</code>).</p>
-<h2 id="unreleased"><a href="https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.5.2...HEAD" rel="noopener">Unreleased</a><a class="hash" href="#unreleased" aria-label="Link to this section">#</a></h2>
+<h2 id="260---2026-12-09"><a href="https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.5.2...v2.6.0" rel="noopener">2.6.0</a> - 2026-12-09<a class="hash" href="#260---2026-12-09" aria-label="Link to this section">#</a></h2>
+<p>The desktop alerts now warn before a quota or the context runs out at your pace, <code>ccbar restore</code> shows what it
+changes part by part and <code>ccbar restore --undo</code> takes a restore back, <code>ccbar demo</code> tours the presets and themes in
+the terminal, and the docs, the gallery and the changelog are now a website. Nothing to migrate: configs, presets,
+themes and backups are read as before, and the forecast alerts warn 30 minutes ahead unless you change Warn ahead
+(<code>alert_ahead</code>). One change: <code>ccbar restore --yes</code> no longer covers layouts that run shell commands; it asks about
+them in a terminal and needs <code>--allow-commands</code> elsewhere.</p>
 <h3 id="added">Added<a class="hash" href="#added" aria-label="Link to this section">#</a></h3>
 <ul>
 <li><strong>Forecast alerts: a warning before a quota or the context runs out.</strong> With the desktop alerts on, ccbar now also
@@ -668,7 +674,7 @@ separators, ornaments, frames, colors and backgrounds, live preview with sample 
 <aside class="toc" aria-labelledby="toc-title">
 <p class="label" id="toc-title">versions</p>
 <ul>
-<li class="l2"><a href="#unreleased">Unreleased</a></li>
+<li class="l2"><a href="#260---2026-12-09">2.6.0 - 2026-12-09</a></li>
 <li class="l2"><a href="#252---2026-12-08">2.5.2 - 2026-12-08</a></li>
 <li class="l2"><a href="#251---2026-12-08">2.5.1 - 2026-12-08</a></li>
 <li class="l2"><a href="#250---2026-12-08">2.5.0 - 2026-12-08</a></li>
@@ -701,7 +707,7 @@ separators, ornaments, frames, colors and backgrounds, live preview with sample 
 </main>
 <footer class="foot">
 <div class="wrap foot-in">
-<span>ccbar 2.5.2 · <a href="https://github.com/Tataneeeeeeeeeee/ccbar/blob/main/LICENSE" rel="noopener">MIT</a></span>
+<span>ccbar 2.6.0 · <a href="https://github.com/Tataneeeeeeeeeee/ccbar/blob/main/LICENSE" rel="noopener">MIT</a></span>
 <span>made by Ethan Vert--Forest · <a href="https://ethanvertforest.fr/">ethanvertforest.fr</a></span>
 </div>
 </footer>

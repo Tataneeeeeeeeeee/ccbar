@@ -14,6 +14,14 @@ from .update import parse_version
 # _(line) shows them): the newest first. A test checks that the version being released has its lines: 3 to 6
 # for a minor version, 1 to 6 for a patch (2.5.1).
 WHATS_NEW = {
+    "2.6.0": [
+        "The desktop alerts also warn before a quota or the context runs out at your pace: Warn ahead, in Settings "
+        "(g), says how many minutes ahead.",
+        "ccbar restore shows what it changes, setting by setting, and ccbar restore --undo takes a restore back.",
+        "ccbar backup lists the shell commands the file holds, so you can check them before you send it.",
+        "ccbar demo shows every preset and theme in your terminal, one after the other.",
+        "ccbar has a website: the docs, the gallery and the changelog, at ethanvertforest.fr/ccbar.",
+    ],
     "2.5.2": [
         "Type a color as the editor shows it in your language (rouge, rojo, rot), and none as aucun, ninguno or "
         "keins in ccbar theme use.",

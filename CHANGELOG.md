@@ -5,6 +5,15 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 
 ## [Unreleased]
 
+## [2.6.0] - 2026-12-09
+
+The desktop alerts now warn before a quota or the context runs out at your pace, `ccbar restore` shows what it
+changes part by part and `ccbar restore --undo` takes a restore back, `ccbar demo` tours the presets and themes in
+the terminal, and the docs, the gallery and the changelog are now a website. Nothing to migrate: configs, presets,
+themes and backups are read as before, and the forecast alerts warn 30 minutes ahead unless you change Warn ahead
+(`alert_ahead`). One change: `ccbar restore --yes` no longer covers layouts that run shell commands; it asks about
+them in a terminal and needs `--allow-commands` elsewhere.
+
 ### Added
 - **Forecast alerts: a warning before a quota or the context runs out.** With the desktop alerts on, ccbar now also
   warns when the 5-hour quota, the weekly quota or the context window will be full within so many minutes at the
@@ -647,7 +656,8 @@ First release.
 - English interface, French when the locale is French.
 - One-line curl installer.
 
-[Unreleased]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.5.2...HEAD
+[Unreleased]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.6.0...HEAD
+[2.6.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.5.2...v2.6.0
 [2.5.2]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.5.1...v2.5.2
 [2.5.1]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.5.0...v2.5.1
 [2.5.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.4.0...v2.5.0
