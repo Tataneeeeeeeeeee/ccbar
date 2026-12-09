@@ -40,6 +40,7 @@ jobs:
         run: |
           python tools/bundle.py --check
           python tools/docs.py --check
+          python tools/site.py --check
       - name: Tests
         run: python -m unittest -v
       - name: Tests on the package, src/ccbar/
@@ -79,6 +80,52 @@ jobs:
           ls "$CCBAR_PREFIX/share/ccbar/__pycache__" | grep -q '^ccbar\.'
           report=$("$CCBAR_PREFIX/bin/ccbar" doctor 2>&1 || true)
           if printf '%s\n' "$report" | grep -q "compiles it"; then echo "$report"; exit 1; fi
+
+  site:
+    name: Site and its upload
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: site/ is generated from the docs, and builds
+        run: |
+          python3 tools/site.py --check
+          python3 tools/site.py --build "$RUNNER_TEMP/site"
+      - name: shellcheck, and the guard on the server folder
+        run: |
+          shellcheck tools/site-deploy.sh
+          for bad in "" / . "~" "~/ccbar" www ../ccbar www/../ccbar www/ccbar/.. www/ccbar2 www/ccbar/sub "www/cc bar"; do
+            if python3 tools/site.py --deploy-dir "$bad" 2> /dev/null; then echo "accepted '$bad'"; exit 1; fi
+          done
+          test "$(python3 tools/site.py --deploy-dir www/ccbar/)" = www/ccbar
+      - name: Upload to a local SFTP server with lftp, as site.yml does
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq lftp openssh-server
+          sudo mkdir -p /run/sshd
+          t=$RUNNER_TEMP/sftp
+          mkdir -p "$t/remote/www/ccbar/old" "$t/remote/www/other"
+          echo keep > "$t/remote/www/keep.txt"
+          echo keep > "$t/remote/www/other/keep.txt"
+          echo stale > "$t/remote/www/ccbar/old/stale.html"
+          ssh-keygen -q -t ed25519 -N "" -f "$t/host_key"
+          ssh-keygen -q -t ed25519 -N "" -f "$t/user_key"
+          cp "$t/user_key.pub" "$t/authorized_keys"
+          printf '%s\n' "Port 2222" "ListenAddress 127.0.0.1" "HostKey $t/host_key" "PidFile $t/sshd.pid" \
+            "AuthorizedKeysFile $t/authorized_keys" "StrictModes no" "UsePAM no" "PasswordAuthentication no" \
+            "Subsystem sftp internal-sftp" > "$t/sshd_config"
+          /usr/sbin/sshd -f "$t/sshd_config" -E "$t/sshd.log"
+          export SFTP_HOST=127.0.0.1 SFTP_PORT=2222 SFTP_USER="$(id -un)"
+          SFTP_KEY=$(cat "$t/user_key")
+          SFTP_KNOWN_HOSTS="[127.0.0.1]:2222 $(cut -d' ' -f1,2 "$t/host_key.pub")"
+          export SFTP_KEY SFTP_KNOWN_HOSTS
+          SFTP_DIR="$t/remote/www/ccbar" sh tools/site-deploy.sh "$RUNNER_TEMP/site" || { cat "$t/sshd.log"; exit 1; }
+          diff -r "$RUNNER_TEMP/site" "$t/remote/www/ccbar"   # uploaded, and the stale file deleted
+          test -f "$t/remote/www/keep.txt" && test -f "$t/remote/www/other/keep.txt"   # nothing touched above
+          # again: nothing changed, nothing to do; then a folder that is not ccbar is refused before lftp runs
+          SFTP_DIR="$t/remote/www/ccbar/" sh tools/site-deploy.sh "$RUNNER_TEMP/site"
+          if SFTP_DIR="$t/remote/www" sh tools/site-deploy.sh "$RUNNER_TEMP/site"; then exit 1; fi
+          test -f "$t/remote/www/keep.txt" && test -f "$t/remote/www/other/keep.txt"
+          kill "$(cat "$t/sshd.pid")"
 
   package:
     name: pipx package

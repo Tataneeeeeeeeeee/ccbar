@@ -67,9 +67,43 @@ Each language is a module of `src/ccbar/locales/` with one class, which inherits
 
 **When the code changes**, a new or changed English template is missing from every table: `python3 tools/i18n.py` says how many entries each language misses, `python3 tools/i18n.py check fr` lists them (and the stale ones), and `python3 tools/i18n.py update fr` writes them into the table with their English text, marked `# to translate`, and drops the stale ones. A test fails until each is translated.
 
+## The site
+
+The docs are also a website, https://ethanvertforest.fr/ccbar/, generated from the repository by `tools/site.py` (standard library only): the home page from the README (its feature list, install and getting started), one page per `docs/*.md` with `docs/README.md` as the index, the gallery from `presets/index.json`, `presets/themes/index.json` and their screenshots, and the changelog. The version in the footer is `__version__`.
+
+```sh
+python3 tools/site.py                 # after changing the docs, the README, the gallery or the changelog
+python3 tools/site.py --check         # what a test and CI run
+python3 tools/site.py --build         # a preview in build/site/, with the screenshots: open build/site/index.html
+python3 -m http.server -d build/site  # or serve it, at http://localhost:8000/
+```
+
+- **What is committed:** the pages in `site/` (generated: never edit them, a test fails while they differ from what `tools/site.py` writes), and `site/assets/`, written by hand: `site.css`, `site.js` (the copy button, the docs menu on a phone, where you are in "on this page"; every page works without it) and the fonts. The screenshots are not copied into `site/`: the pages point at their paths in the repository (`docs/screenshots/…`, `presets/screenshots/…`), and `--build DIR` copies the ones they show next to them.
+- **Markdown:** a small converter for what the docs use (headings, paragraphs, lists, fenced code, tables, inline code, bold and italics, links, images). Headings get GitHub's ids, so `docs/editor.md#settings` and `editor.html#settings` lead to the same place. Links are rewritten: a page of the docs to its page, `../README.md` to the home page, `../presets/` to the gallery, `CHANGELOG.md` to the changelog, any other file of the repository to GitHub. Every link is relative, as the site lives in a sub-folder and opens from disk too.
+- **Checks:** `--check` (and `tests/test_site.py`) fail when `site/` is out of date, or a page shows an image that does not exist, links to a page, file or anchor that does not, uses an absolute path, loads anything from another site, or has an image without alt text. A new page of `docs/` gets its page on its own; it is listed in the docs nav in the order of `docs/README.md`.
+- **Fonts:** Inter and JetBrains Mono, both under the SIL Open Font License (their licences are in `site/assets/fonts/`), subset to Latin and the symbols the docs use and served by the site itself: no page makes a request to another site. A character they lack falls back to the system's fonts.
+
+### Uploading it
+
+`.github/workflows/site.yml` builds the site from the tag and uploads it by SFTP with lftp on each release tag (`v*`), and by hand: **Actions › Site › Run workflow**, on `main` or a tag. It never runs on a pull request. The upload is a mirror into the site's folder on the server: files the site no longer has are deleted there, and nothing outside it is touched. It refuses to run unless the folder's last part is exactly `ccbar` (`python3 tools/site.py --deploy-dir www/ccbar` checks a value), and `tools/site-deploy.sh` does the upload. CI tries the whole upload against an SFTP server on the runner itself.
+
+It reads these repository secrets (**Settings › Secrets and variables › Actions › New repository secret**); a release tag pushed before they exist leaves a warning and uploads nothing:
+
+| Secret | Value |
+| --- | --- |
+| `SFTP_HOST` | the SFTP server, as the hosting's panel names it (for OVH: the SSH/SFTP server of the FTP-SSH tab) |
+| `SFTP_USER` | the FTP/SSH login |
+| `SFTP_KEY` | a private SSH key allowed on the account (preferred), or |
+| `SFTP_PASSWORD` | the account's password, when there is no key; with both, the key is used |
+| `SFTP_DIR` | the site's folder, relative to the account's home or absolute, ending with `ccbar`: `www/ccbar` |
+| `SFTP_PORT` | optional, 22 by default |
+| `SFTP_KNOWN_HOSTS` | the server's host key, so the upload talks only to your server |
+
+To get the host key line, from a machine you trust: `ssh-keyscan -p 22 HOST` prints a line or more such as `HOST ssh-ed25519 AAAA…` (with another port, `[HOST]:PORT ssh-ed25519 AAAA…`). Check it once against the fingerprint the host gives (`ssh-keyscan -p 22 HOST | ssh-keygen -lf -`, or the fingerprint SSH showed you at your first connection), then paste the line(s) as the secret. Without it the workflow still runs, with a warning in its log, and trusts whatever key answers at that moment. Nothing secret is printed: the secrets reach the script through its environment, and lftp reads its commands and the password from there, not from a command line.
+
 ## Releasing
 
 1. Bump `__version__` in `src/ccbar/__init__.py`, run `python3 tools/bundle.py`, and turn `## [Unreleased]` in `CHANGELOG.md` into `## [X.Y.Z] - date`.
 2. Merge to `main`, then tag it: `git tag vX.Y.Z && git push origin vX.Y.Z`.
-3. The release workflow checks that `ccbar.py` is up to date and that the tag matches its `__version__`, and publishes a GitHub release with the changelog section, `ccbar.py`, `install.sh` and the Python package (sdist and wheel).
+3. The release workflow checks that `ccbar.py` is up to date and that the tag matches its `__version__`, and publishes a GitHub release with the changelog section, `ccbar.py`, `install.sh` and the Python package (sdist and wheel). The site workflow uploads the [site](#the-site) of that tag.
 4. Packages: `packaging/update.sh X.Y.Z` writes the new version and checksum into the AUR `PKGBUILD` (and its `.SRCINFO`) and the Homebrew formula. Copy `packaging/aur/PKGBUILD` and `.SRCINFO` to the AUR repository `ssh://aur@aur.archlinux.org/ccbar.git`, and `packaging/homebrew/ccbar.rb` to `Formula/ccbar.rb` in a `homebrew-ccbar` repository. PyPI: once pypi.org trusts `release.yml` (trusted publisher, project `ccbar-statusline`, environment `pypi`), set the repository variable `PYPI_PUBLISH` to `true` and each release is published there too.

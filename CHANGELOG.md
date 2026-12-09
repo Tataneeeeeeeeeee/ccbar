@@ -35,6 +35,14 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
   ones and says so. Commands of a gallery preset are never run. It follows the terminal's width, `NO_COLOR` and
   the ASCII mode, and the built-in themes now have a description. Help, Tab completion, docs, and tests with the
   time and the network mocked.
+- **A documentation site**, for https://ethanvertforest.fr/ccbar/: a home page, the docs with a nav and "on this
+  page", the gallery of presets and themes with their screenshots and the command to load each, and the changelog.
+  `tools/site.py` writes it from the README, `docs/`, the gallery's index files and `CHANGELOG.md` (standard library
+  only, with GitHub's anchors so links to a section keep working), into `site/`; a test and CI fail when it is out
+  of date, or a page shows a missing image or links nowhere. It works on a phone and without JavaScript, from a
+  sub-folder or from disk, and loads nothing from another site (its two fonts, under the SIL Open Font License, are
+  served with it). A workflow uploads it by SFTP on each release and by hand, only ever into the site's `ccbar`
+  folder; [Development](docs/development.md#the-site) lists the secrets it needs.
 
 ### Changed
 - **`--yes` is no longer consent to run commands in a terminal.** As for a downloaded layout, `ccbar restore --yes`
