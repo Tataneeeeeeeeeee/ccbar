@@ -138,7 +138,10 @@ h1, h2, h3, h4, h5, h6 { color: var(--head); }
 .docs.no-toc { grid-template-columns: 200px minmax(0, 1fr); padding-top: 56px; }
 .docs.changes { grid-template-columns: minmax(0, 1fr) 200px; }
 .label { margin: 0 0 10px; font-family: var(--mono); font-size: 12px; letter-spacing: 1px; text-transform: uppercase; color: var(--faint); }
-.docnav, .toc { position: sticky; top: 24px; max-height: calc(100vh - 48px); overflow-y: auto; }
+.docnav, .toc {
+  position: sticky; top: 24px; max-height: calc(100vh - 48px); overflow-y: auto;
+  scrollbar-width: thin; scrollbar-color: var(--line-2) transparent;
+}
 .docnav { font-family: var(--mono); font-size: 14px; }
 .docnav summary { display: none; }
 .docnav ul, .toc ul { list-style: none; margin: 0; padding: 0; }
