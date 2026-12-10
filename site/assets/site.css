@@ -254,6 +254,15 @@ h1, h2, h3, h4, h5, h6 { color: var(--head); }
 .share p code { color: var(--accent); }
 .cmd.big { display: inline-block; font-size: 14px; padding: 12px 14px; max-width: 100%; }
 
+/* the 404 page (its links are absolute: the server shows it at any depth) */
+.nf { padding-top: 88px; padding-bottom: 104px; }
+.nf .prompt { margin-bottom: 4px; }
+.nf-err { margin: 0 0 24px; font-family: var(--mono); font-size: 15px; color: var(--accent); }
+.nf h1 { margin: 0; font-family: var(--mono); font-weight: 800; font-size: clamp(32px, 5vw, 48px); letter-spacing: -1px; line-height: 1.15; }
+.nf-links { list-style: none; margin: 32px 0 0; padding: 0; display: grid; gap: 12px; font-family: var(--mono); font-size: 15px; }
+.nf-links li { display: grid; grid-template-columns: 11ch minmax(0, 1fr); gap: 16px; }
+.nf-links span { color: var(--faint); }
+
 /* narrower screens: "on this page" goes, then the docs nav folds into a menu above the article */
 @media (max-width: 1080px) {
   .docs { grid-template-columns: 190px minmax(0, 1fr); gap: 40px; }
@@ -279,6 +288,7 @@ h1, h2, h3, h4, h5, h6 { color: var(--head); }
   .prose pre { padding: 14px 16px; font-size: 13px; }
   .install { width: 100%; }
   .g-head { padding-top: 40px; }
+  .nf { padding-top: 48px; padding-bottom: 64px; }
   .share { padding: 20px; }
 }
 @media (prefers-reduced-motion: no-preference) {

@@ -5,8 +5,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Development · ccbar docs</title>
-<meta name="description" content="ccbar ships as a single file with no dependencies, ccbar.py, made from the modules in src/ccbar/; its test suite has no dependencies either (unittest):">
+<meta name="description" content="Development, in the ccbar docs: tests, the generated docs, releasing.">
 <meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#101113">
+<link rel="canonical" href="https://ethanvertforest.fr/ccbar/docs/development.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ccbar">
+<meta property="og:title" content="Development · ccbar docs">
+<meta property="og:description" content="Development, in the ccbar docs: tests, the generated docs, releasing.">
+<meta property="og:url" content="https://ethanvertforest.fr/ccbar/docs/development.html">
+<meta property="og:image" content="https://ethanvertforest.fr/ccbar/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ccbar&#x27;s framed status line, under the title: Build your own Claude Code status line.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Development · ccbar docs">
+<meta name="twitter:description" content="Development, in the ccbar docs: tests, the generated docs, releasing.">
+<meta name="twitter:image" content="https://ethanvertforest.fr/ccbar/assets/og.png">
+<meta name="twitter:image:alt" content="ccbar&#x27;s framed status line, under the title: Build your own Claude Code status line.">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../assets/site.css">
 <script src="../assets/site.js" defer></script>
@@ -98,9 +114,10 @@ python3 tools/site.py --check         # what a test and CI run
 python3 tools/site.py --build         # a preview in build/site/, with the screenshots: open build/site/index.html
 python3 -m http.server -d build/site  # or serve it, at http://localhost:8000/</code></pre>
 <ul>
-<li><strong>What is committed:</strong> the pages in <code>site/</code> (generated: never edit them, a test fails while they differ from what <code>tools/site.py</code> writes), and <code>site/assets/</code>, written by hand: <code>site.css</code>, <code>site.js</code> (the copy button, the docs menu on a phone, where you are in &quot;on this page&quot;; every page works without it) and the fonts. The screenshots are not copied into <code>site/</code>: the pages point at their paths in the repository (<code>docs/screenshots/…</code>, <code>presets/screenshots/…</code>), and <code>--build DIR</code> copies the ones they show next to them.</li>
+<li><strong>What is committed:</strong> the pages in <code>site/</code> with <code>404.html</code>, <code>sitemap.xml</code>, <code>robots.txt</code> and <code>.htaccess</code> (generated: never edit them, a test fails while they differ from what <code>tools/site.py</code> writes), and <code>site/assets/</code>, written by hand: <code>site.css</code>, <code>site.js</code> (the copy button, the docs menu on a phone, where you are in &quot;on this page&quot;; every page works without it) and the fonts, with <code>og.png</code> (made by <code>tools/screenshots.py</code>). The screenshots are not copied into <code>site/</code>: the pages point at their paths in the repository (<code>docs/screenshots/…</code>, <code>presets/screenshots/…</code>), and <code>--build DIR</code> copies the ones they show next to them.</li>
 <li><strong>Markdown:</strong> a small converter for what the docs use (headings, paragraphs, lists, fenced code, tables, inline code, bold and italics, links, images). Headings get GitHub&#x27;s ids, so <code>docs/editor.md#settings</code> and <code>editor.html#settings</code> lead to the same place. Links are rewritten: a page of the docs to its page, <code>../README.md</code> to the home page, <code>../presets/</code> to the gallery, <code>CHANGELOG.md</code> to the changelog, any other file of the repository to GitHub. Every link is relative, as the site lives in a sub-folder and opens from disk too.</li>
 <li><strong>Checks:</strong> <code>--check</code> (and <code>tests/test_site.py</code>) fail when <code>site/</code> is out of date, or a page shows an image that does not exist, links to a page, file or anchor that does not, uses an absolute path, loads anything from another site, or has an image without alt text. A new page of <code>docs/</code> gets its page on its own; it is listed in the docs nav in the order of <code>docs/README.md</code>.</li>
+<li><strong>Search engines and link previews:</strong> each page has a description (a docs page&#x27;s is its line in the docs index), its canonical URL, Open Graph and Twitter tags and a <code>theme-color</code>, all on one base, <code>BASE</code> in <code>tools/site.py</code> (<code>https://ethanvertforest.fr/ccbar/</code>). The picture of a link preview is <code>site/assets/og.png</code>, 1200×630: the home page&#x27;s title over the framed status line, made by <code>python3 tools/screenshots.py og</code> (committed, like the screenshots). <code>tools/site.py</code> also writes <code>sitemap.xml</code> (every page), <code>robots.txt</code> (which names it: crawlers only read the one at the root of the host, so the web site&#x27;s own <code>robots.txt</code> should name <code>https://ethanvertforest.fr/ccbar/sitemap.xml</code> too), and <code>404.html</code>, which the server shows for a missing URL of the site at any depth, so its links are absolute paths (<code>/ccbar/…</code>, the one page that has them; the check reads them as the root&#x27;s). The server is told by <code>site/.htaccess</code>, <code>ErrorDocument 404 /ccbar/404.html</code>: Apache applies an <code>.htaccess</code> to its folder and the folders under it only, so it changes nothing for the rest of the web site. In a preview (from disk or <code>http.server</code>) the 404 page&#x27;s links lead nowhere: they need the site at <code>/ccbar/</code>.</li>
 <li><strong>Fonts:</strong> Inter and JetBrains Mono, both under the SIL Open Font License (their licences are in <code>site/assets/fonts/</code>), subset to Latin and the symbols the docs use and served by the site itself: no page makes a request to another site. A character they lack falls back to the system&#x27;s fonts.</li>
 </ul>
 <h3 id="uploading-it">Uploading it<a class="hash" href="#uploading-it" aria-label="Link to this section">#</a></h3>

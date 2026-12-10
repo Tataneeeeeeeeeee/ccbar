@@ -14,6 +14,7 @@ site = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(site)
 
 PAGES, PROBLEMS = site.generate()
+HTML = site.html_pages(PAGES)  # PAGES has sitemap.xml, robots.txt and .htaccess too
 
 
 def md(text, link=lambda href, image: href):
@@ -36,7 +37,7 @@ class UpToDate(unittest.TestCase):
 
     def test_version_and_footer(self):
         version = site.version(ROOT)
-        for page, text in PAGES.items():
+        for page, text in HTML.items():
             with self.subTest(page):
                 self.assertIn(f"ccbar {version} · ", text)
                 self.assertIn('<a href="https://ethanvertforest.fr/">ethanvertforest.fr</a>', text)
@@ -97,11 +98,104 @@ class Checks(unittest.TestCase):
         self.assertTrue(any("nope.py leads nowhere" in p for p in b.problems), b.problems)
 
     def test_the_generated_site_has_none_of_them(self):
-        for page, text in PAGES.items():
+        for page, text in HTML.items():
             with self.subTest(page):
-                self.assertNotRegex(text, r'(src|href)="/(?!/)')  # relative links only: the site is in /ccbar/
-                self.assertNotRegex(text, r'<(script|link|img)[^>]+(src|href)="(https?:)?//')
+                if page == site.NOT_FOUND:  # served at any depth: absolute paths, in /ccbar/, only
+                    self.assertNotRegex(text, r'(src|href)="(?!/ccbar/|#|https://)')
+                else:  # relative links only: the site is in /ccbar/ and opens from disk too
+                    self.assertNotRegex(text, r'(src|href)="/(?!/)')
+                self.assertNotRegex(text, r'<(script|img)[^>]+(src|href)="(https?:)?//')
+                self.assertNotRegex(text, r'<link (?!rel="canonical")[^>]*href="(https?:)?//')
                 self.assertNotIn("fonts.googleapis", text)
+
+    def test_the_404_page_links_relative_or_elsewhere(self):
+        """The 404 page needs absolute paths in /ccbar/: a relative one, or one outside /ccbar/, is caught."""
+        out = self.found({"404.html": '<a href="docs/index.html">a</a><a href="/other/x.html">b</a>'
+                                      '<a href="/ccbar/nope.html">c</a><a href="/ccbar/docs/themes.html#nope">d</a>'})
+        out = [p for p in out if p.startswith("404.html")]
+        self.assertTrue(any("docs/index.html: the 404 page is served at any depth" in p for p in out), out)
+        self.assertTrue(any("/other/x.html: the 404 page" in p for p in out), out)
+        self.assertTrue(any("/ccbar/nope.html leads nowhere" in p for p in out), out)
+        self.assertTrue(any("no #nope in docs/themes.html" in p for p in out), out)
+        self.assertEqual(self.found({"404.html": '<a href="/ccbar/">home</a><a href="#t" id="t">x</a>'}), [])
+
+    def test_canonical_and_open_graph(self):
+        page = PAGES["gallery.html"]
+        self.assertEqual(self.found({"gallery.html": page.replace('<meta property="og:image"', '<meta property="x"')}),
+                         ["gallery.html: no og:image"])
+        out = self.found({"gallery.html": page.replace('ccbar/gallery.html"', 'ccbar/changelog.html"')})
+        self.assertIn("gallery.html: canonical is https://ethanvertforest.fr/ccbar/changelog.html, not "
+                      "https://ethanvertforest.fr/ccbar/gallery.html", out)
+
+
+class Sharing(unittest.TestCase):
+    """What search engines and link previews read: canonical URLs, Open Graph and Twitter tags, the sitemap, the 404."""
+
+    def test_one_base(self):
+        self.assertEqual(site.BASE, "https://ethanvertforest.fr/ccbar/")
+        self.assertEqual(site.BASE_PATH, "/ccbar/")
+        self.assertEqual(site.canonical("index.html"), site.BASE)
+        self.assertEqual(site.canonical("docs/index.html"), site.BASE + "docs/")
+        self.assertEqual(site.canonical("docs/editor.html"), site.BASE + "docs/editor.html")
+
+    def test_every_page_has_its_tags(self):
+        for page, text in HTML.items():
+            with self.subTest(page):
+                self.assertRegex(text, r'<meta name="description" content="[^"]{30,200}">')
+                self.assertIn('<meta name="theme-color" content="#101113">', text)
+                if page == site.NOT_FOUND:
+                    self.assertIn('<meta name="robots" content="noindex">', text)
+                    self.assertNotIn("canonical", text)
+                    self.assertNotIn("og:", text)
+                    continue
+                url = site.canonical(page)
+                self.assertIn(f'<link rel="canonical" href="{url}">', text)
+                self.assertIn(f'<meta property="og:url" content="{url}">', text)
+                title = re.search(r"<title>(.*?)</title>", text).group(1)
+                description = re.search(r'<meta name="description" content="([^"]*)">', text).group(1)
+                for key in ("og:title", "twitter:title"):
+                    self.assertRegex(text, f'<meta (property|name)="{key}" content="{re.escape(title)}">')
+                for key in ("og:description", "twitter:description"):
+                    self.assertRegex(text, f'<meta (property|name)="{key}" content="{re.escape(description)}">')
+                for key in ("og:image", "twitter:image"):
+                    self.assertRegex(text, f'<meta (property|name)="{key}" content="{site.BASE}assets/og.png">')
+                self.assertIn('<meta name="twitter:card" content="summary_large_image">', text)
+                self.assertIn('<meta property="og:image:width" content="1200">', text)
+
+    def test_the_descriptions(self):
+        """The docs pages are described by their line in the docs index; no two pages share a description."""
+        found = {page: re.search(r'<meta name="description" content="([^"]*)">', text).group(1)
+                 for page, text in HTML.items()}
+        self.assertEqual(found["docs/editor.html"], "The editor, in the ccbar docs: keys and mouse, element options, "
+                         "show from a value, show only if, color thresholds, narrow terminals.")
+        self.assertTrue(found["index.html"].startswith("Build your own Claude Code status line"))
+        self.assertEqual(len(set(found.values())), len(found))
+
+    def test_the_picture(self):
+        """og.png is made by tools/screenshots.py (recipe "og"), 1200x630 and small."""
+        spec = importlib.util.spec_from_file_location("ccbar_screenshots", os.path.join(ROOT, "tools", "screenshots.py"))
+        shots = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(shots)
+        self.assertEqual(shots.recipes()["og"][0], "site/" + site.OG_IMAGE[0])
+        path = os.path.join(ROOT, "site", *site.OG_IMAGE[0].split("/"))
+        self.assertEqual(site.image_size(path), (1200, 630))
+        self.assertLess(os.path.getsize(path), 80_000)
+
+    def test_the_sitemap(self):
+        import xml.etree.ElementTree as ET
+        ns = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
+        urls = [u.text for u in ET.fromstring(PAGES["sitemap.xml"].encode()).iter(ns + "loc")]
+        self.assertEqual(urls, [site.canonical(p) for p in HTML if p != site.NOT_FOUND])
+        self.assertEqual(len(urls), len(HTML) - 1)
+        self.assertIn(site.BASE + "docs/themes.html", urls)
+        self.assertIn(f"Sitemap: {site.BASE}sitemap.xml", PAGES["robots.txt"].splitlines())
+
+    def test_the_htaccess_only_sets_the_404_page(self):
+        """Apache applies ccbar/.htaccess to ccbar/ and below only; it sets nothing but the 404 page there, by path
+        (a URL would make Apache redirect, and the status would not be 404)."""
+        lines = [line for line in PAGES[".htaccess"].splitlines() if line.strip() and not line.startswith("#")]
+        self.assertEqual(lines, ["ErrorDocument 404 /ccbar/404.html"])
+        self.assertIn(site.NOT_FOUND, PAGES)
 
 
 class Links(unittest.TestCase):
