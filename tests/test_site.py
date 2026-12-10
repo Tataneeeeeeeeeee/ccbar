@@ -322,6 +322,85 @@ class Demo(unittest.TestCase):
         self.assertEqual((found["LIGHT_BG"], found["LIGHT_FG"]), (site.LIGHT_BG, site.LIGHT_FG))
 
 
+class CopyButtons(unittest.TestCase):
+    """A copy button on every command of the gallery, the install command and every code block of the docs, the
+    home page and the changelog: hidden in the page, shown by site.js where the Clipboard API is."""
+
+    BUTTON = '<button type="button" class="copy" aria-label="{}" hidden>copy</button>'
+
+    def test_every_code_block_has_one(self):
+        button = self.BUTTON.format(site.UI["copy_code"])
+        blocks = 0
+        for page, text in HTML.items():
+            with self.subTest(page):
+                text = re.sub(r'<figure class="term demo".*?</figure>', "", text, flags=re.S)  # the demo is no code
+                pres = re.findall(r"<pre\b[^>]*>", text)
+                wrapped = re.findall(r'<div class="copyable"><pre tabindex="0"><code[^>]*>.*?</code></pre>(<button[^>]*>[^<]*</button>)</div>',
+                                     text, re.S)
+                self.assertEqual(len(wrapped), len(pres))
+                self.assertEqual(set(wrapped) | {button}, {button})
+                blocks += len(pres)
+        self.assertGreater(blocks, 20)
+        self.assertIn('<div class="copyable"><pre', PAGES["docs/commands.html"])
+
+    def test_every_command_of_the_gallery_and_the_install_command(self):
+        import json
+        button = self.BUTTON.format(site.UI["copy_command"])
+        gallery = PAGES["gallery.html"]
+        commands = []
+        with open(os.path.join(ROOT, "presets", "index.json"), encoding="utf-8") as f:
+            commands += [f"ccbar load gallery/{p['name']}" for p in json.load(f)]
+        with open(os.path.join(ROOT, "presets", "themes", "index.json"), encoding="utf-8") as f:
+            commands += [f"ccbar theme add gallery/{t['name']}" for t in json.load(f)]
+        for cmd in commands + ["ccbar share my-bar"]:
+            with self.subTest(cmd):
+                self.assertRegex(gallery, r'<code class="cmd[^"]*"><span class="ps" aria-hidden="true">\$ </span>'
+                                 + re.escape(cmd) + "</code>" + re.escape(button) + "</div>")
+        self.assertEqual(gallery.count('class="copy"'), len(commands) + 1)
+        self.assertRegex(PAGES["index.html"], r'<div class="install">\n<span class="ps" aria-hidden="true">\$</span>'
+                                              r"<code>curl [^<]+ \| sh</code>\n" + re.escape(button))
+
+    def test_the_live_region_and_the_words(self):
+        """One live region on each page with a button, which has the words site.js shows; site.js has none of its
+        own, so that the site can be translated in tools/site.py."""
+        with open(os.path.join(ROOT, "site", "assets", "site.js"), encoding="utf-8") as f:
+            js = f.read()
+        read = set(re.findall(r'getAttribute\("(data-[\w-]+)"\)', js))
+        self.assertEqual(read, {"data-copied", "data-copied-status", "data-copy-failed", "data-copy-failed-status"})
+        for page, text in HTML.items():
+            with self.subTest(page):
+                regions = re.findall(r'<p class="sr-only" id="copy-status" role="status" aria-live="polite"([^>]*)></p>', text)
+                self.assertEqual(len(regions), 1 if 'class="copy"' in text else 0)
+                self.assertEqual(text.count('class="copy"'), text.count('class="copy" aria-label="'))
+                self.assertEqual(text.count('class="copy"'), len(re.findall(r'<button type="button" class="copy"[^>]* hidden>', text)))
+                for attr in read if regions else ():
+                    key = attr[5:].replace("-", "_")
+                    self.assertIn(f'{attr}="{site.esc(site.UI[key])}"', regions[0])
+        for words in site.UI.values():
+            self.assertNotIn(f'"{words}"', js)
+
+    def test_the_script(self):
+        with open(os.path.join(ROOT, "site", "assets", "site.js"), encoding="utf-8") as f:
+            js = f.read()
+        self.assertIn("navigator.clipboard && navigator.clipboard.writeText", js)  # else the buttons stay hidden
+        self.assertIn('querySelectorAll(".ps")', js)  # copied without the prompt
+        self.assertIn(r'.replace(/\n+$/, "")', js)  # and without a trailing newline
+        self.assertNotIn("execCommand", js)
+        node = shutil.which("node")
+        if node:
+            import subprocess
+            out = subprocess.run([node, "--check", os.path.join(ROOT, "site", "assets", "site.js")],
+                                 capture_output=True, text=True)
+            self.assertEqual(out.returncode, 0, out.stderr)
+
+    def test_not_in_the_search_index(self):
+        """The index has the text of the docs, without the buttons' word after each code block."""
+        import json
+        index = json.loads(re.search(r"^ccbarSearchIndex\((.*)\);$", PAGES["search-index.js"], re.M).group(1))
+        commands = next(body for _p, hid, _h, body in index["sections"] if hid == "commands-and-configuration")
+        self.assertIn("ccbar path print the config file path A folder of its own", commands)
+
+
 class Search(unittest.TestCase):
     """The search index of the docs (search-index.js) and the box that uses it (assets/search.js)."""
 

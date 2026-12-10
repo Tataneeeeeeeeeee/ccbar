@@ -53,9 +53,8 @@
 <p class="lede">Pick elements, place them anywhere on a three-zone grid, style and frame them — in a visual terminal editor that shows the result live.</p>
 <div class="cta">
 <div class="install">
-<span class="ps" aria-hidden="true">$</span><code id="install-cmd">curl -fsSL https://raw.githubusercontent.com/Tataneeeeeeeeeee/ccbar/main/install.sh | sh</code>
-<button type="button" class="copy" data-copy="install-cmd" hidden>copy</button>
-<span class="sr-only" role="status" aria-live="polite"></span>
+<span class="ps" aria-hidden="true">$</span><code>curl -fsSL https://raw.githubusercontent.com/Tataneeeeeeeeeee/ccbar/main/install.sh | sh</code>
+<button type="button" class="copy" aria-label="Copy the command" hidden>copy</button>
 </div>
 <a class="btn" href="docs/index.html">Read the docs</a>
 </div>
@@ -372,27 +371,27 @@
 <li><strong>No dependencies</strong>: a single Python file (3.8+).</li>
 </ul>
 <h2 id="install">Install<a class="hash" href="#install" aria-label="Link to this section">#</a></h2>
-<pre tabindex="0"><code class="language-sh">curl -fsSL https://raw.githubusercontent.com/Tataneeeeeeeeeee/ccbar/main/install.sh | sh</code></pre>
+<div class="copyable"><pre tabindex="0"><code class="language-sh">curl -fsSL https://raw.githubusercontent.com/Tataneeeeeeeeeee/ccbar/main/install.sh | sh</code></pre><button type="button" class="copy" aria-label="Copy the code" hidden>copy</button></div>
 <p>This puts <code>ccbar</code> in <code>~/.local/bin</code>. Then hook it into Claude Code and open the editor:</p>
-<pre tabindex="0"><code class="language-sh">ccbar install   # sets the statusLine command in ~/.claude/settings.json
-ccbar           # open the editor</code></pre>
+<div class="copyable"><pre tabindex="0"><code class="language-sh">ccbar install   # sets the statusLine command in ~/.claude/settings.json
+ccbar           # open the editor</code></pre><button type="button" class="copy" aria-label="Copy the code" hidden>copy</button></div>
 <p><code>ccbar install</code> keeps your previous status line (and a backup of <code>settings.json</code> as <code>settings.json.bak-ccbar</code>); <code>ccbar uninstall</code> puts it back.</p>
 <p>To install a specific version, pass its tag (see the <a href="https://github.com/Tataneeeeeeeeeee/ccbar/releases" rel="noopener">releases</a> and the <a href="changelog.html">changelog</a>):</p>
-<pre tabindex="0"><code class="language-sh">curl -fsSL https://raw.githubusercontent.com/Tataneeeeeeeeeee/ccbar/main/install.sh | CCBAR_REF=v1.1.0 sh</code></pre>
+<div class="copyable"><pre tabindex="0"><code class="language-sh">curl -fsSL https://raw.githubusercontent.com/Tataneeeeeeeeeee/ccbar/main/install.sh | CCBAR_REF=v1.1.0 sh</code></pre><button type="button" class="copy" aria-label="Copy the code" hidden>copy</button></div>
 <p>With <a href="https://pipx.pypa.io" rel="noopener">pipx</a> instead (the Python package is named <code>ccbar-statusline</code>, the command is still <code>ccbar</code>):</p>
-<pre tabindex="0"><code class="language-sh">pipx install git+https://github.com/Tataneeeeeeeeeee/ccbar</code></pre>
+<div class="copyable"><pre tabindex="0"><code class="language-sh">pipx install git+https://github.com/Tataneeeeeeeeeee/ccbar</code></pre><button type="button" class="copy" aria-label="Copy the code" hidden>copy</button></div>
 <p>A copy installed by a package manager is updated by it (<code>pipx upgrade ccbar-statusline</code>), not by <code>ccbar update</code>, and <code>ccbar install</code> then points Claude Code at its <code>ccbar</code> command, which keeps working across upgrades. Packaging files for the AUR and a Homebrew tap are in <a href="https://github.com/Tataneeeeeeeeeee/ccbar/tree/main/packaging" rel="noopener">packaging/</a>.</p>
 <p>Requirements: Python 3.8+. It looks best in a terminal with Unicode and 256 colors; without them, see <a href="docs/troubleshooting.html#terminals-without-unicode">ASCII mode</a> and <a href="docs/troubleshooting.html#no-colors"><code>NO_COLOR</code></a>.</p>
 <h4 id="windows">Windows<a class="hash" href="#windows" aria-label="Link to this section">#</a></h4>
 <p>The shell installer is for Linux and macOS (and WSL). On Windows, install the package with pipx or pip, which also brings <code>windows-curses</code> for the editor, then hook it in:</p>
-<pre tabindex="0"><code class="language-powershell">pipx install git+https://github.com/Tataneeeeeeeeeee/ccbar   # or: py -m pip install --user git+https://github.com/Tataneeeeeeeeeee/ccbar
+<div class="copyable"><pre tabindex="0"><code class="language-powershell">pipx install git+https://github.com/Tataneeeeeeeeeee/ccbar   # or: py -m pip install --user git+https://github.com/Tataneeeeeeeeeee/ccbar
 ccbar install
-ccbar</code></pre>
+ccbar</code></pre><button type="button" class="copy" aria-label="Copy the code" hidden>copy</button></div>
 <p><code>ccbar install</code> writes the full path of <code>ccbar.exe</code> in double quotes, which both cmd.exe and the Git Bash that Claude Code uses on Windows can run. Everything works as on the other systems, desktop alerts included (a toast from Windows PowerShell). <code>cmd</code> elements run their command with cmd.exe, so use commands it understands. Use Windows Terminal, whose fonts have the bar and block characters.</p>
 <h3 id="update">Update<a class="hash" href="#update" aria-label="Link to this section">#</a></h3>
-<pre tabindex="0"><code class="language-sh">ccbar update                 # install the latest version
+<div class="copyable"><pre tabindex="0"><code class="language-sh">ccbar update                 # install the latest version
 ccbar update --check         # only tell whether there is one
-ccbar update --ref v1.0.0    # install a given version (downgrades included)</code></pre>
+ccbar update --ref v1.0.0    # install a given version (downgrades included)</code></pre><button type="button" class="copy" aria-label="Copy the code" hidden>copy</button></div>
 <p><code>ccbar update</code> downloads <code>ccbar.py</code>, checks it and replaces the installed file; your config and presets are not touched. It prints what the new version brings, and the editor shows it too the next time it opens (<a href="docs/editor.html#whats-new">What&#x27;s new</a>). In a git checkout of this repository, use <code>git pull</code> instead.</p>
 <h2 id="getting-started">Getting started<a class="hash" href="#getting-started" aria-label="Link to this section">#</a></h2>
 <p>Run <code>ccbar</code>. The first time, three steps pick a layout, colors, and whether Claude Code shows it now. Then the editor: your status line at the top, drawn with sample data, and under it the inspector for the selected element. Select an element with the arrow keys, move it with <code>⇧</code> + arrows, add one with <code>a</code>, change its options with <code>⏎</code>, and save with <code>s</code>; once ccbar is installed, Claude Code shows the new layout at its next refresh. <code>tab</code> goes through the views in the header: Themes (<code>t</code>), Presets and the gallery (<code>o</code>), Usage (<code>$</code>) and Settings (<code>g</code>). The bottom line shows the keys for what you are doing, <code>?</code> all of them.</p>
@@ -411,6 +410,7 @@ ccbar update --ref v1.0.0    # install a given version (downgrades included)</co
 </div>
 </section>
 </main>
+<p class="sr-only" id="copy-status" role="status" aria-live="polite" data-copied="copied" data-copied-status="Copied to the clipboard" data-copy-failed="select it" data-copy-failed-status="Could not copy: the text is selected, copy it with the keyboard"></p>
 <footer class="foot">
 <div class="wrap foot-in">
 <span>ccbar 2.6.0 · <a href="https://github.com/Tataneeeeeeeeeee/ccbar/blob/main/LICENSE" rel="noopener">MIT</a></span>

@@ -6,6 +6,11 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 ## [Unreleased]
 
 ### Added
+- **Copy buttons on the site.** Every command of the gallery (`ccbar load gallery/…`, `ccbar theme add
+  gallery/…`, `ccbar share`) and every code block of the docs and the changelog has a copy button, as the install
+  command of the home page had: it copies the command without its `$ ` prompt, or the block as shown, comments
+  included. It says "copied", to a screen reader too, works with the keyboard and on a touch screen, and is not
+  shown without JavaScript or where the browser cannot copy.
 - **The site is ready for search engines and link previews.** Each page has its own description, a canonical
   URL, Open Graph and Twitter card tags with a preview picture (the framed status line under the title, made from
   the repository like the screenshots), and a theme color. The site has a `sitemap.xml`, a `robots.txt` naming it,
