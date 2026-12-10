@@ -293,6 +293,70 @@ class Demo(unittest.TestCase):
         self.assertEqual((found["LIGHT_BG"], found["LIGHT_FG"]), (site.LIGHT_BG, site.LIGHT_FG))
 
 
+class Search(unittest.TestCase):
+    """The search index of the docs (search-index.js) and the box that uses it (assets/search.js)."""
+
+    @classmethod
+    def setUpClass(cls):
+        import json
+        text = PAGES["search-index.js"]
+        cls.index = json.loads(re.search(r"^ccbarSearchIndex\((.*)\);$", text, re.M).group(1))
+        cls.sections = [(cls.index["pages"][p][0], hid, heading, body) for p, hid, heading, body in cls.index["sections"]]
+
+    def test_every_heading_of_the_docs_in_order(self):
+        want = []
+        for name in site.doc_pages(ROOT):
+            page = "docs/" + ("index" if name == "README" else name) + ".html"
+            article = re.search(r'<article class="prose">(.*)</article>', PAGES[page], re.S).group(1)
+            for hid, inner in re.findall(r'<h[1-6] id="([^"]+)">(.*?)<a class="hash"', article, re.S):
+                want.append((page, hid, site.plain(inner)))
+        self.assertEqual([s[:3] for s in self.sections], want)
+        self.assertEqual([p for p, _t in self.index["pages"]],
+                         ["docs/" + ("index" if n == "README" else n) + ".html" for n in site.doc_pages(ROOT)])
+
+    def test_every_anchor_exists(self):
+        for page, hid, heading, _body in self.sections:
+            with self.subTest(f"{page}#{hid}"):
+                self.assertIn(page, PAGES)
+                self.assertRegex(PAGES[page], f'<h[1-6] id="{re.escape(hid)}">')
+                self.assertNotIn("#", heading)  # the heading's link is not part of it
+
+    def test_the_text(self):
+        bodies = {f"{p}#{h}": b for p, h, _x, b in self.sections}
+        self.assertIn("run ccbar doctor", bodies["docs/troubleshooting.html#troubleshooting"])
+        self.assertIn("ccbar theme add gallery/ember", bodies["docs/themes.html#colors-and-themes"])  # code too
+        for key, body in bodies.items():
+            with self.subTest(key):
+                self.assertNotRegex(body, r"</?(a|p|code|strong|em|td|li|pre)\b|&(lt|gt|amp|quot);|\s\s")
+        titles = dict(self.index["pages"])
+        self.assertEqual(titles["docs/editor.html"], "The editor")
+
+    def test_small(self):
+        self.assertLess(len(PAGES["search-index.js"].encode("utf-8")), 150_000)
+
+    def test_the_box_is_hidden_without_js(self):
+        for page, text in HTML.items():
+            with self.subTest(page):
+                self.assertIn('<form class="search" role="search" hidden>', text)
+                self.assertIn('role="combobox"', text)
+                src = re.search(r'<script src="([^"]*assets/search\.js)" defer></script>', text).group(1)
+                self.assertTrue(src.startswith("/ccbar/") if page == site.NOT_FOUND else not src.startswith("/"))
+
+    def test_the_script(self):
+        with open(os.path.join(ROOT, "site", "assets", "search.js"), encoding="utf-8") as f:
+            js = f.read()
+        self.assertIn('"search-index.js"', js)  # loaded from the site's root, beside the pages
+        self.assertNotRegex(js, r"https?://|fetch\(|innerHTML")  # no other site; results built as nodes
+        for key in ('"/"', '"ArrowDown"', '"ArrowUp"', '"Enter"', '"Escape"'):
+            self.assertIn(key, js)
+        node = shutil.which("node")
+        if node:
+            import subprocess
+            out = subprocess.run([node, "--check", os.path.join(ROOT, "site", "assets", "search.js")],
+                                 capture_output=True, text=True)
+            self.assertEqual(out.returncode, 0, out.stderr)
+
+
 class Links(unittest.TestCase):
     def link(self, href, source="docs/themes.md", page="docs/themes.html"):
         return site.Builder(ROOT).linker(source, page)(href, False)

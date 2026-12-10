@@ -593,6 +593,7 @@ class Builder:
         self.docs = doc_pages(root)
         self.pages = {}
         self.problems = []
+        self.index = {"pages": [], "sections": []}  # the search index of the docs (search-index.js)
 
     # links
 
@@ -666,12 +667,14 @@ class Builder:
 <link rel="icon" href="{up}assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="{up}assets/site.css">
 <script src="{up}assets/site.js" defer></script>
+<script src="{up}assets/search.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to the content</a>
 <header class="top">
 <div class="wrap top-in">
 <a class="brand" href="{rel('index.html', page)}">ethanvertforest.fr<span>/ccbar</span></a>
+{SEARCH_FORM}
 <nav class="top-nav" aria-label="Site">{links}</nav>
 </div>
 </header>
@@ -738,6 +741,17 @@ class Builder:
                 f'<nav class="pager" aria-label="Previous and next pages">{"".join(pager)}</nav>\n</article>\n'
                 f'{self.toc(md, "on this page", (1,) + levels)}\n</div>')
         self.pages[page] = self.frame(page, f"{title} · ccbar docs", body, "docs", self.summary(name, title, article))
+        self.indexed(page, title, article)
+
+    def indexed(self, page, title, article):
+        """Add a docs page to the search index: a section per heading, with its text up to the next heading."""
+        number = len(self.index["pages"])
+        self.index["pages"].append([page, title])
+        parts = re.split(r'<h([1-6]) id="([^"]+)">(.*?)</h\1>', article, flags=re.S)
+        for i in range(1, len(parts), 4):
+            heading = plain(re.sub(r'<a class="hash"[^>]*>.*?</a>', "", parts[i + 2]))
+            body = re.sub(r"</?(p|li|td|th|tr|pre|ul|ol|table|thead|tbody|div|br)\b[^>]*>", " ", parts[i + 3])
+            self.index["sections"].append([number, parts[i + 1], heading, " ".join(plain(body).split())])
 
     def summary(self, name, title, article):
         """A docs page's description: its line in the docs index ("What is in it"), else its first sentence."""
@@ -883,8 +897,13 @@ class Builder:
         self.pages[page] = re.sub(r'(href|src)="(?![a-z][a-z0-9+.-]*:|#|/)', lambda m: f'{m.group(1)}="{BASE_PATH}', text)
 
     def files(self):
-        """sitemap.xml, robots.txt and .htaccess, from the pages."""
-        urls = "".join(f"<url><loc>{esc(canonical(p))}</loc></url>\n" for p in self.pages if p != NOT_FOUND)
+        """sitemap.xml, robots.txt, .htaccess and search-index.js, from the pages."""
+        # JSON in a script, loaded when the search box is first used: a script loads from disk too, where fetch()
+        # cannot read a file
+        self.pages["search-index.js"] = (f"/* {GENERATED[5:-4]}. The search index of the docs: pages [path, title], "
+                                         "sections [page, heading id, heading, text] */\nccbarSearchIndex("
+                                         + json.dumps(self.index, ensure_ascii=False, separators=(",", ":")) + ");\n")
+        urls = "".join(f"<url><loc>{esc(canonical(p))}</loc></url>\n" for p in html_pages(self.pages) if p != NOT_FOUND)
         self.pages["sitemap.xml"] = ('<?xml version="1.0" encoding="UTF-8"?>\n'
                                      '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls + "</urlset>\n")
         # Crawlers read robots.txt at the root of a host only: this one, in ccbar/, is for whoever looks; the root's
@@ -904,6 +923,17 @@ class Builder:
         self.not_found()
         self.files()
         return self.pages
+
+
+SEARCH_FORM = """<form class="search" role="search" hidden>
+<label class="sr-only" for="search-q">Search the docs</label>
+<input id="search-q" type="search" placeholder="search the docs" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list" aria-describedby="search-help">
+<kbd class="search-key" aria-hidden="true">/</kbd>
+<span class="sr-only" id="search-help">Press / to come here, the arrows to choose a result, Enter to open it, Escape to close them.</span>
+<ul id="search-results" class="search-results" role="listbox" aria-label="Results" hidden></ul>
+<p class="search-none" hidden></p>
+<p class="sr-only" role="status" aria-live="polite"></p>
+</form>"""  # shown by assets/search.js: hidden without JS
 
 
 def canonical(page):
