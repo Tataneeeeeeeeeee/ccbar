@@ -5,6 +5,13 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 
 ## [Unreleased]
 
+### Added
+- **The site is ready for search engines and link previews.** Each page has its own description, a canonical
+  URL, Open Graph and Twitter card tags with a preview picture (the framed status line under the title, made from
+  the repository like the screenshots), and a theme color. The site has a `sitemap.xml`, a `robots.txt` naming it,
+  and a 404 page in its style, which the server shows for any missing page of `ccbar/` (an `.htaccess` for that
+  folder only).
+
 ### Changed
 - **The site is uploaded by FTP, as the Portfolio is.** The site workflow now uses the same action
   (FTP-Deploy-Action, pinned to its commit) and the same four secrets as the rest of the web site: `FTP_SERVER`,

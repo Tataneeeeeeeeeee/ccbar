@@ -10,7 +10,8 @@
 Each screenshot is a recipe: a preview of a layout, or ccbar's editor run in a pseudo-terminal with keys
 sent to it. Every run starts from an empty ccbar folder and the built-in presets, at a frozen instant, in
 English and UTC; the gallery comes from this checkout, not from the network. A few of them (TRANSLATED) are
-also made in every language that has a table, into docs/screenshots/<lang>/, for docs/languages.md. Making them needs pyte, Pillow,
+also made in every language that has a table, into docs/screenshots/<lang>/, for docs/languages.md. One is no page's:
+og (site/assets/og.png), the picture of the site's link previews. Making them needs pyte, Pillow,
 fontTools and the DejaVu fonts (see tools/screenshot.py), and a pseudo-terminal for the editor (Linux, macOS).
 """
 import functools
@@ -29,6 +30,7 @@ PAGES = ["README.md", "docs/*.md", "presets/README.md", "presets/themes/README.m
 FOLDERS = ["docs/screenshots", "presets/screenshots", "presets/themes/screenshots"]  # and their folders, as fr/
 # The screenshots also made in each language but English: the status line, the editor, a view and the welcome screen
 TRANSLATED = ("statusline-framed", "editor", "editor-settings", "welcome")
+OG = "site/assets/og.png"  # the site's link preview: no page shows it, tools/site.py names it in each page's head
 
 
 def languages():
@@ -259,6 +261,44 @@ def gallery():
     return out
 
 
+def og_image(out):
+    """The picture a link to the site shows (Open Graph, 1200x630): the home page's title over the framed status line,
+    in the site's colors and fonts (site/assets/fonts/, which Pillow's FreeType reads as WOFF2)."""
+    def make():
+        from PIL import Image, ImageDraw, ImageFont
+        from screenshot import screenshot
+        with Env() as env:
+            env.setup(preset="framed")
+            path = os.path.join(env.tmp, "line.png")
+            screenshot(env.preview(columns=96), 92, path)
+            with Image.open(path) as shot:
+                line = shot.convert("RGBA")
+        bg, green, accent, head, dim = "#101113", "#7fb38a", "#e8a184", "#f3eee4", "#9a968d"  # site/assets/site.css
+
+        def font(size, weight):
+            f = ImageFont.truetype(os.path.join(ROOT, "site", "assets", "fonts", "jetbrains-mono.woff2"), size,
+                                   layout_engine=ImageFont.Layout.BASIC)
+            f.set_variation_by_axes([weight])
+            return f
+        w, h, pad = 1200, 630, 64
+        img = Image.new("RGB", (w, h), bg)
+        d = ImageDraw.Draw(img)
+        small, title = font(26, 400), font(60, 800)
+        d.text((pad, 52), "~ $ ccbar", font=small, fill=green)
+        x = pad + small.getlength("~ $ ccbar") + 10
+        d.rectangle([x, 56, x + 13, 56 + 28], fill=accent)
+        for i, text in enumerate(("Build your own Claude", "Code status line.")):
+            d.text((pad, 112 + i * 74), text, font=title, fill=head)
+        width = w - 2 * pad
+        line = line.resize((width, round(line.height * width / line.width)), Image.LANCZOS)
+        top = 290
+        img.paste(line, (pad, top), line)
+        d.text((pad, h - 52), "ethanvertforest.fr", font=small, fill=dim, anchor="ls")
+        d.text((pad + small.getlength("ethanvertforest.fr"), h - 52), "/ccbar", font=small, fill=accent, anchor="ls")
+        img.quantize(256, dither=Image.Dither.NONE).save(os.path.join(ROOT, out), optimize=True)
+    return out, make
+
+
 DOWN = ["DOWN"]
 
 
@@ -310,6 +350,8 @@ def english():
         "themes": themes_grid("docs/screenshots/themes.png"),
         "trends": trends("docs/screenshots/trends.png"),
         **gallery(),
+        # not a page's: the picture of the site's link previews (tools/site.py names it in each page's head)
+        "og": og_image(OG),
     }
 
 
@@ -345,7 +387,7 @@ def problems():
             out.append(f"{path} (shown in {', '.join(pages)}) has no recipe in tools/screenshots.py")
         if not os.path.exists(os.path.join(ROOT, path)):
             out.append(f"{path} (shown in {', '.join(pages)}) does not exist: python3 tools/screenshots.py")
-    for path in sorted((files | made) - set(used)):
+    for path in sorted((files | made) - set(used) - {OG}):
         out.append(f"{path} is shown by no page")
     return out
 
