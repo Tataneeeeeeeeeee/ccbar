@@ -31,6 +31,9 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
   between the nav and "on this page", its tables, code and screenshots up to that full width while its paragraphs
   keep a readable line length. The changelog's list of versions is on the left, as the docs nav. Phones and
   tablets are as before.
+- **The workflows run on Node.js 24.** The GitHub Actions they use move to their releases on Node.js 24
+  (checkout v7, setup-python v7, setup-node v7, upload-artifact v7, download-artifact v8, FTP-Deploy-Action
+  v4.4.0, still pinned to its commit), so their runs no longer warn that Node.js 20 is deprecated.
 
 ## [2.6.0] - 2026-12-09
 

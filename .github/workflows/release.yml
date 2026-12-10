@@ -11,7 +11,7 @@ jobs:
   release:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Check that ccbar.py is generated from src/ccbar/
         run: python3 tools/bundle.py --check
       - name: Check that the tag matches __version__
@@ -40,7 +40,7 @@ jobs:
         run: |
           gh release create "$GITHUB_REF_NAME" ccbar.py install.sh dist/* --title "ccbar $GITHUB_REF_NAME" \
             --notes-file notes.md
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: dist
           path: dist/
@@ -55,7 +55,7 @@ jobs:
     permissions:
       id-token: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: dist
           path: dist/

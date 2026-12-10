@@ -25,8 +25,8 @@ jobs:
           - os: windows-latest
             python: "3.13"
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python }}
       - name: curses on Windows
@@ -52,7 +52,7 @@ jobs:
     name: curl installer
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: shellcheck
         run: shellcheck install.sh packaging/update.sh
       - name: Install this commit with the one-liner
@@ -85,7 +85,7 @@ jobs:
     name: Site and its upload
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: site/ is generated from the docs, and builds
         run: |
           python3 tools/site.py --check
@@ -103,7 +103,7 @@ jobs:
             sed 's/.*uses: *//' | sort -u)
           printf '%s\n' "$pins"
           test "$(printf '%s\n' "$pins" | wc -l)" = 1
-          printf '%s\n' "$pins" | grep -Eq '@[0-9a-f]{40} # v4\.3\.5$'
+          printf '%s\n' "$pins" | grep -Eq '@[0-9a-f]{40} # v4\.4\.0$'
           if grep -Eq '^ *dangerous-clean-slate:' .github/workflows/site.yml; then exit 1; fi
       - name: An FTP server on the runner, with the web site's root as the Portfolio has it
         run: |
@@ -123,7 +123,7 @@ jobs:
       # Portfolio deploys with this same action and its own state file. The steps below use the action as site.yml
       # does, but for the port (2121, no root needed) and the server.
       - name: The Portfolio deploys into root/
-        uses: SamKirkland/FTP-Deploy-Action@8e83cea8672e3fbcbb9fdafff34debf6ae4c5f65 # v4.3.5
+        uses: SamKirkland/FTP-Deploy-Action@110f9186c050f71550953127052e77650219c287 # v4.4.0
         with: {server: 127.0.0.1, username: ci, password: ci-pass, protocol: ftp, port: 2121,
                local-dir: "${{ runner.temp }}/portfolio/", server-dir: root/}
       - name: A file already in root/ccbar/, and FTP_SERVER_DIR=root
@@ -135,7 +135,7 @@ jobs:
           echo old > "$RUNNER_TEMP/ftp/root/ccbar/old.html"
           echo "dir=$(python3 tools/site.py --deploy-dir)" >> "$GITHUB_OUTPUT"
       - name: Upload the site, first time
-        uses: SamKirkland/FTP-Deploy-Action@8e83cea8672e3fbcbb9fdafff34debf6ae4c5f65 # v4.3.5
+        uses: SamKirkland/FTP-Deploy-Action@110f9186c050f71550953127052e77650219c287 # v4.4.0
         with: {server: 127.0.0.1, username: ci, password: ci-pass, protocol: ftp, port: 2121,
                local-dir: "${{ runner.temp }}/site/", server-dir: "${{ steps.first.outputs.dir }}"}
       - name: The site is in root/ccbar/, nothing else changed; then a page and a folder go, and FTP_SERVER_DIR=root/ccbar
@@ -152,7 +152,7 @@ jobs:
           rm -r "$RUNNER_TEMP/site2/.ftp-deploy-sync-state.json" "$RUNNER_TEMP/site2/changelog.html" "$RUNNER_TEMP/site2/presets"
           echo "dir=$(python3 tools/site.py --deploy-dir)" >> "$GITHUB_OUTPUT"
       - name: Upload the site, a page and a folder fewer
-        uses: SamKirkland/FTP-Deploy-Action@8e83cea8672e3fbcbb9fdafff34debf6ae4c5f65 # v4.3.5
+        uses: SamKirkland/FTP-Deploy-Action@110f9186c050f71550953127052e77650219c287 # v4.4.0
         with: {server: 127.0.0.1, username: ci, password: ci-pass, protocol: ftp, port: 2121,
                local-dir: "${{ runner.temp }}/site2/", server-dir: "${{ steps.second.outputs.dir }}"}
       - name: Deleted inside root/ccbar/ only; then the Portfolio drops a page
@@ -164,7 +164,7 @@ jobs:
           diff -r -x .ftp-deploy-sync-state.json -x ccbar "$RUNNER_TEMP/portfolio" "$r"
           rm "$RUNNER_TEMP/portfolio/dropped.html"
       - name: The Portfolio deploys again
-        uses: SamKirkland/FTP-Deploy-Action@8e83cea8672e3fbcbb9fdafff34debf6ae4c5f65 # v4.3.5
+        uses: SamKirkland/FTP-Deploy-Action@110f9186c050f71550953127052e77650219c287 # v4.4.0
         with: {server: 127.0.0.1, username: ci, password: ci-pass, protocol: ftp, port: 2121,
                local-dir: "${{ runner.temp }}/portfolio/", server-dir: root/}
       - name: The Portfolio's deletion left root/ccbar/ alone
@@ -182,8 +182,8 @@ jobs:
     name: pipx package
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
       - name: Build the sdist and the wheel
@@ -211,8 +211,8 @@ jobs:
     name: Windows package
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
       - name: Install the package

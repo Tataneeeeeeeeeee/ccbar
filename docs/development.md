@@ -88,7 +88,7 @@ python3 -m http.server -d build/site  # or serve it, at http://localhost:8000/
 
 ### Uploading it
 
-`.github/workflows/site.yml` builds the site from the tag and uploads it by FTP on each release tag (`v*`), and by hand: **Actions › Site › Run workflow**, on `main` or a tag, or `gh workflow run site.yml --ref main` (it builds the ref you choose). It never runs on a pull request. It uploads as the [Portfolio](https://github.com/Tataneeeeeeeeeee/Portfolio) repository does the rest of the web site, with the same action ([FTP-Deploy-Action](https://github.com/SamKirkland/FTP-Deploy-Action) v4.3.5, pinned to its commit), plain FTP on port 21 and the same four secrets.
+`.github/workflows/site.yml` builds the site from the tag and uploads it by FTP on each release tag (`v*`), and by hand: **Actions › Site › Run workflow**, on `main` or a tag, or `gh workflow run site.yml --ref main` (it builds the ref you choose). It never runs on a pull request. It uploads as the [Portfolio](https://github.com/Tataneeeeeeeeeee/Portfolio) repository does the rest of the web site, with the same action ([FTP-Deploy-Action](https://github.com/SamKirkland/FTP-Deploy-Action), v4.4.0 here, pinned to its commit: the Portfolio's v4.3.5 differs only by Node.js 24 and by skipping a folder already gone when it deletes one, with the same record of the last upload), plain FTP on port 21 and the same four secrets.
 
 It reads these repository secrets: create them in **Settings › Secrets and variables › Actions › New repository secret** of this repository, with **the same values as in the Portfolio repository**. A release tag pushed before they exist leaves a warning and uploads nothing; a run by hand fails, naming the ones missing.
 
