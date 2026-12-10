@@ -540,6 +540,7 @@ class Builder:
         card_html = "\n".join(f'<li class="card">\n<p class="card-k">{k}</p>\n<h2>{h}</h2>\n<p>{esc(p)}</p>\n</li>'
                               for k, h, p in cards)
         body = f"""<section class="wrap hero" aria-labelledby="hero-title">
+<div class="hero-text">
 <p class="prompt" aria-hidden="true">~ $ ccbar<span class="cursor"></span></p>
 <h1 id="hero-title">Build your own Claude Code status line.</h1>
 <p class="lede">{esc(lede)}</p>
@@ -550,6 +551,7 @@ class Builder:
 <span class="sr-only" role="status" aria-live="polite"></span>
 </div>
 <a class="btn" href="docs/index.html">Read the docs</a>
+</div>
 </div>
 <figure class="term">
 <img src="{hero_img}" alt="A framed status line made with ccbar"{dims}>
@@ -623,8 +625,8 @@ class Builder:
         text = re.sub(r"^## \[Unreleased\]\s*\n(?=## |\[|\Z)", "", text, flags=re.M)  # empty between releases
         md = self.markdown(text, "CHANGELOG.md", page)
         article = md.html()
-        body = (f'<div class="wrap docs changes">\n<article class="prose">\n{article}\n</article>\n'
-                f'{self.toc(md, "versions", (2,))}\n</div>')
+        body = (f'<div class="wrap docs changes">\n{self.toc(md, "versions", (2,))}\n<article class="prose">\n{article}\n'
+                '</article>\n</div>')
         self.pages[page] = self.frame(page, "Changelog · ccbar", body, "changelog", "What changed in each version of ccbar.")
 
     def build(self):

@@ -21,6 +21,39 @@
 </header>
 <main id="main">
 <div class="wrap docs changes">
+<aside class="toc" aria-labelledby="toc-title">
+<p class="label" id="toc-title">versions</p>
+<ul>
+<li class="l2"><a href="#unreleased">Unreleased</a></li>
+<li class="l2"><a href="#260---2026-12-09">2.6.0 - 2026-12-09</a></li>
+<li class="l2"><a href="#252---2026-12-08">2.5.2 - 2026-12-08</a></li>
+<li class="l2"><a href="#251---2026-12-08">2.5.1 - 2026-12-08</a></li>
+<li class="l2"><a href="#250---2026-12-08">2.5.0 - 2026-12-08</a></li>
+<li class="l2"><a href="#240---2026-12-07">2.4.0 - 2026-12-07</a></li>
+<li class="l2"><a href="#230---2026-12-06">2.3.0 - 2026-12-06</a></li>
+<li class="l2"><a href="#220---2026-12-06">2.2.0 - 2026-12-06</a></li>
+<li class="l2"><a href="#210---2026-12-06">2.1.0 - 2026-12-06</a></li>
+<li class="l2"><a href="#200---2026-12-05">2.0.0 - 2026-12-05</a></li>
+<li class="l2"><a href="#1160---2026-12-04">1.16.0 - 2026-12-04</a></li>
+<li class="l2"><a href="#1150---2026-12-03">1.15.0 - 2026-12-03</a></li>
+<li class="l2"><a href="#1140---2026-12-03">1.14.0 - 2026-12-03</a></li>
+<li class="l2"><a href="#1130---2026-12-03">1.13.0 - 2026-12-03</a></li>
+<li class="l2"><a href="#1121---2026-12-03">1.12.1 - 2026-12-03</a></li>
+<li class="l2"><a href="#1120---2026-12-03">1.12.0 - 2026-12-03</a></li>
+<li class="l2"><a href="#1110---2026-12-03">1.11.0 - 2026-12-03</a></li>
+<li class="l2"><a href="#1100---2026-12-02">1.10.0 - 2026-12-02</a></li>
+<li class="l2"><a href="#190---2026-12-02">1.9.0 - 2026-12-02</a></li>
+<li class="l2"><a href="#180---2026-12-02">1.8.0 - 2026-12-02</a></li>
+<li class="l2"><a href="#170---2026-12-02">1.7.0 - 2026-12-02</a></li>
+<li class="l2"><a href="#160---2026-12-02">1.6.0 - 2026-12-02</a></li>
+<li class="l2"><a href="#150---2026-12-02">1.5.0 - 2026-12-02</a></li>
+<li class="l2"><a href="#140---2026-12-02">1.4.0 - 2026-12-02</a></li>
+<li class="l2"><a href="#130---2026-12-02">1.3.0 - 2026-12-02</a></li>
+<li class="l2"><a href="#120---2026-12-02">1.2.0 - 2026-12-02</a></li>
+<li class="l2"><a href="#110---2026-12-02">1.1.0 - 2026-12-02</a></li>
+<li class="l2"><a href="#100---2026-12-02">1.0.0 - 2026-12-02</a></li>
+</ul>
+</aside>
 <article class="prose">
 <h1 id="changelog">Changelog<a class="hash" href="#changelog" aria-label="Link to this section">#</a></h1>
 <p>All notable changes to ccbar. Versions follow <a href="https://semver.org" rel="noopener">semantic versioning</a>; each one is a
@@ -33,6 +66,12 @@
 <code>FTP_USERNAME</code>, <code>FTP_PASSWORD</code> and <code>FTP_SERVER_DIR</code>, the site&#x27;s root, with the same values. It uploads into that
 root&#x27;s <code>ccbar/</code> folder only, and deletes there only what it uploaded before and the site no longer has. The SFTP
 script and its secrets are gone; CI runs the upload against an FTP server, next to a Portfolio it leaves alone.</li>
+<li><strong>The site takes the full width of the screen.</strong> No more centered column: every page, header and footer
+included, spans the window with side padding that grows with it. The gallery gets more columns as the screen
+widens, the home page puts its screenshot beside the text on a wide screen, and the docs article fills the space
+between the nav and &quot;on this page&quot;, its tables, code and screenshots up to that full width while its paragraphs
+keep a readable line length. The changelog&#x27;s list of versions is on the left, as the docs nav. Phones and
+tablets are as before.</li>
 </ul>
 <h2 id="260---2026-12-09"><a href="https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.5.2...v2.6.0" rel="noopener">2.6.0</a> - 2026-12-09<a class="hash" href="#260---2026-12-09" aria-label="Link to this section">#</a></h2>
 <p>The desktop alerts now warn before a quota or the context runs out at your pace, <code>ccbar restore</code> shows what it
@@ -680,39 +719,6 @@ separators, ornaments, frames, colors and backgrounds, live preview with sample 
 <li>One-line curl installer.</li>
 </ul>
 </article>
-<aside class="toc" aria-labelledby="toc-title">
-<p class="label" id="toc-title">versions</p>
-<ul>
-<li class="l2"><a href="#unreleased">Unreleased</a></li>
-<li class="l2"><a href="#260---2026-12-09">2.6.0 - 2026-12-09</a></li>
-<li class="l2"><a href="#252---2026-12-08">2.5.2 - 2026-12-08</a></li>
-<li class="l2"><a href="#251---2026-12-08">2.5.1 - 2026-12-08</a></li>
-<li class="l2"><a href="#250---2026-12-08">2.5.0 - 2026-12-08</a></li>
-<li class="l2"><a href="#240---2026-12-07">2.4.0 - 2026-12-07</a></li>
-<li class="l2"><a href="#230---2026-12-06">2.3.0 - 2026-12-06</a></li>
-<li class="l2"><a href="#220---2026-12-06">2.2.0 - 2026-12-06</a></li>
-<li class="l2"><a href="#210---2026-12-06">2.1.0 - 2026-12-06</a></li>
-<li class="l2"><a href="#200---2026-12-05">2.0.0 - 2026-12-05</a></li>
-<li class="l2"><a href="#1160---2026-12-04">1.16.0 - 2026-12-04</a></li>
-<li class="l2"><a href="#1150---2026-12-03">1.15.0 - 2026-12-03</a></li>
-<li class="l2"><a href="#1140---2026-12-03">1.14.0 - 2026-12-03</a></li>
-<li class="l2"><a href="#1130---2026-12-03">1.13.0 - 2026-12-03</a></li>
-<li class="l2"><a href="#1121---2026-12-03">1.12.1 - 2026-12-03</a></li>
-<li class="l2"><a href="#1120---2026-12-03">1.12.0 - 2026-12-03</a></li>
-<li class="l2"><a href="#1110---2026-12-03">1.11.0 - 2026-12-03</a></li>
-<li class="l2"><a href="#1100---2026-12-02">1.10.0 - 2026-12-02</a></li>
-<li class="l2"><a href="#190---2026-12-02">1.9.0 - 2026-12-02</a></li>
-<li class="l2"><a href="#180---2026-12-02">1.8.0 - 2026-12-02</a></li>
-<li class="l2"><a href="#170---2026-12-02">1.7.0 - 2026-12-02</a></li>
-<li class="l2"><a href="#160---2026-12-02">1.6.0 - 2026-12-02</a></li>
-<li class="l2"><a href="#150---2026-12-02">1.5.0 - 2026-12-02</a></li>
-<li class="l2"><a href="#140---2026-12-02">1.4.0 - 2026-12-02</a></li>
-<li class="l2"><a href="#130---2026-12-02">1.3.0 - 2026-12-02</a></li>
-<li class="l2"><a href="#120---2026-12-02">1.2.0 - 2026-12-02</a></li>
-<li class="l2"><a href="#110---2026-12-02">1.1.0 - 2026-12-02</a></li>
-<li class="l2"><a href="#100---2026-12-02">1.0.0 - 2026-12-02</a></li>
-</ul>
-</aside>
 </div>
 </main>
 <footer class="foot">
