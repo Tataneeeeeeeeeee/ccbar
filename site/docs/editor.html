@@ -216,8 +216,8 @@
 <p>Percentages turn yellow at 50% and red at 80% (the settings, <code>g</code>). Any element with a value can have its own <strong>Yellow from</strong> and <strong>Red from</strong>, in its unit: the cost red from $10, the cost rate yellow from $5/h, the weekly quota yellow from 30% while the context keeps 50%. The element is then green, yellow or red by its value, whatever its color. On percentages <code>0</code> keeps the global threshold; elsewhere <code>0</code> means no such level. The prompt cache (where more is better) and lines +/- (already green and red) do not have them.</p>
 <h2 id="narrow-terminals">Narrow terminals<a class="hash" href="#narrow-terminals" aria-label="Link to this section">#</a></h2>
 <p>When Claude Code runs in a narrow pane, a row that does not fit is cut at the right, so the right zone disappears first. Give elements a <strong>Hide if narrow</strong> level instead: <code>0</code> (the default) never hides, <code>1</code> is hidden first, then <code>2</code>, and so on. When a row is too wide, ccbar first makes its bars narrower (quotas, context, spend; widest first, down to 5 columns). If that is not enough, it hides the row&#x27;s level-1 elements, then its level-2 ones, until it fits; bars and rules get back the space that frees. Bars that have the same width at full size keep the same width when they shrink, so stacked bars (5h above 7d) stay lined up. The built-in presets already use it, e.g. <code>minimal</code>:</p>
-<pre tabindex="0"><code>90 columns │Opus 5.5  my-app main                                   ▰▰▱▱▱ 42%  5h ▰▰▰▰▰▱▱▱  63%  $1.84
-40 columns │Opus 5.5     ▰▰▱▱▱ 42%  5h ▰▰▰▰▰▱▱▱  63%</code></pre>
+<div class="copyable"><pre tabindex="0"><code>90 columns │Opus 5.5  my-app main                                   ▰▰▱▱▱ 42%  5h ▰▰▰▰▰▱▱▱  63%  $1.84
+40 columns │Opus 5.5     ▰▰▱▱▱ 42%  5h ▰▰▰▰▰▱▱▱  63%</code></pre><button type="button" class="copy" aria-label="Copy the code" hidden>copy</button></div>
 <p>The editor keeps every element on its canvas so you can select it. Press <code>w</code> to preview at another width: Claude Code&#x27;s own width (remembered from its last render), then 40, 60, 80, 100 and 120 columns. The canvas then renders exactly as Claude Code would, bars shrunk and elements hidden, and lists what is hidden; a selected element that is hidden says so.</p>
 <p class="shot"><img src="screenshots/editor-width.png" alt="Previewing at 40 columns" width="2068" height="868" loading="lazy"></p>
 <h2 id="first-launch">First launch<a class="hash" href="#first-launch" aria-label="Link to this section">#</a></h2>
@@ -268,6 +268,7 @@
 </aside>
 </div>
 </main>
+<p class="sr-only" id="copy-status" role="status" aria-live="polite" data-copied="copied" data-copied-status="Copied to the clipboard" data-copy-failed="select it" data-copy-failed-status="Could not copy: the text is selected, copy it with the keyboard"></p>
 <footer class="foot">
 <div class="wrap foot-in">
 <span>ccbar 2.6.0 · <a href="https://github.com/Tataneeeeeeeeeee/ccbar/blob/main/LICENSE" rel="noopener">MIT</a></span>
