@@ -34,6 +34,9 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 - **The workflows run on Node.js 24.** The GitHub Actions they use move to their releases on Node.js 24
   (checkout v7, setup-python v7, setup-node v7, upload-artifact v7, download-artifact v8, FTP-Deploy-Action
   v4.4.0, still pinned to its commit), so their runs no longer warn that Node.js 20 is deprecated.
+- **CI checks its workflows with actionlint.** A new job runs actionlint, with shellcheck on every `run:`
+  script, both pinned and checked against their SHA-256. The scripts it flagged in `ci.yml` are fixed: no more
+  `… | grep -q` that could fail on a broken pipe, a glob instead of `ls | grep`, `cp -R`; they check the same.
 
 ## [2.6.0] - 2026-12-09
 

@@ -116,6 +116,9 @@ tablets are as before.</li>
 <li><strong>The workflows run on Node.js 24.</strong> The GitHub Actions they use move to their releases on Node.js 24
 (checkout v7, setup-python v7, setup-node v7, upload-artifact v7, download-artifact v8, FTP-Deploy-Action
 v4.4.0, still pinned to its commit), so their runs no longer warn that Node.js 20 is deprecated.</li>
+<li><strong>CI checks its workflows with actionlint.</strong> A new job runs actionlint, with shellcheck on every <code>run:</code>
+script, both pinned and checked against their SHA-256. The scripts it flagged in <code>ci.yml</code> are fixed: no more
+<code>… | grep -q</code> that could fail on a broken pipe, a glob instead of <code>ls | grep</code>, <code>cp -R</code>; they check the same.</li>
 </ul>
 <h2 id="260---2026-12-09"><a href="https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.5.2...v2.6.0" rel="noopener">2.6.0</a> - 2026-12-09<a class="hash" href="#260---2026-12-09" aria-label="Link to this section">#</a></h2>
 <p>The desktop alerts now warn before a quota or the context runs out at your pace, <code>ccbar restore</code> shows what it
