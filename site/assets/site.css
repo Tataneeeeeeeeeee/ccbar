@@ -81,6 +81,32 @@ h1, h2, h3, h4, h5, h6 { color: var(--head); }
 .brand { font-family: var(--mono); font-size: 15px; color: var(--dim); }
 .brand span { color: var(--accent); }
 .brand:hover { color: var(--nav); }
+/* the search box (assets/search.js shows it: without JS it stays hidden) */
+.search { position: relative; flex: 0 1 380px; min-width: 200px; margin-left: auto; }
+.search input {
+  width: 100%; margin: 0; padding: 7px 38px 7px 12px; font-family: var(--mono); font-size: 14px; color: var(--text);
+  background: var(--surface); border: 1px solid var(--line-2); border-radius: 7px; -webkit-appearance: none; appearance: none;
+}
+.search input::placeholder { color: var(--faint); opacity: 1; }
+.search input:focus { border-color: var(--accent); }
+.search-key {
+  position: absolute; right: 9px; top: 50%; transform: translateY(-50%); padding: 0 6px; border: 1px solid var(--line-2);
+  border-radius: 4px; font-family: var(--mono); font-size: 12px; line-height: 18px; color: var(--faint); pointer-events: none;
+}
+.search input:focus ~ .search-key, .search input:not(:placeholder-shown) ~ .search-key { display: none; }
+@media (hover: none) { .search-key { display: none; } } /* a touch screen has no / key to press */
+.search-results, .search-none {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; width: min(640px, calc(100vw - 2 * var(--pad)));
+  margin: 0; background: var(--surface); border: 1px solid var(--line-2); border-radius: 10px;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.55);
+}
+.search-results { max-height: min(70vh, 600px); overflow-y: auto; padding: 6px; list-style: none; }
+.search-none { padding: 14px 16px; font-size: 14px; color: var(--muted); }
+.search-results a { display: block; padding: 10px 12px; border-radius: 7px; color: var(--nav); }
+.search-results li[aria-selected="true"] a { background: var(--chip); box-shadow: inset 2px 0 0 var(--accent); }
+.search-where { display: block; font-family: var(--mono); font-size: 13px; color: var(--head); }
+.search-what { display: block; margin-top: 3px; font-size: 13.5px; line-height: 1.5; color: var(--muted); overflow-wrap: anywhere; }
+.search mark { background: rgba(232, 161, 132, 0.16); color: var(--accent-hi); border-radius: 2px; }
 .top-nav { display: flex; flex-wrap: wrap; gap: 6px 24px; font-family: var(--mono); font-size: 14px; }
 .top-nav a { color: var(--nav); padding: 2px 0; }
 .top-nav a:hover, .top-nav a[aria-current="page"], .top-nav a.ext { color: var(--accent); }
@@ -122,7 +148,47 @@ h1, h2, h3, h4, h5, h6 { color: var(--head); }
 }
 .btn:hover { background: var(--accent-hi); color: #1a1410; }
 .term { margin: 56px 0 0; }
-.term img { display: block; width: 100%; } /* the screenshot is a terminal window already */
+
+/* home: ccbar demo, from ccbar's own output (tools/site.py writes every frame). The frames are as tall as each other,
+   in a strip moved a frame at a time; the text scales with the window, as a screenshot would, 92 columns wide. */
+.demo { container-type: inline-size; }
+.demo-win { --dpad: clamp(10px, 2.4cqi, 22px); border: 1px solid #3a3e48; border-radius: 12px; overflow: hidden; background: #1e2127; }
+.demo-bar { position: relative; display: flex; align-items: center; height: 30px; padding: 0 14px; }
+.demo-dots {
+  width: 52px; height: 12px;
+  background: radial-gradient(circle 6px at 6px 50%, #ff5f57 95%, transparent),
+    radial-gradient(circle 6px at 26px 50%, #febc2e 95%, transparent), radial-gradient(circle 6px at 46px 50%, #28c840 95%, transparent);
+}
+.demo-title { position: absolute; left: 0; right: 0; text-align: center; font-family: var(--mono); font-size: 12px; color: #7f848e; }
+.demo-screen {
+  font-family: var(--mono); font-variant-ligatures: none; font-size: 13px; line-height: 1.5;
+  font-size: min(22px, calc((100cqi - 2 * var(--dpad) - 2px) / (var(--cols) * 0.6)));
+  height: calc(var(--lines) * 1.5em + 2 * var(--dpad)); overflow: hidden;
+}
+.demo-frame {
+  box-sizing: border-box; height: calc(var(--lines) * 1.5em + 2 * var(--dpad)); margin: 0; padding: 0 var(--dpad) var(--dpad);
+  padding-top: calc(var(--dpad) / 2); font: inherit; line-height: inherit; white-space: pre; overflow: hidden;
+}
+.demo-frame i { display: inline-block; width: 1ch; font-style: normal; text-align: center; } /* symbols: a cell each */
+.demo-frame i.b { height: 1.2em; vertical-align: -0.26em; background: currentColor; } /* full blocks: a bar */
+.demo-strip { animation: demo-frames calc(var(--n) * 3.2s) steps(var(--n)) infinite; }
+@keyframes demo-frames { to { transform: translateY(-100%); } }
+.demo-pause:checked ~ .demo-win .demo-strip, .demo-win:hover .demo-strip { animation-play-state: paused; }
+.demo figcaption {
+  display: flex; flex-wrap: wrap; gap: 8px 16px; justify-content: space-between; align-items: center; margin-top: 12px;
+  font-family: var(--mono); font-size: 13px; color: var(--faint);
+}
+.demo figcaption code { color: var(--dim); }
+.demo-toggle {
+  cursor: pointer; user-select: none; color: var(--nav); border: 1px solid var(--line-2); border-radius: 5px; padding: 3px 10px;
+}
+.demo-toggle:hover { color: var(--head); border-color: var(--accent); }
+.demo-pause:checked ~ figcaption .demo-toggle { background: var(--accent); border-color: var(--accent); color: #1a1410; }
+.demo-pause:focus-visible ~ figcaption .demo-toggle { outline: 2px solid var(--accent); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { /* the first frame, still */
+  .demo-strip { animation: none; }
+  .demo-pause, .demo-toggle { display: none; }
+}
 @media (min-width: 1800px) { /* side by side, the text column as wide as the install command */
   .hero {
     display: grid; grid-template-columns: minmax(max-content, 1fr) minmax(0, 1.25fr); gap: var(--gap);
@@ -254,6 +320,15 @@ h1, h2, h3, h4, h5, h6 { color: var(--head); }
 .share p code { color: var(--accent); }
 .cmd.big { display: inline-block; font-size: 14px; padding: 12px 14px; max-width: 100%; }
 
+/* the 404 page (its links are absolute: the server shows it at any depth) */
+.nf { padding-top: 88px; padding-bottom: 104px; }
+.nf .prompt { margin-bottom: 4px; }
+.nf-err { margin: 0 0 24px; font-family: var(--mono); font-size: 15px; color: var(--accent); }
+.nf h1 { margin: 0; font-family: var(--mono); font-weight: 800; font-size: clamp(32px, 5vw, 48px); letter-spacing: -1px; line-height: 1.15; }
+.nf-links { list-style: none; margin: 32px 0 0; padding: 0; display: grid; gap: 12px; font-family: var(--mono); font-size: 15px; }
+.nf-links li { display: grid; grid-template-columns: 11ch minmax(0, 1fr); gap: 16px; }
+.nf-links span { color: var(--faint); }
+
 /* narrower screens: "on this page" goes, then the docs nav folds into a menu above the article */
 @media (max-width: 1080px) {
   .docs { grid-template-columns: 190px minmax(0, 1fr); gap: 40px; }
@@ -279,6 +354,8 @@ h1, h2, h3, h4, h5, h6 { color: var(--head); }
   .prose pre { padding: 14px 16px; font-size: 13px; }
   .install { width: 100%; }
   .g-head { padding-top: 40px; }
+  .search { flex-basis: 100%; margin-left: 0; }
+  .nf { padding-top: 48px; padding-bottom: 64px; }
   .share { padding: 20px; }
 }
 @media (prefers-reduced-motion: no-preference) {

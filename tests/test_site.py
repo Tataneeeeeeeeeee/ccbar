@@ -14,6 +14,7 @@ site = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(site)
 
 PAGES, PROBLEMS = site.generate()
+HTML = site.html_pages(PAGES)  # PAGES has sitemap.xml, robots.txt and .htaccess too
 
 
 def md(text, link=lambda href, image: href):
@@ -36,7 +37,7 @@ class UpToDate(unittest.TestCase):
 
     def test_version_and_footer(self):
         version = site.version(ROOT)
-        for page, text in PAGES.items():
+        for page, text in HTML.items():
             with self.subTest(page):
                 self.assertIn(f"ccbar {version} · ", text)
                 self.assertIn('<a href="https://ethanvertforest.fr/">ethanvertforest.fr</a>', text)
@@ -97,11 +98,263 @@ class Checks(unittest.TestCase):
         self.assertTrue(any("nope.py leads nowhere" in p for p in b.problems), b.problems)
 
     def test_the_generated_site_has_none_of_them(self):
-        for page, text in PAGES.items():
+        for page, text in HTML.items():
             with self.subTest(page):
-                self.assertNotRegex(text, r'(src|href)="/(?!/)')  # relative links only: the site is in /ccbar/
-                self.assertNotRegex(text, r'<(script|link|img)[^>]+(src|href)="(https?:)?//')
+                if page == site.NOT_FOUND:  # served at any depth: absolute paths, in /ccbar/, only
+                    self.assertNotRegex(text, r'(src|href)="(?!/ccbar/|#|https://)')
+                else:  # relative links only: the site is in /ccbar/ and opens from disk too
+                    self.assertNotRegex(text, r'(src|href)="/(?!/)')
+                self.assertNotRegex(text, r'<(script|img)[^>]+(src|href)="(https?:)?//')
+                self.assertNotRegex(text, r'<link (?!rel="canonical")[^>]*href="(https?:)?//')
                 self.assertNotIn("fonts.googleapis", text)
+
+    def test_the_404_page_links_relative_or_elsewhere(self):
+        """The 404 page needs absolute paths in /ccbar/: a relative one, or one outside /ccbar/, is caught."""
+        out = self.found({"404.html": '<a href="docs/index.html">a</a><a href="/other/x.html">b</a>'
+                                      '<a href="/ccbar/nope.html">c</a><a href="/ccbar/docs/themes.html#nope">d</a>'})
+        out = [p for p in out if p.startswith("404.html")]
+        self.assertTrue(any("docs/index.html: the 404 page is served at any depth" in p for p in out), out)
+        self.assertTrue(any("/other/x.html: the 404 page" in p for p in out), out)
+        self.assertTrue(any("/ccbar/nope.html leads nowhere" in p for p in out), out)
+        self.assertTrue(any("no #nope in docs/themes.html" in p for p in out), out)
+        self.assertEqual(self.found({"404.html": '<a href="/ccbar/">home</a><a href="#t" id="t">x</a>'}), [])
+
+    def test_canonical_and_open_graph(self):
+        page = PAGES["gallery.html"]
+        self.assertEqual(self.found({"gallery.html": page.replace('<meta property="og:image"', '<meta property="x"')}),
+                         ["gallery.html: no og:image"])
+        out = self.found({"gallery.html": page.replace('ccbar/gallery.html"', 'ccbar/changelog.html"')})
+        self.assertIn("gallery.html: canonical is https://ethanvertforest.fr/ccbar/changelog.html, not "
+                      "https://ethanvertforest.fr/ccbar/gallery.html", out)
+
+
+class Sharing(unittest.TestCase):
+    """What search engines and link previews read: canonical URLs, Open Graph and Twitter tags, the sitemap, the 404."""
+
+    def test_one_base(self):
+        self.assertEqual(site.BASE, "https://ethanvertforest.fr/ccbar/")
+        self.assertEqual(site.BASE_PATH, "/ccbar/")
+        self.assertEqual(site.canonical("index.html"), site.BASE)
+        self.assertEqual(site.canonical("docs/index.html"), site.BASE + "docs/")
+        self.assertEqual(site.canonical("docs/editor.html"), site.BASE + "docs/editor.html")
+
+    def test_every_page_has_its_tags(self):
+        for page, text in HTML.items():
+            with self.subTest(page):
+                self.assertRegex(text, r'<meta name="description" content="[^"]{30,200}">')
+                self.assertIn('<meta name="theme-color" content="#101113">', text)
+                if page == site.NOT_FOUND:
+                    self.assertIn('<meta name="robots" content="noindex">', text)
+                    self.assertNotIn("canonical", text)
+                    self.assertNotIn("og:", text)
+                    continue
+                url = site.canonical(page)
+                self.assertIn(f'<link rel="canonical" href="{url}">', text)
+                self.assertIn(f'<meta property="og:url" content="{url}">', text)
+                title = re.search(r"<title>(.*?)</title>", text).group(1)
+                description = re.search(r'<meta name="description" content="([^"]*)">', text).group(1)
+                for key in ("og:title", "twitter:title"):
+                    self.assertRegex(text, f'<meta (property|name)="{key}" content="{re.escape(title)}">')
+                for key in ("og:description", "twitter:description"):
+                    self.assertRegex(text, f'<meta (property|name)="{key}" content="{re.escape(description)}">')
+                for key in ("og:image", "twitter:image"):
+                    self.assertRegex(text, f'<meta (property|name)="{key}" content="{site.BASE}assets/og.png">')
+                self.assertIn('<meta name="twitter:card" content="summary_large_image">', text)
+                self.assertIn('<meta property="og:image:width" content="1200">', text)
+
+    def test_the_descriptions(self):
+        """The docs pages are described by their line in the docs index; no two pages share a description."""
+        found = {page: re.search(r'<meta name="description" content="([^"]*)">', text).group(1)
+                 for page, text in HTML.items()}
+        self.assertEqual(found["docs/editor.html"], "The editor, in the ccbar docs: keys and mouse, element options, "
+                         "show from a value, show only if, color thresholds, narrow terminals.")
+        self.assertTrue(found["index.html"].startswith("Build your own Claude Code status line"))
+        self.assertEqual(len(set(found.values())), len(found))
+
+    def test_the_picture(self):
+        """og.png is made by tools/screenshots.py (recipe "og"), 1200x630 and small."""
+        spec = importlib.util.spec_from_file_location("ccbar_screenshots", os.path.join(ROOT, "tools", "screenshots.py"))
+        shots = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(shots)
+        self.assertEqual(shots.recipes()["og"][0], "site/" + site.OG_IMAGE[0])
+        path = os.path.join(ROOT, "site", *site.OG_IMAGE[0].split("/"))
+        self.assertEqual(site.image_size(path), (1200, 630))
+        self.assertLess(os.path.getsize(path), 80_000)
+
+    def test_the_sitemap(self):
+        import xml.etree.ElementTree as ET
+        ns = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
+        urls = [u.text for u in ET.fromstring(PAGES["sitemap.xml"].encode()).iter(ns + "loc")]
+        self.assertEqual(urls, [site.canonical(p) for p in HTML if p != site.NOT_FOUND])
+        self.assertEqual(len(urls), len(HTML) - 1)
+        self.assertIn(site.BASE + "docs/themes.html", urls)
+        self.assertIn(f"Sitemap: {site.BASE}sitemap.xml", PAGES["robots.txt"].splitlines())
+
+    def test_the_htaccess_only_sets_the_404_page(self):
+        """Apache applies ccbar/.htaccess to ccbar/ and below only; it sets nothing but the 404 page there, by path
+        (a URL would make Apache redirect, and the status would not be 404)."""
+        lines = [line for line in PAGES[".htaccess"].splitlines() if line.strip() and not line.startswith("#")]
+        self.assertEqual(lines, ["ErrorDocument 404 /ccbar/404.html"])
+        self.assertIn(site.NOT_FOUND, PAGES)
+
+
+class Demo(unittest.TestCase):
+    """The home page's terminal: every step of ccbar demo, drawn from ccbar's own output."""
+
+    @classmethod
+    def setUpClass(cls):
+        home = PAGES["index.html"]
+        cls.frames = re.findall(r'<pre class="demo-frame"[^>]*>(.*?)</pre>', home, re.S)
+        cls.figure = re.search(r'<figure class="term demo".*?</figure>', home, re.S).group(0)
+
+    @staticmethod
+    def text(fragment):
+        """The frame's text as the terminal shows it: a bar's box is its blocks again."""
+        def blocks(m):
+            return "█" * int(m.group(1) or 1)
+        return site.plain(re.sub(r'<i class="b"(?: style="width:(\d+)ch")?></i>', blocks, fragment))
+
+    def test_a_frame_per_preset_and_theme(self):
+        from .helpers import ccbar
+        names = [re.match(r"<b>([^<]+)</b>", f).group(1) for f in self.frames]
+        self.assertEqual(names[0], "framed")  # first, and the one shown without motion
+        self.assertEqual(sorted(names), sorted(list(ccbar.BUILTIN_PRESETS) + list(ccbar.THEMES)))
+        for frame, name in zip(self.frames, names):
+            with self.subTest(name):
+                self.assertIn("built-in preset" if name in ccbar.BUILTIN_PRESETS else "built-in theme", frame)
+        self.assertIn(f'--n:{len(self.frames)};', self.figure)
+        self.assertTrue(self.text(self.frames[0]).rstrip().endswith(f"1/{len(self.frames)} · sample data"))
+
+    def test_the_frames_are_as_tall_as_each_other(self):
+        lines = int(re.search(r"--lines:(\d+);", self.figure).group(1))
+        for frame in self.frames:
+            self.assertEqual(frame.count("\n") + 1, lines)
+
+    def test_the_status_lines_are_ccbar_demos(self):
+        """Each frame shows the rows ccbar demo prints for its step, at the same width, instant and language."""
+        import contextlib
+        import io
+        from unittest import mock
+        from .helpers import ccbar, frozen_time, isolated, plain
+        out = io.StringIO()
+        opts = dict(presets=True, themes=True, delay=0, loop=False, gallery=False)
+        with isolated(), frozen_time(), mock.patch.dict(os.environ, {"COLUMNS": str(site.DEMO_COLUMNS)}), \
+                contextlib.redirect_stdout(io.StringIO()):
+            ccbar.run_demo(opts, out=out, tty=False)
+        printed = plain(out.getvalue())
+        for frame in self.frames:
+            rows = self.text(frame).split("\n")
+            with self.subTest(rows[0]):
+                body = [r for r in rows[3:-1] if r.strip()]
+                self.assertTrue(body)
+                self.assertIn("\n".join(body), printed)
+                self.assertIn(rows[0] + "\n" + rows[1] + "\n", printed)  # name, where it comes from, description
+
+    def test_no_motion_and_no_js_needed(self):
+        with open(os.path.join(ROOT, "site", "assets", "site.css"), encoding="utf-8") as f:
+            css = f.read()
+        reduced = re.search(r"@media \(prefers-reduced-motion: reduce\) \{(.*?)\n\}", css, re.S).group(1)
+        self.assertIn(".demo-strip { animation: none; }", reduced)
+        self.assertIn('<div class="demo-win" aria-hidden="true">', self.figure)  # the caption says what it shows
+        self.assertIn("<figcaption>", self.figure)
+        self.assertIn('<label for="demo-pause"', self.figure)
+        self.assertNotIn("<script", self.figure)
+
+    def test_ansi(self):
+        fg, bg = site.TERM_FG, site.TERM_BG
+        row, = site.ansi_html("a\x1b[31mb\x1b[1mc\x1b[0m\x1b[38;5;173md\x1b[0m\x1b[38;2;1;2;3me\x1b[39m"
+                              "\x1b[2mf\x1b[22m\x1b[7mg\x1b[0m\x1b]8;;https://x.y/\x07h\x1b]8;;\x07", fg, bg)
+        self.assertEqual(row, 'a<span style="color:#e06c75">b</span><span style="color:#e06c75;font-weight:700">c</span>'
+                              '<span style="color:#d7875f">d</span><span style="color:#010203">e</span>'
+                              '<span style="color:#868a8f">f</span><span style="color:#1e2127;background:#dcdfe4">g</span>h')
+
+    def test_symbols_keep_their_cell(self):
+        self.assertEqual(site.cell_text("a ▰▰▱ 5h ↻ <b>"), 'a <i class="g" style="width:3ch">▰▰▱</i> 5h '
+                                                         '<i class="g">↻</i> &lt;b&gt;')
+        self.assertEqual(site.cell_text("██░"), '<i class="b" style="width:2ch"></i><i class="g">░</i>')
+        self.assertEqual(site.cells("界a"), 3)
+
+    def test_the_colors_are_the_screenshots(self):
+        import ast
+        with open(os.path.join(ROOT, "tools", "screenshot.py"), encoding="utf-8") as f:
+            tree = ast.parse(f.read())
+        found = {}
+        for node in tree.body:
+            if isinstance(node, ast.Assign):
+                for t in node.targets:
+                    pairs = isinstance(t, ast.Tuple) and isinstance(node.value, ast.Tuple)
+                    names = [e.id for e in t.elts] if pairs else [getattr(t, "id", None)]
+                    values = node.value.elts if pairs else [node.value]
+                    for n, v in zip(names, values):
+                        if n in ("PALETTE", "BG", "FG", "LIGHT_BG", "LIGHT_FG"):
+                            found[n] = ast.literal_eval(v)
+        self.assertEqual(found["PALETTE"], site.PALETTE)
+        self.assertEqual((found["BG"], found["FG"]), (site.TERM_BG, site.TERM_FG))
+        self.assertEqual((found["LIGHT_BG"], found["LIGHT_FG"]), (site.LIGHT_BG, site.LIGHT_FG))
+
+
+class Search(unittest.TestCase):
+    """The search index of the docs (search-index.js) and the box that uses it (assets/search.js)."""
+
+    @classmethod
+    def setUpClass(cls):
+        import json
+        text = PAGES["search-index.js"]
+        cls.index = json.loads(re.search(r"^ccbarSearchIndex\((.*)\);$", text, re.M).group(1))
+        cls.sections = [(cls.index["pages"][p][0], hid, heading, body) for p, hid, heading, body in cls.index["sections"]]
+
+    def test_every_heading_of_the_docs_in_order(self):
+        want = []
+        for name in site.doc_pages(ROOT):
+            page = "docs/" + ("index" if name == "README" else name) + ".html"
+            article = re.search(r'<article class="prose">(.*)</article>', PAGES[page], re.S).group(1)
+            for hid, inner in re.findall(r'<h[1-6] id="([^"]+)">(.*?)<a class="hash"', article, re.S):
+                want.append((page, hid, site.plain(inner)))
+        self.assertEqual([s[:3] for s in self.sections], want)
+        self.assertEqual([p for p, _t in self.index["pages"]],
+                         ["docs/" + ("index" if n == "README" else n) + ".html" for n in site.doc_pages(ROOT)])
+
+    def test_every_anchor_exists(self):
+        for page, hid, heading, _body in self.sections:
+            with self.subTest(f"{page}#{hid}"):
+                self.assertIn(page, PAGES)
+                self.assertRegex(PAGES[page], f'<h[1-6] id="{re.escape(hid)}">')
+                self.assertNotIn("#", heading)  # the heading's link is not part of it
+
+    def test_the_text(self):
+        bodies = {f"{p}#{h}": b for p, h, _x, b in self.sections}
+        self.assertIn("run ccbar doctor", bodies["docs/troubleshooting.html#troubleshooting"])
+        self.assertIn("ccbar theme add gallery/ember", bodies["docs/themes.html#colors-and-themes"])  # code too
+        for key, body in bodies.items():
+            with self.subTest(key):
+                self.assertNotRegex(body, r"</?(a|p|code|strong|em|td|li|pre)\b|&(lt|gt|amp|quot);|\s\s")
+        titles = dict(self.index["pages"])
+        self.assertEqual(titles["docs/editor.html"], "The editor")
+
+    def test_small(self):
+        self.assertLess(len(PAGES["search-index.js"].encode("utf-8")), 150_000)
+
+    def test_the_box_is_hidden_without_js(self):
+        for page, text in HTML.items():
+            with self.subTest(page):
+                self.assertIn('<form class="search" role="search" hidden>', text)
+                self.assertIn('role="combobox"', text)
+                src = re.search(r'<script src="([^"]*assets/search\.js)" defer></script>', text).group(1)
+                self.assertTrue(src.startswith("/ccbar/") if page == site.NOT_FOUND else not src.startswith("/"))
+
+    def test_the_script(self):
+        with open(os.path.join(ROOT, "site", "assets", "search.js"), encoding="utf-8") as f:
+            js = f.read()
+        self.assertIn('"search-index.js"', js)  # loaded from the site's root, beside the pages
+        self.assertNotRegex(js, r"https?://|fetch\(|innerHTML")  # no other site; results built as nodes
+        for key in ('"/"', '"ArrowDown"', '"ArrowUp"', '"Enter"', '"Escape"'):
+            self.assertIn(key, js)
+        node = shutil.which("node")
+        if node:
+            import subprocess
+            out = subprocess.run([node, "--check", os.path.join(ROOT, "site", "assets", "search.js")],
+                                 capture_output=True, text=True)
+            self.assertEqual(out.returncode, 0, out.stderr)
 
 
 class Links(unittest.TestCase):
@@ -135,7 +388,7 @@ class Links(unittest.TestCase):
             self.assertTrue(os.path.isfile(os.path.join(dest, "assets", "site.css")))
             self.assertTrue(os.path.isfile(os.path.join(dest, "assets", "fonts", "OFL-Inter.txt")))
             shown = site.images(PAGES)
-            self.assertIn("docs/screenshots/statusline-framed.png", shown)
+            self.assertIn("docs/screenshots/editor.png", shown)
             self.assertIn("presets/themes/screenshots/amber.png", shown)
             for image in shown:
                 self.assertTrue(os.path.isfile(os.path.join(dest, *image.split("/"))), image)

@@ -5,6 +5,20 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 
 ## [Unreleased]
 
+### Added
+- **The site is ready for search engines and link previews.** Each page has its own description, a canonical
+  URL, Open Graph and Twitter card tags with a preview picture (the framed status line under the title, made from
+  the repository like the screenshots), and a theme color. The site has a `sitemap.xml`, a `robots.txt` naming it,
+  and a 404 page in its style, which the server shows for any missing page of `ccbar/` (an `.htaccess` for that
+  folder only).
+- **The home page plays `ccbar demo`.** Its terminal goes through every built-in preset and theme, with the
+  sample data and the name of each, as the command does: real status lines rendered by ccbar when the site is
+  generated, as text animated in CSS, lighter than the screenshot it replaces and sharp at any size. It pauses
+  under the mouse or with its pause button, and stays on the first frame for those who prefer less motion.
+- **Search the docs on the site.** A box in the header (`/` to reach it) finds the sections of the docs that
+  have the words you type, marks them, and opens the one you pick with the arrows and Enter. It runs in the page
+  from an index the site generates: no service, nothing sent anywhere. Without JavaScript the box is not shown.
+
 ### Changed
 - **The site is uploaded by FTP, as the Portfolio is.** The site workflow now uses the same action
   (FTP-Deploy-Action, pinned to its commit) and the same four secrets as the rest of the web site: `FTP_SERVER`,
