@@ -122,7 +122,47 @@ h1, h2, h3, h4, h5, h6 { color: var(--head); }
 }
 .btn:hover { background: var(--accent-hi); color: #1a1410; }
 .term { margin: 56px 0 0; }
-.term img { display: block; width: 100%; } /* the screenshot is a terminal window already */
+
+/* home: ccbar demo, from ccbar's own output (tools/site.py writes every frame). The frames are as tall as each other,
+   in a strip moved a frame at a time; the text scales with the window, as a screenshot would, 92 columns wide. */
+.demo { container-type: inline-size; }
+.demo-win { --dpad: clamp(10px, 2.4cqi, 22px); border: 1px solid #3a3e48; border-radius: 12px; overflow: hidden; background: #1e2127; }
+.demo-bar { position: relative; display: flex; align-items: center; height: 30px; padding: 0 14px; }
+.demo-dots {
+  width: 52px; height: 12px;
+  background: radial-gradient(circle 6px at 6px 50%, #ff5f57 95%, transparent),
+    radial-gradient(circle 6px at 26px 50%, #febc2e 95%, transparent), radial-gradient(circle 6px at 46px 50%, #28c840 95%, transparent);
+}
+.demo-title { position: absolute; left: 0; right: 0; text-align: center; font-family: var(--mono); font-size: 12px; color: #7f848e; }
+.demo-screen {
+  font-family: var(--mono); font-variant-ligatures: none; font-size: 13px; line-height: 1.5;
+  font-size: min(22px, calc((100cqi - 2 * var(--dpad) - 2px) / (var(--cols) * 0.6)));
+  height: calc(var(--lines) * 1.5em + 2 * var(--dpad)); overflow: hidden;
+}
+.demo-frame {
+  box-sizing: border-box; height: calc(var(--lines) * 1.5em + 2 * var(--dpad)); margin: 0; padding: 0 var(--dpad) var(--dpad);
+  padding-top: calc(var(--dpad) / 2); font: inherit; line-height: inherit; white-space: pre; overflow: hidden;
+}
+.demo-frame i { display: inline-block; width: 1ch; font-style: normal; text-align: center; } /* symbols: a cell each */
+.demo-frame i.b { height: 1.2em; vertical-align: -0.26em; background: currentColor; } /* full blocks: a bar */
+.demo-strip { animation: demo-frames calc(var(--n) * 3.2s) steps(var(--n)) infinite; }
+@keyframes demo-frames { to { transform: translateY(-100%); } }
+.demo-pause:checked ~ .demo-win .demo-strip, .demo-win:hover .demo-strip { animation-play-state: paused; }
+.demo figcaption {
+  display: flex; flex-wrap: wrap; gap: 8px 16px; justify-content: space-between; align-items: center; margin-top: 12px;
+  font-family: var(--mono); font-size: 13px; color: var(--faint);
+}
+.demo figcaption code { color: var(--dim); }
+.demo-toggle {
+  cursor: pointer; user-select: none; color: var(--nav); border: 1px solid var(--line-2); border-radius: 5px; padding: 3px 10px;
+}
+.demo-toggle:hover { color: var(--head); border-color: var(--accent); }
+.demo-pause:checked ~ figcaption .demo-toggle { background: var(--accent); border-color: var(--accent); color: #1a1410; }
+.demo-pause:focus-visible ~ figcaption .demo-toggle { outline: 2px solid var(--accent); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { /* the first frame, still */
+  .demo-strip { animation: none; }
+  .demo-pause, .demo-toggle { display: none; }
+}
 @media (min-width: 1800px) { /* side by side, the text column as wide as the install command */
   .hero {
     display: grid; grid-template-columns: minmax(max-content, 1fr) minmax(0, 1.25fr); gap: var(--gap);

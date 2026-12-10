@@ -11,6 +11,10 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
   the repository like the screenshots), and a theme color. The site has a `sitemap.xml`, a `robots.txt` naming it,
   and a 404 page in its style, which the server shows for any missing page of `ccbar/` (an `.htaccess` for that
   folder only).
+- **The home page plays `ccbar demo`.** Its terminal goes through every built-in preset and theme, with the
+  sample data and the name of each, as the command does: real status lines rendered by ccbar when the site is
+  generated, as text animated in CSS, lighter than the screenshot it replaces and sharp at any size. It pauses
+  under the mouse or with its pause button, and stays on the first frame for those who prefer less motion.
 
 ### Changed
 - **The site is uploaded by FTP, as the Portfolio is.** The site workflow now uses the same action
