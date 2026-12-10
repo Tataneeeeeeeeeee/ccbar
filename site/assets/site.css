@@ -150,7 +150,8 @@ h1, h2, h3, h4, h5, h6 { color: var(--head); }
 .term { margin: 56px 0 0; }
 
 /* home: ccbar demo, from ccbar's own output (tools/site.py writes every frame). The frames are as tall as each other,
-   in a strip moved a frame at a time; the text scales with the window, as a screenshot would, 92 columns wide. */
+   in a strip moved a frame at a time; the text scales with the window, as a screenshot would, 92 columns wide. Where
+   that would be under 11px (the figure under 640px), ccbar demo run 44 columns wide shows instead, up to 16px. */
 .demo { container-type: inline-size; }
 .demo-win { --dpad: clamp(10px, 2.4cqi, 22px); border: 1px solid #3a3e48; border-radius: 12px; overflow: hidden; background: #1e2127; }
 .demo-bar { position: relative; display: flex; align-items: center; height: 30px; padding: 0 14px; }
@@ -164,6 +165,11 @@ h1, h2, h3, h4, h5, h6 { color: var(--head); }
   font-family: var(--mono); font-variant-ligatures: none; font-size: 13px; line-height: 1.5;
   font-size: min(22px, calc((100cqi - 2 * var(--dpad) - 2px) / (var(--cols) * 0.6)));
   height: calc(var(--lines) * 1.5em + 2 * var(--dpad)); overflow: hidden;
+}
+.demo-screen.narrow { display: none; font-size: min(16px, calc((100cqi - 2 * var(--dpad) - 2px) / (var(--cols) * 0.6))); }
+@container (max-width: 640px) {
+  .demo-screen.wide { display: none; }
+  .demo-screen.narrow { display: block; }
 }
 .demo-frame {
   box-sizing: border-box; height: calc(var(--lines) * 1.5em + 2 * var(--dpad)); margin: 0; padding: 0 var(--dpad) var(--dpad);

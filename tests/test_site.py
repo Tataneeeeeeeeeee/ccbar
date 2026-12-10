@@ -204,8 +204,13 @@ class Demo(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         home = PAGES["index.html"]
-        cls.frames = re.findall(r'<pre class="demo-frame"[^>]*>(.*?)</pre>', home, re.S)
         cls.figure = re.search(r'<figure class="term demo".*?</figure>', home, re.S).group(0)
+        # {kind: (columns, lines, frames)}: ccbar demo 92 columns wide, and as narrow as a phone
+        cls.screens = {kind: (int(cols), int(lines), re.findall(r'<pre class="demo-frame"[^>]*>(.*?)</pre>', body, re.S))
+                       for kind, lines, cols, body in re.findall(
+                           r'<div class="demo-screen (\w+)" style="--lines:(\d+);--cols:(\d+)">(.*?)</div></div>',
+                           cls.figure, re.S)}
+        cls.frames = cls.screens["wide"][2]
 
     @staticmethod
     def text(fragment):
@@ -216,19 +221,25 @@ class Demo(unittest.TestCase):
 
     def test_a_frame_per_preset_and_theme(self):
         from .helpers import ccbar
-        names = [re.match(r"<b>([^<]+)</b>", f).group(1) for f in self.frames]
-        self.assertEqual(names[0], "framed")  # first, and the one shown without motion
-        self.assertEqual(sorted(names), sorted(list(ccbar.BUILTIN_PRESETS) + list(ccbar.THEMES)))
-        for frame, name in zip(self.frames, names):
-            with self.subTest(name):
-                self.assertIn("built-in preset" if name in ccbar.BUILTIN_PRESETS else "built-in theme", frame)
-        self.assertIn(f'--n:{len(self.frames)};', self.figure)
-        self.assertTrue(self.text(self.frames[0]).rstrip().endswith(f"1/{len(self.frames)} · sample data"))
+        self.assertEqual(sorted(self.screens), ["narrow", "wide"])
+        self.assertEqual((self.screens["wide"][0], self.screens["narrow"][0]), (site.DEMO_COLUMNS, site.DEMO_COLUMNS_NARROW))
+        for kind, (_cols, _lines, frames) in self.screens.items():
+            names = [re.match(r"<b>([^<]+)</b>", f).group(1) for f in frames]
+            self.assertEqual(names[0], "framed")  # first, and the one shown without motion
+            self.assertEqual(sorted(names), sorted(list(ccbar.BUILTIN_PRESETS) + list(ccbar.THEMES)))
+            for frame, name in zip(frames, names):
+                with self.subTest(kind=kind, name=name):
+                    self.assertIn("built-in preset" if name in ccbar.BUILTIN_PRESETS else "built-in theme", frame)
+            self.assertIn(f'--n:{len(frames)}"', self.figure)
+            self.assertTrue(self.text(frames[0]).rstrip().endswith(f"1/{len(frames)} · sample data"))
 
-    def test_the_frames_are_as_tall_as_each_other(self):
-        lines = int(re.search(r"--lines:(\d+);", self.figure).group(1))
-        for frame in self.frames:
-            self.assertEqual(frame.count("\n") + 1, lines)
+    def test_the_frames_are_as_tall_as_each_other_and_fit(self):
+        for kind, (cols, lines, frames) in self.screens.items():
+            for frame in frames:
+                with self.subTest(kind=kind, frame=frame[:40]):
+                    self.assertEqual(frame.count("\n") + 1, lines)
+                    for row in self.text(frame).split("\n"):  # nothing cut by the edge of the terminal
+                        self.assertLessEqual(site.cells(row), cols, row)
 
     def test_the_status_lines_are_ccbar_demos(self):
         """Each frame shows the rows ccbar demo prints for its step, at the same width, instant and language."""
@@ -236,19 +247,37 @@ class Demo(unittest.TestCase):
         import io
         from unittest import mock
         from .helpers import ccbar, frozen_time, isolated, plain
-        out = io.StringIO()
-        opts = dict(presets=True, themes=True, delay=0, loop=False, gallery=False)
-        with isolated(), frozen_time(), mock.patch.dict(os.environ, {"COLUMNS": str(site.DEMO_COLUMNS)}), \
-                contextlib.redirect_stdout(io.StringIO()):
-            ccbar.run_demo(opts, out=out, tty=False)
-        printed = plain(out.getvalue())
-        for frame in self.frames:
-            rows = self.text(frame).split("\n")
-            with self.subTest(rows[0]):
-                body = [r for r in rows[3:-1] if r.strip()]
-                self.assertTrue(body)
-                self.assertIn("\n".join(body), printed)
-                self.assertIn(rows[0] + "\n" + rows[1] + "\n", printed)  # name, where it comes from, description
+        for kind, (cols, _lines, frames) in self.screens.items():
+            out = io.StringIO()
+            opts = dict(presets=True, themes=True, delay=0, loop=False, gallery=False)
+            with isolated(), frozen_time(), mock.patch.dict(os.environ, {"COLUMNS": str(cols)}), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                ccbar.run_demo(opts, out=out, tty=False)
+            printed = plain(out.getvalue())
+            for frame in frames:
+                rows = self.text(frame).split("\n")
+                with self.subTest(kind=kind, step=rows[0]):
+                    body = [r for r in rows[3:-1] if r.strip()]
+                    self.assertTrue(body)
+                    self.assertIn("\n".join(body), printed)
+                    self.assertIn(rows[0] + "\n" + rows[1] + "\n", printed)  # name, where it comes from, description
+
+    def test_readable_on_a_phone(self):
+        """The 92 columns show where their text is 11px or more; under that, the narrow frames, 11px or more on a
+        360px screen; only one of them shows at a time."""
+        with open(os.path.join(ROOT, "site", "assets", "site.css"), encoding="utf-8") as f:
+            css = f.read()
+        query = re.search(r"@container \(max-width: (\d+)px\) \{(.*?)\n\}", css, re.S)
+        self.assertIsNotNone(query)
+        self.assertIn(".demo-screen.wide { display: none; }", query.group(2))
+        self.assertIn(".demo-screen.narrow { display: block; }", query.group(2))
+        self.assertRegex(css, r"\.demo-screen\.narrow \{ display: none;")
+
+        def text_px(figure, cols):  # the font size site.css gives the frames in a figure that wide
+            dpad = min(22, max(10, 0.024 * figure))
+            return (figure - 2 * dpad - 2) / (cols * 0.6)
+        self.assertGreaterEqual(text_px(int(query.group(1)) + 1, site.DEMO_COLUMNS), 11)
+        self.assertGreaterEqual(text_px(360 - 2 * 20, site.DEMO_COLUMNS_NARROW), 11)  # --pad is 20px on a phone
 
     def test_no_motion_and_no_js_needed(self):
         with open(os.path.join(ROOT, "site", "assets", "site.css"), encoding="utf-8") as f:
