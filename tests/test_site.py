@@ -198,6 +198,101 @@ class Sharing(unittest.TestCase):
         self.assertIn(site.NOT_FOUND, PAGES)
 
 
+class Demo(unittest.TestCase):
+    """The home page's terminal: every step of ccbar demo, drawn from ccbar's own output."""
+
+    @classmethod
+    def setUpClass(cls):
+        home = PAGES["index.html"]
+        cls.frames = re.findall(r'<pre class="demo-frame"[^>]*>(.*?)</pre>', home, re.S)
+        cls.figure = re.search(r'<figure class="term demo".*?</figure>', home, re.S).group(0)
+
+    @staticmethod
+    def text(fragment):
+        """The frame's text as the terminal shows it: a bar's box is its blocks again."""
+        def blocks(m):
+            return "█" * int(m.group(1) or 1)
+        return site.plain(re.sub(r'<i class="b"(?: style="width:(\d+)ch")?></i>', blocks, fragment))
+
+    def test_a_frame_per_preset_and_theme(self):
+        from .helpers import ccbar
+        names = [re.match(r"<b>([^<]+)</b>", f).group(1) for f in self.frames]
+        self.assertEqual(names[0], "framed")  # first, and the one shown without motion
+        self.assertEqual(sorted(names), sorted(list(ccbar.BUILTIN_PRESETS) + list(ccbar.THEMES)))
+        for frame, name in zip(self.frames, names):
+            with self.subTest(name):
+                self.assertIn("built-in preset" if name in ccbar.BUILTIN_PRESETS else "built-in theme", frame)
+        self.assertIn(f'--n:{len(self.frames)};', self.figure)
+        self.assertTrue(self.text(self.frames[0]).rstrip().endswith(f"1/{len(self.frames)} · sample data"))
+
+    def test_the_frames_are_as_tall_as_each_other(self):
+        lines = int(re.search(r"--lines:(\d+);", self.figure).group(1))
+        for frame in self.frames:
+            self.assertEqual(frame.count("\n") + 1, lines)
+
+    def test_the_status_lines_are_ccbar_demos(self):
+        """Each frame shows the rows ccbar demo prints for its step, at the same width, instant and language."""
+        import contextlib
+        import io
+        from unittest import mock
+        from .helpers import ccbar, frozen_time, isolated, plain
+        out = io.StringIO()
+        opts = dict(presets=True, themes=True, delay=0, loop=False, gallery=False)
+        with isolated(), frozen_time(), mock.patch.dict(os.environ, {"COLUMNS": str(site.DEMO_COLUMNS)}), \
+                contextlib.redirect_stdout(io.StringIO()):
+            ccbar.run_demo(opts, out=out, tty=False)
+        printed = plain(out.getvalue())
+        for frame in self.frames:
+            rows = self.text(frame).split("\n")
+            with self.subTest(rows[0]):
+                body = [r for r in rows[3:-1] if r.strip()]
+                self.assertTrue(body)
+                self.assertIn("\n".join(body), printed)
+                self.assertIn(rows[0] + "\n" + rows[1] + "\n", printed)  # name, where it comes from, description
+
+    def test_no_motion_and_no_js_needed(self):
+        with open(os.path.join(ROOT, "site", "assets", "site.css"), encoding="utf-8") as f:
+            css = f.read()
+        reduced = re.search(r"@media \(prefers-reduced-motion: reduce\) \{(.*?)\n\}", css, re.S).group(1)
+        self.assertIn(".demo-strip { animation: none; }", reduced)
+        self.assertIn('<div class="demo-win" aria-hidden="true">', self.figure)  # the caption says what it shows
+        self.assertIn("<figcaption>", self.figure)
+        self.assertIn('<label for="demo-pause"', self.figure)
+        self.assertNotIn("<script", self.figure)
+
+    def test_ansi(self):
+        fg, bg = site.TERM_FG, site.TERM_BG
+        row, = site.ansi_html("a\x1b[31mb\x1b[1mc\x1b[0m\x1b[38;5;173md\x1b[0m\x1b[38;2;1;2;3me\x1b[39m"
+                              "\x1b[2mf\x1b[22m\x1b[7mg\x1b[0m\x1b]8;;https://x.y/\x07h\x1b]8;;\x07", fg, bg)
+        self.assertEqual(row, 'a<span style="color:#e06c75">b</span><span style="color:#e06c75;font-weight:700">c</span>'
+                              '<span style="color:#d7875f">d</span><span style="color:#010203">e</span>'
+                              '<span style="color:#868a8f">f</span><span style="color:#1e2127;background:#dcdfe4">g</span>h')
+
+    def test_symbols_keep_their_cell(self):
+        self.assertEqual(site.cell_text("a ▰▰▱ 5h ↻ <b>"), 'a <i class="g" style="width:3ch">▰▰▱</i> 5h '
+                                                         '<i class="g">↻</i> &lt;b&gt;')
+        self.assertEqual(site.cell_text("██░"), '<i class="b" style="width:2ch"></i><i class="g">░</i>')
+        self.assertEqual(site.cells("界a"), 3)
+
+    def test_the_colors_are_the_screenshots(self):
+        import ast
+        with open(os.path.join(ROOT, "tools", "screenshot.py"), encoding="utf-8") as f:
+            tree = ast.parse(f.read())
+        found = {}
+        for node in tree.body:
+            if isinstance(node, ast.Assign):
+                for t in node.targets:
+                    pairs = isinstance(t, ast.Tuple) and isinstance(node.value, ast.Tuple)
+                    names = [e.id for e in t.elts] if pairs else [getattr(t, "id", None)]
+                    values = node.value.elts if pairs else [node.value]
+                    for n, v in zip(names, values):
+                        if n in ("PALETTE", "BG", "FG", "LIGHT_BG", "LIGHT_FG"):
+                            found[n] = ast.literal_eval(v)
+        self.assertEqual(found["PALETTE"], site.PALETTE)
+        self.assertEqual((found["BG"], found["FG"]), (site.TERM_BG, site.TERM_FG))
+        self.assertEqual((found["LIGHT_BG"], found["LIGHT_FG"]), (site.LIGHT_BG, site.LIGHT_FG))
+
+
 class Links(unittest.TestCase):
     def link(self, href, source="docs/themes.md", page="docs/themes.html"):
         return site.Builder(ROOT).linker(source, page)(href, False)
@@ -229,7 +324,7 @@ class Links(unittest.TestCase):
             self.assertTrue(os.path.isfile(os.path.join(dest, "assets", "site.css")))
             self.assertTrue(os.path.isfile(os.path.join(dest, "assets", "fonts", "OFL-Inter.txt")))
             shown = site.images(PAGES)
-            self.assertIn("docs/screenshots/statusline-framed.png", shown)
+            self.assertIn("docs/screenshots/editor.png", shown)
             self.assertIn("presets/themes/screenshots/amber.png", shown)
             for image in shown:
                 self.assertTrue(os.path.isfile(os.path.join(dest, *image.split("/"))), image)

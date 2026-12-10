@@ -13,8 +13,8 @@ relative, but for the 404 page's (it is served at any depth) and the absolute UR
 want (canonical, Open Graph, the sitemap), all on BASE. The pages and those few files are generated; site/assets/
 (CSS, JS, fonts) is written by hand, but for og.png, the link preview's picture, which tools/screenshots.py makes.
 The screenshots stay where they are in the repository: the pages point at the same paths, and --build copies them
-next to the pages.
-Standard library only, Python 3.8+.
+next to the pages. The home page's terminal plays ccbar demo: its frames are ccbar.py's own output, run at a frozen
+instant (demo_html()). Standard library only, Python 3.8+.
 """
 import html
 import json
@@ -23,7 +23,10 @@ import posixpath
 import re
 import shutil
 import struct
+import subprocess
 import sys
+import tempfile
+import unicodedata
 from html.parser import HTMLParser
 from urllib.parse import urlsplit
 
@@ -328,6 +331,211 @@ def image_size(path):
     return struct.unpack(">II", head[16:24])
 
 
+# ---------------------------------------------------------------- the demo on the home page
+
+# ccbar demo's steps (the built-in presets, then the built-in themes on the default layout), each rendered by
+# ccbar.py with the sample data, at the instant of the tests and screenshots, in English and UTC, with nothing of
+# the gallery: printed as JSON, [{kind, name, label, desc, line, light}].
+DEMO_RUNNER = r"""
+import importlib.util, json, os, sys, time
+NOW, ROOT, COLUMNS = float(sys.argv[1]), sys.argv[2], int(sys.argv[3])
+time.time = lambda: NOW
+spec = importlib.util.spec_from_file_location("ccbar", os.path.join(ROOT, "ccbar.py"))
+ccbar = importlib.util.module_from_spec(spec)
+sys.modules["ccbar"] = ccbar
+spec.loader.exec_module(ccbar)
+steps, _notes = ccbar.demo_steps(gallery=False)
+data = ccbar.sample_data()
+out = []
+for step in steps:
+    cfg = ccbar.step_config(step, {}, {})
+    cfg = dict(cfg, width=ccbar.output_width(cfg, COLUMNS))
+    palette = ccbar.THEMES.get(cfg.get("theme")) or {}
+    out.append(dict(kind=step["kind"], name=step["name"], desc=step["desc"],
+                    label=ccbar.STEP_LABELS[step["kind"], step["source"]], palette_text=palette.get("white"),
+                    line=ccbar.render_text(data, cfg, json.dumps(data), True)))
+print(json.dumps(out))
+"""
+NOW = 1_796_220_000  # Wed 2026-12-02 14:00 UTC, as in the tests and the screenshots
+DEMO_COLUMNS = 92  # as wide as the screenshots
+DEMO_FIRST = "framed"  # the frame shown first, and alone without motion
+# The terminal the demo is drawn in, as tools/screenshot.py draws the screenshots
+TERM_BG, TERM_FG = (30, 33, 39), (220, 223, 228)
+LIGHT_BG, LIGHT_FG = (248, 248, 245), (56, 58, 66)  # for a theme made for a light terminal
+PALETTE = {
+    "black": (92, 99, 112), "red": (224, 108, 117), "green": (152, 195, 121), "brown": (229, 192, 123),
+    "blue": (97, 175, 239), "magenta": (198, 120, 221), "cyan": (86, 182, 194), "white": (220, 223, 228),
+    "brightblack": (127, 132, 142), "brightred": (240, 128, 136), "brightgreen": (170, 210, 140),
+    "brightbrown": (240, 205, 140), "brightblue": (120, 190, 245), "brightmagenta": (210, 140, 230),
+    "brightcyan": (110, 200, 210), "brightwhite": (240, 240, 240),
+}
+ANSI_NAMES = ["black", "red", "green", "brown", "blue", "magenta", "cyan", "white"]
+ESCAPE = re.compile(r"\x1b\[([0-9;]*)m|\x1b\]8;;[^\x07\x1b]*(?:\x07|\x1b\\)")
+
+
+def demo_steps(root):
+    """ccbar demo's steps, from ccbar.py run in an empty home: [{kind, name, label, desc, line, light}]."""
+    with tempfile.TemporaryDirectory(prefix="ccbar-site-") as tmp:
+        env = {k: v for k, v in os.environ.items() if k not in ("NO_COLOR", "CCBAR_ASCII", "COLUMNS", "LINES")}
+        env.update(HOME=tmp, USERPROFILE=tmp, CCBAR_HOME=os.path.join(tmp, "ccbar"), CCBAR_LANG="en", TZ="UTC0",
+                   CLAUDE_CONFIG_DIR=os.path.join(tmp, "claude"), LANG="C.UTF-8", LC_ALL="C.UTF-8",
+                   PYTHONIOENCODING="utf-8")
+        out = subprocess.run([sys.executable, "-c", DEMO_RUNNER, str(NOW), root, str(DEMO_COLUMNS)], env=env, cwd=tmp,
+                             capture_output=True, text=True, encoding="utf-8")
+    if out.returncode:
+        raise SystemExit(f"ccbar demo's steps: {out.stderr.strip()}")
+    steps = json.loads(out.stdout)
+    for step in steps:  # a theme whose text color is dark is made for a light terminal
+        text = rgb(step.pop("palette_text") or "")
+        step["light"] = bool(text) and sum(text) < 3 * 128
+    return steps
+
+
+def rgb(value):
+    """A color of ccbar's output or a theme ("#rrggbb"), as (r, g, b), or None."""
+    m = re.fullmatch(r"#([0-9a-fA-F]{6})", value or "")
+    return tuple(int(m.group(1)[i:i + 2], 16) for i in (0, 2, 4)) if m else None
+
+
+def xterm(n):
+    """The color of the 256-color palette's index n."""
+    if n < 16:
+        return PALETTE[("bright" if n > 7 else "") + ANSI_NAMES[n % 8]]
+    if n < 232:
+        n -= 16
+        return tuple(0 if c == 0 else 55 + 40 * c for c in (n // 36, n // 6 % 6, n % 6))
+    return (8 + 10 * (n - 232),) * 3
+
+
+def hexcolor(c):
+    return "#%02x%02x%02x" % c
+
+
+def mix(a, b, t):
+    return tuple(round(x * (1 - t) + y * t) for x, y in zip(a, b))
+
+
+def cells(text):
+    """Terminal cells of a text: 2 for a wide character, 0 for a combining one, else 1."""
+    return sum(0 if unicodedata.combining(c) else 2 if unicodedata.east_asian_width(c) in "WF" else 1 for c in text)
+
+
+def cell_text(text):
+    """A text of the terminal as HTML: a run of symbols (box drawing, ▰, ↻…), which the site's fonts may lack and a
+    fallback font draws wider or narrower, sits in a box exactly as many cells wide, so the columns stay aligned; a
+    run of full blocks (a bar) is a box of the text's color, without the seams glyphs side by side leave."""
+    out = []
+    for run in re.findall(r"[\x20-\x7e]+|█+|[^\x20-\x7e█]+", text):
+        if run[0] < "\x7f":
+            out.append(esc(run))
+        elif run[0] == "█":
+            out.append('<i class="b"></i>' if len(run) == 1 else f'<i class="b" style="width:{len(run)}ch"></i>')
+        else:
+            n = cells(run)
+            out.append(f'<i class="g">{esc(run)}</i>' if n == 1 else f'<i class="g" style="width:{n}ch">{esc(run)}</i>')
+    return "".join(out)
+
+
+def ansi_html(text, fg, bg):
+    """ANSI text (colors, bold, dim, italics, underline, reverse; links dropped) as HTML rows of spans, drawn in a
+    terminal of fg on bg, as tools/screenshot.py draws them (dim: the color 45% of the way to the background)."""
+    rows = []
+    for line in text.rstrip("\n").split("\n"):
+        state = dict(fg=None, bg=None, bold=False, dim=False, italic=False, under=False, reverse=False)
+        spans, pos = [], 0
+
+        def emit(chunk):
+            if not chunk:
+                return
+            f, b = state["fg"] or fg, state["bg"] or bg
+            if state["reverse"]:
+                f, b = b, f
+            if state["dim"]:
+                f = mix(f, b, 0.45)
+            style = []
+            if f != fg:
+                style.append(f"color:{hexcolor(f)}")
+            if b != bg:
+                style.append(f"background:{hexcolor(b)}")
+            if state["bold"]:
+                style.append("font-weight:700")
+            if state["italic"]:
+                style.append("font-style:italic")
+            if state["under"]:
+                style.append("text-decoration:underline")
+            body = cell_text(chunk)
+            spans.append(f'<span style="{";".join(style)}">{body}</span>' if style else body)
+        for m in ESCAPE.finditer(line):
+            emit(line[pos:m.start()])
+            pos = m.end()
+            if m.group(1) is None:
+                continue  # a link: its text stays, the link goes
+            codes = [int(c) for c in m.group(1).split(";") if c] or [0]
+            i = 0
+            while i < len(codes):
+                c = codes[i]
+                if c == 0:
+                    state.update(fg=None, bg=None, bold=False, dim=False, italic=False, under=False, reverse=False)
+                elif c in (1, 2, 3, 4, 7):
+                    state[{1: "bold", 2: "dim", 3: "italic", 4: "under", 7: "reverse"}[c]] = True
+                elif c == 22:
+                    state.update(bold=False, dim=False)
+                elif c in (23, 24, 27):
+                    state[{23: "italic", 24: "under", 27: "reverse"}[c]] = False
+                elif 30 <= c <= 37 or 90 <= c <= 97:
+                    state["fg"] = PALETTE[("bright" if c >= 90 else "") + ANSI_NAMES[c % 10]]
+                elif 40 <= c <= 47 or 100 <= c <= 107:
+                    state["bg"] = PALETTE[("bright" if c >= 100 else "") + ANSI_NAMES[c % 10]]
+                elif c in (39, 49):
+                    state["fg" if c == 39 else "bg"] = None
+                elif c in (38, 48) and i + 1 < len(codes):
+                    key = "fg" if c == 38 else "bg"
+                    if codes[i + 1] == 5 and i + 2 < len(codes):
+                        state[key] = xterm(codes[i + 2])
+                        i += 2
+                    elif codes[i + 1] == 2 and i + 4 < len(codes):
+                        state[key] = tuple(codes[i + 2:i + 5])
+                        i += 4
+                i += 1
+        emit(line[pos:])
+        rows.append("".join(spans))
+    return rows
+
+
+def demo_html(root):
+    """The home page's terminal: every step of ccbar demo as a frame of the same height, DEMO_FIRST first, in a
+    strip that site.css moves a frame at a time (none without motion, paused by the checkbox or under the mouse)."""
+    steps = demo_steps(root)
+    first = next((i for i, s in enumerate(steps) if s["name"] == DEMO_FIRST and s["kind"] == "preset"), 0)
+    steps = steps[first:] + steps[:first]
+    tall = max(len(s["line"].rstrip("\n").split("\n")) for s in steps)
+    lines = 3 + tall + 2  # name, description, a blank line, the status line, a blank line, the count
+    frames = []
+    for k, step in enumerate(steps, 1):
+        bg, fg = (LIGHT_BG, LIGHT_FG) if step["light"] else (TERM_BG, TERM_FG)
+        dim = hexcolor(mix(fg, bg, 0.45))
+        name = step["name"]
+        rows = [f'<b>{esc(name)}</b>  <span style="color:{dim}">{esc(step["label"])}</span>',
+                f'<span style="color:{dim}">{esc(step["desc"])}</span>', ""]
+        rows += ansi_html(step["line"], fg, bg)
+        rows += [""] * (lines - 1 - len(rows))
+        rows.append(f'<span style="color:{dim}">{k}/{len(steps)} · sample data</span>')
+        frames.append(f'<pre class="demo-frame" style="color:{hexcolor(fg)};background:{hexcolor(bg)}">'
+                      + "\n".join(rows) + "</pre>")
+    presets = ", ".join(s["name"] for s in steps if s["kind"] == "preset")
+    themes = ", ".join(s["name"] for s in steps if s["kind"] == "theme")
+    return f"""<figure class="term demo" style="--n:{len(steps)};--lines:{lines};--cols:{DEMO_COLUMNS}">
+<input type="checkbox" id="demo-pause" class="demo-pause sr-only">
+<div class="demo-win" aria-hidden="true">
+<div class="demo-bar"><span class="demo-dots"></span><span class="demo-title">ccbar demo</span></div>
+<div class="demo-screen"><div class="demo-strip">
+{chr(10).join(frames)}
+</div></div>
+</div>
+<figcaption><span>the built-in presets and themes, as <code>ccbar demo</code> shows them<span class="sr-only">: the status line with sample data in each preset ({esc(presets)}), then in each theme ({esc(themes)})</span></span> <label for="demo-pause" class="demo-toggle">pause</label></figcaption>
+</figure>"""
+
+
 # ---------------------------------------------------------------- the site
 
 def read(root, path):
@@ -551,9 +759,6 @@ class Builder:
         install = re.search(r"^curl -fsSL \S+install\.sh \| sh$", readme, re.M).group(0)
         elements = re.search(r"\*\*(\d+) elements\*\*", readme).group(1)
         languages = ", ".join(language_names(self.root))
-        hero_img = "docs/screenshots/statusline-framed.png"
-        size = image_size(os.path.join(self.root, *hero_img.split("/")))
-        dims = f' width="{size[0]}" height="{size[1]}"' if size else ""
         # the README from its feature list to the docs list, which the docs nav beside it replaces
         features = re.search(r"^- \*\*.*?(?=^## )", readme, re.M | re.S).group(0)
         guide = re.search(r"^## Install.*?(?=^## Documentation)", readme, re.M | re.S).group(0)
@@ -584,9 +789,7 @@ class Builder:
 <a class="btn" href="docs/index.html">Read the docs</a>
 </div>
 </div>
-<figure class="term">
-<img src="{hero_img}" alt="A framed status line made with ccbar"{dims}>
-</figure>
+{demo_html(self.root)}
 </section>
 <section class="wrap" aria-label="Features">
 <ul class="cards">
