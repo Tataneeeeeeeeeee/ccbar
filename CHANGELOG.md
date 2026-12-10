@@ -11,6 +11,12 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
   `FTP_USERNAME`, `FTP_PASSWORD` and `FTP_SERVER_DIR`, the site's root, with the same values. It uploads into that
   root's `ccbar/` folder only, and deletes there only what it uploaded before and the site no longer has. The SFTP
   script and its secrets are gone; CI runs the upload against an FTP server, next to a Portfolio it leaves alone.
+- **The site takes the full width of the screen.** No more centered column: every page, header and footer
+  included, spans the window with side padding that grows with it. The gallery gets more columns as the screen
+  widens, the home page puts its screenshot beside the text on a wide screen, and the docs article fills the space
+  between the nav and "on this page", its tables, code and screenshots up to that full width while its paragraphs
+  keep a readable line length. The changelog's list of versions is on the left, as the docs nav. Phones and
+  tablets are as before.
 
 ## [2.6.0] - 2026-12-09
 
