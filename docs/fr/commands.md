@@ -1,0 +1,150 @@
+<!-- translated from docs/commands.md: source e220e142685f -->
+[ccbar](../../README.fr.md) · [Docs](README.md) · [English](../commands.md)
+
+# Commandes et configuration
+
+`ccbar --help` affiche cette liste (en anglais, comme les commandes et leurs options) ; la commande que lance Claude Code est `ccbar render`.
+
+<!-- generated: commands -->
+```
+ccbar                 open the visual editor
+ccbar render          render the status line (the command Claude Code runs; JSON on stdin)
+ccbar preview [-s]    print the status line in this terminal (-s: sample data, -w: follow changes)
+ccbar install         hook ccbar into ~/.claude/settings.json
+ccbar uninstall       restore the status line you had before ccbar
+ccbar presets         list saved and built-in presets
+ccbar save NAME       save the current layout as a preset
+ccbar load NAME|FILE|URL  switch to a preset, a layout file, gallery/NAME or a URL
+                      (the current layout goes to 'autosave')
+ccbar delete NAME     delete a saved preset
+ccbar gallery         list the presets of the online gallery (ccbar load gallery/NAME)
+ccbar export FILE     write the current layout to a file, to share it
+ccbar share NAME [PRESET]  propose your layout (or a preset) for the gallery (--theme NAME: a theme)
+ccbar themes          list the themes, yours too (ccbar theme new|add|use|delete)
+ccbar theme new|add|use|delete NAME  make, install, use or delete a theme of yours
+ccbar preview NAME    preview a preset without loading it (--theme NAME to try a theme)
+ccbar demo            show every preset and theme in turn, the gallery's too, with sample data
+                      (--presets or --themes only, --delay SECONDS, --loop, --no-gallery)
+ccbar project         which config applies in this folder (a .ccbar.json here or above)
+ccbar project init [PRESET]  create ./.ccbar.json from your layout or a preset
+ccbar trust [FILE]    let a project's .ccbar.json run its commands
+ccbar edit [FILE]     open the editor on a layout file (default: this project's .ccbar.json)
+ccbar usage           what your sessions cost, day by day (--projects, --models, --csv)
+ccbar backup [FILE]   save your config, presets and themes in one file, to move them to another machine
+                      (--history: your usage too)
+ccbar restore FILE    put a backup back, after showing what it changes (--undo: take the last restore back)
+ccbar doctor          find out why the status line does not show (or is slow)
+ccbar update          update ccbar (--check: only look · --ref TAG: install that version)
+ccbar modules         list the available elements
+ccbar completion SHELL  print the Tab completion for bash, zsh, fish or powershell (see docs/commands.md)
+                      (powershell --install: add it to your PowerShell profile, --uninstall: take it out)
+ccbar path            print the config file path
+```
+<!-- end generated -->
+
+Un dossier à part : `ccbar project`, `ccbar project init` et `ccbar edit` donnent à un dossier sa propre disposition, dans un `.ccbar.json` ([config par projet](presets.md#config-par-projet)). L'éditeur le fait aussi : `g` (Réglages), puis [Ce dossier](editor.md#ce-dossier), montre quelle disposition s'applique dans le dossier courant, y utilise la disposition que tu modifies, ou revient à la disposition globale ; et `ccbar` tout court, dans un dossier qui a sa propre disposition, modifie celle-ci.
+
+## Un tour : ccbar demo
+
+`ccbar demo` montre à quoi ccbar peut ressembler, sans rien changer : chaque preset fourni, puis ceux de la galerie, puis chaque thème, fourni ou de la galerie, chacun avec son nom, sa provenance, sa description et la status line qu'il donne. Il utilise toujours les données d'exemple, jamais tes sessions ; de ta config, il ne garde que ton thème (sur les presets) et le mode ASCII. Un thème est montré sur la disposition par défaut, et un thème de la galerie n'est pas installé pour être montré.
+
+```sh
+ccbar demo                  # tout, une étape toutes les 4 secondes ; Ctrl-C arrête
+ccbar demo --themes         # seulement les thèmes (--presets : seulement les presets)
+ccbar demo --delay 2 --loop # plus vite, et à nouveau depuis le début jusqu'à Ctrl-C
+ccbar demo --no-gallery     # seulement ceux fournis, sans le réseau
+```
+
+Dans un terminal, chaque étape prend l'écran, qui revient tel qu'il était à la fin ou sur Ctrl-C. Redirigé vers un pipe ou un fichier (`ccbar demo | less -R`), chaque étape s'affiche une fois, l'une après l'autre, sans attendre. Sans réseau, ou quand la galerie ne peut pas être téléchargée, il montre les presets et thèmes fournis et le dit. Les commandes d'un preset de la galerie ne sont jamais lancées (les presets de la galerie n'en ont aucune, et un élément `cmd` s'afficherait en `‹cmd›`). Il suit la largeur du terminal, `NO_COLOR` et le mode ASCII, comme la status line.
+
+## Complétion avec Tab
+
+`ccbar completion bash|zsh|fish|powershell` affiche un script de complétion : les commandes, les options, et les noms de tes presets et thèmes là où une commande en prend un (`ccbar load <Tab>`, `--theme <Tab>`), les fichiers aussi là où une commande prend un fichier. Active-la une fois :
+
+```sh
+ccbar completion bash > ~/.local/share/bash-completion/completions/ccbar     # bash
+echo 'eval "$(ccbar completion bash)"' >> ~/.bash_profile                      # ou ceci : le bash 3.2 de macOS
+echo 'eval "$(ccbar completion zsh)"' >> ~/.zshrc                              # zsh, après compinit
+ccbar completion fish > ~/.config/fish/completions/ccbar.fish                 # fish
+```
+
+Dans PowerShell (Windows PowerShell 5.1 ou PowerShell 7, sur n'importe quel système), une commande l'ajoute à ton profil :
+
+```powershell
+ccbar completion powershell --install
+```
+
+Elle demande à chaque PowerShell où est son profil (`$PROFILE.CurrentUserAllHosts` : sous Windows, PowerShell 7 et Windows PowerShell 5.1 ont chacun le leur, les deux le reçoivent, où que soit Documents), crée le fichier s'il le faut et ajoute un bloc entre `# >>> ccbar completion >>>` et `# <<< ccbar completion <<<`, en gardant le reste du fichier et son encodage. La relancer ne change rien. Elle prend effet dans une nouvelle session PowerShell. `ccbar completion powershell --uninstall` retire le bloc, et `ccbar uninstall` aussi.
+
+Ou ajoute toi-même la ligne à ton profil, le fichier que nomme `$PROFILE` :
+
+```powershell
+New-Item -ItemType Directory -Force (Split-Path $PROFILE) | Out-Null
+Add-Content $PROFILE 'ccbar completion powershell | Out-String | Invoke-Expression'
+```
+
+Si PowerShell dit alors que l'exécution de scripts est désactivée, il ne peut pas du tout lancer ton profil : `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` l'autorise (`--install` te prévient quand ta stratégie d'exécution le bloque). `ccbar completion pwsh` marche aussi.
+
+À chaque Tab, le script demande à `ccbar complete` ce qui convient, si bien que les nouveaux presets et thèmes apparaissent tout de suite ; rien ne passe par le réseau. Les paquets AUR et Homebrew l'installent pour bash, zsh et fish.
+
+## Passer à une autre machine
+
+Un seul fichier contient toute ta configuration, pour la passer à une autre machine (ou la garder en lieu sûr) :
+
+```sh
+ccbar backup                      # ccbar-backup-2026-12-03.json : config, presets, thèmes
+ccbar backup my.json --history    # avec ton historique d'usage aussi (- l'écrit sur stdout)
+ccbar restore my.json             # sur l'autre machine : montre ce qu'il change, puis demande
+ccbar restore --undo              # tu as changé d'avis : retour à l'état d'avant
+```
+
+**Ce que contient le fichier :** ta disposition (ses lignes, le séparateur, les seuils, la largeur, le rafraîchissement et le padding, et le preset d'où elle vient), tes réglages (thème, langue, ASCII seulement), tes budgets, tes alertes, chaque preset que tu as sauvé et chaque thème que tu as fait. Avec `--history`, ton historique d'usage aussi : le coût de chaque jour, par dossier de projet et par modèle.
+
+**Ce qui reste dehors :** ce qui appartient à cette machine ou en dit sur toi : la status line que ccbar a remplacée (`ccbar uninstall` la remet), les projets que tu as approuvés pour lancer des commandes, le `.ccbar.json` de tes dossiers de projet, la dernière entrée envoyée par Claude Code (avec ses dossiers et sa session), l'état de l'éditeur et la dernière vérification de mise à jour ; et ton historique d'usage, sauf si tu ajoutes `--history`. Une sauvegarde ne contient aucun secret propre à ccbar, mais elle contient telles quelles les commandes shell de tes éléments Commande : `ccbar backup` les liste, pour que tu vérifies qu'aucune n'a de mot de passe, de jeton ou de chemin de cette machine avant d'envoyer le fichier. Un preset ou un thème cassé à la main, qu'une restauration refuserait, est laissé de côté, et `ccbar backup` le nomme.
+
+**La restauration** vérifie tout le fichier avant d'écrire quoi que ce soit, puis montre chaque changement, partie par partie : la disposition, les réglages, les budgets et les alertes (chaque réglage qui change, de ta valeur à celle du fichier, comme la vue Réglages les affiche ; un réglage que le fichier n'a pas, venu d'un ccbar plus ancien, reste le tien), puis chaque preset et chaque thème : nouveau, remplace le tien, ou déjà identique. L'historique d'usage est fusionné, pas remplacé : chaque jour garde le montant le plus grand, si bien que restaurer deux fois ne compte rien deux fois. Elle demande avant d'écrire ; `--yes` restaure sans demander, pour les scripts. Un fichier dont les dispositions lancent des commandes shell (éléments Commande) suit la règle d'une disposition téléchargée : elles sont listées, et `--yes` ne les couvre pas : dans un terminal, elle demande quand même, ailleurs il faut aussi `--allow-commands`. Les commandes que tes propres dispositions lancent déjà n'ont pas besoin d'un nouvel accord.
+
+**Annuler :** avant d'écrire, chaque restauration garde l'état d'avant dans `~/.config/ccbar/backups/` (les 10 dernières), avec ce qu'elle ajoute. `ccbar restore --undo` revient sur la dernière, après avoir montré ce qu'il change comme toute restauration : ce que la restauration a remplacé revient, ce qu'elle a ajouté (presets, thèmes, ta config si tu n'en avais pas, les jours d'usage fusionnés) s'en va, sauf si tu l'as changé depuis. Relance-le pour refaire. Ce qu'une restauration remplace est aussi gardé à côté : chaque fichier remplacé en `.bak`, et ta disposition dans le preset `autosave`, sauf si c'est un de tes presets.
+
+## Configuration
+
+La disposition est dans `~/.config/ccbar/config.json` (définis `CCBAR_HOME` pour utiliser un autre dossier). L'éditeur l'écrit pour toi, mais c'est du simple JSON :
+
+```json
+{
+  "separator": " · ",
+  "warn": 50,
+  "crit": 80,
+  "refresh": 60,
+  "lines": [
+    {
+      "left": [{"type": "model"}, {"type": "effort"}, {"type": "dir"}, {"type": "branch"}],
+      "center": [],
+      "right": [{"type": "cost", "wrap": "⟨ ⟩"}]
+    },
+    {
+      "left": [{"type": "rule", "title": "quotas", "color": "claude"}],
+      "center": [],
+      "right": []
+    },
+    {
+      "left": [{"type": "quota_5h", "bar": "pills"}],
+      "center": [],
+      "right": [{"type": "quota_7d", "width": 0, "remaining": false}]
+    }
+  ]
+}
+```
+
+Réglages : `separator`, `separator_color`, `separator_style`, `warn` / `crit` (seuils des couleurs `auto`, en %), `width` (0 = largeur du terminal), `refresh` (secondes entre deux rafraîchissements automatiques, écrit dans le `refreshInterval` de Claude Code ; 0 = seulement sur événement), `padding`, `budget_day` / `budget_week` / `budget_month` (en $, 0 = aucun), `alerts` (notifications de bureau, `false` par défaut), `alert_at` (leur seuil de quota, en %), `alert_ahead` (minutes : une alerte quand un quota ou le contexte sera plein d'ici là au rythme actuel ; 30 par défaut, 0 = non), `ascii` (caractères ASCII seulement, `false` par défaut), `language` (`auto`, par défaut, ou une langue : `en`, `de`, `es`, `fr` ; voir plus bas).
+
+Les options d'un élément ne doivent être présentes que si elles diffèrent des valeurs par défaut ; `ccbar modules` liste les types d'éléments.
+
+## Comment ça marche
+
+Claude Code lance la commande `statusLine` de ses réglages et lui passe la session en JSON sur stdin (modèle, dossier de travail, coût, fenêtre de contexte, limites d'usage, PR…). `ccbar render` la lit, dispose chaque ligne pour la largeur du terminal (`COLUMNS`), et affiche une rangée par ligne avec des couleurs ANSI.
+
+- Claude Code retire les lignes qui ne contiennent que des espaces et les espaces en début de ligne, donc ccbar dessine les lignes vides et le début des rangées alignées à droite avec `U+2800`, un caractère blanc qui n'est pas un espace.
+- Chaque rendu enregistre la dernière entrée dans `~/.config/ccbar/last-input.json`, que l'éditeur utilise pour son aperçu avec les données réelles.
+- Un rendu ne passe jamais par le réseau, sauf pour l'élément `update` quand il est dans ta disposition : une fois par jour, il lance une vérification en arrière-plan (une requête à `api.github.com` pour la dernière release de ccbar, sans rien sur toi) et affiche ce qu'a trouvé la dernière vérification, dans `~/.config/ccbar/update-check.json`. Il n'affiche rien quand ccbar est à jour ou installé par un gestionnaire de paquets.
+- **La langue** de l'interface est l'anglais, le français, l'allemand ou l'espagnol. Par défaut, ccbar suit ta locale (`LC_ALL`, `LC_MESSAGES`, puis `LANG` : l'allemand quand elle est `de_…`, l'espagnol quand elle est `es_…`, le français quand elle est `fr_…`, sinon l'anglais). Le réglage **Langue** (`g`, sous Apparence ; `"language"` dans la config) en choisit une quelle que soit la locale, et `CCBAR_LANG=en`, `de`, `es` ou `fr` passe avant les deux, pour une commande ou un shell. Une langue que ccbar n'a pas (`CCBAR_LANG=ja`) donne l'anglais. Un nouveau réglage s'applique au prochain lancement de ccbar : la status line à son prochain rafraîchissement, l'éditeur quand tu le rouvres.

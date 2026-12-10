@@ -3,7 +3,8 @@
 (function () {
   "use strict";
 
-  // copy buttons: <button data-copy="ID"> copies the text of #ID
+  // copy buttons: <button data-copy="ID"> copies the text of #ID; the page gives the texts in its language
+  // (data-label, data-done, data-done-sr, data-failed, data-failed-sr), English by default
   function copyText(text, node) {
     if (navigator.clipboard && window.isSecureContext) {
       return navigator.clipboard.writeText(text);
@@ -24,19 +25,21 @@
     if (!source) return;
     var status = button.parentNode.querySelector("[role=status]");
     var timer = null;
+    var label = button.textContent;
+    var text = function (key, fallback) { return button.getAttribute("data-" + key) || fallback; };
     button.hidden = false;
-    button.setAttribute("aria-label", "Copy the command");
+    button.setAttribute("aria-label", text("label", "Copy the command"));
     button.addEventListener("click", function () {
       copyText(source.textContent, source).then(function () {
-        button.textContent = "copied";
-        if (status) status.textContent = "Copied to the clipboard";
+        button.textContent = text("done", "copied");
+        if (status) status.textContent = text("done-sr", "Copied to the clipboard");
       }, function () {
-        button.textContent = "select it";
-        if (status) status.textContent = "Could not copy: the command is selected, copy it with your keyboard";
+        button.textContent = text("failed", "select it");
+        if (status) status.textContent = text("failed-sr", "Could not copy: the command is selected, copy it with your keyboard");
       });
       clearTimeout(timer);
       timer = setTimeout(function () {
-        button.textContent = "copy";
+        button.textContent = label;
         if (status) status.textContent = "";
       }, 2000);
     });

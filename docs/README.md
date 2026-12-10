@@ -1,4 +1,4 @@
-[ccbar](../README.md)
+[ccbar](../README.md) · [Français](fr/README.md)
 
 # ccbar documentation
 
@@ -14,4 +14,4 @@
 | [Troubleshooting](troubleshooting.md) | `ccbar doctor`, render speed, uninstalling |
 | [Development](development.md) | Tests, the generated docs, releasing |
 
-What changed in each version: the [changelog](../CHANGELOG.md).
+What changed in each version: the [changelog](../CHANGELOG.md). These docs are in French too: [documentation en français](fr/README.md).

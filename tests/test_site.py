@@ -29,11 +29,13 @@ class UpToDate(unittest.TestCase):
         self.assertEqual(PROBLEMS, [])
 
     def test_every_doc_has_a_page(self):
-        for f in os.listdir(os.path.join(ROOT, "docs")):
-            if f.endswith(".md"):
-                self.assertIn("docs/" + ("index" if f == "README.md" else f[:-3]) + ".html", PAGES)
-        for page in ("index.html", "gallery.html", "changelog.html"):
-            self.assertIn(page, PAGES)
+        for lang in site.LANGS:
+            folder = os.path.join(ROOT, "docs", *([lang] if lang != "en" else []))
+            for f in os.listdir(folder):
+                if f.endswith(".md"):
+                    self.assertIn(site.doc_page(f[:-3], lang), PAGES)
+            for page in ("index.html", "gallery.html", "changelog.html", "404.html", "search-index.js", ".htaccess"):
+                self.assertIn(site.prefix(lang) + page, PAGES)
 
     def test_version_and_footer(self):
         version = site.version(ROOT)
@@ -41,7 +43,7 @@ class UpToDate(unittest.TestCase):
             with self.subTest(page):
                 self.assertIn(f"ccbar {version} · ", text)
                 self.assertIn('<a href="https://ethanvertforest.fr/">ethanvertforest.fr</a>', text)
-                self.assertIn('<html lang="en">', text)
+                self.assertIn(f'<html lang="{site.lang_of(page)}">', text)
                 self.assertIn('<main id="main">', text)
 
     def test_the_gallery_has_every_preset_and_theme(self):
@@ -58,11 +60,14 @@ class UpToDate(unittest.TestCase):
     def test_existing_anchors_keep_working(self):
         """A link to docs/x.md#anchor works on GitHub: the same anchor exists on the site's page."""
         from .test_docs import anchors
-        for name in site.doc_pages(ROOT):
-            page = "docs/" + ("index" if name == "README" else name) + ".html"
-            ids = set(re.findall(r' id="([^"]+)"', PAGES[page]))
-            with self.subTest(page):
-                self.assertLessEqual(anchors(os.path.join(ROOT, "docs", name + ".md")), ids)
+        for lang in site.LANGS:
+            for name, shown in site.doc_pages(ROOT, lang):
+                if shown != lang:
+                    continue
+                page = site.doc_page(name, lang)
+                ids = set(re.findall(r' id="([^"]+)"', PAGES[page]))
+                with self.subTest(page):
+                    self.assertLessEqual(anchors(os.path.join(ROOT, *site.doc_source(name, lang).split("/"))), ids)
 
 
 class Checks(unittest.TestCase):
@@ -100,12 +105,12 @@ class Checks(unittest.TestCase):
     def test_the_generated_site_has_none_of_them(self):
         for page, text in HTML.items():
             with self.subTest(page):
-                if page == site.NOT_FOUND:  # served at any depth: absolute paths, in /ccbar/, only
+                if site.is_404(page):  # served at any depth: absolute paths, in /ccbar/, only
                     self.assertNotRegex(text, r'(src|href)="(?!/ccbar/|#|https://)')
                 else:  # relative links only: the site is in /ccbar/ and opens from disk too
                     self.assertNotRegex(text, r'(src|href)="/(?!/)')
                 self.assertNotRegex(text, r'<(script|img)[^>]+(src|href)="(https?:)?//')
-                self.assertNotRegex(text, r'<link (?!rel="canonical")[^>]*href="(https?:)?//')
+                self.assertNotRegex(text, r'<link (?!rel="(canonical|alternate)")[^>]*href="(https?:)?//')
                 self.assertNotIn("fonts.googleapis", text)
 
     def test_the_404_page_links_relative_or_elsewhere(self):
@@ -143,7 +148,7 @@ class Sharing(unittest.TestCase):
             with self.subTest(page):
                 self.assertRegex(text, r'<meta name="description" content="[^"]{30,200}">')
                 self.assertIn('<meta name="theme-color" content="#101113">', text)
-                if page == site.NOT_FOUND:
+                if site.is_404(page):
                     self.assertIn('<meta name="robots" content="noindex">', text)
                     self.assertNotIn("canonical", text)
                     self.assertNotIn("og:", text)
@@ -185,9 +190,11 @@ class Sharing(unittest.TestCase):
         import xml.etree.ElementTree as ET
         ns = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
         urls = [u.text for u in ET.fromstring(PAGES["sitemap.xml"].encode()).iter(ns + "loc")]
-        self.assertEqual(urls, [site.canonical(p) for p in HTML if p != site.NOT_FOUND])
-        self.assertEqual(len(urls), len(HTML) - 1)
+        self.assertEqual(urls, [site.canonical(p) for p in HTML if not site.is_404(p)])
+        self.assertEqual(len(urls), len(HTML) - len(site.LANGS))  # a 404 page per language
         self.assertIn(site.BASE + "docs/themes.html", urls)
+        self.assertIn(site.BASE + "fr/docs/themes.html", urls)
+        self.assertIn(site.BASE + "fr/", urls)
         self.assertIn(f"Sitemap: {site.BASE}sitemap.xml", PAGES["robots.txt"].splitlines())
 
     def test_the_htaccess_only_sets_the_404_page(self):
@@ -196,6 +203,81 @@ class Sharing(unittest.TestCase):
         lines = [line for line in PAGES[".htaccess"].splitlines() if line.strip() and not line.startswith("#")]
         self.assertEqual(lines, ["ErrorDocument 404 /ccbar/404.html"])
         self.assertIn(site.NOT_FOUND, PAGES)
+        lines = [line for line in PAGES["fr/.htaccess"].splitlines() if line.strip() and not line.startswith("#")]
+        self.assertEqual(lines, ["ErrorDocument 404 /ccbar/fr/404.html"])  # fr/ and below: the French one
+        self.assertIn("fr/" + site.NOT_FOUND, PAGES)
+
+
+class Languages(unittest.TestCase):
+    """The site in each language: English at the root, French in fr/, each page linking to itself in the other."""
+
+    def test_every_page_has_the_switch(self):
+        b = site.Builder(ROOT)
+        for page, text in HTML.items():
+            lang = site.lang_of(page)
+            switch = re.search(r'<span class="langs" role="group" aria-label="[^"]+">(.*?)</span></nav>', text).group(1)
+            with self.subTest(page):
+                self.assertIn(f'<span aria-current="true" lang="{lang}">{lang}</span>', switch)
+                for other in site.LANGS:
+                    if other == lang:
+                        continue
+                    twin = b.twins(page).get(other, site.prefix(other) + "index.html")
+                    href = re.search(f'<a href="([^"]+)" hreflang="{other}"', switch).group(1)
+                    self.assertEqual(site.target(page, href), twin if not site.is_404(page) else twin)
+
+    def test_alternates(self):
+        en, fr = PAGES["docs/editor.html"], PAGES["fr/docs/editor.html"]
+        for text in (en, fr):
+            self.assertIn('<link rel="alternate" hreflang="en" href="https://ethanvertforest.fr/ccbar/docs/editor.html">', text)
+            self.assertIn('<link rel="alternate" hreflang="fr" href="https://ethanvertforest.fr/ccbar/fr/docs/editor.html">', text)
+            self.assertIn('<link rel="alternate" hreflang="x-default" href="https://ethanvertforest.fr/ccbar/docs/editor.html">', text)
+        self.assertIn('<meta property="og:locale" content="fr_FR">', fr)
+        self.assertIn('<meta property="og:locale:alternate" content="en_US">', fr)
+        self.assertIn('<link rel="canonical" href="https://ethanvertforest.fr/ccbar/fr/">', PAGES["fr/index.html"])
+        # a page only English has: no alternate, and the switch leads to the French docs' home
+        dev = PAGES["docs/development.html"]
+        self.assertNotIn('rel="alternate"', dev)
+        self.assertIn('<a href="../fr/index.html" hreflang="fr" lang="fr" aria-label="Français">fr</a>', dev)
+
+    def test_the_french_nav_links_to_the_english_development_page(self):
+        nav = re.search(r'<nav class="docnav".*?</nav>', PAGES["fr/docs/usage.html"], re.S).group(0)
+        self.assertIn('<a href="../../docs/development.html" hreflang="en">développement', nav)
+        self.assertIn("(en anglais)", nav)
+        self.assertIn('<a href="editor.html">éditeur</a>', nav)
+
+    def test_no_english_left_in_the_french_chrome(self):
+        english = ["Skip to the content", "on this page", "Read the docs", "search the docs", "Link to this section",
+                   "made by", "Table: ", "docs menu", "Previous and next pages", "sample data", "Page not found",
+                   "Made a good one?", "Copy the command", "Results"]
+        for page, text in HTML.items():
+            if site.lang_of(page) != "fr":
+                continue
+            with self.subTest(page):
+                text = re.sub(r'<div lang="en">.*?</div>\n</article>', "", text, flags=re.S)  # the changelog itself
+                text = re.sub(r"<pre\b.*?</pre>", "", text, flags=re.S)  # code: ccbar --help stays English
+                for words in english:
+                    self.assertNotIn(words, text)
+
+    def test_english_content_is_marked(self):
+        """What stays English on a French page (the changelog, the gallery's descriptions) says so to a screen reader."""
+        self.assertIn('<div lang="en">', PAGES["fr/changelog.html"])
+        self.assertRegex(PAGES["fr/gallery.html"], r'<p lang="en">[^<]+</p>')
+        self.assertIn('src="../presets/screenshots/', PAGES["fr/gallery.html"])
+
+    def test_the_french_404(self):
+        text = PAGES["fr/404.html"]
+        self.assertIn('<html lang="fr">', text)
+        self.assertIn('href="/ccbar/fr/docs/index.html"', text)
+        self.assertIn('href="/ccbar/assets/site.css"', text)
+        self.assertIn('<a href="/ccbar/404.html" hreflang="en"', text)
+
+    def test_a_wrong_alternate_or_locale_is_caught(self):
+        page = PAGES["fr/gallery.html"]
+        out = site.problems(dict(PAGES, **{"fr/gallery.html": page.replace('content="fr_FR"', 'content="en_US"')
+                                           .replace('hreflang="fr" href="https://ethanvertforest.fr/ccbar/fr/gallery.html"',
+                                                    'hreflang="fr" href="https://ethanvertforest.fr/ccbar/fr/nope.html"')}))
+        self.assertIn("fr/gallery.html: og:locale is en_US, not fr_FR", out)
+        self.assertTrue(any("alternate fr: https://ethanvertforest.fr/ccbar/fr/nope.html is not a page" in p for p in out), out)
 
 
 class Demo(unittest.TestCase):
@@ -250,6 +332,31 @@ class Demo(unittest.TestCase):
                 self.assertIn("\n".join(body), printed)
                 self.assertIn(rows[0] + "\n" + rows[1] + "\n", printed)  # name, where it comes from, description
 
+    def test_the_french_frames_are_ccbar_demo_in_french(self):
+        """The French home page plays ccbar demo as it shows in French: labels, descriptions and status lines."""
+        import contextlib
+        import io
+        import tempfile as tf
+        from unittest import mock
+        from .helpers import frozen_time, isolated, load, plain
+        frames = re.findall(r'<pre class="demo-frame"[^>]*>(.*?)</pre>', PAGES["fr/index.html"], re.S)
+        self.assertEqual(len(frames), len(self.frames))
+        with tf.TemporaryDirectory() as home:
+            fr = load("ccbar_site_fr", {"CCBAR_LANG": "fr", "CCBAR_HOME": os.path.join(home, "ccbar"), "HOME": home})
+            out = io.StringIO()
+            opts = dict(presets=True, themes=True, delay=0, loop=False, gallery=False)
+            with isolated(fr), frozen_time(), mock.patch.dict(os.environ, {"COLUMNS": str(site.DEMO_COLUMNS)}), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                fr.run_demo(opts, out=out, tty=False)
+        printed = plain(out.getvalue())
+        for frame in frames:
+            rows = self.text(frame).split("\n")
+            with self.subTest(rows[0]):
+                self.assertRegex(rows[0], "(preset|thème) fourni$")
+                self.assertIn(rows[0] + "\n" + rows[1] + "\n", printed)
+                self.assertIn("\n".join(r for r in rows[3:-1] if r.strip()), printed)
+                self.assertTrue(rows[-1].endswith(" · données d'exemple"))
+
     def test_no_motion_and_no_js_needed(self):
         with open(os.path.join(ROOT, "site", "assets", "site.css"), encoding="utf-8") as f:
             css = f.read()
@@ -296,23 +403,39 @@ class Demo(unittest.TestCase):
 class Search(unittest.TestCase):
     """The search index of the docs (search-index.js) and the box that uses it (assets/search.js)."""
 
+    @staticmethod
+    def load(lang):
+        import json
+        text = PAGES[site.prefix(lang) + "search-index.js"]
+        index = json.loads(re.search(r"^ccbarSearchIndex\((.*)\);$", text, re.M).group(1))
+        return index, [(index["pages"][p][0], hid, heading, body) for p, hid, heading, body in index["sections"]]
+
     @classmethod
     def setUpClass(cls):
-        import json
-        text = PAGES["search-index.js"]
-        cls.index = json.loads(re.search(r"^ccbarSearchIndex\((.*)\);$", text, re.M).group(1))
-        cls.sections = [(cls.index["pages"][p][0], hid, heading, body) for p, hid, heading, body in cls.index["sections"]]
+        cls.index, cls.sections = cls.load("en")
 
     def test_every_heading_of_the_docs_in_order(self):
-        want = []
-        for name in site.doc_pages(ROOT):
-            page = "docs/" + ("index" if name == "README" else name) + ".html"
-            article = re.search(r'<article class="prose">(.*)</article>', PAGES[page], re.S).group(1)
-            for hid, inner in re.findall(r'<h[1-6] id="([^"]+)">(.*?)<a class="hash"', article, re.S):
-                want.append((page, hid, site.plain(inner)))
-        self.assertEqual([s[:3] for s in self.sections], want)
-        self.assertEqual([p for p, _t in self.index["pages"]],
-                         ["docs/" + ("index" if n == "README" else n) + ".html" for n in site.doc_pages(ROOT)])
+        for lang in site.LANGS:
+            index, sections = self.load(lang)
+            pages = [site.doc_page(n, lang) for n, shown in site.doc_pages(ROOT, lang) if shown == lang]
+            want = []
+            for page in pages:
+                article = re.search(r'<article class="prose">(.*)</article>', PAGES[page], re.S).group(1)
+                for hid, inner in re.findall(r'<h[1-6] id="([^"]+)">(.*?)<a class="hash"', article, re.S):
+                    want.append((page, hid, site.plain(inner)))
+            with self.subTest(lang):
+                self.assertEqual([s[:3] for s in sections], want)
+                self.assertEqual([p for p, _t in index["pages"]], pages)
+
+    def test_each_language_searches_its_own_docs(self):
+        """The French box loads the French index (fr/search-index.js), which has the French docs only."""
+        _index, sections = self.load("fr")
+        self.assertTrue(all(page.startswith("fr/docs/") for page, *_ in sections))
+        bodies = {f"{p}#{h}": b for p, h, _x, b in sections}
+        self.assertIn("lance ccbar doctor", bodies["fr/docs/troubleshooting.html#dépannage"])
+        self.assertIn('data-index="fr/search-index.js"', PAGES["fr/docs/editor.html"])
+        self.assertIn('data-index="search-index.js"', PAGES["docs/editor.html"])
+        self.assertIn('data-none="Rien dans la doc pour « {query} »"', PAGES["fr/gallery.html"])
 
     def test_every_anchor_exists(self):
         for page, hid, heading, _body in self.sections:
@@ -337,10 +460,10 @@ class Search(unittest.TestCase):
     def test_the_box_is_hidden_without_js(self):
         for page, text in HTML.items():
             with self.subTest(page):
-                self.assertIn('<form class="search" role="search" hidden>', text)
+                self.assertRegex(text, r'<form class="search" role="search" data-index="[^"]+"[^>]* hidden>')
                 self.assertIn('role="combobox"', text)
                 src = re.search(r'<script src="([^"]*assets/search\.js)" defer></script>', text).group(1)
-                self.assertTrue(src.startswith("/ccbar/") if page == site.NOT_FOUND else not src.startswith("/"))
+                self.assertTrue(src.startswith("/ccbar/") if site.is_404(page) else not src.startswith("/"))
 
     def test_the_script(self):
         with open(os.path.join(ROOT, "site", "assets", "search.js"), encoding="utf-8") as f:
@@ -378,6 +501,17 @@ class Links(unittest.TestCase):
         self.assertEqual(self.link("docs/editor.md", "README.md", "index.html"), "docs/editor.html")
         self.assertEqual(self.link("presets/", "README.md", "index.html"), "gallery.html")
         self.assertEqual(self.link("docs/screenshots/editor.png", "README.md", "index.html"), "docs/screenshots/editor.png")
+        # a French page: its own pages, the English ones it names, and the French gallery and changelog
+        fr = dict(source="docs/fr/themes.md", page="fr/docs/themes.html")
+        self.assertEqual(self.link("editor.md#réglages", **fr), "editor.html#réglages")
+        self.assertEqual(self.link("README.md", **fr), "index.html")
+        self.assertEqual(self.link("../development.md#the-site", **fr), "../../docs/development.html#the-site")
+        self.assertEqual(self.link("../../README.fr.md", **fr), "../index.html")
+        self.assertEqual(self.link("../../presets/", **fr), "../gallery.html")
+        self.assertEqual(self.link("../../presets/themes/", **fr), "../gallery.html#themes")
+        self.assertEqual(self.link("../../CHANGELOG.md", **fr), "../changelog.html")
+        self.assertEqual(self.link("../screenshots/fr/editor.png", **fr), "../../docs/screenshots/fr/editor.png")
+        self.assertEqual(self.link("docs/fr/usage.md", "README.fr.md", "fr/index.html"), "docs/usage.html")
 
     def test_build(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -416,6 +550,11 @@ class Markdown(unittest.TestCase):
         self.assertIn('<h3 id="added">', out)
         self.assertIn('<h3 id="added-1">', out)
         self.assertIn('<h2 id="252---2026-12-08"><a href="https://example.com/c" rel="noopener">2.5.2</a> - 2026-12-08', out)
+
+    def test_labels_in_the_pages_language(self):
+        out = site.Markdown("## Réglages\n\n| Touche | Action |\n| --- | --- |\n| a | b |", lang="fr").html()
+        self.assertIn('<h2 id="réglages">Réglages<a class="hash" href="#réglages" aria-label="Lien vers cette section">', out)
+        self.assertIn('aria-label="Tableau : Touche, Action"', out)
 
     def test_escaping(self):
         out = md('A <script>alert(1)</script> & "q" `<b>` and [x](javascript:"a")\n\n```\n<i>&</i>\n```')

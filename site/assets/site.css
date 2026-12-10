@@ -111,6 +111,14 @@ h1, h2, h3, h4, h5, h6 { color: var(--head); }
 .top-nav a { color: var(--nav); padding: 2px 0; }
 .top-nav a:hover, .top-nav a[aria-current="page"], .top-nav a.ext { color: var(--accent); }
 .top-nav a[aria-current="page"] { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 6px; }
+/* the language switch: this page in each language, the current one marked */
+.langs { display: inline-flex; border: 1px solid var(--line-2); border-radius: 6px; overflow: hidden; }
+.langs > * { padding: 1px 8px; }
+.top-nav .langs a { padding: 1px 8px; color: var(--nav); }
+.top-nav .langs a:hover { color: var(--accent); background: var(--surface); }
+.langs [aria-current] { color: var(--head); background: var(--chip); }
+.lang-note { color: var(--faint); font-size: 0.85em; }
+.lang-intro { color: var(--muted); }
 .foot { border-top: 1px solid var(--line); }
 .foot-in {
   display: flex; flex-wrap: wrap; gap: 8px 16px; justify-content: space-between;

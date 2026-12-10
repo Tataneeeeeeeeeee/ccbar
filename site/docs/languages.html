@@ -9,8 +9,13 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#101113">
 <link rel="canonical" href="https://ethanvertforest.fr/ccbar/docs/languages.html">
+<link rel="alternate" hreflang="en" href="https://ethanvertforest.fr/ccbar/docs/languages.html">
+<link rel="alternate" hreflang="fr" href="https://ethanvertforest.fr/ccbar/fr/docs/languages.html">
+<link rel="alternate" hreflang="x-default" href="https://ethanvertforest.fr/ccbar/docs/languages.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="ccbar">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="fr_FR">
 <meta property="og:title" content="Languages · ccbar docs">
 <meta property="og:description" content="Languages, in the ccbar docs: choosing the language (CCBAR_LANG, the Language setting, the locale), screenshots in each.">
 <meta property="og:url" content="https://ethanvertforest.fr/ccbar/docs/languages.html">
@@ -33,7 +38,7 @@
 <header class="top">
 <div class="wrap top-in">
 <a class="brand" href="../index.html">ethanvertforest.fr<span>/ccbar</span></a>
-<form class="search" role="search" hidden>
+<form class="search" role="search" data-index="search-index.js" data-error="The search index could not be loaded." data-none="Nothing in the docs for “{query}”" data-one="{n} result" data-many="{n} results" data-capped="{n} results shown" data-zero="No results" hidden>
 <label class="sr-only" for="search-q">Search the docs</label>
 <input id="search-q" type="search" placeholder="search the docs" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list" aria-describedby="search-help">
 <kbd class="search-key" aria-hidden="true">/</kbd>
@@ -42,7 +47,7 @@
 <p class="search-none" hidden></p>
 <p class="sr-only" role="status" aria-live="polite"></p>
 </form>
-<nav class="top-nav" aria-label="Site"><a href="index.html" aria-current="page">docs</a><a href="../gallery.html">gallery</a><a href="../changelog.html">changelog</a><a class="ext" href="https://github.com/Tataneeeeeeeeeee/ccbar" rel="noopener">github <span aria-hidden="true">↗</span></a></nav>
+<nav class="top-nav" aria-label="Site"><a href="index.html" aria-current="page">docs</a><a href="../gallery.html">gallery</a><a href="../changelog.html">changelog</a><a class="ext" href="https://github.com/Tataneeeeeeeeeee/ccbar" rel="noopener">github <span aria-hidden="true">↗</span></a><span class="langs" role="group" aria-label="Language"><span aria-current="true" lang="en">en</span><a href="../fr/docs/languages.html" hreflang="fr" lang="fr" aria-label="Français">fr</a></span></nav>
 </div>
 </header>
 <main id="main">
@@ -76,7 +81,7 @@
 <li><strong>The Language setting</strong>: in the editor, <code>g</code> opens <a href="editor.html#settings">Settings</a>, where Language is under <strong>Look</strong> (<code>&quot;language&quot;</code> in the <a href="commands.html#how-it-works">config file</a>). <code>auto</code>, the default, leaves the choice to the locale.</li>
 <li><strong>The locale</strong>: <code>LC_ALL</code>, <code>LC_MESSAGES</code>, then <code>LANG</code>, by their start: <code>fr_FR.UTF-8</code> is French, <code>de_AT.UTF-8</code> German.</li>
 </ol>
-<p>A language ccbar does not have (<code>CCBAR_LANG=ja</code>) gives English. A new setting applies the next time ccbar starts: the status line at Claude Code&#x27;s next refresh, the editor when you open it again. To add a language, see <a href="development.html#translations">Translations</a>.</p>
+<p>A language ccbar does not have (<code>CCBAR_LANG=ja</code>) gives English. A new setting applies the next time ccbar starts: the status line at Claude Code&#x27;s next refresh, the editor when you open it again. To add a language, see <a href="development.html#translations">Translations</a>. These docs are in French too (<a href="../fr/docs/index.html">Français</a>), and so is the <a href="https://ethanvertforest.fr/ccbar/fr/">site</a>.</p>
 <h2 id="names-you-type">Names you type<a class="hash" href="#names-you-type" aria-label="Link to this section">#</a></h2>
 <p>The editor shows the colors, the styles and the theme <code>none</code> in your language (<code>rouge</code>, <code>atténué</code>, <code>aucun</code> in French), and you can type them that way too: in an element&#x27;s options, ⏎ on a color field takes <code>rouge</code> as well as <code>red</code>, in any case, with or without accents (<code>defaut</code> for <code>défaut</code>) or spaces (<code>gris fonce</code>). So do <code>ccbar theme use aucun</code>, <code>ccbar theme new NAME aucun</code> and <code>--theme aucun</code>, and <code>ccbar themes</code> lists it by that name; a theme of yours named <code>aucun</code> would come first. English names work in every language. What ccbar writes stays English (<code>&quot;color&quot;: &quot;red&quot;</code>, <code>&quot;theme&quot;: &quot;none&quot;</code>), so a config, a preset or a theme works whatever the language of whoever reads it: in a file you write by hand, such as a theme&#x27;s <code>&quot;base&quot;</code>, use the English names. Commands, options, file names, the keys of a condition (<code>branch=main</code>) and <code>ccbar --help</code> stay English too.</p>
 <p>The screenshots below are the same sample session as in the rest of the docs: the status line, the editor, the Settings view and the first launch.</p>

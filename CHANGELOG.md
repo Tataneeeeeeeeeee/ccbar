@@ -6,6 +6,13 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 ## [Unreleased]
 
 ### Added
+- **The docs and the site in French.** `README.fr.md` and `docs/fr/` translate the README and every page of the
+  docs but the one for contributors, in the words the French UI uses, and the site has them in `fr/`
+  (https://ethanvertforest.fr/ccbar/fr/): home page, docs, gallery, changelog and 404 page, a switch `en` / `fr`
+  on every page, the demo played in French, its own search, `hreflang` and `og:locale` for search engines. The
+  element reference in French comes from the code, like the English one. Each French page records the version of
+  the English page it translates, and a test fails when the English page changes until the translation follows
+  (`python3 tools/docs.py --translated`).
 - **The site is ready for search engines and link previews.** Each page has its own description, a canonical
   URL, Open Graph and Twitter card tags with a preview picture (the framed status line under the title, made from
   the repository like the screenshots), and a theme color. The site has a `sitemap.xml`, a `robots.txt` naming it,

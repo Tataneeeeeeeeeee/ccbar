@@ -1,4 +1,4 @@
-[ccbar](../README.md) · [Docs](README.md)
+[ccbar](../README.md) · [Docs](README.md) · [Français](fr/themes.md)
 
 # Colors and themes
 

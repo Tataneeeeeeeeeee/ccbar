@@ -9,8 +9,13 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#101113">
 <link rel="canonical" href="https://ethanvertforest.fr/ccbar/changelog.html">
+<link rel="alternate" hreflang="en" href="https://ethanvertforest.fr/ccbar/changelog.html">
+<link rel="alternate" hreflang="fr" href="https://ethanvertforest.fr/ccbar/fr/changelog.html">
+<link rel="alternate" hreflang="x-default" href="https://ethanvertforest.fr/ccbar/changelog.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="ccbar">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="fr_FR">
 <meta property="og:title" content="Changelog · ccbar">
 <meta property="og:description" content="What changed in each version of ccbar.">
 <meta property="og:url" content="https://ethanvertforest.fr/ccbar/changelog.html">
@@ -33,7 +38,7 @@
 <header class="top">
 <div class="wrap top-in">
 <a class="brand" href="index.html">ethanvertforest.fr<span>/ccbar</span></a>
-<form class="search" role="search" hidden>
+<form class="search" role="search" data-index="search-index.js" data-error="The search index could not be loaded." data-none="Nothing in the docs for “{query}”" data-one="{n} result" data-many="{n} results" data-capped="{n} results shown" data-zero="No results" hidden>
 <label class="sr-only" for="search-q">Search the docs</label>
 <input id="search-q" type="search" placeholder="search the docs" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list" aria-describedby="search-help">
 <kbd class="search-key" aria-hidden="true">/</kbd>
@@ -42,7 +47,7 @@
 <p class="search-none" hidden></p>
 <p class="sr-only" role="status" aria-live="polite"></p>
 </form>
-<nav class="top-nav" aria-label="Site"><a href="docs/index.html">docs</a><a href="gallery.html">gallery</a><a href="changelog.html" aria-current="page">changelog</a><a class="ext" href="https://github.com/Tataneeeeeeeeeee/ccbar" rel="noopener">github <span aria-hidden="true">↗</span></a></nav>
+<nav class="top-nav" aria-label="Site"><a href="docs/index.html">docs</a><a href="gallery.html">gallery</a><a href="changelog.html" aria-current="page">changelog</a><a class="ext" href="https://github.com/Tataneeeeeeeeeee/ccbar" rel="noopener">github <span aria-hidden="true">↗</span></a><span class="langs" role="group" aria-label="Language"><span aria-current="true" lang="en">en</span><a href="fr/changelog.html" hreflang="fr" lang="fr" aria-label="Français">fr</a></span></nav>
 </div>
 </header>
 <main id="main">
@@ -87,6 +92,13 @@
 <h2 id="unreleased"><a href="https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.6.0...HEAD" rel="noopener">Unreleased</a><a class="hash" href="#unreleased" aria-label="Link to this section">#</a></h2>
 <h3 id="added">Added<a class="hash" href="#added" aria-label="Link to this section">#</a></h3>
 <ul>
+<li><strong>The docs and the site in French.</strong> <code>README.fr.md</code> and <code>docs/fr/</code> translate the README and every page of the
+docs but the one for contributors, in the words the French UI uses, and the site has them in <code>fr/</code>
+(<a href="https://ethanvertforest.fr/ccbar/fr/">https://ethanvertforest.fr/ccbar/fr/</a>): home page, docs, gallery, changelog and 404 page, a switch <code>en</code> / <code>fr</code>
+on every page, the demo played in French, its own search, <code>hreflang</code> and <code>og:locale</code> for search engines. The
+element reference in French comes from the code, like the English one. Each French page records the version of
+the English page it translates, and a test fails when the English page changes until the translation follows
+(<code>python3 tools/docs.py --translated</code>).</li>
 <li><strong>The site is ready for search engines and link previews.</strong> Each page has its own description, a canonical
 URL, Open Graph and Twitter card tags with a preview picture (the framed status line under the title, made from
 the repository like the screenshots), and a theme color. The site has a <code>sitemap.xml</code>, a <code>robots.txt</code> naming it,
