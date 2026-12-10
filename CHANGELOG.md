@@ -47,6 +47,12 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
   between the nav and "on this page", its tables, code and screenshots up to that full width while its paragraphs
   keep a readable line length. The changelog's list of versions is on the left, as the docs nav. Phones and
   tablets are as before.
+- **The site's text lines up with the blocks around it.** In the docs and the changelog, paragraphs, lists and
+  headings now span the article as its code, tables and screenshots do, every block with the same edges, where the
+  text stopped at 50rem beside wider blocks. On a wide screen the article grows up to about 120 characters a line,
+  its text a little larger (17px at 1920px, 18px from 2240px), and stays centered between the nav and "on this
+  page", in the same place on every page. On the home page the title, the lede and the install command take the
+  width of their column, and the gallery's intro the width of the page. Phones and tablets are as before.
 - **The workflows run on Node.js 24.** The GitHub Actions they use move to their releases on Node.js 24
   (checkout v7, setup-python v7, setup-node v7, upload-artifact v7, download-artifact v8, FTP-Deploy-Action
   v4.4.0, still pinned to its commit), so their runs no longer warn that Node.js 20 is deprecated.
