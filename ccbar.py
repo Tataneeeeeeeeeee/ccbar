@@ -57,7 +57,7 @@ import threading
 import time
 import unicodedata
 
-__version__ = "2.5.2"
+__version__ = "2.6.0"
 USAGE = __doc__  # for ccbar --help: in the package, each module has a __doc__ of its own
 
 
@@ -742,9 +742,9 @@ class German(English):
             "save as a preset": "als Preset speichern",
             "show it in Claude Code": "in Claude Code zeigen",
             "back to the default": "zurück zum Standard",
-            "New in 2.5:": "Neu in 2.5:",
-            "g, then This folder, gives a folder its own layout.":
-                "g, dann Dieser Ordner, gibt einem Ordner ein eigenes Layout.",
+            "New in 2.6:": "Neu in 2.6:",
+            "g, then Warn ahead, warns before a quota runs out.":
+                "g, dann Vorwarnung, warnt, bevor ein Limit ausgeht.",
             "All keys": "Alle Tasten",
             "· the line at the bottom shows the ones for what you are doing":
                 "· die Zeile unten zeigt die für das, was du gerade tust",
@@ -1494,6 +1494,20 @@ class German(English):
             "  … and {below} more": "  … und {below} weitere",
 
             # src/ccbar/whats_new.py
+            "The desktop alerts also warn before a quota or the context runs out at your pace: Warn ahead, in "
+            "Settings (g), says how many minutes ahead.":
+                "Die Desktop-Alarme warnen jetzt auch, bevor ein Limit oder der Kontext bei deinem Tempo ausgeht: "
+                "Vorwarnung, in den Einstellungen (g), legt fest, wie viele Minuten vorher.",
+            "ccbar restore shows what it changes, setting by setting, and ccbar restore --undo takes a restore back.":
+                "ccbar restore zeigt, was es ändert, Einstellung für Einstellung, und ccbar restore --undo macht "
+                "eine Wiederherstellung rückgängig.",
+            "ccbar backup lists the shell commands the file holds, so you can check them before you send it.":
+                "ccbar backup listet die Shell-Befehle in der Datei auf, damit du sie prüfen kannst, bevor du sie "
+                "verschickst.",
+            "ccbar demo shows every preset and theme in your terminal, one after the other.":
+                "ccbar demo zeigt jedes Preset und jedes Theme in deinem Terminal, eins nach dem anderen.",
+            "ccbar has a website: the docs, the gallery and the changelog, at ethanvertforest.fr/ccbar.":
+                "ccbar hat eine Website: die Doku, die Galerie und das Changelog, unter ethanvertforest.fr/ccbar.",
             "Type a color as the editor shows it in your language (rouge, rojo, rot), and none as aucun, ninguno or "
             "keins in ccbar theme use.":
                 "Gib eine Farbe so ein, wie der Editor sie in deiner Sprache zeigt (rot, gelb), und das Theme keins "
@@ -2178,9 +2192,9 @@ class Spanish(English):
             "save as a preset": "guardar como preset",
             "show it in Claude Code": "mostrarlo en Claude Code",
             "back to the default": "volver al diseño por defecto",
-            "New in 2.5:": "Novedades de 2.5:",
-            "g, then This folder, gives a folder its own layout.":
-                "g, luego Esta carpeta, da a una carpeta su propio diseño.",
+            "New in 2.6:": "Novedades de 2.6:",
+            "g, then Warn ahead, warns before a quota runs out.":
+                "g, luego Avisar antes, avisa antes de que se agote una cuota.",
             "All keys": "Todas las teclas",
             "· the line at the bottom shows the ones for what you are doing":
                 "· la línea de abajo muestra las de lo que estás haciendo",
@@ -2926,6 +2940,19 @@ class Spanish(English):
             "  … and {below} more": "  … y {below} más",
 
             # src/ccbar/whats_new.py
+            "The desktop alerts also warn before a quota or the context runs out at your pace: Warn ahead, in "
+            "Settings (g), says how many minutes ahead.":
+                "Las alertas de escritorio también avisan antes de que una cuota o el contexto se agoten a tu ritmo: "
+                "Avisar antes, en Ajustes (g), dice con cuántos minutos de antelación.",
+            "ccbar restore shows what it changes, setting by setting, and ccbar restore --undo takes a restore back.":
+                "ccbar restore muestra lo que cambia, ajuste por ajuste, y ccbar restore --undo deshace una "
+                "restauración.",
+            "ccbar backup lists the shell commands the file holds, so you can check them before you send it.":
+                "ccbar backup lista los comandos de shell que contiene el archivo, para revisarlos antes de enviarlo.",
+            "ccbar demo shows every preset and theme in your terminal, one after the other.":
+                "ccbar demo muestra cada preset y cada tema en tu terminal, uno tras otro.",
+            "ccbar has a website: the docs, the gallery and the changelog, at ethanvertforest.fr/ccbar.":
+                "ccbar tiene sitio web: la documentación, la galería y el changelog, en ethanvertforest.fr/ccbar.",
             "Type a color as the editor shows it in your language (rouge, rojo, rot), and none as aucun, ninguno or "
             "keins in ccbar theme use.":
                 "Escribe un color como lo muestra el editor en tu idioma (rojo, amarillo), y el tema ninguno en ccbar "
@@ -3612,9 +3639,9 @@ class French(English):
             "save as a preset": "sauver comme preset",
             "show it in Claude Code": "l'afficher dans Claude Code",
             "back to the default": "revenir au défaut",
-            "New in 2.5:": "Nouveau en 2.5 :",
-            "g, then This folder, gives a folder its own layout.":
-                "g, puis Ce dossier, donne sa disposition à un dossier.",
+            "New in 2.6:": "Nouveau en 2.6 :",
+            "g, then Warn ahead, warns before a quota runs out.":
+                "g, puis Prévenir avant : une alerte avant qu'un quota s'épuise.",
             "All keys": "Toutes les touches",
             "· the line at the bottom shows the ones for what you are doing":
                 "· la ligne du bas montre celles de ce que tu fais",
@@ -4372,6 +4399,20 @@ class French(English):
             "  … and {below} more": "  … et {below} autres",
 
             # src/ccbar/whats_new.py
+            "The desktop alerts also warn before a quota or the context runs out at your pace: Warn ahead, in "
+            "Settings (g), says how many minutes ahead.":
+                "Les alertes bureau préviennent aussi avant qu'un quota ou le contexte s'épuise à ton rythme : "
+                "Prévenir avant, dans les Réglages (g), dit combien de minutes avant.",
+            "ccbar restore shows what it changes, setting by setting, and ccbar restore --undo takes a restore back.":
+                "ccbar restore montre ce qu'il change, réglage par réglage, et ccbar restore --undo annule une "
+                "restauration.",
+            "ccbar backup lists the shell commands the file holds, so you can check them before you send it.":
+                "ccbar backup liste les commandes shell que le fichier contient, pour les vérifier avant de "
+                "l'envoyer.",
+            "ccbar demo shows every preset and theme in your terminal, one after the other.":
+                "ccbar demo montre chaque preset et chaque thème dans ton terminal, l'un après l'autre.",
+            "ccbar has a website: the docs, the gallery and the changelog, at ethanvertforest.fr/ccbar.":
+                "ccbar a un site : la doc, la galerie et le changelog, sur ethanvertforest.fr/ccbar.",
             "Type a color as the editor shows it in your language (rouge, rojo, rot), and none as aucun, ninguno or "
             "keins in ccbar theme use.":
                 "Tape une couleur comme l'éditeur l'affiche dans ta langue (rouge, jaune), et le thème aucun dans "
@@ -7955,6 +7996,14 @@ def refresh_command():
 # _(line) shows them): the newest first. A test checks that the version being released has its lines: 3 to 6
 # for a minor version, 1 to 6 for a patch (2.5.1).
 WHATS_NEW = {
+    "2.6.0": [
+        "The desktop alerts also warn before a quota or the context runs out at your pace: Warn ahead, in Settings "
+        "(g), says how many minutes ahead.",
+        "ccbar restore shows what it changes, setting by setting, and ccbar restore --undo takes a restore back.",
+        "ccbar backup lists the shell commands the file holds, so you can check them before you send it.",
+        "ccbar demo shows every preset and theme in your terminal, one after the other.",
+        "ccbar has a website: the docs, the gallery and the changelog, at ethanvertforest.fr/ccbar.",
+    ],
     "2.5.2": [
         "Type a color as the editor shows it in your language (rouge, rojo, rot), and none as aucun, ninguno or "
         "keins in ccbar theme use.",
@@ -12893,8 +12942,8 @@ class KeysMixin:
             ("i", _("show it in Claude Code")),
             ("R", _("back to the default")), ("q", _("quit"))])),
     )
-    NEW_IN = (_("New in 2.5:"),
-              _("g, then This folder, gives a folder its own layout."))
+    NEW_IN = (_("New in 2.6:"),
+              _("g, then Warn ahead, warns before a quota runs out."))
 
     # -- the list of keys
     def key_columns(self, w):
