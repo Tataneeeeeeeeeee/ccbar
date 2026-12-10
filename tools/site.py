@@ -491,7 +491,8 @@ def image_size(path):
 
 # ccbar demo's steps (the built-in presets, then the built-in themes on the default layout), each rendered by
 # ccbar.py with the sample data, at the instant of the tests and screenshots, in English and UTC, with nothing of
-# the gallery: printed as JSON, [{kind, name, label, desc, line, light}].
+# the gallery, in a terminal COLUMNS wide: printed as JSON, [{kind, name, label, desc, line, light}]. As ccbar demo
+# does, the description is cut to the width and the label dropped when it does not fit beside the name.
 DEMO_RUNNER = r"""
 import importlib.util, json, os, sys, time
 NOW, ROOT, COLUMNS = float(sys.argv[1]), sys.argv[2], int(sys.argv[3])
@@ -507,14 +508,20 @@ for step in steps:
     cfg = ccbar.step_config(step, {}, {})
     cfg = dict(cfg, width=ccbar.output_width(cfg, COLUMNS))
     palette = ccbar.THEMES.get(cfg.get("theme")) or {}
-    out.append(dict(kind=step["kind"], name=step["name"], desc=step["desc"],
-                    shown=ccbar.theme_label(step["name"]) if step["kind"] == "theme" else step["name"],
-                    label=ccbar.STEP_LABELS[step["kind"], step["source"]], palette_text=palette.get("white"),
+    shown = ccbar.theme_label(step["name"]) if step["kind"] == "theme" else step["name"]  # none: aucun in French
+    label = ccbar.STEP_LABELS[step["kind"], step["source"]]
+    if ccbar.text_width(shown) + 2 + ccbar.text_width(label) > COLUMNS:
+        label = ""
+    out.append(dict(kind=step["kind"], name=step["name"], shown=shown, desc=ccbar.fit(step["desc"], COLUMNS),
+                    label=label, palette_text=palette.get("white"),
                     line=ccbar.render_text(data, cfg, json.dumps(data), True)))
 print(json.dumps(out))
 """
 NOW = 1_796_220_000  # Wed 2026-12-02 14:00 UTC, as in the tests and the screenshots
 DEMO_COLUMNS = 92  # as wide as the screenshots
+# ccbar demo in a terminal as narrow as a phone: site.css shows it instead when the 92 columns would make the text
+# smaller than 11px (a window under about 690px); 44 columns are 11.3px of text on a 360px screen
+DEMO_COLUMNS_NARROW = 44
 DEMO_FIRST = "framed"  # the frame shown first, and alone without motion
 # The terminal the demo is drawn in, as tools/screenshot.py draws the screenshots
 TERM_BG, TERM_FG = (30, 33, 39), (220, 223, 228)
@@ -530,15 +537,15 @@ ANSI_NAMES = ["black", "red", "green", "brown", "blue", "magenta", "cyan", "whit
 ESCAPE = re.compile(r"\x1b\[([0-9;]*)m|\x1b\]8;;[^\x07\x1b]*(?:\x07|\x1b\\)")
 
 
-def demo_steps(root, lang="en"):
-    """ccbar demo's steps, from ccbar.py run in an empty home, in the language lang: [{kind, name, label, desc,
-    line, light}]."""
+def demo_steps(root, columns=DEMO_COLUMNS, lang="en"):
+    """ccbar demo's steps, from ccbar.py run in an empty home in a terminal columns wide, in the language lang:
+    [{kind, name, shown, label, desc, line, light}] (shown: the name as ccbar demo shows it in that language)."""
     with tempfile.TemporaryDirectory(prefix="ccbar-site-") as tmp:
         env = {k: v for k, v in os.environ.items() if k not in ("NO_COLOR", "CCBAR_ASCII", "COLUMNS", "LINES")}
         env.update(HOME=tmp, USERPROFILE=tmp, CCBAR_HOME=os.path.join(tmp, "ccbar"), CCBAR_LANG=lang, TZ="UTC0",
                    CLAUDE_CONFIG_DIR=os.path.join(tmp, "claude"), LANG="C.UTF-8", LC_ALL="C.UTF-8",
                    PYTHONIOENCODING="utf-8")
-        out = subprocess.run([sys.executable, "-c", DEMO_RUNNER, str(NOW), root, str(DEMO_COLUMNS)], env=env, cwd=tmp,
+        out = subprocess.run([sys.executable, "-c", DEMO_RUNNER, str(NOW), root, str(columns)], env=env, cwd=tmp,
                              capture_output=True, text=True, encoding="utf-8")
     if out.returncode:
         raise SystemExit(f"ccbar demo's steps: {out.stderr.strip()}")
@@ -660,37 +667,46 @@ def ansi_html(text, fg, bg):
     return rows
 
 
-def demo_html(root, lang="en"):
-    """The home page's terminal: every step of ccbar demo as a frame of the same height, DEMO_FIRST first, in a
-    strip that site.css moves a frame at a time (none without motion, paused by the checkbox or under the mouse).
-    In the language lang, as ccbar demo shows it in that language."""
+def demo_frames(steps, lang="en"):
+    """(the frames of the steps, as tall as each other, the number of lines each has) for a demo-screen."""
     t = TEXT[lang]
-    steps = demo_steps(root, lang)
-    first = next((i for i, s in enumerate(steps) if s["name"] == DEMO_FIRST and s["kind"] == "preset"), 0)
-    steps = steps[first:] + steps[:first]
     tall = max(len(s["line"].rstrip("\n").split("\n")) for s in steps)
     lines = 3 + tall + 2  # name, description, a blank line, the status line, a blank line, the count
     frames = []
     for k, step in enumerate(steps, 1):
         bg, fg = (LIGHT_BG, LIGHT_FG) if step["light"] else (TERM_BG, TERM_FG)
         dim = hexcolor(mix(fg, bg, 0.45))
-        name = step["shown"]  # a theme by its name in the language, as ccbar demo shows it (none: aucun)
-        rows = [f'<b>{esc(name)}</b>  <span style="color:{dim}">{esc(step["label"])}</span>',
-                f'<span style="color:{dim}">{esc(step["desc"])}</span>', ""]
+        label = f'  <span style="color:{dim}">{esc(step["label"])}</span>' if step["label"] else ""
+        rows = [f'<b>{esc(step["shown"])}</b>{label}', f'<span style="color:{dim}">{esc(step["desc"])}</span>', ""]
         rows += ansi_html(step["line"], fg, bg)
         rows += [""] * (lines - 1 - len(rows))
         rows.append(f'<span style="color:{dim}">{k}/{len(steps)} · {esc(t["sample data"])}</span>')
         frames.append(f'<pre class="demo-frame" style="color:{hexcolor(fg)};background:{hexcolor(bg)}">'
                       + "\n".join(rows) + "</pre>")
+    return frames, lines
+
+
+def demo_html(root, lang="en"):
+    """The home page's terminal: every step of ccbar demo as a frame of the same height, DEMO_FIRST first, in a
+    strip that site.css moves a frame at a time (none without motion, paused by the checkbox or under the mouse).
+    Twice: at DEMO_COLUMNS, and at DEMO_COLUMNS_NARROW, which site.css shows instead in a narrow window, where the
+    92 columns would be too small to read. In the language lang, as ccbar demo shows it in that language."""
+    t = TEXT[lang]
+    screens = []
+    for kind, columns in (("wide", DEMO_COLUMNS), ("narrow", DEMO_COLUMNS_NARROW)):
+        steps = demo_steps(root, columns, lang)
+        first = next((i for i, s in enumerate(steps) if s["name"] == DEMO_FIRST and s["kind"] == "preset"), 0)
+        steps = steps[first:] + steps[:first]
+        frames, lines = demo_frames(steps, lang)
+        screens.append(f'<div class="demo-screen {kind}" style="--lines:{lines};--cols:{columns}">'
+                       f'<div class="demo-strip">\n{chr(10).join(frames)}\n</div></div>')
     presets = ", ".join(s["shown"] for s in steps if s["kind"] == "preset")
     themes = ", ".join(s["shown"] for s in steps if s["kind"] == "theme")
-    return f"""<figure class="term demo" style="--n:{len(steps)};--lines:{lines};--cols:{DEMO_COLUMNS}">
+    return f"""<figure class="term demo" style="--n:{len(steps)}">
 <input type="checkbox" id="demo-pause" class="demo-pause sr-only">
 <div class="demo-win" aria-hidden="true">
 <div class="demo-bar"><span class="demo-dots"></span><span class="demo-title">ccbar demo</span></div>
-<div class="demo-screen"><div class="demo-strip">
-{chr(10).join(frames)}
-</div></div>
+{chr(10).join(screens)}
 </div>
 <figcaption><span>{t["demo caption"]}<span class="sr-only">{esc(t["demo sr"].format(presets=presets, themes=themes))}</span></span> <label for="demo-pause" class="demo-toggle">{esc(t["pause"])}</label></figcaption>
 </figure>"""

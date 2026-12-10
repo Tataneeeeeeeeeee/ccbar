@@ -27,6 +27,10 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
   from an index the site generates: no service, nothing sent anywhere. Without JavaScript the box is not shown.
 
 ### Changed
+- **The demo on the home page is readable on a phone.** Where its 92 columns would make the text smaller than
+  11px, the terminal plays `ccbar demo` as it shows in a terminal 44 columns wide instead (ccbar's own output at
+  that width, still generated with the site): 11px or more on a 360px screen, where it was about 6px. A wider
+  screen shows the same demo as before.
 - **The site is uploaded by FTP, as the Portfolio is.** The site workflow now uses the same action
   (FTP-Deploy-Action, pinned to its commit) and the same four secrets as the rest of the web site: `FTP_SERVER`,
   `FTP_USERNAME`, `FTP_PASSWORD` and `FTP_SERVER_DIR`, the site's root, with the same values. It uploads into that

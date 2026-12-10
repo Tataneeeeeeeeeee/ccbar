@@ -116,6 +116,10 @@ from an index the site generates: no service, nothing sent anywhere. Without Jav
 </ul>
 <h3 id="changed">Changed<a class="hash" href="#changed" aria-label="Lien vers cette section">#</a></h3>
 <ul>
+<li><strong>The demo on the home page is readable on a phone.</strong> Where its 92 columns would make the text smaller than
+11px, the terminal plays <code>ccbar demo</code> as it shows in a terminal 44 columns wide instead (ccbar&#x27;s own output at
+that width, still generated with the site): 11px or more on a 360px screen, where it was about 6px. A wider
+screen shows the same demo as before.</li>
 <li><strong>The site is uploaded by FTP, as the Portfolio is.</strong> The site workflow now uses the same action
 (FTP-Deploy-Action, pinned to its commit) and the same four secrets as the rest of the web site: <code>FTP_SERVER</code>,
 <code>FTP_USERNAME</code>, <code>FTP_PASSWORD</code> and <code>FTP_SERVER_DIR</code>, the site&#x27;s root, with the same values. It uploads into that
