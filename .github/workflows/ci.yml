@@ -90,42 +90,93 @@ jobs:
         run: |
           python3 tools/site.py --check
           python3 tools/site.py --build "$RUNNER_TEMP/site"
-      - name: shellcheck, and the guard on the server folder
+      - name: The guard on the server folder, and the action pinned as in site.yml
         run: |
-          shellcheck tools/site-deploy.sh
-          for bad in "" / . "~" "~/ccbar" www ../ccbar www/../ccbar www/ccbar/.. www/ccbar2 www/ccbar/sub "www/cc bar"; do
-            if python3 tools/site.py --deploy-dir "$bad" 2> /dev/null; then echo "accepted '$bad'"; exit 1; fi
+          # shellcheck disable=SC2016,SC2088  # '~/www' and '$HOME' are meant literally: values to refuse
+          for bad in "" " " .. ../www www/.. www/../ccbar www/./ccbar "~" "~/www" "www/cc bar" "www;rm" '$HOME'; do
+            if FTP_SERVER_DIR=$bad python3 tools/site.py --deploy-dir 2> /dev/null; then echo "accepted '$bad'"; exit 1; fi
           done
-          test "$(python3 tools/site.py --deploy-dir www/ccbar/)" = www/ccbar
-      - name: Upload to a local SFTP server with lftp, as site.yml does
+          for root in root root/ root/ccbar root/ccbar/ ./root; do
+            test "$(FTP_SERVER_DIR=$root python3 tools/site.py --deploy-dir)" = root/ccbar/
+          done
+          pins=$(grep -h 'uses: *SamKirkland/FTP-Deploy-Action' .github/workflows/site.yml .github/workflows/ci.yml |
+            sed 's/.*uses: *//' | sort -u)
+          printf '%s\n' "$pins"
+          test "$(printf '%s\n' "$pins" | wc -l)" = 1
+          printf '%s\n' "$pins" | grep -Eq '@[0-9a-f]{40} # v4\.3\.5$'
+          if grep -Eq '^ *dangerous-clean-slate:' .github/workflows/site.yml; then exit 1; fi
+      - name: An FTP server on the runner, with the web site's root as the Portfolio has it
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq lftp openssh-server
-          sudo mkdir -p /run/sshd
-          t=$RUNNER_TEMP/sftp
-          mkdir -p "$t/remote/www/ccbar/old" "$t/remote/www/other"
-          echo keep > "$t/remote/www/keep.txt"
-          echo keep > "$t/remote/www/other/keep.txt"
-          echo stale > "$t/remote/www/ccbar/old/stale.html"
-          ssh-keygen -q -t ed25519 -N "" -f "$t/host_key"
-          ssh-keygen -q -t ed25519 -N "" -f "$t/user_key"
-          cp "$t/user_key.pub" "$t/authorized_keys"
-          printf '%s\n' "Port 2222" "ListenAddress 127.0.0.1" "HostKey $t/host_key" "PidFile $t/sshd.pid" \
-            "AuthorizedKeysFile $t/authorized_keys" "StrictModes no" "UsePAM no" "PasswordAuthentication no" \
-            "Subsystem sftp internal-sftp" > "$t/sshd_config"
-          /usr/sbin/sshd -f "$t/sshd_config" -E "$t/sshd.log"
-          export SFTP_HOST=127.0.0.1 SFTP_PORT=2222 SFTP_USER="$(id -un)"
-          SFTP_KEY=$(cat "$t/user_key")
-          SFTP_KNOWN_HOSTS="[127.0.0.1]:2222 $(cut -d' ' -f1,2 "$t/host_key.pub")"
-          export SFTP_KEY SFTP_KNOWN_HOSTS
-          SFTP_DIR="$t/remote/www/ccbar" sh tools/site-deploy.sh "$RUNNER_TEMP/site" || { cat "$t/sshd.log"; exit 1; }
-          diff -r "$RUNNER_TEMP/site" "$t/remote/www/ccbar"   # uploaded, and the stale file deleted
-          test -f "$t/remote/www/keep.txt" && test -f "$t/remote/www/other/keep.txt"   # nothing touched above
-          # again: nothing changed, nothing to do; then a folder that is not ccbar is refused before lftp runs
-          SFTP_DIR="$t/remote/www/ccbar/" sh tools/site-deploy.sh "$RUNNER_TEMP/site"
-          if SFTP_DIR="$t/remote/www" sh tools/site-deploy.sh "$RUNNER_TEMP/site"; then exit 1; fi
-          test -f "$t/remote/www/keep.txt" && test -f "$t/remote/www/other/keep.txt"
-          kill "$(cat "$t/sshd.pid")"
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet pyftpdlib==2.2.0
+          mkdir -p "$RUNNER_TEMP/ftp" "$RUNNER_TEMP/portfolio/css"
+          nohup "$RUNNER_TEMP/venv/bin/python" -m pyftpdlib -i 127.0.0.1 -p 2121 -w -d "$RUNNER_TEMP/ftp" -u ci -P ci-pass \
+            > "$RUNNER_TEMP/ftpd.log" 2>&1 &
+          for _ in $(seq 50); do
+            if python3 -c 'import socket; socket.create_connection(("127.0.0.1", 2121), 1)' 2> /dev/null; then break; fi
+            sleep 0.2
+          done
+          echo portfolio > "$RUNNER_TEMP/portfolio/index.html"
+          echo css > "$RUNNER_TEMP/portfolio/css/a.css"
+          echo dropped > "$RUNNER_TEMP/portfolio/dropped.html"
+      # The FTP server's folder stands for the account: root/ is the web site's root (FTP_SERVER_DIR), where the
+      # Portfolio deploys with this same action and its own state file. The steps below use the action as site.yml
+      # does, but for the port (2121, no root needed) and the server.
+      - name: The Portfolio deploys into root/
+        uses: SamKirkland/FTP-Deploy-Action@8e83cea8672e3fbcbb9fdafff34debf6ae4c5f65 # v4.3.5
+        with: {server: 127.0.0.1, username: ci, password: ci-pass, protocol: ftp, port: 2121,
+               local-dir: "${{ runner.temp }}/portfolio/", server-dir: root/}
+      - name: A file already in root/ccbar/, and FTP_SERVER_DIR=root
+        id: first
+        env:
+          FTP_SERVER_DIR: root
+        run: |
+          mkdir -p "$RUNNER_TEMP/ftp/root/ccbar"
+          echo old > "$RUNNER_TEMP/ftp/root/ccbar/old.html"
+          echo "dir=$(python3 tools/site.py --deploy-dir)" >> "$GITHUB_OUTPUT"
+      - name: Upload the site, first time
+        uses: SamKirkland/FTP-Deploy-Action@8e83cea8672e3fbcbb9fdafff34debf6ae4c5f65 # v4.3.5
+        with: {server: 127.0.0.1, username: ci, password: ci-pass, protocol: ftp, port: 2121,
+               local-dir: "${{ runner.temp }}/site/", server-dir: "${{ steps.first.outputs.dir }}"}
+      - name: The site is in root/ccbar/, nothing else changed; then a page and a folder go, and FTP_SERVER_DIR=root/ccbar
+        id: second
+        env:
+          FTP_SERVER_DIR: root/ccbar
+        run: |
+          r=$RUNNER_TEMP/ftp/root
+          diff -r -x .ftp-deploy-sync-state.json -x old.html "$RUNNER_TEMP/site" "$r/ccbar"
+          test "$(cat "$r/ccbar/old.html")" = old   # not the action's: never deleted
+          diff -r -x .ftp-deploy-sync-state.json -x ccbar "$RUNNER_TEMP/portfolio" "$r"   # the Portfolio untouched
+          if grep -q ccbar "$r/.ftp-deploy-sync-state.json"; then exit 1; fi   # its state knows nothing of ccbar/
+          cp -r "$RUNNER_TEMP/site" "$RUNNER_TEMP/site2"
+          rm -r "$RUNNER_TEMP/site2/.ftp-deploy-sync-state.json" "$RUNNER_TEMP/site2/changelog.html" "$RUNNER_TEMP/site2/presets"
+          echo "dir=$(python3 tools/site.py --deploy-dir)" >> "$GITHUB_OUTPUT"
+      - name: Upload the site, a page and a folder fewer
+        uses: SamKirkland/FTP-Deploy-Action@8e83cea8672e3fbcbb9fdafff34debf6ae4c5f65 # v4.3.5
+        with: {server: 127.0.0.1, username: ci, password: ci-pass, protocol: ftp, port: 2121,
+               local-dir: "${{ runner.temp }}/site2/", server-dir: "${{ steps.second.outputs.dir }}"}
+      - name: Deleted inside root/ccbar/ only; then the Portfolio drops a page
+        run: |
+          r=$RUNNER_TEMP/ftp/root
+          diff -r -x .ftp-deploy-sync-state.json -x old.html "$RUNNER_TEMP/site2" "$r/ccbar"
+          test ! -e "$r/ccbar/changelog.html" && test ! -e "$r/ccbar/presets"
+          test "$(cat "$r/ccbar/old.html")" = old
+          diff -r -x .ftp-deploy-sync-state.json -x ccbar "$RUNNER_TEMP/portfolio" "$r"
+          rm "$RUNNER_TEMP/portfolio/dropped.html"
+      - name: The Portfolio deploys again
+        uses: SamKirkland/FTP-Deploy-Action@8e83cea8672e3fbcbb9fdafff34debf6ae4c5f65 # v4.3.5
+        with: {server: 127.0.0.1, username: ci, password: ci-pass, protocol: ftp, port: 2121,
+               local-dir: "${{ runner.temp }}/portfolio/", server-dir: root/}
+      - name: The Portfolio's deletion left root/ccbar/ alone
+        run: |
+          r=$RUNNER_TEMP/ftp/root
+          test ! -e "$r/dropped.html"
+          diff -r -x .ftp-deploy-sync-state.json -x ccbar "$RUNNER_TEMP/portfolio" "$r"
+          diff -r -x .ftp-deploy-sync-state.json -x old.html "$RUNNER_TEMP/site2" "$r/ccbar"
+          test "$(cat "$r/ccbar/old.html")" = old
+      - name: The FTP server's log
+        if: always()
+        run: cat "$RUNNER_TEMP/ftpd.log" || true
 
   package:
     name: pipx package

@@ -5,6 +5,13 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 
 ## [Unreleased]
 
+### Changed
+- **The site is uploaded by FTP, as the Portfolio is.** The site workflow now uses the same action
+  (FTP-Deploy-Action, pinned to its commit) and the same four secrets as the rest of the web site: `FTP_SERVER`,
+  `FTP_USERNAME`, `FTP_PASSWORD` and `FTP_SERVER_DIR`, the site's root, with the same values. It uploads into that
+  root's `ccbar/` folder only, and deletes there only what it uploaded before and the site no longer has. The SFTP
+  script and its secrets are gone; CI runs the upload against an FTP server, next to a Portfolio it leaves alone.
+
 ## [2.6.0] - 2026-12-09
 
 The desktop alerts now warn before a quota or the context runs out at your pace, `ccbar restore` shows what it
