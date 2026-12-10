@@ -76,10 +76,31 @@ jobs:
           command=$(python3 -c "import json, os; print(json.load(open(os.path.join(os.environ['CLAUDE_CONFIG_DIR'], 'settings.json')))['statusLine']['command'])")
           echo "$command"
           case "$command" in *ccbar_run.py*) ;; *) echo "not the launcher"; exit 1 ;; esac
-          for i in 1 2; do echo '{"model": {"display_name": "Opus 5.5"}}' | sh -c "$command" | grep -q "Opus 5.5"; done
-          ls "$CCBAR_PREFIX/share/ccbar/__pycache__" | grep -q '^ccbar\.'
+          # grep without -q reads all its input, so the command never writes into a closed pipe
+          for _ in 1 2; do echo '{"model": {"display_name": "Opus 5.5"}}' | sh -c "$command" | grep "Opus 5.5" > /dev/null; done
+          compgen -G "$CCBAR_PREFIX/share/ccbar/__pycache__/ccbar.*" > /dev/null   # ccbar compiled
           report=$("$CCBAR_PREFIX/bin/ccbar" doctor 2>&1 || true)
-          if printf '%s\n' "$report" | grep -q "compiles it"; then echo "$report"; exit 1; fi
+          if grep -q "compiles it" <<< "$report"; then echo "$report"; exit 1; fi
+
+  workflows:
+    name: Workflows (actionlint)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # Both pinned and checked against their SHA-256, so a new shellcheck on the runner never fails CI by itself.
+      - name: actionlint, with shellcheck on the run scripts
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSLO https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
+          curl -fsSLO https://github.com/koalaman/shellcheck/releases/download/v0.12.0/shellcheck-v0.12.0.linux.x86_64.tar.xz
+          sha256sum -c <<'EOF'
+          8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  actionlint_1.7.12_linux_amd64.tar.gz
+          28827970d4166f58329182a0593f506ea54b40e34f18414ff43392baff9dc754  shellcheck-v0.12.0.linux.x86_64.tar.xz
+          EOF
+          tar -xzf actionlint_1.7.12_linux_amd64.tar.gz actionlint
+          tar -xJf shellcheck-v0.12.0.linux.x86_64.tar.xz shellcheck-v0.12.0/shellcheck
+          cd "$GITHUB_WORKSPACE"
+          "$RUNNER_TEMP/actionlint" -color -shellcheck "$RUNNER_TEMP/shellcheck-v0.12.0/shellcheck"
 
   site:
     name: Site and its upload
@@ -103,7 +124,7 @@ jobs:
             sed 's/.*uses: *//' | sort -u)
           printf '%s\n' "$pins"
           test "$(printf '%s\n' "$pins" | wc -l)" = 1
-          printf '%s\n' "$pins" | grep -Eq '@[0-9a-f]{40} # v4\.4\.0$'
+          grep -Eq '@[0-9a-f]{40} # v4\.4\.0$' <<< "$pins"
           if grep -Eq '^ *dangerous-clean-slate:' .github/workflows/site.yml; then exit 1; fi
       - name: An FTP server on the runner, with the web site's root as the Portfolio has it
         run: |
@@ -148,7 +169,7 @@ jobs:
           test "$(cat "$r/ccbar/old.html")" = old   # not the action's: never deleted
           diff -r -x .ftp-deploy-sync-state.json -x ccbar "$RUNNER_TEMP/portfolio" "$r"   # the Portfolio untouched
           if grep -q ccbar "$r/.ftp-deploy-sync-state.json"; then exit 1; fi   # its state knows nothing of ccbar/
-          cp -r "$RUNNER_TEMP/site" "$RUNNER_TEMP/site2"
+          cp -R "$RUNNER_TEMP/site" "$RUNNER_TEMP/site2"
           rm -r "$RUNNER_TEMP/site2/.ftp-deploy-sync-state.json" "$RUNNER_TEMP/site2/changelog.html" "$RUNNER_TEMP/site2/presets"
           echo "dir=$(python3 tools/site.py --deploy-dir)" >> "$GITHUB_OUTPUT"
       - name: Upload the site, a page and a folder fewer
@@ -199,8 +220,9 @@ jobs:
         run: |
           pipx install dist/*.whl
           ccbar --version
-          echo '{"model":{"display_name":"Opus 5.5"}}' | COLUMNS=80 ccbar render | grep -q "Opus 5.5"
-          ccbar update 2>&1 | grep -q "pipx upgrade ccbar-statusline"
+          # grep without -q reads all its input, so ccbar never writes into a closed pipe
+          echo '{"model":{"display_name":"Opus 5.5"}}' | COLUMNS=80 ccbar render | grep "Opus 5.5" > /dev/null
+          ccbar update 2>&1 | grep "pipx upgrade ccbar-statusline" > /dev/null
           ccbar install
           # the launcher pipx put on the PATH, not a file inside the package's venv
           grep '"command"' "$CLAUDE_CONFIG_DIR/settings.json"
@@ -228,14 +250,14 @@ jobs:
           CCBAR_HOME: ${{ runner.temp }}/ccbar-home
           CLAUDE_CONFIG_DIR: ${{ runner.temp }}/claude
         run: |
-          out=$(echo '{"session_id":"w","model":{"display_name":"Opus 5.5"},"workspace":{"current_dir":"C:\\Users\\été"},"context_window":{"used_percentage":42},"cost":{"total_cost_usd":1.5}}' | ccbar render)
+          out=$(printf '%s\n' '{"session_id":"w","model":{"display_name":"Opus 5.5"},"workspace":{"current_dir":"C:\\Users\\été"},"context_window":{"used_percentage":42},"cost":{"total_cost_usd":1.5}}' | ccbar render)
           echo "$out"
-          echo "$out" | grep -q "Opus 5.5"
-          echo "$out" | grep -q "été"
+          grep -q "Opus 5.5" <<< "$out"
+          grep -q "été" <<< "$out"
           ccbar install
           cat "$CLAUDE_CONFIG_DIR/settings.json"
           command=$(python -c "import json, os; print(json.load(open(os.path.join(os.environ['CLAUDE_CONFIG_DIR'], 'settings.json')))['statusLine']['command'])")
-          echo '{"session_id":"w2","cost":{"total_cost_usd":0.5}}' | bash -c "$command" | grep -q .
+          echo '{"session_id":"w2","cost":{"total_cost_usd":0.5}}' | bash -c "$command" | grep . > /dev/null   # not -q: reads it all
           ccbar usage
           ccbar doctor
       - name: A toast, for real
