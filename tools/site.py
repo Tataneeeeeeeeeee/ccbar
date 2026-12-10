@@ -73,8 +73,12 @@ TEXT = {
         "hero": "Build your own Claude Code status line.",
         "lede": "Pick elements, place them anywhere on a three-zone grid, style and frame them — in a visual terminal "
                 "editor that shows the result live.",
-        "copy": "copy", "copy label": "Copy the command", "copied": "copied", "copied sr": "Copied to the clipboard",
-        "copy failed": "select it", "copy failed sr": "Could not copy: the command is selected, copy it with your keyboard",
+        # the copy buttons: the button, its label beside a command or a code block, then (site.js, from the page's
+        # #copy-status) the button for 2 seconds after a click and what a screen reader says, or when the browser
+        # refused and the text is selected instead
+        "copy": "copy", "copy_command": "Copy the command", "copy_code": "Copy the code", "copied": "copied",
+        "copied_status": "Copied to the clipboard", "copy_failed": "select it",
+        "copy_failed_status": "Could not copy: the text is selected, copy it with the keyboard",
         "read the docs": "Read the docs", "getting started": "Getting started",
         "cards": [
             ("01 · elements", "{elements} elements",
@@ -130,9 +134,9 @@ TEXT = {
         "hero": "Construis ta propre status line pour Claude Code.",
         "lede": "Choisis des éléments, place-les où tu veux sur une grille à trois zones, donne-leur un style et un "
                 "cadre — dans un éditeur visuel en terminal qui montre le résultat en direct.",
-        "copy": "copier", "copy label": "Copier la commande", "copied": "copié",
-        "copied sr": "Copié dans le presse-papiers", "copy failed": "sélectionne-la",
-        "copy failed sr": "Copie impossible : la commande est sélectionnée, copie-la avec ton clavier",
+        "copy": "copier", "copy_command": "Copier la commande", "copy_code": "Copier le code", "copied": "copié",
+        "copied_status": "Copié dans le presse-papiers", "copy_failed": "sélectionné",
+        "copy_failed_status": "Copie impossible : le texte est sélectionné, copie-le avec le clavier",
         "read the docs": "Lire la doc", "getting started": "Premiers pas",
         "cards": [
             ("01 · éléments", "{elements} éléments",
@@ -712,6 +716,29 @@ def demo_html(root, lang="en"):
 </figure>"""
 
 
+# ---------------------------------------------------------------- copy buttons
+
+def copy_button(label, lang="en"):
+    """A copy button: site.js copies the text of the <code> beside it (in the same parent), without its prompt
+    (.ps), and shows it only when the browser has the Clipboard API. label: TEXT's key of its label."""
+    t = TEXT[lang]
+    mark = f' lang="{lang}"' if lang != "en" else ""  # in English content (the changelog) too
+    return f'<button type="button" class="copy" aria-label="{esc(t[label])}"{mark} hidden>{esc(t["copy"])}</button>'
+
+
+def copyable(article, lang="en"):
+    """An article with a copy button on each code block."""
+    return re.sub(r'<pre tabindex="0">.*?</pre>',
+                  lambda m: f'<div class="copyable">{m.group(0)}{copy_button("copy_code", lang)}</div>', article, flags=re.S)
+
+
+def copy_status(lang="en"):
+    """The page's live region for the copy buttons, with the words site.js shows after a click."""
+    data = " ".join(f'data-{k.replace("_", "-")}="{esc(TEXT[lang][k])}"'
+                    for k in ("copied", "copied_status", "copy_failed", "copy_failed_status"))
+    return f'<p class="sr-only" id="copy-status" role="status" aria-live="polite" {data}></p>'
+
+
 # ---------------------------------------------------------------- the site
 
 def read(root, path):
@@ -904,7 +931,7 @@ class Builder:
 </header>
 <main id="main">
 {body}
-</main>
+</main>{(chr(10) + copy_status(lang)) if 'class="copy"' in body else ""}
 <footer class="foot">
 <div class="wrap foot-in">
 <span>ccbar {esc(self.version)} · <a href="{REPO}/blob/main/LICENSE" rel="noopener">MIT</a></span>
@@ -984,8 +1011,8 @@ class Builder:
         crumb = f'<p class="crumb"><a href="{rel(doc_page("README", lang), page)}">{t["docs"]}</a> / {esc(label)}</p>' \
             if name != "README" else f'<p class="crumb">{t["docs"]}</p>'
         levels = (2,) if any(lvl == 2 for lvl, _, _ in md.headings) else (3,)
-        body = (f'<div class="wrap docs">\n{self.docnav(page, name, lang)}\n<article class="prose">\n{crumb}\n{article}\n'
-                f'<nav class="pager" aria-label="{t["pager"]}">{"".join(pager)}</nav>\n</article>\n'
+        body = (f'<div class="wrap docs">\n{self.docnav(page, name, lang)}\n<article class="prose">\n{crumb}\n'
+                f'{copyable(article, lang)}\n<nav class="pager" aria-label="{t["pager"]}">{"".join(pager)}</nav>\n</article>\n'
                 f'{self.toc(md, t["on this page"], (1,) + levels)}\n</div>')
         self.pages[page] = self.frame(page, t["doc title"].format(title=title), body, "docs",
                                       self.summary(name, title, article, lang))
@@ -1039,9 +1066,8 @@ class Builder:
 <p class="lede">{esc(t["lede"])}</p>
 <div class="cta">
 <div class="install">
-<span class="ps" aria-hidden="true">$</span><code id="install-cmd">{esc(install)}</code>
-<button type="button" class="copy" data-copy="install-cmd" data-label="{esc(t["copy label"])}" data-done="{esc(t["copied"])}" data-done-sr="{esc(t["copied sr"])}" data-failed="{esc(t["copy failed"])}" data-failed-sr="{esc(t["copy failed sr"])}" hidden>{esc(t["copy"])}</button>
-<span class="sr-only" role="status" aria-live="polite"></span>
+<span class="ps" aria-hidden="true">$</span><code>{esc(install)}</code>
+{copy_button("copy_command", lang)}
 </div>
 <a class="btn" href="docs/index.html">{esc(t["read the docs"])}</a>
 </div>
@@ -1057,7 +1083,7 @@ class Builder:
 <div class="wrap docs no-toc">
 {self.docnav(page, None, lang)}
 <article class="prose">
-{article}
+{copyable(article, lang)}
 </article>
 </div>
 </section>"""
@@ -1085,7 +1111,8 @@ class Builder:
             dims = f' width="{size[0]}" height="{size[1]}"' if size else ""
             return (f'<li class="g-card {kind}" id="{esc(cid)}">\n<div class="g-shot"><img src="{esc(up + src)}" alt="{esc(alt)}"{dims}'
                     f' loading="lazy"></div>\n<div class="g-body">\n<h3>{esc(name)}</h3>\n<p{english}>{esc(desc)}</p>\n'
-                    f'<code class="cmd"><span class="ps" aria-hidden="true">$ </span>{esc(cmd)}</code>\n</div>\n</li>')
+                    f'<div class="copyable"><code class="cmd"><span class="ps" aria-hidden="true">$ </span>{esc(cmd)}</code>'
+                    f'{copy_button("copy_command", lang)}</div>\n</div>\n</li>')
         body = f"""<section class="wrap g-head" aria-labelledby="g-title">
 <p class="prompt" aria-hidden="true">~ $ ccbar gallery</p>
 <h1 id="g-title">{esc(t["gallery h1"])}</h1>
@@ -1107,7 +1134,7 @@ class Builder:
 <section class="wrap g-share" aria-labelledby="share-title">
 <div class="share">
 <div><h2 id="share-title">{esc(t["share title"])}</h2><p>{t["share text"]}</p></div>
-<code class="cmd big"><span class="ps" aria-hidden="true">$ </span>ccbar share my-bar</code>
+<div class="copyable big"><code class="cmd big"><span class="ps" aria-hidden="true">$ </span>ccbar share my-bar</code>{copy_button("copy_command", lang)}</div>
 </div>
 </section>"""
         self.pages[page] = self.frame(page, t["gallery title"], body, "gallery", t["gallery description"])
@@ -1119,6 +1146,7 @@ class Builder:
         text = re.sub(r"^## \[Unreleased\]\s*\n(?=## |\[|\Z)", "", text, flags=re.M)  # empty between releases
         md = self.markdown(text, "CHANGELOG.md", page)
         article = md.html()
+        article = copyable(article, lang)
         if lang != "en":  # the changelog is English: a line says so, and the article is marked English
             article = f'<p class="lang-intro">{esc(t["changelog intro"])}</p>\n<div lang="en">\n{article}\n</div>'
         body = (f'<div class="wrap docs changes">\n{self.toc(md, t["versions"], (2,))}\n<article class="prose">\n{article}\n'

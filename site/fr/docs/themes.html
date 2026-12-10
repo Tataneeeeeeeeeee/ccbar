@@ -76,13 +76,13 @@
 <p>Une couleur est l&#x27;un des 19 noms (<code>claude</code>, <code>teal</code>, <code>gold</code>…), <code>auto</code> pour les valeurs qui passent au jaune puis au rouge, ou n&#x27;importe quel code hex : dans les options d&#x27;un élément, choisis un champ de couleur et appuie sur ⏎ pour taper <code>#d97757</code> (ou un nom, en anglais ou tel que l&#x27;éditeur l&#x27;affiche dans ta <a href="languages.html#les-noms-que-tu-tapes">langue</a>). Les couleurs hex s&#x27;affichent en couleurs 24 bits, ce que gèrent la plupart des terminaux ; le canevas de l&#x27;éditeur utilise la plus proche de ses 256 couleurs.</p>
 <p>Un <strong>thème</strong> donne ses teintes aux couleurs nommées, si bien que la même disposition suit la palette de ton terminal. Dans l&#x27;éditeur, <code>t</code> ouvre la vue Thèmes (voir plus bas) et <code>⏎</code> applique le thème en surbrillance (aussi dans les réglages, <code>g</code>) ; ou essaie-en un d&#x27;abord avec <code>ccbar preview --theme nord -s</code>. Thèmes : <code>none</code> (les couleurs de ton terminal, par défaut ; <code>aucun</code> dans l&#x27;éditeur en français), <code>catppuccin</code>, <code>nord</code>, <code>dracula</code>, <code>gruvbox</code>, et <code>light</code> pour les fonds clairs. Le thème ne fait pas partie d&#x27;une disposition : charger un preset garde le tien. Un thème ne change jamais les couleurs hex.</p>
 <p><strong>Ton propre thème</strong> est un petit fichier dans <code>~/.config/ccbar/themes/</code> : un thème de base et les teintes que tu changes, pour n&#x27;importe lequel des 19 noms de couleurs. L&#x27;éditeur le modifie pour toi (<code>e</code> dans la vue Thèmes, <a href="#modifier-les-couleurs-dun-thème">plus bas</a>), ou tu peux l&#x27;écrire à la main.</p>
-<pre tabindex="0"><code class="language-json">{ &quot;base&quot;: &quot;nord&quot;, &quot;colors&quot;: { &quot;claude&quot;: &quot;#e07a5f&quot;, &quot;cyan&quot;: &quot;#00ffcc&quot; } }</code></pre>
-<pre tabindex="0"><code class="language-sh">ccbar themes                       # tous les thèmes, les tiens aussi, avec un nuancier de chacun
+<div class="copyable"><pre tabindex="0"><code class="language-json">{ &quot;base&quot;: &quot;nord&quot;, &quot;colors&quot;: { &quot;claude&quot;: &quot;#e07a5f&quot;, &quot;cyan&quot;: &quot;#00ffcc&quot; } }</code></pre><button type="button" class="copy" aria-label="Copier le code" lang="fr" hidden>copier</button></div>
+<div class="copyable"><pre tabindex="0"><code class="language-sh">ccbar themes                       # tous les thèmes, les tiens aussi, avec un nuancier de chacun
 ccbar demo --themes                # chaque thème tour à tour, ceux de la galerie aussi, sur la disposition par défaut
 ccbar theme new sunset nord        # part de nord : écrit chaque couleur, à modifier
 ccbar theme use sunset             # l&#x27;utiliser (ou le choisir dans les réglages, g)
 ccbar theme add gallery/ember     # en installer un de la galerie (un fichier ou une URL marche aussi)
-ccbar theme delete sunset</code></pre>
+ccbar theme delete sunset</code></pre><button type="button" class="copy" aria-label="Copier le code" lang="fr" hidden>copier</button></div>
 <p>La <a href="../gallery.html#themes">galerie de thèmes</a> rassemble des thèmes faits avec ccbar : <code>ccbar gallery</code> les liste après les presets, et <code>ccbar theme add gallery/NOM</code> en installe un. Propose le tien avec <code>ccbar share --theme NOM</code>, qui marche comme le partage d&#x27;une disposition (ou <code>P</code> dessus dans la vue Thèmes de l&#x27;éditeur), ou publie son fichier (le lien « Raw » d&#x27;un gist marche avec <code>theme add</code>). Tes thèmes marchent partout où un thème marche : les réglages, <code>--theme</code>, le <code>.ccbar.json</code> d&#x27;un projet. <code>ccbar doctor</code> prévient quand le thème utilisé est introuvable ou a une couleur qu&#x27;il ne sait pas lire.</p>
 <h2 id="la-vue-thèmes">La vue Thèmes<a class="hash" href="#la-vue-thèmes" aria-label="Lien vers cette section">#</a></h2>
 <p class="shot"><img src="../../docs/screenshots/editor-themes.png" alt="La vue Thèmes" width="2068" height="1228" loading="lazy"></p>
@@ -133,6 +133,7 @@ ccbar theme delete sunset</code></pre>
 </aside>
 </div>
 </main>
+<p class="sr-only" id="copy-status" role="status" aria-live="polite" data-copied="copié" data-copied-status="Copié dans le presse-papiers" data-copy-failed="sélectionné" data-copy-failed-status="Copie impossible : le texte est sélectionné, copie-le avec le clavier"></p>
 <footer class="foot">
 <div class="wrap foot-in">
 <span>ccbar 2.6.0 · <a href="https://github.com/Tataneeeeeeeeeee/ccbar/blob/main/LICENSE" rel="noopener">MIT</a></span>

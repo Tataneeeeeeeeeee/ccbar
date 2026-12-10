@@ -1,49 +1,48 @@
-/* ccbar's site: the copy button, the docs menu on small screens, and where you are in "on this page".
-   Everything works without it: the copy button stays hidden, the menu stays open. */
+/* ccbar's site: the copy buttons, the docs menu on small screens, and where you are in "on this page".
+   Everything works without it: the copy buttons stay hidden, the menu stays open. */
 (function () {
   "use strict";
 
-  // copy buttons: <button data-copy="ID"> copies the text of #ID; the page gives the texts in its language
-  // (data-label, data-done, data-done-sr, data-failed, data-failed-sr), English by default
-  function copyText(text, node) {
-    if (navigator.clipboard && window.isSecureContext) {
-      return navigator.clipboard.writeText(text);
-    }
-    return new Promise(function (resolve, reject) {
-      var range = document.createRange();
-      range.selectNodeContents(node);
-      var sel = window.getSelection();
-      sel.removeAllRanges();
-      sel.addRange(range);
-      var ok = false;
-      try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
-      if (ok) { sel.removeAllRanges(); resolve(); } else { reject(); }
+  // copy buttons: a button.copy copies the text of the <code> beside it (in the same parent), as shown but
+  // for its prompt (.ps) and a trailing newline. Shown only where the Clipboard API is; the words it shows after a
+  // click, and the live region that says them, are the page's #copy-status (tools/site.py writes them).
+  var status = document.getElementById("copy-status");
+  var copyButtons = document.querySelectorAll("button.copy");
+  if (status && copyButtons.length && navigator.clipboard && navigator.clipboard.writeText) {
+    var say = function (text) { // emptied first, so the same words twice are said twice
+      status.textContent = "";
+      setTimeout(function () { status.textContent = text; }, 50);
+    };
+    Array.prototype.forEach.call(copyButtons, function (button) {
+      var source = button.parentNode.querySelector("code");
+      if (!source) return;
+      var label = button.textContent;
+      var timer = null;
+      button.hidden = false;
+      button.addEventListener("click", function () {
+        var shown = source.cloneNode(true);
+        Array.prototype.forEach.call(shown.querySelectorAll(".ps"), function (ps) { ps.parentNode.removeChild(ps); });
+        var text = shown.textContent.replace(/\n+$/, "");
+        clearTimeout(timer);
+        navigator.clipboard.writeText(text).then(function () {
+          button.textContent = status.getAttribute("data-copied");
+          say(status.getAttribute("data-copied-status"));
+        }, function () { // refused: the text is selected, to copy with the keyboard
+          var range = document.createRange();
+          range.selectNodeContents(source);
+          var sel = window.getSelection();
+          sel.removeAllRanges();
+          sel.addRange(range);
+          button.textContent = status.getAttribute("data-copy-failed");
+          say(status.getAttribute("data-copy-failed-status"));
+        });
+        timer = setTimeout(function () {
+          button.textContent = label;
+          status.textContent = "";
+        }, 2000);
+      });
     });
   }
-  Array.prototype.forEach.call(document.querySelectorAll("button[data-copy]"), function (button) {
-    var source = document.getElementById(button.getAttribute("data-copy"));
-    if (!source) return;
-    var status = button.parentNode.querySelector("[role=status]");
-    var timer = null;
-    var label = button.textContent;
-    var text = function (key, fallback) { return button.getAttribute("data-" + key) || fallback; };
-    button.hidden = false;
-    button.setAttribute("aria-label", text("label", "Copy the command"));
-    button.addEventListener("click", function () {
-      copyText(source.textContent, source).then(function () {
-        button.textContent = text("done", "copied");
-        if (status) status.textContent = text("done-sr", "Copied to the clipboard");
-      }, function () {
-        button.textContent = text("failed", "select it");
-        if (status) status.textContent = text("failed-sr", "Could not copy: the command is selected, copy it with your keyboard");
-      });
-      clearTimeout(timer);
-      timer = setTimeout(function () {
-        button.textContent = label;
-        if (status) status.textContent = "";
-      }, 2000);
-    });
-  });
 
   // the docs menu: folded on small screens, open beside the article on wide ones
   var menu = document.querySelector(".docnav details");

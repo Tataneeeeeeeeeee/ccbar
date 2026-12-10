@@ -76,13 +76,13 @@
 <p>A color is one of the 19 names (<code>claude</code>, <code>teal</code>, <code>gold</code>…), <code>auto</code> for values that turn yellow then red, or any hex code: in an element&#x27;s options, select a color field and press ⏎ to type <code>#d97757</code> (or a name, in English or as the editor shows it in your <a href="languages.html#names-you-type">language</a>). Hex colors are shown in 24-bit color, which most terminals support; the editor&#x27;s canvas uses the closest of its 256 colors.</p>
 <p>A <strong>theme</strong> gives the named colors its own shades, so the same layout follows your terminal&#x27;s palette. In the editor, <code>t</code> opens the Themes view (see below) and <code>⏎</code> applies the highlighted theme (also in the settings, <code>g</code>); or try one first with <code>ccbar preview --theme nord -s</code>. Themes: <code>none</code> (your terminal&#x27;s colors, the default), <code>catppuccin</code>, <code>nord</code>, <code>dracula</code>, <code>gruvbox</code>, and <code>light</code> for light backgrounds. The theme is not part of a layout: loading a preset keeps yours. Hex colors are never changed by a theme.</p>
 <p><strong>Your own theme</strong> is a small file in <code>~/.config/ccbar/themes/</code>: a base theme and the shades you change, for any of the 19 color names. The editor edits it for you (<code>e</code> in the Themes view, <a href="#editing-a-themes-colors">below</a>), or you can write it by hand.</p>
-<pre tabindex="0"><code class="language-json">{ &quot;base&quot;: &quot;nord&quot;, &quot;colors&quot;: { &quot;claude&quot;: &quot;#e07a5f&quot;, &quot;cyan&quot;: &quot;#00ffcc&quot; } }</code></pre>
-<pre tabindex="0"><code class="language-sh">ccbar themes                       # all themes, yours too, with a swatch of each
+<div class="copyable"><pre tabindex="0"><code class="language-json">{ &quot;base&quot;: &quot;nord&quot;, &quot;colors&quot;: { &quot;claude&quot;: &quot;#e07a5f&quot;, &quot;cyan&quot;: &quot;#00ffcc&quot; } }</code></pre><button type="button" class="copy" aria-label="Copy the code" hidden>copy</button></div>
+<div class="copyable"><pre tabindex="0"><code class="language-sh">ccbar themes                       # all themes, yours too, with a swatch of each
 ccbar demo --themes                # every theme in turn, the gallery&#x27;s too, on the default layout
 ccbar theme new sunset nord        # start from nord: writes every color, to edit
 ccbar theme use sunset             # use it (or pick it in the settings, g)
 ccbar theme add gallery/ember     # install one from the gallery (a file or a URL works too)
-ccbar theme delete sunset</code></pre>
+ccbar theme delete sunset</code></pre><button type="button" class="copy" aria-label="Copy the code" hidden>copy</button></div>
 <p>The <a href="../gallery.html#themes">theme gallery</a> collects themes made with ccbar: <code>ccbar gallery</code> lists them after the presets, and <code>ccbar theme add gallery/NAME</code> installs one. Propose yours with <code>ccbar share --theme NAME</code>, which works like sharing a layout (or <code>P</code> on it in the editor&#x27;s Themes view), or post its file (a gist&#x27;s &quot;Raw&quot; link works with <code>theme add</code>). Your themes work everywhere a theme does: the settings, <code>--theme</code>, a project&#x27;s <code>.ccbar.json</code>. <code>ccbar doctor</code> tells when the theme in use is missing or has a color it cannot read.</p>
 <h2 id="the-themes-view">The Themes view<a class="hash" href="#the-themes-view" aria-label="Link to this section">#</a></h2>
 <p class="shot"><img src="screenshots/editor-themes.png" alt="The Themes view" width="2068" height="1228" loading="lazy"></p>
@@ -133,6 +133,7 @@ ccbar theme delete sunset</code></pre>
 </aside>
 </div>
 </main>
+<p class="sr-only" id="copy-status" role="status" aria-live="polite" data-copied="copied" data-copied-status="Copied to the clipboard" data-copy-failed="select it" data-copy-failed-status="Could not copy: the text is selected, copy it with the keyboard"></p>
 <footer class="foot">
 <div class="wrap foot-in">
 <span>ccbar 2.6.0 · <a href="https://github.com/Tataneeeeeeeeeee/ccbar/blob/main/LICENSE" rel="noopener">MIT</a></span>

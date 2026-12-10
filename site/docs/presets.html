@@ -87,28 +87,28 @@
 <p class="shot"><img src="screenshots/presets.png" alt="The Presets view" width="2068" height="1228" loading="lazy"></p>
 <p>Four presets are built in: <code>default</code>, <code>framed</code> (the layout at the top of the <a href="../index.html">README</a>), <code>minimal</code> (a single line) and <code>sections</code> (titled rules). Saving a preset with the same name as a built-in one replaces it for you.</p>
 <p>From the command line:</p>
-<pre tabindex="0"><code class="language-sh">ccbar presets                  # list presets (● current, ◐ current but modified)
+<div class="copyable"><pre tabindex="0"><code class="language-sh">ccbar presets                  # list presets (● current, ◐ current but modified)
 ccbar save work                # save the current layout as &quot;work&quot;
 ccbar load minimal             # switch to a preset
 ccbar load ~/Downloads/x.json  # or to a layout file someone shared
 ccbar preview sections -s      # look at a preset without loading it
 ccbar demo --presets           # every preset in turn, the gallery&#x27;s too, with sample data
 ccbar export my-bar.json       # write the current layout to a file, to share it
-ccbar delete work              # delete a saved preset</code></pre>
+ccbar delete work              # delete a saved preset</code></pre><button type="button" class="copy" aria-label="Copy the code" hidden>copy</button></div>
 <h2 id="gallery-and-sharing">Gallery and sharing<a class="hash" href="#gallery-and-sharing" aria-label="Link to this section">#</a></h2>
 <p>The <a href="../gallery.html">gallery</a> collects status lines made with ccbar. In the editor&#x27;s Presets view (<code>o</code>), the last row downloads its list; the canvas then previews the highlighted one, <code>⏎</code> keeps it as a preset and loads it, and <code>s</code> only keeps it.</p>
 <p class="shot"><img src="screenshots/editor-gallery.png" alt="The gallery in the editor&#x27;s Presets view" width="2068" height="1300" loading="lazy"></p>
 <p>From the command line, <code>ccbar gallery</code> lists them, <code>ccbar preview gallery/NAME -s</code> shows one, and <code>ccbar load gallery/NAME</code> downloads it as a preset and switches to it. Any layout file on the web loads the same way: <code>ccbar load https://…/my-bar.json</code> (for a gist, use its &quot;Raw&quot; link). To share yours, <code>ccbar export my-bar.json</code> and post the file, or propose it for the gallery:</p>
-<pre tabindex="0"><code class="language-sh">ccbar share my-bar                       # your current layout
-ccbar share my-bar minimal -d &quot;One calm line&quot;   # or a preset, with its description</code></pre>
+<div class="copyable"><pre tabindex="0"><code class="language-sh">ccbar share my-bar                       # your current layout
+ccbar share my-bar minimal -d &quot;One calm line&quot;   # or a preset, with its description</code></pre><button type="button" class="copy" aria-label="Copy the code" hidden>copy</button></div>
 <p><code>ccbar share</code> checks the layout (no <code>cmd</code> elements, a name the gallery does not have yet), shows it with sample data, and opens a prefilled GitHub issue in your browser: you only press Submit. In the editor, <code>P</code> in the Presets view does the same for one of your presets, or your layout as it is now (<a href="editor.html#sharing-to-the-gallery">Sharing to the gallery</a>). A bot comments with a check and a preview. Once a maintainer labels it <code>accepted</code>, the preset, its screenshot and its test are added on a branch, ready for a pull request. Only the layout and its look are shared: not your theme, budgets or alerts.</p>
 <p>A <code>cmd</code> element runs a shell command at every render, so a downloaded layout that contains one is not loaded until you have seen the commands and agreed (<code>--allow-commands</code> when not in a terminal), and a preview never runs them: the editor shows them as <code>‹cmd›</code> and sends you to <code>ccbar load gallery/NAME</code>. Gallery presets contain none.</p>
 <p>Saved presets are JSON files in <code>~/.config/ccbar/presets/</code>, in the same format as the config file. Loading a preset, from the command line or the editor, first keeps the layout you had as the <code>autosave</code> preset, unless it is already saved as a preset, so <code>ccbar load autosave</code> takes you back.</p>
 <h2 id="per-project-config">Per-project config<a class="hash" href="#per-project-config" aria-label="Link to this section">#</a></h2>
 <p>A <code>.ccbar.json</code> in a project folder (or one of its parents) applies whenever Claude Code runs there. It overrides your config, key by key:</p>
-<pre tabindex="0"><code class="language-jsonc">{ &quot;preset&quot;: &quot;minimal&quot; }                       // start from one of your presets (by name)
+<div class="copyable"><pre tabindex="0"><code class="language-jsonc">{ &quot;preset&quot;: &quot;minimal&quot; }                       // start from one of your presets (by name)
 { &quot;theme&quot;: &quot;gruvbox&quot;, &quot;separator&quot;: &quot; · &quot; }    // only change settings, keep your layout
-{ &quot;lines&quot;: [ … ] }                            // a layout of its own</code></pre>
+{ &quot;lines&quot;: [ … ] }                            // a layout of its own</code></pre><button type="button" class="copy" aria-label="Copy the code" hidden>copy</button></div>
 <p><code>ccbar project init [PRESET]</code> creates one from your current layout or from a preset, and <code>ccbar edit</code> (or plain <code>ccbar</code>, in that folder) opens the editor on it (saving there, not to your config). <code>ccbar project</code> tells which file applies in the current folder and what it changes; <code>ccbar preview</code> shows the result. In the editor, Settings → <a href="editor.html#this-folder">This folder</a> does the same without the command line: it shows which layout applies, gives the folder the layout you are editing, or takes its own away.</p>
 <p>A <code>.ccbar.json</code> comes with the repository, so its <code>cmd</code> elements could run anything: they are shown as <code>‹cmd: ccbar trust›</code> until you have read them (<code>ccbar project</code>) and run <code>ccbar trust</code>. The trust is for that exact content: when the file changes, after a <code>git pull</code> for instance, its commands stop running until you trust it again. Files you create or save with ccbar are trusted. A project&#x27;s <code>preset</code> must be a preset name, never a file path.</p>
 <h2 id="the-default-layout">The default layout<a class="hash" href="#the-default-layout" aria-label="Link to this section">#</a></h2>
@@ -127,6 +127,7 @@ ccbar share my-bar minimal -d &quot;One calm line&quot;   # or a preset, with it
 </aside>
 </div>
 </main>
+<p class="sr-only" id="copy-status" role="status" aria-live="polite" data-copied="copied" data-copied-status="Copied to the clipboard" data-copy-failed="select it" data-copy-failed-status="Could not copy: the text is selected, copy it with the keyboard"></p>
 <footer class="foot">
 <div class="wrap foot-in">
 <span>ccbar 2.6.0 · <a href="https://github.com/Tataneeeeeeeeeee/ccbar/blob/main/LICENSE" rel="noopener">MIT</a></span>

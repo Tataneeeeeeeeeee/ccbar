@@ -74,7 +74,7 @@
 <p class="crumb"><a href="index.html">docs</a> / commandes</p>
 <h1 id="commandes-et-configuration">Commandes et configuration<a class="hash" href="#commandes-et-configuration" aria-label="Lien vers cette section">#</a></h1>
 <p><code>ccbar --help</code> affiche cette liste (en anglais, comme les commandes et leurs options) ; la commande que lance Claude Code est <code>ccbar render</code>.</p>
-<pre tabindex="0"><code>ccbar                 open the visual editor
+<div class="copyable"><pre tabindex="0"><code>ccbar                 open the visual editor
 ccbar render          render the status line (the command Claude Code runs; JSON on stdin)
 ccbar preview [-s]    print the status line in this terminal (-s: sample data, -w: follow changes)
 ccbar install         hook ccbar into ~/.claude/settings.json
@@ -105,42 +105,42 @@ ccbar update          update ccbar (--check: only look · --ref TAG: install tha
 ccbar modules         list the available elements
 ccbar completion SHELL  print the Tab completion for bash, zsh, fish or powershell (see docs/commands.md)
                       (powershell --install: add it to your PowerShell profile, --uninstall: take it out)
-ccbar path            print the config file path</code></pre>
+ccbar path            print the config file path</code></pre><button type="button" class="copy" aria-label="Copier le code" lang="fr" hidden>copier</button></div>
 <p>Un dossier à part : <code>ccbar project</code>, <code>ccbar project init</code> et <code>ccbar edit</code> donnent à un dossier sa propre disposition, dans un <code>.ccbar.json</code> (<a href="presets.html#config-par-projet">config par projet</a>). L&#x27;éditeur le fait aussi : <code>g</code> (Réglages), puis <a href="editor.html#ce-dossier">Ce dossier</a>, montre quelle disposition s&#x27;applique dans le dossier courant, y utilise la disposition que tu modifies, ou revient à la disposition globale ; et <code>ccbar</code> tout court, dans un dossier qui a sa propre disposition, modifie celle-ci.</p>
 <h2 id="un-tour--ccbar-demo">Un tour : ccbar demo<a class="hash" href="#un-tour--ccbar-demo" aria-label="Lien vers cette section">#</a></h2>
 <p><code>ccbar demo</code> montre à quoi ccbar peut ressembler, sans rien changer : chaque preset fourni, puis ceux de la galerie, puis chaque thème, fourni ou de la galerie, chacun avec son nom, sa provenance, sa description et la status line qu&#x27;il donne. Il utilise toujours les données d&#x27;exemple, jamais tes sessions ; de ta config, il ne garde que ton thème (sur les presets) et le mode ASCII. Un thème est montré sur la disposition par défaut, et un thème de la galerie n&#x27;est pas installé pour être montré.</p>
-<pre tabindex="0"><code class="language-sh">ccbar demo                  # tout, une étape toutes les 4 secondes ; Ctrl-C arrête
+<div class="copyable"><pre tabindex="0"><code class="language-sh">ccbar demo                  # tout, une étape toutes les 4 secondes ; Ctrl-C arrête
 ccbar demo --themes         # seulement les thèmes (--presets : seulement les presets)
 ccbar demo --delay 2 --loop # plus vite, et à nouveau depuis le début jusqu&#x27;à Ctrl-C
-ccbar demo --no-gallery     # seulement ceux fournis, sans le réseau</code></pre>
+ccbar demo --no-gallery     # seulement ceux fournis, sans le réseau</code></pre><button type="button" class="copy" aria-label="Copier le code" lang="fr" hidden>copier</button></div>
 <p>Dans un terminal, chaque étape prend l&#x27;écran, qui revient tel qu&#x27;il était à la fin ou sur Ctrl-C. Redirigé vers un pipe ou un fichier (<code>ccbar demo | less -R</code>), chaque étape s&#x27;affiche une fois, l&#x27;une après l&#x27;autre, sans attendre. Sans réseau, ou quand la galerie ne peut pas être téléchargée, il montre les presets et thèmes fournis et le dit. Les commandes d&#x27;un preset de la galerie ne sont jamais lancées (les presets de la galerie n&#x27;en ont aucune, et un élément <code>cmd</code> s&#x27;afficherait en <code>‹cmd›</code>). Il suit la largeur du terminal, <code>NO_COLOR</code> et le mode ASCII, comme la status line.</p>
 <h2 id="complétion-avec-tab">Complétion avec Tab<a class="hash" href="#complétion-avec-tab" aria-label="Lien vers cette section">#</a></h2>
 <p><code>ccbar completion bash|zsh|fish|powershell</code> affiche un script de complétion : les commandes, les options, et les noms de tes presets et thèmes là où une commande en prend un (<code>ccbar load &lt;Tab&gt;</code>, <code>--theme &lt;Tab&gt;</code>), les fichiers aussi là où une commande prend un fichier. Active-la une fois :</p>
-<pre tabindex="0"><code class="language-sh">ccbar completion bash &gt; ~/.local/share/bash-completion/completions/ccbar     # bash
+<div class="copyable"><pre tabindex="0"><code class="language-sh">ccbar completion bash &gt; ~/.local/share/bash-completion/completions/ccbar     # bash
 echo &#x27;eval &quot;$(ccbar completion bash)&quot;&#x27; &gt;&gt; ~/.bash_profile                      # ou ceci : le bash 3.2 de macOS
 echo &#x27;eval &quot;$(ccbar completion zsh)&quot;&#x27; &gt;&gt; ~/.zshrc                              # zsh, après compinit
-ccbar completion fish &gt; ~/.config/fish/completions/ccbar.fish                 # fish</code></pre>
+ccbar completion fish &gt; ~/.config/fish/completions/ccbar.fish                 # fish</code></pre><button type="button" class="copy" aria-label="Copier le code" lang="fr" hidden>copier</button></div>
 <p>Dans PowerShell (Windows PowerShell 5.1 ou PowerShell 7, sur n&#x27;importe quel système), une commande l&#x27;ajoute à ton profil :</p>
-<pre tabindex="0"><code class="language-powershell">ccbar completion powershell --install</code></pre>
+<div class="copyable"><pre tabindex="0"><code class="language-powershell">ccbar completion powershell --install</code></pre><button type="button" class="copy" aria-label="Copier le code" lang="fr" hidden>copier</button></div>
 <p>Elle demande à chaque PowerShell où est son profil (<code>$PROFILE.CurrentUserAllHosts</code> : sous Windows, PowerShell 7 et Windows PowerShell 5.1 ont chacun le leur, les deux le reçoivent, où que soit Documents), crée le fichier s&#x27;il le faut et ajoute un bloc entre <code># &gt;&gt;&gt; ccbar completion &gt;&gt;&gt;</code> et <code># &lt;&lt;&lt; ccbar completion &lt;&lt;&lt;</code>, en gardant le reste du fichier et son encodage. La relancer ne change rien. Elle prend effet dans une nouvelle session PowerShell. <code>ccbar completion powershell --uninstall</code> retire le bloc, et <code>ccbar uninstall</code> aussi.</p>
 <p>Ou ajoute toi-même la ligne à ton profil, le fichier que nomme <code>$PROFILE</code> :</p>
-<pre tabindex="0"><code class="language-powershell">New-Item -ItemType Directory -Force (Split-Path $PROFILE) | Out-Null
-Add-Content $PROFILE &#x27;ccbar completion powershell | Out-String | Invoke-Expression&#x27;</code></pre>
+<div class="copyable"><pre tabindex="0"><code class="language-powershell">New-Item -ItemType Directory -Force (Split-Path $PROFILE) | Out-Null
+Add-Content $PROFILE &#x27;ccbar completion powershell | Out-String | Invoke-Expression&#x27;</code></pre><button type="button" class="copy" aria-label="Copier le code" lang="fr" hidden>copier</button></div>
 <p>Si PowerShell dit alors que l&#x27;exécution de scripts est désactivée, il ne peut pas du tout lancer ton profil : <code>Set-ExecutionPolicy -Scope CurrentUser RemoteSigned</code> l&#x27;autorise (<code>--install</code> te prévient quand ta stratégie d&#x27;exécution le bloque). <code>ccbar completion pwsh</code> marche aussi.</p>
 <p>À chaque Tab, le script demande à <code>ccbar complete</code> ce qui convient, si bien que les nouveaux presets et thèmes apparaissent tout de suite ; rien ne passe par le réseau. Les paquets AUR et Homebrew l&#x27;installent pour bash, zsh et fish.</p>
 <h2 id="passer-à-une-autre-machine">Passer à une autre machine<a class="hash" href="#passer-à-une-autre-machine" aria-label="Lien vers cette section">#</a></h2>
 <p>Un seul fichier contient toute ta configuration, pour la passer à une autre machine (ou la garder en lieu sûr) :</p>
-<pre tabindex="0"><code class="language-sh">ccbar backup                      # ccbar-backup-2026-12-03.json : config, presets, thèmes
+<div class="copyable"><pre tabindex="0"><code class="language-sh">ccbar backup                      # ccbar-backup-2026-12-03.json : config, presets, thèmes
 ccbar backup my.json --history    # avec ton historique d&#x27;usage aussi (- l&#x27;écrit sur stdout)
 ccbar restore my.json             # sur l&#x27;autre machine : montre ce qu&#x27;il change, puis demande
-ccbar restore --undo              # tu as changé d&#x27;avis : retour à l&#x27;état d&#x27;avant</code></pre>
+ccbar restore --undo              # tu as changé d&#x27;avis : retour à l&#x27;état d&#x27;avant</code></pre><button type="button" class="copy" aria-label="Copier le code" lang="fr" hidden>copier</button></div>
 <p><strong>Ce que contient le fichier :</strong> ta disposition (ses lignes, le séparateur, les seuils, la largeur, le rafraîchissement et le padding, et le preset d&#x27;où elle vient), tes réglages (thème, langue, ASCII seulement), tes budgets, tes alertes, chaque preset que tu as sauvé et chaque thème que tu as fait. Avec <code>--history</code>, ton historique d&#x27;usage aussi : le coût de chaque jour, par dossier de projet et par modèle.</p>
 <p><strong>Ce qui reste dehors :</strong> ce qui appartient à cette machine ou en dit sur toi : la status line que ccbar a remplacée (<code>ccbar uninstall</code> la remet), les projets que tu as approuvés pour lancer des commandes, le <code>.ccbar.json</code> de tes dossiers de projet, la dernière entrée envoyée par Claude Code (avec ses dossiers et sa session), l&#x27;état de l&#x27;éditeur et la dernière vérification de mise à jour ; et ton historique d&#x27;usage, sauf si tu ajoutes <code>--history</code>. Une sauvegarde ne contient aucun secret propre à ccbar, mais elle contient telles quelles les commandes shell de tes éléments Commande : <code>ccbar backup</code> les liste, pour que tu vérifies qu&#x27;aucune n&#x27;a de mot de passe, de jeton ou de chemin de cette machine avant d&#x27;envoyer le fichier. Un preset ou un thème cassé à la main, qu&#x27;une restauration refuserait, est laissé de côté, et <code>ccbar backup</code> le nomme.</p>
 <p><strong>La restauration</strong> vérifie tout le fichier avant d&#x27;écrire quoi que ce soit, puis montre chaque changement, partie par partie : la disposition, les réglages, les budgets et les alertes (chaque réglage qui change, de ta valeur à celle du fichier, comme la vue Réglages les affiche ; un réglage que le fichier n&#x27;a pas, venu d&#x27;un ccbar plus ancien, reste le tien), puis chaque preset et chaque thème : nouveau, remplace le tien, ou déjà identique. L&#x27;historique d&#x27;usage est fusionné, pas remplacé : chaque jour garde le montant le plus grand, si bien que restaurer deux fois ne compte rien deux fois. Elle demande avant d&#x27;écrire ; <code>--yes</code> restaure sans demander, pour les scripts. Un fichier dont les dispositions lancent des commandes shell (éléments Commande) suit la règle d&#x27;une disposition téléchargée : elles sont listées, et <code>--yes</code> ne les couvre pas : dans un terminal, elle demande quand même, ailleurs il faut aussi <code>--allow-commands</code>. Les commandes que tes propres dispositions lancent déjà n&#x27;ont pas besoin d&#x27;un nouvel accord.</p>
 <p><strong>Annuler :</strong> avant d&#x27;écrire, chaque restauration garde l&#x27;état d&#x27;avant dans <code>~/.config/ccbar/backups/</code> (les 10 dernières), avec ce qu&#x27;elle ajoute. <code>ccbar restore --undo</code> revient sur la dernière, après avoir montré ce qu&#x27;il change comme toute restauration : ce que la restauration a remplacé revient, ce qu&#x27;elle a ajouté (presets, thèmes, ta config si tu n&#x27;en avais pas, les jours d&#x27;usage fusionnés) s&#x27;en va, sauf si tu l&#x27;as changé depuis. Relance-le pour refaire. Ce qu&#x27;une restauration remplace est aussi gardé à côté : chaque fichier remplacé en <code>.bak</code>, et ta disposition dans le preset <code>autosave</code>, sauf si c&#x27;est un de tes presets.</p>
 <h2 id="configuration">Configuration<a class="hash" href="#configuration" aria-label="Lien vers cette section">#</a></h2>
 <p>La disposition est dans <code>~/.config/ccbar/config.json</code> (définis <code>CCBAR_HOME</code> pour utiliser un autre dossier). L&#x27;éditeur l&#x27;écrit pour toi, mais c&#x27;est du simple JSON :</p>
-<pre tabindex="0"><code class="language-json">{
+<div class="copyable"><pre tabindex="0"><code class="language-json">{
   &quot;separator&quot;: &quot; · &quot;,
   &quot;warn&quot;: 50,
   &quot;crit&quot;: 80,
@@ -162,7 +162,7 @@ ccbar restore --undo              # tu as changé d&#x27;avis : retour à l&#x27
       &quot;right&quot;: [{&quot;type&quot;: &quot;quota_7d&quot;, &quot;width&quot;: 0, &quot;remaining&quot;: false}]
     }
   ]
-}</code></pre>
+}</code></pre><button type="button" class="copy" aria-label="Copier le code" lang="fr" hidden>copier</button></div>
 <p>Réglages : <code>separator</code>, <code>separator_color</code>, <code>separator_style</code>, <code>warn</code> / <code>crit</code> (seuils des couleurs <code>auto</code>, en %), <code>width</code> (0 = largeur du terminal), <code>refresh</code> (secondes entre deux rafraîchissements automatiques, écrit dans le <code>refreshInterval</code> de Claude Code ; 0 = seulement sur événement), <code>padding</code>, <code>budget_day</code> / <code>budget_week</code> / <code>budget_month</code> (en $, 0 = aucun), <code>alerts</code> (notifications de bureau, <code>false</code> par défaut), <code>alert_at</code> (leur seuil de quota, en %), <code>alert_ahead</code> (minutes : une alerte quand un quota ou le contexte sera plein d&#x27;ici là au rythme actuel ; 30 par défaut, 0 = non), <code>ascii</code> (caractères ASCII seulement, <code>false</code> par défaut), <code>language</code> (<code>auto</code>, par défaut, ou une langue : <code>en</code>, <code>de</code>, <code>es</code>, <code>fr</code> ; voir plus bas).</p>
 <p>Les options d&#x27;un élément ne doivent être présentes que si elles diffèrent des valeurs par défaut ; <code>ccbar modules</code> liste les types d&#x27;éléments.</p>
 <h2 id="comment-ça-marche">Comment ça marche<a class="hash" href="#comment-ça-marche" aria-label="Lien vers cette section">#</a></h2>
@@ -188,6 +188,7 @@ ccbar restore --undo              # tu as changé d&#x27;avis : retour à l&#x27
 </aside>
 </div>
 </main>
+<p class="sr-only" id="copy-status" role="status" aria-live="polite" data-copied="copié" data-copied-status="Copié dans le presse-papiers" data-copy-failed="sélectionné" data-copy-failed-status="Copie impossible : le texte est sélectionné, copie-le avec le clavier"></p>
 <footer class="foot">
 <div class="wrap foot-in">
 <span>ccbar 2.6.0 · <a href="https://github.com/Tataneeeeeeeeeee/ccbar/blob/main/LICENSE" rel="noopener">MIT</a></span>

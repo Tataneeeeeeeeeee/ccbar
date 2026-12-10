@@ -6,6 +6,11 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 ## [Unreleased]
 
 ### Added
+- **Copy buttons on the site.** Every command of the gallery (`ccbar load gallery/…`, `ccbar theme add
+  gallery/…`, `ccbar share`) and every code block of the docs and the changelog has a copy button, as the install
+  command of the home page had: it copies the command without its `$ ` prompt, or the block as shown, comments
+  included. It says "copied", to a screen reader too, works with the keyboard and on a touch screen, and is not
+  shown without JavaScript or where the browser cannot copy.
 - **The docs and the site in French.** `README.fr.md` and `docs/fr/` translate the README and every page of the
   docs but the one for contributors, in the words the French UI uses, and the site has them in `fr/`
   (https://ethanvertforest.fr/ccbar/fr/): home page, docs, gallery, changelog and 404 page, a switch `en` / `fr`

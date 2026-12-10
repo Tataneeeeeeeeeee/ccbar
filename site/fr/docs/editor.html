@@ -221,8 +221,8 @@
 <p>Les pourcentages passent en jaune à 50 % et en rouge à 80 % (les réglages, <code>g</code>). Tout élément qui a une valeur peut avoir ses propres <strong>Jaune dès</strong> et <strong>Rouge dès</strong>, dans son unité : le coût en rouge dès 10 $, le coût horaire en jaune dès 5 $/h, le quota semaine en jaune dès 30 % pendant que le contexte garde 50 %. L&#x27;élément est alors vert, jaune ou rouge selon sa valeur, quelle que soit sa couleur. Sur les pourcentages, <code>0</code> garde le seuil global ; ailleurs, <code>0</code> veut dire pas de palier. Le cache de prompt (où plus, c&#x27;est mieux) et les lignes +/- (déjà en vert et en rouge) n&#x27;en ont pas.</p>
 <h2 id="terminaux-étroits">Terminaux étroits<a class="hash" href="#terminaux-étroits" aria-label="Lien vers cette section">#</a></h2>
 <p>Quand Claude Code tourne dans un panneau étroit, une rangée qui ne tient pas est coupée à droite, donc la zone de droite disparaît en premier. Donne plutôt aux éléments un niveau <strong>Masquer si étroit</strong> : <code>0</code> (par défaut) ne masque jamais, <code>1</code> est masqué en premier, puis <code>2</code>, et ainsi de suite. Quand une rangée est trop large, ccbar commence par rétrécir ses barres (quotas, contexte, budget ; les plus larges d&#x27;abord, jusqu&#x27;à 5 colonnes). Si ça ne suffit pas, il masque les éléments de niveau 1 de la rangée, puis ceux de niveau 2, jusqu&#x27;à ce qu&#x27;elle tienne ; les barres et les traits récupèrent la place ainsi libérée. Les barres qui ont la même largeur en taille normale gardent la même largeur en rétrécissant, si bien que des barres empilées (5h au-dessus de 7j) restent alignées. Les presets fournis s&#x27;en servent déjà, par ex. <code>minimal</code> :</p>
-<pre tabindex="0"><code>90 colonnes │Opus 5.5  my-app main                                   ▰▰▱▱▱ 42%  5h ▰▰▰▰▰▱▱▱  63%  $1.84
-40 colonnes │Opus 5.5     ▰▰▱▱▱ 42%  5h ▰▰▰▰▰▱▱▱  63%</code></pre>
+<div class="copyable"><pre tabindex="0"><code>90 colonnes │Opus 5.5  my-app main                                   ▰▰▱▱▱ 42%  5h ▰▰▰▰▰▱▱▱  63%  $1.84
+40 colonnes │Opus 5.5     ▰▰▱▱▱ 42%  5h ▰▰▰▰▰▱▱▱  63%</code></pre><button type="button" class="copy" aria-label="Copier le code" lang="fr" hidden>copier</button></div>
 <p>L&#x27;éditeur garde chaque élément sur son canevas pour que tu puisses le choisir. Appuie sur <code>w</code> pour un aperçu à une autre largeur : la largeur de Claude Code (retenue de son dernier rendu), puis 40, 60, 80, 100 et 120 colonnes. Le canevas fait alors le rendu exactement comme Claude Code, barres rétrécies et éléments masqués, et liste ce qui est masqué ; un élément choisi qui est masqué le dit.</p>
 <p class="shot"><img src="../../docs/screenshots/editor-width.png" alt="Aperçu à 40 colonnes" width="2068" height="868" loading="lazy"></p>
 <h2 id="premier-lancement">Premier lancement<a class="hash" href="#premier-lancement" aria-label="Lien vers cette section">#</a></h2>
@@ -273,6 +273,7 @@
 </aside>
 </div>
 </main>
+<p class="sr-only" id="copy-status" role="status" aria-live="polite" data-copied="copié" data-copied-status="Copié dans le presse-papiers" data-copy-failed="sélectionné" data-copy-failed-status="Copie impossible : le texte est sélectionné, copie-le avec le clavier"></p>
 <footer class="foot">
 <div class="wrap foot-in">
 <span>ccbar 2.6.0 · <a href="https://github.com/Tataneeeeeeeeeee/ccbar/blob/main/LICENSE" rel="noopener">MIT</a></span>

@@ -87,28 +87,28 @@
 <p class="shot"><img src="../../docs/screenshots/presets.png" alt="La vue Presets" width="2068" height="1228" loading="lazy"></p>
 <p>Quatre presets sont fournis : <code>default</code>, <code>framed</code> (la disposition en haut du <a href="../index.html">README</a>), <code>minimal</code> (une seule ligne) et <code>sections</code> (des traits avec titre). Sauver un preset sous le nom d&#x27;un preset fourni le remplace pour toi.</p>
 <p>En ligne de commande :</p>
-<pre tabindex="0"><code class="language-sh">ccbar presets                  # liste les presets (● actuel, ◐ actuel mais modifié)
+<div class="copyable"><pre tabindex="0"><code class="language-sh">ccbar presets                  # liste les presets (● actuel, ◐ actuel mais modifié)
 ccbar save work                # sauve la disposition actuelle sous le nom &quot;work&quot;
 ccbar load minimal             # passe à un preset
 ccbar load ~/Downloads/x.json  # ou à un fichier de disposition partagé par quelqu&#x27;un
 ccbar preview sections -s      # regarde un preset sans le charger
 ccbar demo --presets           # chaque preset tour à tour, ceux de la galerie aussi, avec les données d&#x27;exemple
 ccbar export my-bar.json       # écrit la disposition actuelle dans un fichier, pour la partager
-ccbar delete work              # supprime un preset sauvé</code></pre>
+ccbar delete work              # supprime un preset sauvé</code></pre><button type="button" class="copy" aria-label="Copier le code" lang="fr" hidden>copier</button></div>
 <h2 id="la-galerie-et-le-partage">La galerie et le partage<a class="hash" href="#la-galerie-et-le-partage" aria-label="Lien vers cette section">#</a></h2>
 <p>La <a href="../gallery.html">galerie</a> rassemble des status lines faites avec ccbar. Dans la vue Presets de l&#x27;éditeur (<code>o</code>), la dernière rangée télécharge sa liste ; le canevas montre alors en aperçu celle en surbrillance, <code>⏎</code> la garde comme preset et la charge, et <code>s</code> ne fait que la garder.</p>
 <p class="shot"><img src="../../docs/screenshots/editor-gallery.png" alt="La galerie dans la vue Presets de l&#x27;éditeur" width="2068" height="1300" loading="lazy"></p>
 <p>En ligne de commande, <code>ccbar gallery</code> les liste, <code>ccbar preview gallery/NOM -s</code> en montre une, et <code>ccbar load gallery/NOM</code> la télécharge comme preset et passe dessus. N&#x27;importe quel fichier de disposition sur le web se charge de la même façon : <code>ccbar load https://…/my-bar.json</code> (pour un gist, prends son lien « Raw »). Pour partager la tienne, <code>ccbar export my-bar.json</code> et publie le fichier, ou propose-la à la galerie :</p>
-<pre tabindex="0"><code class="language-sh">ccbar share my-bar                       # ta disposition actuelle
-ccbar share my-bar minimal -d &quot;One calm line&quot;   # ou un preset, avec sa description</code></pre>
+<div class="copyable"><pre tabindex="0"><code class="language-sh">ccbar share my-bar                       # ta disposition actuelle
+ccbar share my-bar minimal -d &quot;One calm line&quot;   # ou un preset, avec sa description</code></pre><button type="button" class="copy" aria-label="Copier le code" lang="fr" hidden>copier</button></div>
 <p><code>ccbar share</code> vérifie la disposition (pas d&#x27;élément <code>cmd</code>, un nom que la galerie n&#x27;a pas encore), la montre avec les données d&#x27;exemple, et ouvre une issue GitHub préremplie dans ton navigateur : tu n&#x27;as plus qu&#x27;à cliquer sur Submit. Dans l&#x27;éditeur, <code>P</code> dans la vue Presets fait pareil pour un de tes presets, ou ta disposition telle qu&#x27;elle est (<a href="editor.html#partager-dans-la-galerie">Partager dans la galerie</a>). Un bot répond avec une vérification et un aperçu. Une fois qu&#x27;un mainteneur l&#x27;étiquette <code>accepted</code>, le preset, sa capture d&#x27;écran et son test sont ajoutés sur une branche, prêts pour une pull request. Seuls la disposition et son apparence sont partagées : ni ton thème, ni tes budgets, ni tes alertes.</p>
 <p>Un élément <code>cmd</code> lance une commande shell à chaque rendu, donc une disposition téléchargée qui en contient un n&#x27;est pas chargée tant que tu n&#x27;as pas vu les commandes et accepté (<code>--allow-commands</code> hors d&#x27;un terminal), et un aperçu ne les lance jamais : l&#x27;éditeur les montre en <code>‹cmd›</code> et t&#x27;envoie vers <code>ccbar load gallery/NOM</code>. Les presets de la galerie n&#x27;en contiennent aucun.</p>
 <p>Les presets sauvés sont des fichiers JSON dans <code>~/.config/ccbar/presets/</code>, au même format que le fichier de config. Charger un preset, en ligne de commande ou dans l&#x27;éditeur, garde d&#x27;abord la disposition que tu avais dans le preset <code>autosave</code>, sauf si elle est déjà sauvée comme preset, donc <code>ccbar load autosave</code> te ramène en arrière.</p>
 <h2 id="config-par-projet">Config par projet<a class="hash" href="#config-par-projet" aria-label="Lien vers cette section">#</a></h2>
 <p>Un <code>.ccbar.json</code> dans un dossier de projet (ou l&#x27;un de ses parents) s&#x27;applique chaque fois que Claude Code tourne là. Il remplace ta config, clé par clé :</p>
-<pre tabindex="0"><code class="language-jsonc">{ &quot;preset&quot;: &quot;minimal&quot; }                       // part d&#x27;un de tes presets (par son nom)
+<div class="copyable"><pre tabindex="0"><code class="language-jsonc">{ &quot;preset&quot;: &quot;minimal&quot; }                       // part d&#x27;un de tes presets (par son nom)
 { &quot;theme&quot;: &quot;gruvbox&quot;, &quot;separator&quot;: &quot; · &quot; }    // ne change que des réglages, garde ta disposition
-{ &quot;lines&quot;: [ … ] }                            // une disposition à lui</code></pre>
+{ &quot;lines&quot;: [ … ] }                            // une disposition à lui</code></pre><button type="button" class="copy" aria-label="Copier le code" lang="fr" hidden>copier</button></div>
 <p><code>ccbar project init [PRESET]</code> en crée un depuis ta disposition actuelle ou depuis un preset, et <code>ccbar edit</code> (ou <code>ccbar</code> tout court, dans ce dossier) ouvre l&#x27;éditeur dessus (il sauve là, pas dans ta config). <code>ccbar project</code> dit quel fichier s&#x27;applique dans le dossier courant et ce qu&#x27;il change ; <code>ccbar preview</code> montre le résultat. Dans l&#x27;éditeur, Réglages → <a href="editor.html#ce-dossier">Ce dossier</a> fait pareil sans la ligne de commande : il montre quelle disposition s&#x27;applique, donne au dossier la disposition que tu modifies, ou lui retire la sienne.</p>
 <p>Un <code>.ccbar.json</code> vient avec le dépôt, donc ses éléments <code>cmd</code> pourraient lancer n&#x27;importe quoi : ils s&#x27;affichent en <code>‹cmd : ccbar trust›</code> tant que tu ne les as pas lus (<code>ccbar project</code>) et que tu n&#x27;as pas lancé <code>ccbar trust</code>. L&#x27;approbation vaut pour ce contenu exact : quand le fichier change, après un <code>git pull</code> par exemple, ses commandes ne tournent plus tant que tu ne l&#x27;approuves pas à nouveau. Les fichiers que tu crées ou sauves avec ccbar sont approuvés. Le <code>preset</code> d&#x27;un projet doit être un nom de preset, jamais un chemin de fichier.</p>
 <h2 id="la-disposition-par-défaut">La disposition par défaut<a class="hash" href="#la-disposition-par-défaut" aria-label="Lien vers cette section">#</a></h2>
@@ -127,6 +127,7 @@ ccbar share my-bar minimal -d &quot;One calm line&quot;   # ou un preset, avec s
 </aside>
 </div>
 </main>
+<p class="sr-only" id="copy-status" role="status" aria-live="polite" data-copied="copié" data-copied-status="Copié dans le presse-papiers" data-copy-failed="sélectionné" data-copy-failed-status="Copie impossible : le texte est sélectionné, copie-le avec le clavier"></p>
 <footer class="foot">
 <div class="wrap foot-in">
 <span>ccbar 2.6.0 · <a href="https://github.com/Tataneeeeeeeeeee/ccbar/blob/main/LICENSE" rel="noopener">MIT</a></span>
