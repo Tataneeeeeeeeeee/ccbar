@@ -85,21 +85,25 @@ python3 -m http.server -d build/site  # or serve it, at http://localhost:8000/
 
 ### Uploading it
 
-`.github/workflows/site.yml` builds the site from the tag and uploads it by SFTP with lftp on each release tag (`v*`), and by hand: **Actions › Site › Run workflow**, on `main` or a tag. It never runs on a pull request. The upload is a mirror into the site's folder on the server: files the site no longer has are deleted there, and nothing outside it is touched. It refuses to run unless the folder's last part is exactly `ccbar` (`python3 tools/site.py --deploy-dir www/ccbar` checks a value), and `tools/site-deploy.sh` does the upload. CI tries the whole upload against an SFTP server on the runner itself.
+`.github/workflows/site.yml` builds the site from the tag and uploads it by FTP on each release tag (`v*`), and by hand: **Actions › Site › Run workflow**, on `main` or a tag, or `gh workflow run site.yml --ref main` (it builds the ref you choose). It never runs on a pull request. It uploads as the [Portfolio](https://github.com/Tataneeeeeeeeeee/Portfolio) repository does the rest of the web site, with the same action ([FTP-Deploy-Action](https://github.com/SamKirkland/FTP-Deploy-Action) v4.3.5, pinned to its commit), plain FTP on port 21 and the same four secrets.
 
-It reads these repository secrets (**Settings › Secrets and variables › Actions › New repository secret**); a release tag pushed before they exist leaves a warning and uploads nothing:
+It reads these repository secrets: create them in **Settings › Secrets and variables › Actions › New repository secret** of this repository, with **the same values as in the Portfolio repository**. A release tag pushed before they exist leaves a warning and uploads nothing; a run by hand fails, naming the ones missing.
 
 | Secret | Value |
 | --- | --- |
-| `SFTP_HOST` | the SFTP server, as the hosting's panel names it (for OVH: the SSH/SFTP server of the FTP-SSH tab) |
-| `SFTP_USER` | the FTP/SSH login |
-| `SFTP_KEY` | a private SSH key allowed on the account (preferred), or |
-| `SFTP_PASSWORD` | the account's password, when there is no key; with both, the key is used |
-| `SFTP_DIR` | the site's folder, relative to the account's home or absolute, ending with `ccbar`: `www/ccbar` |
-| `SFTP_PORT` | optional, 22 by default |
-| `SFTP_KNOWN_HOSTS` | the server's host key, so the upload talks only to your server |
+| `FTP_SERVER` | the FTP server of the hosting (for OVH: the FTP server of the FTP-SSH tab) |
+| `FTP_USERNAME` | the FTP login |
+| `FTP_PASSWORD` | its password |
+| `FTP_SERVER_DIR` | the web site's root folder on the server, the Portfolio's value (such as `www/`) |
 
-To get the host key line, from a machine you trust: `ssh-keyscan -p 22 HOST` prints a line or more such as `HOST ssh-ed25519 AAAA…` (with another port, `[HOST]:PORT ssh-ed25519 AAAA…`). Check it once against the fingerprint the host gives (`ssh-keyscan -p 22 HOST | ssh-keygen -lf -`, or the fingerprint SSH showed you at your first connection), then paste the line(s) as the secret. Without it the workflow still runs, with a warning in its log, and trusts whatever key answers at that moment. Nothing secret is printed: the secrets reach the script through its environment, and lftp reads its commands and the password from there, not from a command line.
+The site goes into the `ccbar/` folder of that root (`www/ccbar/`, served as https://ethanvertforest.fr/ccbar/): the workflow adds `ccbar/` to `FTP_SERVER_DIR`, unless the value already ends with it. It refuses a value with `..`, `~`, a `.` inside it or anything but letters, digits, `.`, `_`, `-` and `/` (`python3 tools/site.py --deploy-dir www/` prints the folder it would use).
+
+**What the upload deletes.** Only files the site no longer has, and only in `ccbar/`. The action keeps a record of what it uploaded, `.ftp-deploy-sync-state.json`, in the folder it uploads to, and deletes what that record lists and the new build lacks; it never lists the server to decide (and `dangerous-clean-slate`, which would empty the folder, is never set). So:
+
+- ccbar's upload changes nothing outside `ccbar/`, and inside it never deletes a file it did not put there.
+- The Portfolio's upload keeps its own record at the root, which lists only the Portfolio's files: it never deletes `ccbar/`, as long as the Portfolio repository has no `ccbar` folder of its own and does not set `dangerous-clean-slate`.
+
+CI runs this upload, with the same pinned action, against an FTP server on the runner: a fake Portfolio deployed at a root, the site uploaded into its `ccbar/` with `FTP_SERVER_DIR` set to the root and then to `root/ccbar`, a page and a folder dropped from the site and deleted from `ccbar/` only, and the Portfolio deploying again without touching `ccbar/`. Nothing secret is printed: the secrets reach the action through `with:` and the check before it through its environment.
 
 ## Releasing
 

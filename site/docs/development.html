@@ -104,21 +104,24 @@ python3 -m http.server -d build/site  # or serve it, at http://localhost:8000/</
 <li><strong>Fonts:</strong> Inter and JetBrains Mono, both under the SIL Open Font License (their licences are in <code>site/assets/fonts/</code>), subset to Latin and the symbols the docs use and served by the site itself: no page makes a request to another site. A character they lack falls back to the system&#x27;s fonts.</li>
 </ul>
 <h3 id="uploading-it">Uploading it<a class="hash" href="#uploading-it" aria-label="Link to this section">#</a></h3>
-<p><code>.github/workflows/site.yml</code> builds the site from the tag and uploads it by SFTP with lftp on each release tag (<code>v*</code>), and by hand: <strong>Actions › Site › Run workflow</strong>, on <code>main</code> or a tag. It never runs on a pull request. The upload is a mirror into the site&#x27;s folder on the server: files the site no longer has are deleted there, and nothing outside it is touched. It refuses to run unless the folder&#x27;s last part is exactly <code>ccbar</code> (<code>python3 tools/site.py --deploy-dir www/ccbar</code> checks a value), and <code>tools/site-deploy.sh</code> does the upload. CI tries the whole upload against an SFTP server on the runner itself.</p>
-<p>It reads these repository secrets (<strong>Settings › Secrets and variables › Actions › New repository secret</strong>); a release tag pushed before they exist leaves a warning and uploads nothing:</p>
+<p><code>.github/workflows/site.yml</code> builds the site from the tag and uploads it by FTP on each release tag (<code>v*</code>), and by hand: <strong>Actions › Site › Run workflow</strong>, on <code>main</code> or a tag, or <code>gh workflow run site.yml --ref main</code> (it builds the ref you choose). It never runs on a pull request. It uploads as the <a href="https://github.com/Tataneeeeeeeeeee/Portfolio" rel="noopener">Portfolio</a> repository does the rest of the web site, with the same action (<a href="https://github.com/SamKirkland/FTP-Deploy-Action" rel="noopener">FTP-Deploy-Action</a> v4.3.5, pinned to its commit), plain FTP on port 21 and the same four secrets.</p>
+<p>It reads these repository secrets: create them in <strong>Settings › Secrets and variables › Actions › New repository secret</strong> of this repository, with <strong>the same values as in the Portfolio repository</strong>. A release tag pushed before they exist leaves a warning and uploads nothing; a run by hand fails, naming the ones missing.</p>
 <div class="table" role="region" tabindex="0" aria-label="Table: Secret, Value"><table>
 <thead><tr><th>Secret</th><th>Value</th></tr></thead>
 <tbody>
-<tr><td><code>SFTP_HOST</code></td><td>the SFTP server, as the hosting&#x27;s panel names it (for OVH: the SSH/SFTP server of the FTP-SSH tab)</td></tr>
-<tr><td><code>SFTP_USER</code></td><td>the FTP/SSH login</td></tr>
-<tr><td><code>SFTP_KEY</code></td><td>a private SSH key allowed on the account (preferred), or</td></tr>
-<tr><td><code>SFTP_PASSWORD</code></td><td>the account&#x27;s password, when there is no key; with both, the key is used</td></tr>
-<tr><td><code>SFTP_DIR</code></td><td>the site&#x27;s folder, relative to the account&#x27;s home or absolute, ending with <code>ccbar</code>: <code>www/ccbar</code></td></tr>
-<tr><td><code>SFTP_PORT</code></td><td>optional, 22 by default</td></tr>
-<tr><td><code>SFTP_KNOWN_HOSTS</code></td><td>the server&#x27;s host key, so the upload talks only to your server</td></tr>
+<tr><td><code>FTP_SERVER</code></td><td>the FTP server of the hosting (for OVH: the FTP server of the FTP-SSH tab)</td></tr>
+<tr><td><code>FTP_USERNAME</code></td><td>the FTP login</td></tr>
+<tr><td><code>FTP_PASSWORD</code></td><td>its password</td></tr>
+<tr><td><code>FTP_SERVER_DIR</code></td><td>the web site&#x27;s root folder on the server, the Portfolio&#x27;s value (such as <code>www/</code>)</td></tr>
 </tbody>
 </table></div>
-<p>To get the host key line, from a machine you trust: <code>ssh-keyscan -p 22 HOST</code> prints a line or more such as <code>HOST ssh-ed25519 AAAA…</code> (with another port, <code>[HOST]:PORT ssh-ed25519 AAAA…</code>). Check it once against the fingerprint the host gives (<code>ssh-keyscan -p 22 HOST | ssh-keygen -lf -</code>, or the fingerprint SSH showed you at your first connection), then paste the line(s) as the secret. Without it the workflow still runs, with a warning in its log, and trusts whatever key answers at that moment. Nothing secret is printed: the secrets reach the script through its environment, and lftp reads its commands and the password from there, not from a command line.</p>
+<p>The site goes into the <code>ccbar/</code> folder of that root (<code>www/ccbar/</code>, served as <a href="https://ethanvertforest.fr/ccbar/">https://ethanvertforest.fr/ccbar/</a>): the workflow adds <code>ccbar/</code> to <code>FTP_SERVER_DIR</code>, unless the value already ends with it. It refuses a value with <code>..</code>, <code>~</code>, a <code>.</code> inside it or anything but letters, digits, <code>.</code>, <code>_</code>, <code>-</code> and <code>/</code> (<code>python3 tools/site.py --deploy-dir www/</code> prints the folder it would use).</p>
+<p><strong>What the upload deletes.</strong> Only files the site no longer has, and only in <code>ccbar/</code>. The action keeps a record of what it uploaded, <code>.ftp-deploy-sync-state.json</code>, in the folder it uploads to, and deletes what that record lists and the new build lacks; it never lists the server to decide (and <code>dangerous-clean-slate</code>, which would empty the folder, is never set). So:</p>
+<ul>
+<li>ccbar&#x27;s upload changes nothing outside <code>ccbar/</code>, and inside it never deletes a file it did not put there.</li>
+<li>The Portfolio&#x27;s upload keeps its own record at the root, which lists only the Portfolio&#x27;s files: it never deletes <code>ccbar/</code>, as long as the Portfolio repository has no <code>ccbar</code> folder of its own and does not set <code>dangerous-clean-slate</code>.</li>
+</ul>
+<p>CI runs this upload, with the same pinned action, against an FTP server on the runner: a fake Portfolio deployed at a root, the site uploaded into its <code>ccbar/</code> with <code>FTP_SERVER_DIR</code> set to the root and then to <code>root/ccbar</code>, a page and a folder dropped from the site and deleted from <code>ccbar/</code> only, and the Portfolio deploying again without touching <code>ccbar/</code>. Nothing secret is printed: the secrets reach the action through <code>with:</code> and the check before it through its environment.</p>
 <h2 id="releasing">Releasing<a class="hash" href="#releasing" aria-label="Link to this section">#</a></h2>
 <ol>
 <li>Bump <code>__version__</code> in <code>src/ccbar/__init__.py</code>, run <code>python3 tools/bundle.py</code>, and turn <code>## [Unreleased]</code> in <code>CHANGELOG.md</code> into <code>## [X.Y.Z] - date</code>.</li>

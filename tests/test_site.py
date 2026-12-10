@@ -206,18 +206,32 @@ class Markdown(unittest.TestCase):
 
 
 class DeployDir(unittest.TestCase):
-    """The upload mirrors with deletion: it only runs in a folder named ccbar, given plainly."""
+    """The upload deletes what the site no longer has: it only ever targets the ccbar folder of the site's root
+    (FTP_SERVER_DIR, the same value as the Portfolio's), given plainly."""
 
-    def test_accepted(self):
-        for value, out in (("www/ccbar", "www/ccbar"), ("www/ccbar/", "www/ccbar"), (" www//ccbar ", "www/ccbar"),
-                           ("ccbar", "ccbar"), ("www/ccbar\n", "www/ccbar"), ("/home/u/www/ccbar", "/home/u/www/ccbar")):
+    def test_the_root_gets_ccbar_added(self):
+        for value, out in (("www", "www/ccbar/"), ("www/", "www/ccbar/"), (" www//site/ ", "www/site/ccbar/"),
+                           ("./", "ccbar/"), (".", "ccbar/"), ("./www/", "www/ccbar/"), ("/", "/ccbar/"),
+                           ("/home/u/www", "/home/u/www/ccbar/"), ("www\n", "www/ccbar/"), ("www/ccbar2", "www/ccbar2/ccbar/"),
+                           ("www/ccbar/sub", "www/ccbar/sub/ccbar/"), ("www/CCBAR", "www/CCBAR/ccbar/")):
             with self.subTest(value):
                 self.assertEqual(site.deploy_dir(value), out)
 
+    def test_a_ccbar_folder_is_used_as_it_is(self):
+        for value, out in (("www/ccbar", "www/ccbar/"), ("www/ccbar/", "www/ccbar/"), ("ccbar", "ccbar/"),
+                           ("./ccbar/", "ccbar/"), ("/home/u/www/ccbar", "/home/u/www/ccbar/"), ("root/ccbar", "root/ccbar/")):
+            with self.subTest(value):
+                self.assertEqual(site.deploy_dir(value), out)
+
+    def test_the_result_always_ends_with_ccbar(self):
+        for value in ("www", "./", "/", "a/b/c", "ccbar/ccbar", "ccbar/x"):
+            with self.subTest(value):
+                self.assertTrue(("/" + site.deploy_dir(value)).endswith("/ccbar/"))
+
     def test_refused(self):
-        for value in ("", "  ", "/", ".", "..", "~", "~/ccbar", "www", "www/", "www/ccbar2", "www/ccbar/sub", "ccbar/..",
-                      "../ccbar", "www/../ccbar", "www/./ccbar", "./ccbar", "www/cc bar", "www/$x/ccbar",
-                      "www;rm/ccbar", "'www/ccbar'", "www/CCBAR", None):
+        for value in ("", "  ", "\n", "..", "../", "../www", "www/..", "www/../ccbar", "www/./ccbar", "www/.", "/./www",
+                      "~", "~/www", "www/~x", "www/cc bar", "www/$x", "www;rm", "'www'", "www\\ccbar", "ftp://h/www",
+                      "www/ccbar\n/..", None):
             with self.subTest(value), self.assertRaises(ValueError):
                 site.deploy_dir(value)
 
@@ -226,10 +240,20 @@ class DeployDir(unittest.TestCase):
         import io
         out, err = io.StringIO(), io.StringIO()
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
-            self.assertEqual(site.main(["--deploy-dir", "www"]), 2)
-            self.assertEqual(site.main(["--deploy-dir", "www/ccbar/"]), 0)
-        self.assertIn("must end with the folder ccbar", err.getvalue())
-        self.assertEqual(out.getvalue(), "www/ccbar\n")
+            self.assertEqual(site.main(["--deploy-dir", "www/../x"]), 2)
+            self.assertEqual(site.main(["--deploy-dir", "www/"]), 0)
+            self.assertEqual(site.main(["--deploy-dir", "www/ccbar"]), 0)
+        self.assertIn("must be a plain path", err.getvalue())
+        self.assertEqual(out.getvalue(), "www/ccbar/\nwww/ccbar/\n")
+
+    def test_the_command_reads_the_secret_from_the_environment(self):
+        import contextlib
+        import io
+        from unittest import mock
+        out = io.StringIO()
+        with mock.patch.dict(os.environ, {"FTP_SERVER_DIR": "root"}), contextlib.redirect_stdout(out):
+            self.assertEqual(site.main(["--deploy-dir"]), 0)
+        self.assertEqual(out.getvalue(), "root/ccbar/\n")
 
 
 if __name__ == "__main__":

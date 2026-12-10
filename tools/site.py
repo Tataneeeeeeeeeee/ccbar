@@ -5,7 +5,8 @@
   python3 tools/site.py --build [DIR]  the pages, site/assets/ and the images they show, ready to upload
                                        (default build/site; another DIR must be new or empty)
   python3 tools/site.py --deploy-dir [DIR]
-                                       check the server folder the site is uploaded to (DIR, or $SFTP_DIR) and print it
+                                       the server folder the site is uploaded to: DIR (or $FTP_SERVER_DIR), the
+                                       site's root, checked, with ccbar/ added unless it already ends with it
 
 The site is served from a sub-folder (https://ethanvertforest.fr/ccbar/) and opens from disk too, so every link is
 relative. Only the HTML pages are generated; site/assets/ (CSS, JS, fonts) is written by hand. The screenshots stay
@@ -799,26 +800,30 @@ def build(dest, root=ROOT):
 
 
 def deploy_dir(value):
-    """The server folder to upload into, checked: a mirror deletes in it what the site no longer has, so it must
-    be the ccbar folder itself. Returns it without a trailing slash, or raises ValueError."""
+    """The server folder to upload into: value is FTP_SERVER_DIR, the root of the web site (the Portfolio's), and
+    the site goes into its ccbar folder, which is added unless value already ends with it. The upload deletes there
+    what the site no longer has, so nothing else may be targeted. Returns the folder with a trailing slash, as
+    FTP-Deploy-Action wants it (www/ccbar/, /www/ccbar/, ccbar/), or raises ValueError."""
     value = (value or "").strip()
     if not value:
-        raise ValueError("SFTP_DIR is empty: set it to the site's ccbar folder, such as www/ccbar")
+        raise ValueError("FTP_SERVER_DIR is empty: set it to the site's root folder on the server, such as www/")
     if not re.fullmatch(r"[A-Za-z0-9._/-]+", value):
-        raise ValueError("SFTP_DIR may only hold letters, digits, '.', '_', '-' and '/'")
+        raise ValueError("FTP_SERVER_DIR may only hold letters, digits, '.', '_', '-' and '/'")
+    absolute = value.startswith("/")
     parts = [p for p in value.split("/") if p]
-    if not parts or any(p in (".", "..") or p.startswith("~") for p in parts) or value.startswith("~"):
-        raise ValueError(f"SFTP_DIR '{value}' must be a plain path, without '.', '..' or '~'")
-    if parts[-1] != "ccbar":
-        raise ValueError(f"SFTP_DIR '{value}' must end with the folder ccbar: the upload deletes what the site "
-                         "no longer has, so it only runs in the site's own folder")
-    return ("/" if value.startswith("/") else "") + "/".join(parts)
+    if parts and parts[0] == "." and not absolute:
+        parts = parts[1:]  # ./www/ is www/: the FTP account's own folder
+    if any(p in (".", "..") or p.startswith("~") for p in parts) or value.startswith("~"):
+        raise ValueError(f"FTP_SERVER_DIR '{value}' must be a plain path, without '..', '~' or '.' inside it")
+    if not parts or parts[-1] != "ccbar":
+        parts.append("ccbar")
+    return ("/" if absolute else "") + "/".join(parts) + "/"
 
 
 def main(argv):
     if "--deploy-dir" in argv:
         i = argv.index("--deploy-dir")
-        value = argv[i + 1] if i + 1 < len(argv) else os.environ.get("SFTP_DIR", "")
+        value = argv[i + 1] if i + 1 < len(argv) else os.environ.get("FTP_SERVER_DIR", "")
         try:
             print(deploy_dir(value))
         except ValueError as e:
