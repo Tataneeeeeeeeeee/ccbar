@@ -26,12 +26,22 @@
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="assets/site.css">
 <script src="assets/site.js" defer></script>
+<script src="assets/search.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to the content</a>
 <header class="top">
 <div class="wrap top-in">
 <a class="brand" href="index.html">ethanvertforest.fr<span>/ccbar</span></a>
+<form class="search" role="search" hidden>
+<label class="sr-only" for="search-q">Search the docs</label>
+<input id="search-q" type="search" placeholder="search the docs" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list" aria-describedby="search-help">
+<kbd class="search-key" aria-hidden="true">/</kbd>
+<span class="sr-only" id="search-help">Press / to come here, the arrows to choose a result, Enter to open it, Escape to close them.</span>
+<ul id="search-results" class="search-results" role="listbox" aria-label="Results" hidden></ul>
+<p class="search-none" hidden></p>
+<p class="sr-only" role="status" aria-live="polite"></p>
+</form>
 <nav class="top-nav" aria-label="Site"><a href="docs/index.html">docs</a><a href="gallery.html">gallery</a><a href="changelog.html" aria-current="page">changelog</a><a class="ext" href="https://github.com/Tataneeeeeeeeeee/ccbar" rel="noopener">github <span aria-hidden="true">↗</span></a></nav>
 </div>
 </header>
@@ -86,6 +96,9 @@ folder only).</li>
 sample data and the name of each, as the command does: real status lines rendered by ccbar when the site is
 generated, as text animated in CSS, lighter than the screenshot it replaces and sharp at any size. It pauses
 under the mouse or with its pause button, and stays on the first frame for those who prefer less motion.</li>
+<li><strong>Search the docs on the site.</strong> A box in the header (<code>/</code> to reach it) finds the sections of the docs that
+have the words you type, marks them, and opens the one you pick with the arrows and Enter. It runs in the page
+from an index the site generates: no service, nothing sent anywhere. Without JavaScript the box is not shown.</li>
 </ul>
 <h3 id="changed">Changed<a class="hash" href="#changed" aria-label="Link to this section">#</a></h3>
 <ul>

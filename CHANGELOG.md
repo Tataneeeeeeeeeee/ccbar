@@ -15,6 +15,9 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
   sample data and the name of each, as the command does: real status lines rendered by ccbar when the site is
   generated, as text animated in CSS, lighter than the screenshot it replaces and sharp at any size. It pauses
   under the mouse or with its pause button, and stays on the first frame for those who prefer less motion.
+- **Search the docs on the site.** A box in the header (`/` to reach it) finds the sections of the docs that
+  have the words you type, marks them, and opens the one you pick with the arrows and Enter. It runs in the page
+  from an index the site generates: no service, nothing sent anywhere. Without JavaScript the box is not shown.
 
 ### Changed
 - **The site is uploaded by FTP, as the Portfolio is.** The site workflow now uses the same action

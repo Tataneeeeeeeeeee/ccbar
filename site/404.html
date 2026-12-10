@@ -12,12 +12,22 @@
 <link rel="icon" href="/ccbar/assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/ccbar/assets/site.css">
 <script src="/ccbar/assets/site.js" defer></script>
+<script src="/ccbar/assets/search.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to the content</a>
 <header class="top">
 <div class="wrap top-in">
 <a class="brand" href="/ccbar/index.html">ethanvertforest.fr<span>/ccbar</span></a>
+<form class="search" role="search" hidden>
+<label class="sr-only" for="search-q">Search the docs</label>
+<input id="search-q" type="search" placeholder="search the docs" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list" aria-describedby="search-help">
+<kbd class="search-key" aria-hidden="true">/</kbd>
+<span class="sr-only" id="search-help">Press / to come here, the arrows to choose a result, Enter to open it, Escape to close them.</span>
+<ul id="search-results" class="search-results" role="listbox" aria-label="Results" hidden></ul>
+<p class="search-none" hidden></p>
+<p class="sr-only" role="status" aria-live="polite"></p>
+</form>
 <nav class="top-nav" aria-label="Site"><a href="/ccbar/docs/index.html">docs</a><a href="/ccbar/gallery.html">gallery</a><a href="/ccbar/changelog.html">changelog</a><a class="ext" href="https://github.com/Tataneeeeeeeeeee/ccbar" rel="noopener">github <span aria-hidden="true">↗</span></a></nav>
 </div>
 </header>
