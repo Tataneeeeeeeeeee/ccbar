@@ -137,8 +137,9 @@ h1, h2, h3, h4, h5, h6 { color: var(--head); }
 }
 .install .ps { color: var(--green); user-select: none; }
 .install code { white-space: nowrap; overflow-x: auto; min-width: 0; padding: 4px 0; }
-/* copy buttons (assets/site.js shows them, where the Clipboard API is): beside the install command, and over the top
-   right corner of each command and code block, in room the block keeps for it, so that nothing moves */
+/* copy buttons (assets/site.js shows them, where the Clipboard API is): beside the install command, at the right end
+   of each command, in room the command keeps for it, and on the top border of each code block, so that nothing moves
+   when they show and they cover no text */
 .copy {
   flex: none; font: inherit; font-family: var(--mono); font-size: 12px; line-height: 1.5; background: var(--line);
   color: var(--text); border: 0; border-radius: 5px; padding: 6px 10px; cursor: pointer;
@@ -152,7 +153,8 @@ h1, h2, h3, h4, h5, h6 { color: var(--head); }
 .copyable > .cmd + .copy { top: 50%; right: 6px; transform: translateY(-50%); }
 .copyable > .cmd { padding-right: 58px; }
 .prose .copyable { width: fit-content; min-width: min(100%, var(--measure)); max-width: 100%; margin: 24px 0; }
-.prose .copyable pre { width: auto; min-width: 0; max-width: none; margin: 0; padding-right: 72px; }
+.prose .copyable pre { width: auto; min-width: 0; max-width: none; margin: 0; }
+.prose .copyable > .copy { top: -12px; right: 12px; box-shadow: 0 0 0 4px var(--bg); } /* on the top border: over no code */
 .btn {
   display: inline-block; padding: 14px 20px; border-radius: 8px; background: var(--accent); color: #1a1410;
   font-weight: 600; font-size: 15px;
