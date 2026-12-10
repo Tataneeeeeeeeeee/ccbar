@@ -11,7 +11,7 @@ license=('MIT')
 depends=('python')
 checkdepends=('git')
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('SKIP')  # packaging/update.sh 2.6.0 after the release
+sha256sums=('32c03d957f8bbd360d1d94d63e5635a8c18ae909a00eb81a7c16f92a3f3b8e57')
 
 check() {
   cd "$pkgname-$pkgver"
