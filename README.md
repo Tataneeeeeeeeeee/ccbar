@@ -2,6 +2,8 @@
 
 [![CI](https://github.com/Tataneeeeeeeeeee/ccbar/actions/workflows/ci.yml/badge.svg)](https://github.com/Tataneeeeeeeeeee/ccbar/actions/workflows/ci.yml)
 
+**English** · [Français](README.fr.md)
+
 Build your own [Claude Code](https://code.claude.com) status line in a visual terminal editor: pick elements, place them anywhere on a three-zone grid, style them, frame them, and see the result live.
 
 ![A framed status line made with ccbar](docs/screenshots/statusline-framed.png)
@@ -100,7 +102,7 @@ ccbar speaks English, French, Spanish and German: it follows your locale, or the
 - [Languages](docs/languages.md): choosing one, with screenshots in each
 - [Troubleshooting](docs/troubleshooting.md) · [Development](docs/development.md) · [Changelog](CHANGELOG.md)
 
-The same pages, with the gallery and the changelog, are also made into a website for https://ethanvertforest.fr/ccbar/ ([how](docs/development.md#the-site)).
+The same pages, with the gallery and the changelog, are also made into a website for https://ethanvertforest.fr/ccbar/ ([how](docs/development.md#the-site)). The docs and the site are in French too: [README.fr.md](README.fr.md), [docs/fr/](docs/fr/README.md), https://ethanvertforest.fr/ccbar/fr/.
 
 ## License
 

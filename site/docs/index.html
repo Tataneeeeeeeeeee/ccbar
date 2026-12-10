@@ -9,8 +9,13 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#101113">
 <link rel="canonical" href="https://ethanvertforest.fr/ccbar/docs/">
+<link rel="alternate" hreflang="en" href="https://ethanvertforest.fr/ccbar/docs/">
+<link rel="alternate" hreflang="fr" href="https://ethanvertforest.fr/ccbar/fr/docs/">
+<link rel="alternate" hreflang="x-default" href="https://ethanvertforest.fr/ccbar/docs/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="ccbar">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="fr_FR">
 <meta property="og:title" content="ccbar documentation · ccbar docs">
 <meta property="og:description" content="The ccbar documentation: editor, elements, themes, usage, presets, commands, languages, troubleshooting, development.">
 <meta property="og:url" content="https://ethanvertforest.fr/ccbar/docs/">
@@ -33,7 +38,7 @@
 <header class="top">
 <div class="wrap top-in">
 <a class="brand" href="../index.html">ethanvertforest.fr<span>/ccbar</span></a>
-<form class="search" role="search" hidden>
+<form class="search" role="search" data-index="search-index.js" data-error="The search index could not be loaded." data-none="Nothing in the docs for “{query}”" data-one="{n} result" data-many="{n} results" data-capped="{n} results shown" data-zero="No results" hidden>
 <label class="sr-only" for="search-q">Search the docs</label>
 <input id="search-q" type="search" placeholder="search the docs" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list" aria-describedby="search-help">
 <kbd class="search-key" aria-hidden="true">/</kbd>
@@ -42,7 +47,7 @@
 <p class="search-none" hidden></p>
 <p class="sr-only" role="status" aria-live="polite"></p>
 </form>
-<nav class="top-nav" aria-label="Site"><a href="index.html" aria-current="page">docs</a><a href="../gallery.html">gallery</a><a href="../changelog.html">changelog</a><a class="ext" href="https://github.com/Tataneeeeeeeeeee/ccbar" rel="noopener">github <span aria-hidden="true">↗</span></a></nav>
+<nav class="top-nav" aria-label="Site"><a href="index.html" aria-current="page">docs</a><a href="../gallery.html">gallery</a><a href="../changelog.html">changelog</a><a class="ext" href="https://github.com/Tataneeeeeeeeeee/ccbar" rel="noopener">github <span aria-hidden="true">↗</span></a><span class="langs" role="group" aria-label="Language"><span aria-current="true" lang="en">en</span><a href="../fr/docs/index.html" hreflang="fr" lang="fr" aria-label="Français">fr</a></span></nav>
 </div>
 </header>
 <main id="main">
@@ -82,7 +87,7 @@
 <tr><td><a href="development.html">Development</a></td><td>Tests, the generated docs, releasing</td></tr>
 </tbody>
 </table></div>
-<p>What changed in each version: the <a href="../changelog.html">changelog</a>.</p>
+<p>What changed in each version: the <a href="../changelog.html">changelog</a>. These docs are in French too: <a href="../fr/docs/index.html">documentation en français</a>.</p>
 <nav class="pager" aria-label="Previous and next pages"><a rel="next" class="next" href="editor.html">editor →</a></nav>
 </article>
 <aside class="toc" aria-labelledby="toc-title">

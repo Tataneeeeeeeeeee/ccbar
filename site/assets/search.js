@@ -1,7 +1,8 @@
 /* ccbar's site: search the docs, in the page, with no service. tools/site.py writes the index, search-index.js
    (JSON in a script, so it loads from disk too), which is loaded the first time the box is used. Without JS the box
    stays hidden. Keys: / goes to the box, the arrows choose a result, Enter opens it, Escape closes the results,
-   a second Escape leaves the box. */
+   a second Escape leaves the box. The form names the index of its page's language (data-index: search-index.js, or
+   fr/search-index.js) and gives the texts to show in that language (data-none, data-one…), English by default. */
 (function () {
   "use strict";
   var form = document.querySelector("form.search");
@@ -12,6 +13,7 @@
   var none = form.querySelector(".search-none");
   var status = form.querySelector("[role=status]");
   var root = new URL("../", script.src).href; // the site's root: the script is in assets/
+  function text(key, fallback) { return form.getAttribute("data-" + key) || fallback; }
   var MAX = 8;
   var sections = null;
   var loading = false;
@@ -36,10 +38,10 @@
       update();
     };
     var tag = document.createElement("script");
-    tag.src = root + "search-index.js";
+    tag.src = root + text("index", "search-index.js");
     tag.onerror = function () {
       loading = false;
-      say("The search index could not be loaded.");
+      say(text("error", "The search index could not be loaded."));
     };
     document.head.appendChild(tag);
   }
@@ -185,9 +187,10 @@
     active = -1;
     open(shown.length > 0);
     none.hidden = shown.length > 0;
-    none.textContent = shown.length ? "" : "Nothing in the docs for “" + query + "”";
-    say(shown.length ? shown.length + (shown.length === 1 ? " result" : " results") + (shown.length === MAX ? " shown" : "")
-      : "No results");
+    none.textContent = shown.length ? "" : text("none", "Nothing in the docs for “{query}”").replace("{query}", query);
+    var found = shown.length === MAX ? text("capped", "{n} results shown")
+      : shown.length === 1 ? text("one", "{n} result") : text("many", "{n} results");
+    say(shown.length ? found.replace("{n}", shown.length) : text("zero", "No results"));
   }
 
   function go(k) {

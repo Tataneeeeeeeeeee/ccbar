@@ -1,0 +1,48 @@
+<!-- translated from docs/usage.md: source ef9c7a89867e -->
+[ccbar](../../README.fr.md) · [Docs](README.md) · [English](../usage.md)
+
+# Usage, budgets et alertes
+
+ccbar garde un petit historique de ce que coûtent tes sessions (`~/.config/ccbar/history.json`) : les éléments ci-dessous le lisent, et `ccbar usage` aussi.
+
+## Dans l'éditeur
+
+Appuie sur `$` dans l'éditeur pour la vue Usage, un écran à part entière :
+
+- En haut, **Aujourd'hui**, **Cette semaine** et **Ce mois** : ce que toutes tes sessions ont dépensé et, si un budget est réglé, ` sur $15` et une jauge avec son pourcentage, verte, jaune ou rouge comme les quotas.
+- En dessous, **Jours**, **Projets** et **Modèles** (`←` `→` passent de l'un à l'autre), et à droite les 28 derniers jours en chiffres : leur total et la moyenne d'un jour travaillé (un jour avec des dépenses).
+- **Jours** liste les 28 derniers jours avec une barre chacun, aujourd'hui en premier, et une ligne pointillée à ton budget du jour. `↑` `↓` choisissent un jour (Page préc. / suiv., Début et Fin aussi) : le panneau de droite donne son total, sa part du budget du jour, et ce que chaque projet et chaque modèle a dépensé ce jour-là, avec une barre chacun.
+- **Projets** et **Modèles** listent ce que chacun a dépensé sur les 28 jours, le plus gros en premier ; le panneau donne, pour celui choisi, aujourd'hui, cette semaine et ce mois, et ses jours.
+- `g` ouvre les réglages sur les budgets, `échap` revient en arrière, et `tab` passe à la vue suivante de l'éditeur. `ccbar usage --csv` exporte tout.
+
+La souris marche aussi : un clic choisit un onglet ou une rangée, la molette fait défiler, un clic sur `g régler les budgets` les ouvre. Sur un terminal de moins de 90 colonnes, le panneau disparaît, et les détails de la rangée choisie prennent la ligne de message à la place.
+
+![La vue Usage](../screenshots/editor-usage.png)
+
+## Ce que tu as dépensé
+
+**Dépensé** additionne toutes les sessions, pas seulement celle en cours : chaque fois que Claude Code fait le rendu de la status line, ccbar note ce que la session a dépensé depuis son rendu précédent et l'ajoute à ce jour-là (sans risque avec des sessions qui tournent côte à côte). Périodes : aujourd'hui, cette semaine (depuis lundi), les 7 derniers jours, ce mois. Le compte commence le jour où tu utilises un ccbar qui l'a. `ccbar usage` affiche les totaux par jour des 4 dernières semaines (`ccbar usage 8` pour 8).
+
+## Par projet, par modèle, et l'historique
+
+Avec **Sessions : ce projet**, Dépensé ne compte que les sessions lancées dans le même dossier que celle en cours (le dossier de projet de Claude Code) : `projet aujourd'hui $3.20`. `ccbar usage --projects` liste aujourd'hui, cette semaine et ce mois par projet, le plus cher en premier. **Ce modèle** compte ce qui est allé au modèle qu'utilise la session (`Opus 5.5 aujourd'hui $8.20` ; une session qui change de modèle envoie la suite au nouveau), et `ccbar usage --models` les liste de la même façon. `ccbar usage --csv > usage.csv` exporte chaque jour que garde l'historique (`date,scope,name,cost` : le total du jour en `all`, puis chaque `project` et chaque `model`) pour un tableur ou un graphique.
+
+## Budgets
+
+Règle un **budget** dans les réglages (`g`, le groupe Budgets : Jour, Semaine, Mois ; les 7 derniers jours utilisent celui de la semaine) et Dépensé montre combien il en est parti : `aujourd'hui $12.40/$20 ██████░░░░ 62%`, en vert, jaune ou rouge comme les quotas. Sa **prévision** marche comme la leur, d'après ce qui a été dépensé depuis le début de la période : `→ $28` à la fin de celle-ci, ou `⚠ budget 16:40` en rouge quand le rythme dépasse le budget avant. Les budgets valent pour toutes les sessions : un Dépensé limité à ce projet n'affiche pas de barre.
+
+## Alertes bureau
+
+**Alertes bureau** (réglages, désactivées par défaut) : une notification quand le quota 5h ou le quota semaine atteint le seuil d'alerte (90 % par défaut) ou qu'un budget est dépassé, par ex. `Quota 5h à 91 %, reset 16:40`. Une fois par fenêtre de quota ou par période de budget, quel que soit le nombre de sessions ouvertes. Elles passent par `notify-send` sous Linux, `osascript` sous macOS et une notification (toast) de Windows PowerShell sous Windows.
+
+Elles **préviennent aussi à l'avance** : quand un quota ou le contexte sera plein dans un certain nombre de minutes au rythme actuel (**Prévenir avant** dans les réglages, 30 minutes par défaut, désactivé à 0), par ex. `Quota 5h plein dans ~25 min à ce rythme (78 % maintenant)`. Le rythme est celui des prévisions : depuis le début de la fenêtre pour les quotas, comme leur `⚠ plein 15:46`, et sur les 30 dernières minutes depuis la dernière compaction pour le [contexte](#quand-le-contexte-sera-plein). Une fois par fenêtre de quota, et une fois par session et par compaction pour le contexte. Elles ne disent rien tant que le rythme est inconnu (le premier dixième de la fenêtre d'un quota, rien d'utilisé encore, moins de 3 minutes d'historique du contexte), quand le quota tiendra jusqu'à son reset, ni une fois qu'il atteint le seuil d'alerte, dont l'alerte en dit plus.
+
+## Tendances
+
+**Tendance** dessine comment une valeur a évolué pendant la session : le contexte, le coût horaire (entre deux minutes), le quota 5h ou le quota semaine. L'historique garde un point par minute pour les 4 dernières heures de chaque session ; le mini-graphe les tasse dans son nombre de caractères (12 par défaut), finit par la valeur en direct, et est vert, jaune ou rouge comme cette valeur (le coût horaire est jaune). Il s'affiche dès qu'une session a deux minutes d'historique.
+
+![Tendances et dépenses](../screenshots/trends.png)
+
+## Quand le contexte sera plein
+
+L'élément contexte peut aussi afficher une **prévision** : `42% → plein ~25 min`, au rythme des 30 dernières minutes depuis la dernière compaction, d'après les points que garde l'historique d'usage. Elle est jaune sous 30 minutes et rouge sous 10. Il lui faut 3 minutes d'historique, et elle ne s'affiche pas tant que le contexte ne grandit pas, ni quand elle dépasserait 4 heures.

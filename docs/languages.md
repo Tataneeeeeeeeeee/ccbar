@@ -1,4 +1,4 @@
-[ccbar](../README.md) · [Docs](README.md)
+[ccbar](../README.md) · [Docs](README.md) · [Français](fr/languages.md)
 
 # Languages
 
@@ -12,7 +12,7 @@ The first of these that is set decides:
 2. **The Language setting**: in the editor, `g` opens [Settings](editor.md#settings), where Language is under **Look** (`"language"` in the [config file](commands.md#how-it-works)). `auto`, the default, leaves the choice to the locale.
 3. **The locale**: `LC_ALL`, `LC_MESSAGES`, then `LANG`, by their start: `fr_FR.UTF-8` is French, `de_AT.UTF-8` German.
 
-A language ccbar does not have (`CCBAR_LANG=ja`) gives English. A new setting applies the next time ccbar starts: the status line at Claude Code's next refresh, the editor when you open it again. To add a language, see [Translations](development.md#translations).
+A language ccbar does not have (`CCBAR_LANG=ja`) gives English. A new setting applies the next time ccbar starts: the status line at Claude Code's next refresh, the editor when you open it again. To add a language, see [Translations](development.md#translations). These docs are in French too ([Français](fr/README.md)), and so is the [site](https://ethanvertforest.fr/ccbar/fr/).
 
 ## Names you type
 
