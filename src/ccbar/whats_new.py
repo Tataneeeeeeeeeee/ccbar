@@ -14,6 +14,11 @@ from .update import parse_version
 # _(line) shows them): the newest first. A test checks that the version being released has its lines: 3 to 6
 # for a minor version, 1 to 6 for a patch (2.5.1).
 WHATS_NEW = {
+    "2.6.1": [
+        "A narrow status line no longer goes past the edge: elements get shorter, then are cut with …, and a frame "
+        "stays closed.",
+        "The docs are in French too, in docs/fr and on the website: ethanvertforest.fr/ccbar/fr.",
+    ],
     "2.6.0": [
         "The desktop alerts also warn before a quota or the context runs out at your pace: Warn ahead, in Settings "
         "(g), says how many minutes ahead.",

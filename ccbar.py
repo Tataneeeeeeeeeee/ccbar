@@ -57,7 +57,7 @@ import threading
 import time
 import unicodedata
 
-__version__ = "2.6.0"
+__version__ = "2.6.1"
 USAGE = __doc__  # for ccbar --help: in the package, each module has a __doc__ of its own
 
 
@@ -1494,6 +1494,13 @@ class German(English):
             "  … and {below} more": "  … und {below} weitere",
 
             # src/ccbar/whats_new.py
+            "A narrow status line no longer goes past the edge: elements get shorter, then are cut with …, and a "
+            "frame stays closed.":
+                "Eine schmale Statuszeile ragt nicht mehr über den Rand: Elemente werden kürzer, dann mit … gekürzt, "
+                "und ein Rahmen bleibt geschlossen.",
+            "The docs are in French too, in docs/fr and on the website: ethanvertforest.fr/ccbar/fr.":
+                "Die Doku gibt es jetzt auch auf Französisch, in docs/fr und auf der Website: "
+                "ethanvertforest.fr/ccbar/fr.",
             "The desktop alerts also warn before a quota or the context runs out at your pace: Warn ahead, in "
             "Settings (g), says how many minutes ahead.":
                 "Die Desktop-Alarme warnen jetzt auch, bevor ein Limit oder der Kontext bei deinem Tempo ausgeht: "
@@ -2940,6 +2947,13 @@ class Spanish(English):
             "  … and {below} more": "  … y {below} más",
 
             # src/ccbar/whats_new.py
+            "A narrow status line no longer goes past the edge: elements get shorter, then are cut with …, and a "
+            "frame stays closed.":
+                "Una status line estrecha ya no se sale del borde: los elementos se acortan, luego se cortan con …, "
+                "y un marco queda cerrado.",
+            "The docs are in French too, in docs/fr and on the website: ethanvertforest.fr/ccbar/fr.":
+                "La documentación también está en francés, en docs/fr y en el sitio web: "
+                "ethanvertforest.fr/ccbar/fr.",
             "The desktop alerts also warn before a quota or the context runs out at your pace: Warn ahead, in "
             "Settings (g), says how many minutes ahead.":
                 "Las alertas de escritorio también avisan antes de que una cuota o el contexto se agoten a tu ritmo: "
@@ -4399,6 +4413,12 @@ class French(English):
             "  … and {below} more": "  … et {below} autres",
 
             # src/ccbar/whats_new.py
+            "A narrow status line no longer goes past the edge: elements get shorter, then are cut with …, and a "
+            "frame stays closed.":
+                "Une status line étroite ne dépasse plus du bord : les éléments raccourcissent, puis sont coupés "
+                "avec …, et un cadre reste fermé.",
+            "The docs are in French too, in docs/fr and on the website: ethanvertforest.fr/ccbar/fr.":
+                "La doc existe aussi en français, dans docs/fr et sur le site : ethanvertforest.fr/ccbar/fr.",
             "The desktop alerts also warn before a quota or the context runs out at your pace: Warn ahead, in "
             "Settings (g), says how many minutes ahead.":
                 "Les alertes bureau préviennent aussi avant qu'un quota ou le contexte s'épuise à ton rythme : "
@@ -8091,6 +8111,11 @@ def refresh_command():
 # _(line) shows them): the newest first. A test checks that the version being released has its lines: 3 to 6
 # for a minor version, 1 to 6 for a patch (2.5.1).
 WHATS_NEW = {
+    "2.6.1": [
+        "A narrow status line no longer goes past the edge: elements get shorter, then are cut with …, and a frame "
+        "stays closed.",
+        "The docs are in French too, in docs/fr and on the website: ethanvertforest.fr/ccbar/fr.",
+    ],
     "2.6.0": [
         "The desktop alerts also warn before a quota or the context runs out at your pace: Warn ahead, in Settings "
         "(g), says how many minutes ahead.",
