@@ -5,6 +5,13 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 
 ## [Unreleased]
 
+## [2.6.1] - 2026-12-11
+
+A patch: a status line in a narrow pane no longer goes past the edge, so a frame stays closed, in every language.
+The rest is the website and the docs: they are in French too, and the site gained search, copy buttons, a demo
+readable on a phone, previews for links and search engines, and pages that use the whole screen. Nothing to
+migrate.
+
 ### Added
 - **Copy buttons on the site.** Every command of the gallery (`ccbar load gallery/…`, `ccbar theme add
   gallery/…`, `ccbar share`) and every code block of the docs and the changelog has a copy button, as the install
@@ -36,14 +43,14 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
   11px, the terminal plays `ccbar demo` as it shows in a terminal 44 columns wide instead (ccbar's own output at
   that width, still generated with the site): 11px or more on a 360px screen, where it was about 6px. A wider
   screen shows the same demo as before.
-- **The site is uploaded by FTP, as the Portfolio is.** The site workflow now uses the same action
+- **The site is uploaded by FTP, as the rest of the web site is.** The site workflow now uses the same action
   (FTP-Deploy-Action, pinned to its commit) and the same four secrets as the rest of the web site: `FTP_SERVER`,
   `FTP_USERNAME`, `FTP_PASSWORD` and `FTP_SERVER_DIR`, the site's root, with the same values. It uploads into that
   root's `ccbar/` folder only, and deletes there only what it uploaded before and the site no longer has. The SFTP
   script and its secrets are gone; CI runs the upload against an FTP server, next to a Portfolio it leaves alone.
 - **The site takes the full width of the screen.** No more centered column: every page, header and footer
   included, spans the window with side padding that grows with it. The gallery gets more columns as the screen
-  widens, the home page puts its screenshot beside the text on a wide screen, and the docs article fills the space
+  widens, the home page puts its demo beside the text on a wide screen, and the docs article fills the space
   between the nav and "on this page", its tables, code and screenshots up to that full width while its paragraphs
   keep a readable line length. The changelog's list of versions is on the left, as the docs nav. Phones and
   tablets are as before.
@@ -59,6 +66,18 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 - **CI checks its workflows with actionlint.** A new job runs actionlint, with shellcheck on every `run:`
   script, both pinned and checked against their SHA-256. The scripts it flagged in `ci.yml` are fixed, checking
   the same: no more `… | grep -q` that can fail on a broken pipe, a glob instead of `ls | grep`, `cp -R`.
+
+### Fixed
+- **A row no longer goes past the width, and a frame stays closed.** When a row was still too wide with its
+  bars at their narrowest and nothing left to hide, ccbar gave it as it was: `framed` in French at 44 columns (the
+  site's demo on a phone) pushed its right border out on the weekly quota (`↻ dim. 01h (dans 3j11h)`), and the 5h
+  row of `default` was 44 columns wide when asked for 36 to 43. Now elements then take shorter forms, one at a
+  time from the right: a quota drops its time left (its reset time says it too), then its forecast, its reset time
+  and its bar, the context its forecast, its tokens and its bar; bars get back the room that frees. As a last
+  resort, elements are cut with `…`, the widest first (separators, rules and ornaments never). The built-in
+  presets fit from 25 columns in every language, and a test renders each of them in every language at every width
+  from 25 to 140. A centered zone also moves over rather than push the right zone past the edge, and `framed` no
+  longer shows a separator after its corner (`╭─ · Opus`) once its ornament is hidden.
 
 ## [2.6.0] - 2026-12-09
 
@@ -711,7 +730,8 @@ First release.
 - English interface, French when the locale is French.
 - One-line curl installer.
 
-[Unreleased]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.6.0...HEAD
+[Unreleased]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.6.1...HEAD
+[2.6.1]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.6.0...v2.6.1
 [2.6.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.5.2...v2.6.0
 [2.5.2]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.5.1...v2.5.2
 [2.5.1]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.5.0...v2.5.1

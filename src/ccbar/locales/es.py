@@ -1362,6 +1362,13 @@ class Spanish(English):
             "  … and {below} more": "  … y {below} más",
 
             # src/ccbar/whats_new.py
+            "A narrow status line no longer goes past the edge: elements get shorter, then are cut with …, and a "
+            "frame stays closed.":
+                "Una status line estrecha ya no se sale del borde: los elementos se acortan, luego se cortan con …, "
+                "y un marco queda cerrado.",
+            "The docs are in French too, in docs/fr and on the website: ethanvertforest.fr/ccbar/fr.":
+                "La documentación también está en francés, en docs/fr y en el sitio web: "
+                "ethanvertforest.fr/ccbar/fr.",
             "The desktop alerts also warn before a quota or the context runs out at your pace: Warn ahead, in "
             "Settings (g), says how many minutes ahead.":
                 "Las alertas de escritorio también avisan antes de que una cuota o el contexto se agoten a tu ritmo: "

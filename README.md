@@ -15,7 +15,7 @@ Build your own [Claude Code](https://code.claude.com) status line in a visual te
 - **Your colors**: 19 named colors, any hex color (`#d97757`), and themes (catppuccin, nord, dracula, gruvbox, light) that recolor any layout, or your own, edited color by color in the editor.
 - **Per project**: a `.ccbar.json` in a repository gives it its own status line, or just its own theme.
 - **Shows what matters when it matters**: an element can wait until its value reaches a threshold, e.g. the weekly quota from 50%.
-- **Fits narrow panes**: bars get narrower, then the least important elements (your hide order) drop out when a row does not fit.
+- **Fits narrow panes**: bars get narrower, then the least important elements (your hide order) drop out, then the rest gets shorter, so a row never goes past the edge and a frame stays closed.
 - **What you spend**: across sessions, per project and per model, with budgets, forecasts and desktop alerts.
 - **Presets**: save as many layouts as you want, switch between them, share them as JSON files; four built-in presets and an online [gallery](presets/) to start from, with [themes](presets/themes/) too.
 - **No dependencies**: a single Python file (3.8+).

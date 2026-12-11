@@ -1,4 +1,4 @@
-<!-- translated from docs/editor.md: source 4e13a4f98626 -->
+<!-- translated from docs/editor.md: source 0dc9fadf0bc2 -->
 [ccbar](../../README.fr.md) · [Docs](README.md) · [English](../editor.md)
 
 # L'éditeur
@@ -183,7 +183,7 @@ Les pourcentages passent en jaune à 50 % et en rouge à 80 % (les réglages, `g
 
 ## Terminaux étroits
 
-Quand Claude Code tourne dans un panneau étroit, une rangée qui ne tient pas est coupée à droite, donc la zone de droite disparaît en premier. Donne plutôt aux éléments un niveau **Masquer si étroit** : `0` (par défaut) ne masque jamais, `1` est masqué en premier, puis `2`, et ainsi de suite. Quand une rangée est trop large, ccbar commence par rétrécir ses barres (quotas, contexte, budget ; les plus larges d'abord, jusqu'à 5 colonnes). Si ça ne suffit pas, il masque les éléments de niveau 1 de la rangée, puis ceux de niveau 2, jusqu'à ce qu'elle tienne ; les barres et les traits récupèrent la place ainsi libérée. Les barres qui ont la même largeur en taille normale gardent la même largeur en rétrécissant, si bien que des barres empilées (5h au-dessus de 7j) restent alignées. Les presets fournis s'en servent déjà, par ex. `minimal` :
+Quand Claude Code tourne dans un panneau étroit, il couperait à droite une rangée trop large, la zone de droite (ou le bord d'un cadre) en premier : ccbar fait plutôt tenir chaque rangée dans la largeur. Donne aux éléments un niveau **Masquer si étroit** pour choisir ce qui part : `0` (par défaut) ne masque jamais, `1` est masqué en premier, puis `2`, et ainsi de suite. Quand une rangée est trop large, ccbar commence par rétrécir ses barres (quotas, contexte, budget ; les plus larges d'abord, jusqu'à 5 colonnes). Si ça ne suffit pas, il masque les éléments de niveau 1 de la rangée, puis ceux de niveau 2, jusqu'à ce qu'elle tienne ; les barres et les traits récupèrent la place ainsi libérée. Quand il n'y a plus rien à masquer, les éléments prennent des formes plus courtes, une étape à la fois en partant de la droite de la rangée : un quota perd son temps restant (son heure de reset dit la même chose), puis sa prévision, son heure de reset et sa barre ; le contexte sa prévision, ses tokens et sa barre. En dernier recours, les éléments sont coupés avec `…`, les plus larges d'abord (jamais les séparateurs, les traits ni les ornements). Une rangée n'est donc jamais plus large que la largeur, et un cadre reste fermé : les presets fournis tiennent dès 25 colonnes, dans toutes les langues. Les barres qui ont la même largeur en taille normale gardent la même largeur en rétrécissant, si bien que des barres empilées (5h au-dessus de 7j) restent alignées. Les presets fournis s'en servent déjà, par ex. `minimal` :
 
 ```
 90 colonnes │Opus 5.5  my-app main                                   ▰▰▱▱▱ 42%  5h ▰▰▰▰▰▱▱▱  63%  $1.84

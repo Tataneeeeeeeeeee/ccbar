@@ -315,8 +315,26 @@ def m_update(c, o):
     return out
 
 
-def module(name, desc, fn, opts=(), choices=None, **defaults):
-    return {"name": name, "desc": desc, "fn": fn, "opts": list(opts), "choices": choices or {}, "defaults": defaults}
+def module(name, desc, fn, opts=(), shorter=None, choices=None, **defaults):
+    """shorter: a function of the element's options giving its shorter forms, [{option: value}], each one
+    applied on top of the ones before it: what a row too narrow takes away once nothing in it can be hidden."""
+    return {"name": name, "desc": desc, "fn": fn, "opts": list(opts), "choices": choices or {}, "defaults": defaults,
+            "shorter": shorter}
+
+
+def without_bar(o):
+    """The last shorter form of an element with a bar and a percentage: the percentage alone."""
+    return [{"width": 0}] if o.get("pct") else []
+
+
+def quota_shorter(o):
+    """A quota without its time left (when the reset time says it too), its forecast, its reset time, its bar."""
+    steps = [{"remaining": False}] if o.get("reset") and o.get("remaining") else []
+    return steps + [{"forecast": False}, {"reset": False, "remaining": False}] + without_bar(o)
+
+
+def context_shorter(o):
+    return [{"forecast": False}, {"show_tokens": False}] + without_bar(o)
 
 
 QUOTA_OPTS = ["width", "bar", "pct", "reset", "remaining", "format"]
@@ -348,7 +366,8 @@ MODULES = {
     # context & cost
     "context": module(_("Context"), _("Context window usage"),
                       m_context, ["width", "bar", "pct", "show_tokens", "forecast"],
-                      color="auto", width=5, bar="pills", pct=True, show_tokens=True, forecast=False),
+                      color="auto", shorter=context_shorter, width=5, bar="pills", pct=True, show_tokens=True,
+                      forecast=False),
     "over200k": module(_("200k warning"),
                        _("Shown when the context exceeds 200k tokens"),
                        flag("exceeds_200k_tokens", ">200k"), color="red", style="bold"),
@@ -387,15 +406,15 @@ MODULES = {
                  color="blue"),
     # limits
     "quota_5h": module(_("5h quota"), _("5-hour window usage + reset"),
-                       quota("rate_limits.five_hour", "%H:%M", 5 * 3600), WINDOW_OPTS, color="auto", label="5h",
-                       width=20, bar="blocks", pct=True, reset=True, remaining=True, forecast=False, format=""),
+                       quota("rate_limits.five_hour", "%H:%M", 5 * 3600), WINDOW_OPTS, quota_shorter, color="auto",
+                       label="5h", width=20, bar="blocks", pct=True, reset=True, remaining=True, forecast=False, format=""),
     "quota_7d": module(_("Weekly quota"), _("Weekly usage + reset"),
-                       quota("rate_limits.seven_day", "%a %Hh", 7 * 86400), WINDOW_OPTS, color="auto",
-                       label=_("7d"), width=20, bar="blocks", pct=True, reset=True, remaining=True,
+                       quota("rate_limits.seven_day", "%a %Hh", 7 * 86400), WINDOW_OPTS, quota_shorter,
+                       color="auto", label=_("7d"), width=20, bar="blocks", pct=True, reset=True, remaining=True,
                        forecast=False, format=""),
     "spend": module(_("Spend"), _("Spend vs limit (Claude apps gateway)"),
-                    quota("rate_limits.spend_limit", "%d/%m"), QUOTA_OPTS, color="auto", label=_("spend"),
-                    width=20, bar="blocks", pct=True, reset=True, remaining=False, format=""),
+                    quota("rate_limits.spend_limit", "%d/%m"), QUOTA_OPTS, quota_shorter, color="auto",
+                    label=_("spend"), width=20, bar="blocks", pct=True, reset=True, remaining=False, format=""),
     # misc
     "clock": module(_("Clock"), _("Current time"), m_clock, ["format"], style="dim",
                     format="%H:%M"),
