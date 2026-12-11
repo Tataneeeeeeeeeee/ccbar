@@ -24,7 +24,7 @@ BUILTIN_PRESETS = {
     "default": DEFAULT_CONFIG,
     "framed": {
         "separator": " · ", "lines": [
-            make_line([_t("╭─"), {"type": "deco", "hide": 1}, {"type": "model"}, {"type": "effort", "hide": 2},
+            make_line([_t("╭─"), {"type": "deco", "hide": 1}, {"type": "model", "join": "space"}, {"type": "effort", "hide": 2},
                        {"type": "rule", "color": "claude"}, {"type": "dir", "hide": 3}, {"type": "branch"},
                        _t("─╮", join="space")]),
             _framed_line({"type": "context", "join": "space"}, {"type": "tokens", "hide": 1}),

@@ -1,4 +1,4 @@
-<!-- translated from README.md: source 4f5fc17d0b69 -->
+<!-- translated from README.md: source d650164e9556 -->
 # ccbar
 
 [![CI](https://github.com/Tataneeeeeeeeeee/ccbar/actions/workflows/ci.yml/badge.svg)](https://github.com/Tataneeeeeeeeeee/ccbar/actions/workflows/ci.yml)
@@ -16,7 +16,7 @@ Construis ta propre status line pour [Claude Code](https://code.claude.com) dans
 - **Tes couleurs** : 19 couleurs nommées, n'importe quelle couleur hex (`#d97757`), et des thèmes (catppuccin, nord, dracula, gruvbox, light) qui recolorent n'importe quelle disposition, ou les tiens, modifiés couleur par couleur dans l'éditeur.
 - **Par projet** : un `.ccbar.json` dans un dépôt lui donne sa propre status line, ou juste son propre thème.
 - **Affiche ce qui compte quand ça compte** : un élément peut attendre que sa valeur atteigne un seuil, par ex. le quota semaine à partir de 50 %.
-- **Tient dans les panneaux étroits** : les barres rétrécissent, puis les éléments les moins importants (ton ordre de masquage) disparaissent quand une rangée ne tient pas.
+- **Tient dans les panneaux étroits** : les barres rétrécissent, puis les éléments les moins importants (ton ordre de masquage) disparaissent, puis le reste raccourcit, si bien qu'une rangée ne dépasse jamais du bord et qu'un cadre reste fermé.
 - **Ce que tu dépenses** : sur toutes tes sessions, par projet et par modèle, avec des budgets, des prévisions et des alertes bureau.
 - **Presets** : sauve autant de dispositions que tu veux, passe de l'une à l'autre, partage-les en fichiers JSON ; quatre presets fournis et une [galerie](presets/) en ligne pour démarrer, avec des [thèmes](presets/themes/) aussi.
 - **Aucune dépendance** : un seul fichier Python (3.8+).

@@ -3,7 +3,7 @@ import os
 import unittest
 from unittest import mock
 
-from .helpers import ROOT, ccbar, frozen_time, plain, preset, render
+from .helpers import ROOT, ccbar, frozen_time, load, plain, preset, render
 
 GOLDEN = os.path.join(ROOT, "tests", "golden")
 WIDTHS = (40, 60, 90, 140)
@@ -56,7 +56,10 @@ class Narrow(unittest.TestCase):
         self.assertEqual(self.row(self.ITEMS, 21), "Opus 5.5 | 25m20s")
 
     def test_level_0_is_never_hidden(self):
-        self.assertEqual(self.row(self.ITEMS, 5), "Opus 5.5 | 25m20s")
+        # it is cut with "…" instead, a column at a time from the widest element, to fit
+        self.assertEqual(self.row(self.ITEMS, 17), "Opus 5.5 | 25m20s")
+        self.assertEqual(self.row(self.ITEMS, 16), "Opus 5… | 25m20s")
+        self.assertEqual(self.row(self.ITEMS, 10), "Op… | 25m…")
 
     def test_right_zone_and_gap_count(self):
         right = [{"type": "pr", "hide": 1}]
@@ -112,8 +115,9 @@ class ShrinkBars(unittest.TestCase):
         self.assertEqual((self.bar_width(row), ccbar.text_width(row)), (12, 20))
 
     def test_never_below_the_minimum(self):
-        row = self.row([self.QUOTA], 5)
-        self.assertEqual(self.bar_width(row), ccbar.BAR_MIN)
+        row = self.row([self.QUOTA], 13)
+        self.assertEqual((self.bar_width(row), ccbar.text_width(row)), (ccbar.BAR_MIN, 13))
+        self.assertEqual(self.row([self.QUOTA], 12), "5h 63%")  # then the bar goes: the percentage alone
 
     def test_widest_first(self):
         self.assertEqual(ccbar._shrink_widths({"a": 20, "b": 8}, 10), {"a": 10, "b": 8})
@@ -200,10 +204,101 @@ class ShrinkBars(unittest.TestCase):
         self.assertEqual(self.bar_width("".join(t for p in placed for t, *_rest in p["segs"])), 20)
 
 
+class ShorterForms(unittest.TestCase):
+    """Once nothing is left to hide, elements take their shorter forms, then are cut with "…": never too wide."""
+
+    def row(self, items, width, right=()):
+        cfg = {"separator": " | ", "lines": [ccbar.make_line(items, [], list(right))]}
+        return plain(render(cfg, width)).rstrip("\n")
+
+    def test_a_quota_loses_its_parts_in_order(self):
+        # the time left (the reset time says it too), the forecast, the reset time, the bar; the percentage stays
+        item = {"type": "quota_7d", "forecast": True}
+        parts = {"time left": "(in 3d11h)", "forecast": "→ 54%", "reset time": "↻ Sun 01h", "bar": "█"}
+        gone = {}
+        for width in range(80, 5, -1):
+            row = self.row([item], width)
+            with self.subTest(width=width):
+                self.assertLessEqual(ccbar.text_width(row), width)
+                self.assertIn("27%", row)
+            for name, text in parts.items():
+                if text not in row:
+                    gone.setdefault(name, width)
+        self.assertEqual(sorted(gone, key=gone.get, reverse=True), list(parts))
+        self.assertEqual(self.row([item], 6), "7d 27%")
+        self.assertEqual(self.row([item], 5), "7d 2…")
+
+    def test_bars_take_back_what_a_shorter_form_frees(self):
+        bar = len("█████░░░░░░░░░░░░░░░")
+        self.assertEqual(self.row([{"type": "quota_7d"}], 200), "7d █████░░░░░░░░░░░░░░░  27% ↻ Sun 01h (in 3d11h)")
+        # 5 columns short at the narrowest bar: no time left, and the bar gets back the room that frees
+        row = self.row([{"type": "quota_7d"}], 49 - (bar - ccbar.BAR_MIN) - 5)
+        self.assertEqual(row, "7d ███░░░░░░░░  27% ↻ Sun 01h")  # 29 columns: a bar of 11
+
+    def test_one_element_at_a_time_from_the_right(self):
+        items = [{"type": "quota_5h"}, {"type": "quota_7d"}]
+        row = self.row(items, 60)
+        self.assertIn("(in 1h59)", row)  # the 7d quota, at the right, loses its time left first
+        self.assertNotIn("(in 3d11h)", row)
+        self.assertLessEqual(ccbar.text_width(row), 60)
+
+    def test_the_drawing_of_a_layout_is_not_cut(self):
+        items = [{"type": "text", "text": "[["}, {"type": "model"}, {"type": "sep", "symbol": "┃"},
+                 {"type": "text", "text": "a fixed text"}]
+        self.assertEqual(self.row(items, 25), "[[ | Opus… ┃ a fixed text")  # the fixed texts last
+        self.assertEqual(self.row(items, 18), "[[ | O… ┃ a fixed…")  # the separators never
+
+    def test_cut_segs(self):
+        segs = [ccbar.seg("5h ", None, "dim"), ccbar.seg("█████", "red")]
+        self.assertEqual(ccbar.cut_segs(segs, 8), segs)
+        self.assertEqual(ccbar.cut_segs(segs, 6), [ccbar.seg("5h ", None, "dim"), ccbar.seg("██…", "red")])
+        self.assertEqual(ccbar.cut_segs(segs, 4), [ccbar.seg("5h…", None, "dim")])  # no blank before "…"
+        self.assertEqual(ccbar.text_width(ccbar.cut_segs([ccbar.seg("日本語")], 4)[0][0]), 3)  # 日…: never wider
+
+    def test_the_editor_view_cuts_nothing(self):
+        cfg = ccbar.normalize_config({"lines": [ccbar.make_line([{"type": "quota_7d"}])]})
+        with frozen_time():
+            ctx = ccbar.Ctx(ccbar.sample_data(), cfg, "", True)
+        placed, _cut = ccbar.layout_rows(ctx, cfg, cfg["lines"][0], 10, placeholders=True)[0]
+        self.assertIn("(in 3d11h)", "".join(t for p in placed for t, *_rest in p["segs"]))
+
+
+# Every built-in preset in each language: a translated text is often longer than the English (dans 3j11h)
+LANGS = {"en": ccbar}
+LANGS.update((code, load(f"ccbar_widths_{code}", {"CCBAR_LANG": code})) for code in ccbar.LANGUAGES if code != "en")
+FRAMES = {"╭": "╮", "│": "│", "├": "┤", "╰": "╯"}
+
+
+def rows_at(module, layout, width):
+    """The rows of a layout rendered by `module` (a copy of ccbar in a language) at `width`, without colors."""
+    cfg = module.normalize_config(dict(layout, width=width))
+    with frozen_time():
+        return plain(module.render_text(module.sample_data(), cfg, "", sample=True)).splitlines()
+
+
 class Invariants(unittest.TestCase):
+    def test_built_in_presets_fit_every_width_in_every_language(self):
+        """No row is ever wider than the width it is given, from MIN_WIDTH up, and a frame stays closed: its
+        right border is the last column. (Below MIN_WIDTH a built-in preset cannot fit: see the next test.)"""
+        for code, module in LANGS.items():
+            for name in module.BUILTIN_PRESETS:
+                layout = module.read_preset(name)
+                for width in range(ccbar.MIN_WIDTH, 141):
+                    for row in rows_at(module, layout, width):
+                        with self.subTest(lang=code, preset=name, width=width, row=row):
+                            self.assertLessEqual(module.text_width(row), width)
+                            if row[:1] in FRAMES:
+                                self.assertEqual(row[-1:], FRAMES[row[0]])
+                                self.assertEqual(module.text_width(row), width)
+
+    def test_min_width_is_the_narrowest_every_built_in_preset_fits(self):
+        too_wide = [name for name in ccbar.BUILTIN_PRESETS
+                    if any(ccbar.text_width(row) > ccbar.MIN_WIDTH - 1
+                           for row in rows_at(ccbar, ccbar.read_preset(name), ccbar.MIN_WIDTH - 1))]
+        self.assertEqual(too_wide, ["sections"])  # its first row: a titled rule, the model and the branch cut
+
     def test_rows_fit_the_width(self):
-        """Every preset, built-in or in the gallery, with and without budgets: a row goes past the width only
-        when nothing in it can be hidden or narrowed any more (it is then as it is at the narrowest)."""
+        """Every preset, built-in or in the gallery, with and without budgets: no row is wider than the width."""
         gallery = os.path.join(ROOT, "presets")
         layouts = {name: ccbar.read_preset(name) for name in ccbar.BUILTIN_PRESETS}
         layouts.update((f, ccbar.read_preset(os.path.join(gallery, f))) for f in sorted(os.listdir(gallery))
@@ -214,14 +309,12 @@ class Invariants(unittest.TestCase):
                 cfg = ccbar.normalize_config(cfg)
                 with frozen_time():
                     ctx = ccbar.Ctx(ccbar.sample_data(), cfg, "", True)
-                    narrowest = ccbar.layout_all(ctx, cfg, 1)[0]
-                    for width in (40, 60, 80, 104, 140):
+                    for width in (ccbar.MIN_WIDTH, 30, 40, 60, 80, 104, 140):
                         for n, rows in enumerate(ccbar.layout_all(ctx, cfg, width)[0]):
                             for k, (placed, _cut) in enumerate(rows):
                                 with self.subTest(preset=name, budgets="budget_day" in cfg, width=width, row=(n, k)):
                                     text = plain(ccbar.placed_to_ansi(placed))
-                                    if ccbar.text_width(text) > width:
-                                        self.assertEqual(text, plain(ccbar.placed_to_ansi(narrowest[n][k][0])))
+                                    self.assertLessEqual(ccbar.text_width(text), width)
 
     def test_framed_rows_fill_the_width(self):
         for width in WIDTHS:
@@ -240,6 +333,11 @@ class Invariants(unittest.TestCase):
         cfg = {"lines": [ccbar.make_line([], [{"type": "text", "text": "abcd"}], [])]}
         row = plain(render(cfg, 20)).rstrip("\n")
         self.assertEqual(row, ccbar.BLANK + " " * 7 + "abcd")
+
+    def test_center_zone_moves_over_for_the_right_zone(self):
+        cfg = {"lines": [ccbar.make_line([], [{"type": "text", "text": "abcd"}], [{"type": "text", "text": "x" * 12}])]}
+        row = plain(render(cfg, 20)).rstrip("\n")  # centered, abcd would end at column 12, under the right zone
+        self.assertEqual(row, ccbar.BLANK + " " * 1 + "abcd  " + "x" * 12)
 
     def test_rules_share_the_free_space(self):
         cfg = {"lines": [ccbar.make_line([{"type": "rule"}, {"type": "model"}, {"type": "rule"}])]}

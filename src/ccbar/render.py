@@ -6,7 +6,7 @@ import re
 import time
 
 from .elements import METRICS, MODULES, condition_met, fmt_num, level_color, own_levels, rule_min_width
-from .helpers import Ctx, segs_width, text_width
+from .helpers import Ctx, clip, segs_width, text_width
 from .i18n import _
 from .paths import HOME, LAST_INPUT
 from .presets import item_name, item_opts
@@ -152,15 +152,70 @@ def shrinkable_bar(item):
         return False
 
 
-def _shrink_widths(bars, over):
-    """Take `over` columns from the bars, one at a time from the widest, never below BAR_MIN."""
+def _shrink_widths(bars, over, floor=BAR_MIN):
+    """Take `over` columns from the bars, one at a time from the widest, never below floor."""
     widths = dict(bars)
     for _step in range(over):
         key = max(widths, key=lambda k: widths[k])
-        if widths[key] <= BAR_MIN:
+        if widths[key] <= floor:
             break
         widths[key] -= 1
     return widths
+
+
+def shorter_forms(item):
+    """The element's shorter forms, each one an item (see module() in elements.py), shortest last."""
+    fn = MODULES.get(item.get("type"), {}).get("shorter")
+    out, opts = [], {}
+    for step in fn(item_opts(item)) if fn else ():
+        opts.update(step)
+        out.append(dict(item, **opts))
+    return out
+
+
+CUT_MIN = 2  # an element cut to fit keeps at least this many columns, "…" included
+# The narrowest width every built-in preset fits in, in every language: under it, the first row of sections (its
+# titled rule, then the model and the branch cut to CUT_MIN) is wider. A test checks it.
+MIN_WIDTH = 25
+NEVER_CUT = ("rule", "sep", "spacer", "deco", "newline")  # the drawing of a layout: frames, rules, separators
+CUT_LAST = ("text",)  # fixed texts (a frame's corners too) are cut only when nothing else can be
+
+
+def cut_segs(segs, width):
+    """Segments in `width` columns, cut with "…" (in the style of the text it ends) when they are wider."""
+    if segs_width(segs) <= width:
+        return segs
+    out, room = [], max(0, width - 1)
+    for text, color, style, link, bg in segs:
+        kept = clip(text, room)
+        room -= text_width(kept)
+        out.append((kept, color, style, link, bg))
+        if kept != text:
+            break
+    while len(out) > 1 and not out[-1][0].strip():  # no blank before the "…"
+        out.pop()
+    text, color, style, link, bg = out[-1]
+    return out[:-1] + [(text.rstrip() + "…", color, style, link, bg)]
+
+
+def _cut_to_fit(zones, row, over):
+    """The last resort for a row still too wide: cut its elements with "…", a column at a time from the widest,
+    never below CUT_MIN; fixed texts only when nothing else is left, the drawing of the layout never."""
+    types = {(z, i): it.get("type") for z in ZONES for i, it in row[z]}
+    pieces = [p for z in ZONES for p in zones[z] if p["ref"] and not p.get("fill") and not p["ph"]
+              and types.get(p["ref"]) not in NEVER_CUT]
+    for last in (False, True):
+        group = [p for p in pieces if (types[p["ref"]] in CUT_LAST) == last]
+        while over > 0 and group:
+            widths = {k: segs_width(p["segs"]) for k, p in enumerate(group)}
+            freed = 0
+            for k, w in _shrink_widths(widths, over, CUT_MIN).items():
+                if w < widths[k]:
+                    group[k]["segs"] = cut_segs(group[k]["segs"], w)
+                    freed += widths[k] - segs_width(group[k]["segs"])
+            if not freed:
+                break
+            over -= freed
 
 
 def _fit_row(ctx, cfg, row, width, placeholders, shrink, caps=None, report=None):
@@ -168,6 +223,10 @@ def _fit_row(ctx, cfg, row, width, placeholders, shrink, caps=None, report=None)
 
     First the bars get narrower (down to BAR_MIN). When that is not enough, the elements of the lowest
     'hide' level are hidden and the bars start again from their own width, so they keep what hiding frees.
+    Once nothing is left to hide, the elements that have shorter forms take them, one at a time (a quota loses
+    its time left, then its forecast, its reset time, its bar), the bars starting again each time; then, as a
+    last resort, the elements are cut with "…". So a row is never wider than `width`, down to the narrowest a
+    layout can go (MIN_WIDTH for the built-in presets): a frame stays closed.
     caps: {full width: width} bars of that full width start at most that wide (see layout_all).
     report: filled with {full width: [final widths]} of the bars shown.
     """
@@ -176,6 +235,9 @@ def _fit_row(ctx, cfg, row, width, placeholders, shrink, caps=None, report=None)
     if caps:
         row = {z: [(i, dict(it, width=caps[full[z, i]]) if caps.get(full.get((z, i))) else it)
                    for i, it in row[z]] for z in ZONES}
+    shorter = {(z, i): shorter_forms(it) for z in ZONES for i, it in row[z]} if shrink else {}
+    taken = dict.fromkeys(shorter, 0)  # how many of its shorter forms each element has taken
+    order = [(z, i) for z in ZONES for i, _it in row[z]]
 
     def done(zones, widths):
         if shrink and report is not None:
@@ -207,16 +269,28 @@ def _fit_row(ctx, cfg, row, width, placeholders, shrink, caps=None, report=None)
             return done(zones, bars)
         bars = {k: w for k, w in bars.items() if drawn(k, visible[k])}  # only room a bar can really free
         levels = {hide_level(it) for it in visible.values()} - {0}
-        if bars and (sum(w - BAR_MIN for w in bars.values()) >= over or not levels):
-            narrower, widths = dict(cache), _shrink_widths(bars, over)
-            for k, w in widths.items():
-                if w != bars[k]:
-                    narrower[k] = at_width(k, visible[k], w)
-            return done(lay_out(narrower), widths)
-        if not levels:
-            return done(zones, bars)  # nothing left to shrink or hide: Claude Code cuts the end of the row
-        low = min(levels)
-        hidden |= {(z, i) for z in ZONES for i, it in row[z] if hide_level(it) == low}
+        room = sum(w - BAR_MIN for w in bars.values())
+        if levels and room < over:
+            low = min(levels)
+            hidden |= {(z, i) for z in ZONES for i, it in row[z] if hide_level(it) == low}
+            continue
+        # the next shorter form: the least taken first (every quota loses its time left before any its bar),
+        # then the element furthest right
+        forms = [(taken[k], -order.index(k), k) for k in visible if taken.get(k, 0) < len(shorter.get(k, ()))]
+        if forms and room < over:
+            k = min(forms)[2]
+            taken[k] += 1
+            row = {z: [(i, shorter[k][taken[k] - 1] if (z, i) == k else it) for i, it in row[z]] for z in ZONES}
+            cache.pop(k, None)
+            resized.clear()
+            continue
+        narrower, widths = dict(cache), _shrink_widths(bars, over) if bars else {}
+        for k, w in widths.items():
+            if w != bars[k]:
+                narrower[k] = at_width(k, visible[k], w)
+        zones = lay_out(narrower)
+        _cut_to_fit(zones, row, _row_width(zones) - width)
+        return done(zones, widths)
 
 
 def _stretch_rules(ctx, zones, width):
@@ -237,6 +311,8 @@ def _place(zones, width):
     xc = (width - w["center"]) // 2
     xr = width - w["right"]
     if w["center"]:
+        if w["right"]:  # off center rather than past the edge, when the right zone needs the room
+            xc = min(xc, xr - 2 - w["center"])
         xc = max(xc, w["left"] + (2 if w["left"] else 0))
         xr = max(xr, xc + w["center"] + 2)
     else:

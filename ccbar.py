@@ -6141,8 +6141,26 @@ def m_update(c, o):
     return out
 
 
-def module(name, desc, fn, opts=(), choices=None, **defaults):
-    return {"name": name, "desc": desc, "fn": fn, "opts": list(opts), "choices": choices or {}, "defaults": defaults}
+def module(name, desc, fn, opts=(), shorter=None, choices=None, **defaults):
+    """shorter: a function of the element's options giving its shorter forms, [{option: value}], each one
+    applied on top of the ones before it: what a row too narrow takes away once nothing in it can be hidden."""
+    return {"name": name, "desc": desc, "fn": fn, "opts": list(opts), "choices": choices or {}, "defaults": defaults,
+            "shorter": shorter}
+
+
+def without_bar(o):
+    """The last shorter form of an element with a bar and a percentage: the percentage alone."""
+    return [{"width": 0}] if o.get("pct") else []
+
+
+def quota_shorter(o):
+    """A quota without its time left (when the reset time says it too), its forecast, its reset time, its bar."""
+    steps = [{"remaining": False}] if o.get("reset") and o.get("remaining") else []
+    return steps + [{"forecast": False}, {"reset": False, "remaining": False}] + without_bar(o)
+
+
+def context_shorter(o):
+    return [{"forecast": False}, {"show_tokens": False}] + without_bar(o)
 
 
 QUOTA_OPTS = ["width", "bar", "pct", "reset", "remaining", "format"]
@@ -6174,7 +6192,8 @@ MODULES = {
     # context & cost
     "context": module(_("Context"), _("Context window usage"),
                       m_context, ["width", "bar", "pct", "show_tokens", "forecast"],
-                      color="auto", width=5, bar="pills", pct=True, show_tokens=True, forecast=False),
+                      color="auto", shorter=context_shorter, width=5, bar="pills", pct=True, show_tokens=True,
+                      forecast=False),
     "over200k": module(_("200k warning"),
                        _("Shown when the context exceeds 200k tokens"),
                        flag("exceeds_200k_tokens", ">200k"), color="red", style="bold"),
@@ -6213,15 +6232,15 @@ MODULES = {
                  color="blue"),
     # limits
     "quota_5h": module(_("5h quota"), _("5-hour window usage + reset"),
-                       quota("rate_limits.five_hour", "%H:%M", 5 * 3600), WINDOW_OPTS, color="auto", label="5h",
-                       width=20, bar="blocks", pct=True, reset=True, remaining=True, forecast=False, format=""),
+                       quota("rate_limits.five_hour", "%H:%M", 5 * 3600), WINDOW_OPTS, quota_shorter, color="auto",
+                       label="5h", width=20, bar="blocks", pct=True, reset=True, remaining=True, forecast=False, format=""),
     "quota_7d": module(_("Weekly quota"), _("Weekly usage + reset"),
-                       quota("rate_limits.seven_day", "%a %Hh", 7 * 86400), WINDOW_OPTS, color="auto",
-                       label=_("7d"), width=20, bar="blocks", pct=True, reset=True, remaining=True,
+                       quota("rate_limits.seven_day", "%a %Hh", 7 * 86400), WINDOW_OPTS, quota_shorter,
+                       color="auto", label=_("7d"), width=20, bar="blocks", pct=True, reset=True, remaining=True,
                        forecast=False, format=""),
     "spend": module(_("Spend"), _("Spend vs limit (Claude apps gateway)"),
-                    quota("rate_limits.spend_limit", "%d/%m"), QUOTA_OPTS, color="auto", label=_("spend"),
-                    width=20, bar="blocks", pct=True, reset=True, remaining=False, format=""),
+                    quota("rate_limits.spend_limit", "%d/%m"), QUOTA_OPTS, quota_shorter, color="auto",
+                    label=_("spend"), width=20, bar="blocks", pct=True, reset=True, remaining=False, format=""),
     # misc
     "clock": module(_("Clock"), _("Current time"), m_clock, ["format"], style="dim",
                     format="%H:%M"),
@@ -6672,7 +6691,7 @@ BUILTIN_PRESETS = {
     "default": DEFAULT_CONFIG,
     "framed": {
         "separator": " · ", "lines": [
-            make_line([_t("╭─"), {"type": "deco", "hide": 1}, {"type": "model"}, {"type": "effort", "hide": 2},
+            make_line([_t("╭─"), {"type": "deco", "hide": 1}, {"type": "model", "join": "space"}, {"type": "effort", "hide": 2},
                        {"type": "rule", "color": "claude"}, {"type": "dir", "hide": 3}, {"type": "branch"},
                        _t("─╮", join="space")]),
             _framed_line({"type": "context", "join": "space"}, {"type": "tokens", "hide": 1}),
@@ -6990,15 +7009,70 @@ def shrinkable_bar(item):
         return False
 
 
-def _shrink_widths(bars, over):
-    """Take `over` columns from the bars, one at a time from the widest, never below BAR_MIN."""
+def _shrink_widths(bars, over, floor=BAR_MIN):
+    """Take `over` columns from the bars, one at a time from the widest, never below floor."""
     widths = dict(bars)
     for _step in range(over):
         key = max(widths, key=lambda k: widths[k])
-        if widths[key] <= BAR_MIN:
+        if widths[key] <= floor:
             break
         widths[key] -= 1
     return widths
+
+
+def shorter_forms(item):
+    """The element's shorter forms, each one an item (see module() in elements.py), shortest last."""
+    fn = MODULES.get(item.get("type"), {}).get("shorter")
+    out, opts = [], {}
+    for step in fn(item_opts(item)) if fn else ():
+        opts.update(step)
+        out.append(dict(item, **opts))
+    return out
+
+
+CUT_MIN = 2  # an element cut to fit keeps at least this many columns, "…" included
+# The narrowest width every built-in preset fits in, in every language: under it, the first row of sections (its
+# titled rule, then the model and the branch cut to CUT_MIN) is wider. A test checks it.
+MIN_WIDTH = 25
+NEVER_CUT = ("rule", "sep", "spacer", "deco", "newline")  # the drawing of a layout: frames, rules, separators
+CUT_LAST = ("text",)  # fixed texts (a frame's corners too) are cut only when nothing else can be
+
+
+def cut_segs(segs, width):
+    """Segments in `width` columns, cut with "…" (in the style of the text it ends) when they are wider."""
+    if segs_width(segs) <= width:
+        return segs
+    out, room = [], max(0, width - 1)
+    for text, color, style, link, bg in segs:
+        kept = clip(text, room)
+        room -= text_width(kept)
+        out.append((kept, color, style, link, bg))
+        if kept != text:
+            break
+    while len(out) > 1 and not out[-1][0].strip():  # no blank before the "…"
+        out.pop()
+    text, color, style, link, bg = out[-1]
+    return out[:-1] + [(text.rstrip() + "…", color, style, link, bg)]
+
+
+def _cut_to_fit(zones, row, over):
+    """The last resort for a row still too wide: cut its elements with "…", a column at a time from the widest,
+    never below CUT_MIN; fixed texts only when nothing else is left, the drawing of the layout never."""
+    types = {(z, i): it.get("type") for z in ZONES for i, it in row[z]}
+    pieces = [p for z in ZONES for p in zones[z] if p["ref"] and not p.get("fill") and not p["ph"]
+              and types.get(p["ref"]) not in NEVER_CUT]
+    for last in (False, True):
+        group = [p for p in pieces if (types[p["ref"]] in CUT_LAST) == last]
+        while over > 0 and group:
+            widths = {k: segs_width(p["segs"]) for k, p in enumerate(group)}
+            freed = 0
+            for k, w in _shrink_widths(widths, over, CUT_MIN).items():
+                if w < widths[k]:
+                    group[k]["segs"] = cut_segs(group[k]["segs"], w)
+                    freed += widths[k] - segs_width(group[k]["segs"])
+            if not freed:
+                break
+            over -= freed
 
 
 def _fit_row(ctx, cfg, row, width, placeholders, shrink, caps=None, report=None):
@@ -7006,6 +7080,10 @@ def _fit_row(ctx, cfg, row, width, placeholders, shrink, caps=None, report=None)
 
     First the bars get narrower (down to BAR_MIN). When that is not enough, the elements of the lowest
     'hide' level are hidden and the bars start again from their own width, so they keep what hiding frees.
+    Once nothing is left to hide, the elements that have shorter forms take them, one at a time (a quota loses
+    its time left, then its forecast, its reset time, its bar), the bars starting again each time; then, as a
+    last resort, the elements are cut with "…". So a row is never wider than `width`, down to the narrowest a
+    layout can go (MIN_WIDTH for the built-in presets): a frame stays closed.
     caps: {full width: width} bars of that full width start at most that wide (see layout_all).
     report: filled with {full width: [final widths]} of the bars shown.
     """
@@ -7014,6 +7092,9 @@ def _fit_row(ctx, cfg, row, width, placeholders, shrink, caps=None, report=None)
     if caps:
         row = {z: [(i, dict(it, width=caps[full[z, i]]) if caps.get(full.get((z, i))) else it)
                    for i, it in row[z]] for z in ZONES}
+    shorter = {(z, i): shorter_forms(it) for z in ZONES for i, it in row[z]} if shrink else {}
+    taken = dict.fromkeys(shorter, 0)  # how many of its shorter forms each element has taken
+    order = [(z, i) for z in ZONES for i, _it in row[z]]
 
     def done(zones, widths):
         if shrink and report is not None:
@@ -7045,16 +7126,28 @@ def _fit_row(ctx, cfg, row, width, placeholders, shrink, caps=None, report=None)
             return done(zones, bars)
         bars = {k: w for k, w in bars.items() if drawn(k, visible[k])}  # only room a bar can really free
         levels = {hide_level(it) for it in visible.values()} - {0}
-        if bars and (sum(w - BAR_MIN for w in bars.values()) >= over or not levels):
-            narrower, widths = dict(cache), _shrink_widths(bars, over)
-            for k, w in widths.items():
-                if w != bars[k]:
-                    narrower[k] = at_width(k, visible[k], w)
-            return done(lay_out(narrower), widths)
-        if not levels:
-            return done(zones, bars)  # nothing left to shrink or hide: Claude Code cuts the end of the row
-        low = min(levels)
-        hidden |= {(z, i) for z in ZONES for i, it in row[z] if hide_level(it) == low}
+        room = sum(w - BAR_MIN for w in bars.values())
+        if levels and room < over:
+            low = min(levels)
+            hidden |= {(z, i) for z in ZONES for i, it in row[z] if hide_level(it) == low}
+            continue
+        # the next shorter form: the least taken first (every quota loses its time left before any its bar),
+        # then the element furthest right
+        forms = [(taken[k], -order.index(k), k) for k in visible if taken.get(k, 0) < len(shorter.get(k, ()))]
+        if forms and room < over:
+            k = min(forms)[2]
+            taken[k] += 1
+            row = {z: [(i, shorter[k][taken[k] - 1] if (z, i) == k else it) for i, it in row[z]] for z in ZONES}
+            cache.pop(k, None)
+            resized.clear()
+            continue
+        narrower, widths = dict(cache), _shrink_widths(bars, over) if bars else {}
+        for k, w in widths.items():
+            if w != bars[k]:
+                narrower[k] = at_width(k, visible[k], w)
+        zones = lay_out(narrower)
+        _cut_to_fit(zones, row, _row_width(zones) - width)
+        return done(zones, widths)
 
 
 def _stretch_rules(ctx, zones, width):
@@ -7075,6 +7168,8 @@ def _place(zones, width):
     xc = (width - w["center"]) // 2
     xr = width - w["right"]
     if w["center"]:
+        if w["right"]:  # off center rather than past the edge, when the right zone needs the room
+            xc = min(xc, xr - 2 - w["center"])
         xc = max(xc, w["left"] + (2 if w["left"] else 0))
         xr = max(xr, xc + w["center"] + 2)
     else:

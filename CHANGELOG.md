@@ -60,6 +60,18 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
   script, both pinned and checked against their SHA-256. The scripts it flagged in `ci.yml` are fixed, checking
   the same: no more `… | grep -q` that can fail on a broken pipe, a glob instead of `ls | grep`, `cp -R`.
 
+### Fixed
+- **A row no longer goes past the width, and a frame stays closed.** When a row was still too wide with its
+  bars at their narrowest and nothing left to hide, ccbar gave it as it was: `framed` in French at 44 columns (the
+  site's demo on a phone) pushed its right border out on the weekly quota (`↻ dim. 01h (dans 3j11h)`), and the 5h
+  row of `default` was 44 columns wide when asked for 36 to 43. Now elements then take shorter forms, one at a
+  time from the right: a quota drops its time left (its reset time says it too), then its forecast, its reset time
+  and its bar, the context its forecast, its tokens and its bar; bars get back the room that frees. As a last
+  resort, elements are cut with `…`, the widest first (separators, rules and ornaments never). The built-in
+  presets fit from 25 columns in every language, and a test renders each of them in every language at every width
+  from 25 to 140. A centered zone also moves over rather than push the right zone past the edge, and `framed` no
+  longer shows a separator after its corner (`╭─ · Opus`) once its ornament is hidden.
+
 ## [2.6.0] - 2026-12-09
 
 The desktop alerts now warn before a quota or the context runs out at your pace, `ccbar restore` shows what it
