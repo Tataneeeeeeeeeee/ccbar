@@ -17,6 +17,26 @@ PAGES, PROBLEMS = site.generate()
 HTML = site.html_pages(PAGES)  # PAGES has sitemap.xml, robots.txt and .htaccess too
 
 
+def _index(*path):
+    import json
+    with open(os.path.join(ROOT, "presets", *path, "index.json"), encoding="utf-8") as f:
+        return [e["name"] for e in json.load(f)]
+
+
+INDEX = {"presets": _index(), "themes": _index("themes")}
+
+
+def _gallery_items():
+    from .helpers import ccbar
+    return [("preset", "ccbar load ", "built-in", list(ccbar.BUILTIN_PRESETS)),
+            ("preset", "ccbar load gallery/", "gallery", INDEX["presets"]),
+            ("theme", "ccbar theme use ", "built-in", list(ccbar.THEMES)),
+            ("theme", "ccbar theme add gallery/", "gallery", INDEX["themes"])]
+
+
+GALLERY_ITEMS = _gallery_items()  # (kind, its command but the name, where from, names)
+
+
 def md(text, link=lambda href, image: href):
     return site.Markdown(text, link).html()
 
@@ -47,15 +67,19 @@ class UpToDate(unittest.TestCase):
                 self.assertIn('<main id="main">', text)
 
     def test_the_gallery_has_every_preset_and_theme(self):
-        import json
-        gallery = PAGES["gallery.html"]
-        with open(os.path.join(ROOT, "presets", "index.json"), encoding="utf-8") as f:
-            for p in json.load(f):
-                self.assertIn(f"ccbar load gallery/{p['name']}", gallery)
-                self.assertIn(f'src="presets/screenshots/{p["name"]}.png"', gallery)
-        with open(os.path.join(ROOT, "presets", "themes", "index.json"), encoding="utf-8") as f:
-            for t in json.load(f):
-                self.assertIn(f"ccbar theme add gallery/{t['name']}", gallery)
+        """Built-in and of the gallery, each with its command, and no screenshot: the previews are text."""
+        from .helpers import ccbar
+        for page in ("gallery.html", "fr/gallery.html"):
+            gallery = PAGES[page]
+            with self.subTest(page):
+                for kind, cmd, source, names in GALLERY_ITEMS:
+                    for name in names:
+                        self.assertIn(f"$ </span>{cmd}{name}</code>", gallery)
+                        cid = name if kind == "preset" else "theme-" + name
+                        self.assertRegex(gallery, f'<li class="g-card {kind}" id="{cid}" data-source="{source}"')
+                self.assertNotIn("<img", gallery)
+                self.assertEqual(gallery.count('<li class="g-card preset"'), len(ccbar.BUILTIN_PRESETS) + len(INDEX["presets"]))
+                self.assertEqual(gallery.count('<li class="g-card theme"'), len(ccbar.THEMES) + len(INDEX["themes"]))
 
     def test_existing_anchors_keep_working(self):
         """A link to docs/x.md#anchor works on GitHub: the same anchor exists on the site's page."""
@@ -262,7 +286,6 @@ class Languages(unittest.TestCase):
         """What stays English on a French page (the changelog, the gallery's descriptions) says so to a screen reader."""
         self.assertIn('<div lang="en">', PAGES["fr/changelog.html"])
         self.assertRegex(PAGES["fr/gallery.html"], r'<p lang="en">[^<]+</p>')
-        self.assertIn('src="../presets/screenshots/', PAGES["fr/gallery.html"])
 
     def test_the_french_404(self):
         text = PAGES["fr/404.html"]
@@ -434,6 +457,214 @@ class Demo(unittest.TestCase):
         self.assertEqual((found["LIGHT_BG"], found["LIGHT_FG"]), (site.LIGHT_BG, site.LIGHT_FG))
 
 
+class Gallery(unittest.TestCase):
+    """The gallery's previews: each preset rendered once, its colors left as names, each theme a class of the page
+    that gives the names their shades; gallery.js recolors a preview by changing its class."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.page = PAGES["gallery.html"]
+        style = re.search(r"<style>\n(.*?)\n</style>", cls.page, re.S).group(1)
+        cls.themes = {name: dict(re.findall(r"(--[\w-]+):(#[0-9a-f]{6})", body))
+                      for name, body in re.findall(r"^\.th-([\w-]+)\{([^}]*)\}$", style, re.M)}
+        cls.cards = {cid: body for cid, body in re.findall(r'<li class="g-card [^"]*" id="([^"]+)"(.*?)</li>', cls.page, re.S)}
+
+    @staticmethod
+    def palette(name):
+        """A theme as ccbar reads it: a built-in's name, or a gallery theme's palette."""
+        import json
+        from .helpers import ccbar
+        if name in ccbar.THEMES:
+            return name
+        with open(os.path.join(ROOT, "presets", "themes", name + ".json"), encoding="utf-8") as f:
+            palette, problems = ccbar.check_theme(json.load(f))
+        assert not problems, problems
+        return palette
+
+    @staticmethod
+    def layout(name):
+        import json
+        from .helpers import ccbar
+        if name in ccbar.BUILTIN_PRESETS:
+            return ccbar.BUILTIN_PRESETS[name]
+        with open(os.path.join(ROOT, "presets", name + ".json"), encoding="utf-8") as f:
+            return json.load(f)
+
+    @staticmethod
+    def drawn(text, light):
+        """ccbar's output as tools/screenshot.py draws it: per row, [(character, color, background, bold)]."""
+        fg, bg = (site.LIGHT_FG, site.LIGHT_BG) if light else (site.TERM_FG, site.TERM_BG)
+        rows = []
+        for line in text.rstrip("\n").split("\n"):
+            row = []
+            for chunk, state in site.sgr_runs(line):
+                f, b = state["fg"] or fg, state["bg"] or bg
+                if state["dim"]:
+                    f = site.mix(f, b, 0.45)
+                row += [(ch, f, b, state["bold"]) for ch in chunk]
+            rows.append(row)
+        return rows
+
+    @staticmethod
+    def shown(pre, theme):
+        """A preview's rows as a browser shows them in a theme (its custom properties): what site.css does with the
+        classes and the custom properties, per character."""
+        rgb = site.rgb
+        rows = []
+        for line in pre.split("\n"):
+            row = []
+            for m in re.finditer(r'<span(?: class="([^"]*)")?(?: style="([^"]*)")?>(.*?)</span>|((?:[^<]|<i [^>]*>[^<]*</i>)+)', line):
+                cls = (m.group(1) or "").split()
+                props = dict(p.split(":") for p in (m.group(2) or "").split(";") if p)
+                f, b = rgb(theme["--t-fg"]), rgb(theme["--t-bg"])
+                for c in cls:
+                    if c.startswith("f-"):
+                        f = rgb(theme["--c-" + c[2:]])
+                    elif c.startswith("k-"):
+                        b = rgb(theme["--c-" + c[2:]])
+                f, b = rgb(props.get("--f", "")) or f, rgb(props.get("--k", "")) or b
+                if "d" in cls:
+                    f = site.mix(f, b, 0.45)
+                text = re.sub(r'<i class="b"(?: style="width:(\d+)ch")?></i>', lambda n: "█" * int(n.group(1) or 1),
+                              m.group(3) if m.group(4) is None else m.group(4))
+                row += [(ch, f, b, "o" in cls) for ch in site.plain(text)]
+            rows.append(row)
+        return rows
+
+    def test_every_preset_in_every_theme_is_ccbars(self):
+        """Each preset, at each width, shown in each theme (the class gallery.js gives it) has the characters, colors,
+        backgrounds and bold of ccbar's own render in that theme, as the screenshots draw it: the shades of the
+        theme's names, the 16 and 256 colors of a name it leaves to the terminal, a layout's hex colors unchanged."""
+        import json
+        from .helpers import ccbar, frozen_time, isolated
+        themes = [name for _k, _c, _s, names in GALLERY_ITEMS[2:] for name in names]
+        self.assertEqual(sorted(self.themes), sorted(themes))
+        checked = 0
+        with isolated(), frozen_time():
+            data = ccbar.sample_data()
+            for _kind, _cmd, _source, names in GALLERY_ITEMS[:2]:
+                for name in names:
+                    body = self.cards[name]
+                    self.assertIn('class="pv th-none"', body)  # its own theme: none, without JS
+                    pres = {int(w): pre for w, pre in re.findall(r'<div class="pv-[wn]" style="--cols:(\d+)">(.*?)</div>', body, re.S)}
+                    self.assertEqual(sorted(pres), sorted(site.GALLERY_WIDTHS))
+                    cfg = ccbar.apply_layout({}, ccbar.without_commands(self.layout(name)))
+                    for theme in themes:
+                        palette = self.palette(theme)
+                        white = site.rgb(ccbar.theme_palette(palette).get("white") or "")
+                        light = bool(white) and sum(white) < 3 * 128
+                        for width, pre in pres.items():
+                            text = ccbar.render_text(data, dict(cfg, theme=palette, width=width), json.dumps(data), True)
+                            with self.subTest(preset=name, theme=theme, width=width):
+                                self.assertEqual(self.shown(pre, self.themes[theme]), self.drawn(text, light))
+                            checked += 1
+        self.assertEqual(checked, len(themes) * 2 * sum(len(n) for _k, _c, _s, n in GALLERY_ITEMS[:2]))
+
+    def test_the_themes_cards(self):
+        """A theme's card: its 19 shades, then the default layout in it, as narrow as a phone (the cards are)."""
+        from .helpers import ccbar
+        default = re.search(r'<div class="pv-n"[^>]*>.*?</div>', self.cards["default"], re.S).group(0)
+        for name in self.themes:
+            body = self.cards["theme-" + name]
+            with self.subTest(name):
+                swatches = re.search(rf'<div class="sw th-{name}" role="img" aria-label="([^"]+)">(.*?)</div>', body)
+                self.assertEqual(swatches.group(1), f"The 19 colors of {name}")
+                self.assertEqual(re.findall(r'<i class="k-([\w]+)" title="\1"></i>', swatches.group(2)), ccbar.THEMEABLE)
+                self.assertIn(f'<div class="pv th-{name}" role="img" aria-label="The {name} theme', body)
+                self.assertIn(default, body)
+                self.assertNotIn('class="pv-w"', body)
+
+    def test_the_shades(self):
+        """none leaves the names to the terminal: the 16 colors for the 8 basic ones and gray, the 256 for the
+        others (claude is 173); a light theme is shown in a light terminal; a name a theme does not shade keeps
+        its base's."""
+        none = self.themes["none"]
+        self.assertEqual(none["--c-red"], site.hexcolor(site.PALETTE["red"]))
+        self.assertEqual(none["--c-gray"], site.hexcolor(site.PALETTE["brightblack"]))
+        self.assertEqual(none["--c-claude"], site.hexcolor(site.xterm(173)))
+        self.assertEqual(none["--c-claude"], "#d7875f")
+        self.assertEqual((none["--t-bg"], none["--t-fg"]), (site.hexcolor(site.TERM_BG), site.hexcolor(site.TERM_FG)))
+        self.assertEqual(self.themes["nord"]["--c-red"], "#bf616a")
+        for light in ("light", "paper"):
+            self.assertEqual(self.themes[light]["--t-bg"], site.hexcolor(site.LIGHT_BG))
+        self.assertEqual(self.themes["dracula"]["--t-bg"], site.hexcolor(site.TERM_BG))
+
+    def test_preview_rows(self):
+        """A name is a class (f- its text, k- its background), a hex color a value, d dim, o bold; a style the
+        previews do not draw is refused."""
+        names = ["red", "navy"]
+        mark = "%d;%d;%d" % tuple((site.MARK + 1).to_bytes(3, "big"))
+        red = "%d;%d;%d" % tuple(site.MARK.to_bytes(3, "big"))
+        row, = site.preview_rows(f"a\x1b[38;2;{red}m\x1b[48;2;{mark}m\x1b[1mb\x1b[0m\x1b[38;2;255;136;0m\x1b[2mc\x1b[0m▰", names)
+        self.assertEqual(row, 'a<span class="f-red k-navy o">b</span><span class="d" style="--f:#ff8800">c</span>'
+                              '<i class="g">▰</i>')
+        with self.assertRaises(ValueError):
+            site.preview_rows("\x1b[7mreversed\x1b[0m", names)
+
+    def test_the_css_shades_every_name(self):
+        from .helpers import ccbar
+        with open(os.path.join(ROOT, "site", "assets", "site.css"), encoding="utf-8") as f:
+            css = f.read()
+        for letter, prop in (("f", "--f"), ("k", "--k")):
+            rules = re.findall(rf"\.{letter}-([\w]+) \{{ {prop}: var\(--c-([\w]+)\); \}}", css)
+            self.assertEqual([a for a, b in rules if a == b], ccbar.THEMEABLE)
+            self.assertEqual(len(rules), len(ccbar.THEMEABLE))
+        for theme in self.themes.values():
+            self.assertEqual(sorted(theme), sorted(["--t-bg", "--t-fg"] + ["--c-" + n for n in ccbar.THEMEABLE]))
+
+    def test_light(self):
+        """The page stays light: no picture, the status lines are text (sizes in the docs: python3 tools/site.py)."""
+        import gzip
+        for page in ("gallery.html", "fr/gallery.html"):
+            raw = PAGES[page].encode("utf-8")
+            with self.subTest(page):
+                self.assertLess(len(raw), 150_000)
+                self.assertLess(len(gzip.compress(raw)), 15_000)
+
+    def test_without_js_and_the_words(self):
+        """The filters and pickers are hidden without JS (every card shows, each preset in its own theme); the
+        words gallery.js shows are the page's, in its language; gallery.js has none of its own."""
+        with open(os.path.join(ROOT, "site", "assets", "gallery.js"), encoding="utf-8") as f:
+            js = f.read()
+        read = {"data-" + k for k in re.findall(r'word\("([\w-]+)"\)', js)}
+        self.assertEqual(read, {"data-shown-one", "data-shown-many", "data-shown-zero", "data-colors-pick",
+                                "data-preset-alt-theme", "data-try-theme"})
+        for lang in site.LANGS:
+            page = PAGES[site.prefix(lang) + "gallery.html"]
+            t = site.TEXT[lang]
+            with self.subTest(lang):
+                tools = re.search(r'<div class="g-tools" id="g-tools" hidden ([^>]*)>(.*?)\n</div>\n</section>', page, re.S)
+                self.assertIsNotNone(tools)
+                for attr in read:
+                    self.assertIn(f'{attr}="{site.esc(t[attr[5:].replace("-", " ")])}"', tools.group(1))
+                self.assertIn(f'<script src="{"../" if lang != "en" else ""}assets/gallery.js" defer></script>', page)
+                self.assertEqual(len(re.findall(r'<button type="button" class="tab" data-(kind|source)="[^"]*" aria-pressed="(true|false)">', tools.group(2))), 6)
+                self.assertEqual(re.findall(r'<option value="([\w-]+)">', tools.group(2)), sorted(self.themes, key=list(self.themes).index))
+                self.assertIn('<p class="sr-only" role="status" aria-live="polite"></p>', tools.group(2))
+                self.assertRegex(page, r'<p class="wrap g-none" hidden>')
+                for key in ("shown one", "shown many", "shown zero", "colors pick", "try theme", "colors own"):
+                    self.assertNotIn(f'"{t[key]}"', js)
+        node = shutil.which("node")
+        if node:
+            import subprocess
+            out = subprocess.run([node, "--check", os.path.join(ROOT, "site", "assets", "gallery.js")],
+                                 capture_output=True, text=True)
+            self.assertEqual(out.returncode, 0, out.stderr)
+
+    def test_french(self):
+        """The French gallery: its chrome and the built-ins' descriptions in French (ccbar's), the status lines as
+        ccbar renders them in French, the gallery's descriptions English and marked so."""
+        page = PAGES["fr/gallery.html"]
+        cards = dict(re.findall(r'<li class="g-card [^"]*" id="([^"]+)"(.*?)</li>', page, re.S))
+        self.assertIn('<span class="g-src built-in">fourni</span>', cards["framed"])
+        self.assertIn("<p>Tout dans un cadre", cards["framed"])
+        self.assertRegex(cards["zen"], r'<p lang="en">One quiet line')
+        self.assertRegex(cards["theme-ember"], r'<p lang="en">Warm shades')
+        self.assertNotIn('lang="en"', cards["theme-nord"])
+        self.assertNotEqual(re.search(r'<div class="pv-w".*?</div>', cards["default"], re.S).group(0),
+                            re.search(r'<div class="pv-w".*?</div>', self.cards["default"], re.S).group(0))
+
+
 class CopyButtons(unittest.TestCase):
     """A copy button on every command of the gallery, the install command and every code block of the docs, the
     home page and the changelog: hidden in the page, shown by site.js where the Clipboard API is."""
@@ -461,12 +692,7 @@ class CopyButtons(unittest.TestCase):
         self.assertIn('<div class="copyable"><pre', PAGES["docs/commands.html"])
 
     def test_every_command_of_the_gallery_and_the_install_command(self):
-        import json
-        commands = []
-        with open(os.path.join(ROOT, "presets", "index.json"), encoding="utf-8") as f:
-            commands += [f"ccbar load gallery/{p['name']}" for p in json.load(f)]
-        with open(os.path.join(ROOT, "presets", "themes", "index.json"), encoding="utf-8") as f:
-            commands += [f"ccbar theme add gallery/{t['name']}" for t in json.load(f)]
+        commands = [cmd + name for _kind, cmd, _source, names in GALLERY_ITEMS for name in names]
         for lang in site.LANGS:
             button = self.button("copy_command", lang)
             gallery = PAGES[site.prefix(lang) + "gallery.html"]
@@ -644,7 +870,7 @@ class Links(unittest.TestCase):
             self.assertTrue(os.path.isfile(os.path.join(dest, "assets", "fonts", "OFL-Inter.txt")))
             shown = site.images(PAGES)
             self.assertIn("docs/screenshots/editor.png", shown)
-            self.assertIn("presets/themes/screenshots/amber.png", shown)
+            self.assertFalse([i for i in shown if i.startswith("presets/")])  # the gallery's status lines are text
             for image in shown:
                 self.assertTrue(os.path.isfile(os.path.join(dest, *image.split("/"))), image)
             # a folder that is not empty is not ours to replace

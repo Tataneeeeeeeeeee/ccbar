@@ -95,11 +95,20 @@ TEXT = {
         # the gallery
         "gallery title": "Gallery · ccbar", "gallery h1": "The gallery",
         "gallery description": "Status line layouts and color themes made with ccbar, ready to load.",
-        "gallery lede": "Layouts and themes made with ccbar. Load one in a command, or browse them live in the "
-                        "editor: <code>o</code> for presets, <code>t</code> for themes.",
-        "gallery sections": "Gallery sections", "presets tab": "presets", "themes tab": "themes", "Presets": "Presets",
+        "gallery lede": "The presets and themes ccbar comes with, and those of its gallery, made with ccbar. Load one "
+                        "in a command, or browse them live in the editor: <code>o</code> for presets, <code>t</code> "
+                        "for themes.",
+        "gallery sections": "Gallery sections", "presets tab": "presets", "themes tab": "themes",
+        "built-in": "built-in",
         "preset alt": "The {name} preset, drawn with sample data",
-        "theme alt": "The {name} theme's colors, on a status line drawn with sample data",
+        "preset alt theme": "The {name} preset in the {theme} theme, drawn with sample data",
+        "theme alt": "The {name} theme's colors, on the {layout} layout drawn with sample data",
+        "swatches": "The {n} colors of {name}",
+        # the gallery's filters and theme pickers, which assets/gallery.js shows (hidden without JS)
+        "filter kind": "Show", "filter source": "Where from", "all": "all", "filter text": "filter",
+        "filter placeholder": "name or description", "colors all": "colors of the presets",
+        "colors own": "each its own", "colors pick": "colors", "try theme": "try it on the presets",
+        "shown one": "{n} shown", "shown many": "{n} shown", "shown zero": "Nothing matches these filters.",
         "share title": "Made a good one?",
         "share text": "Propose it: it opens a prefilled GitHub issue. <code>P</code> in the editor does the same.",
         # the changelog
@@ -156,13 +165,20 @@ TEXT = {
         "gallery title": "Galerie · ccbar", "gallery h1": "La galerie",
         "gallery description": "Des dispositions de status line et des thèmes de couleurs faits avec ccbar, prêts à "
                                "charger.",
-        "gallery lede": "Des dispositions et des thèmes faits avec ccbar. Charges-en un avec une commande, ou "
-                        "parcours-les en direct dans l'éditeur : <code>o</code> pour les presets, <code>t</code> pour "
-                        "les thèmes. Leurs descriptions sont en anglais.",
+        "gallery lede": "Les presets et les thèmes fournis avec ccbar, et ceux de sa galerie, faits avec ccbar. "
+                        "Charges-en un avec une commande, ou parcours-les en direct dans l'éditeur : <code>o</code> "
+                        "pour les presets, <code>t</code> pour les thèmes. Les descriptions de la galerie sont en "
+                        "anglais.",
         "gallery sections": "Sections de la galerie", "presets tab": "presets", "themes tab": "thèmes",
-        "Presets": "Presets",
+        "built-in": "fourni",
         "preset alt": "Le preset {name}, dessiné avec les données d'exemple",
-        "theme alt": "Les couleurs du thème {name}, sur une status line dessinée avec les données d'exemple",
+        "preset alt theme": "Le preset {name} dans le thème {theme}, dessiné avec les données d'exemple",
+        "theme alt": "Les couleurs du thème {name}, sur la disposition {layout} dessinée avec les données d'exemple",
+        "swatches": "Les {n} couleurs de {name}",
+        "filter kind": "Afficher", "filter source": "Provenance", "all": "tout", "filter text": "filtrer",
+        "filter placeholder": "nom ou description", "colors all": "couleurs des presets",
+        "colors own": "les leurs", "colors pick": "couleurs", "try theme": "l'essayer sur les presets",
+        "shown one": "{n} affiché", "shown many": "{n} affichés", "shown zero": "Rien ne correspond à ces filtres.",
         "share title": "Tu en as fait un beau ?",
         "share text": "Propose-le : ça ouvre une issue GitHub préremplie. <code>P</code> dans l'éditeur fait pareil.",
         "changelog title": "Changelog · ccbar",
@@ -545,12 +561,8 @@ def demo_steps(root, columns=DEMO_COLUMNS, lang="en"):
     """ccbar demo's steps, from ccbar.py run in an empty home in a terminal columns wide, in the language lang:
     [{kind, name, shown, label, desc, line, light}] (shown: the name as ccbar demo shows it in that language)."""
     with tempfile.TemporaryDirectory(prefix="ccbar-site-") as tmp:
-        env = {k: v for k, v in os.environ.items() if k not in ("NO_COLOR", "CCBAR_ASCII", "COLUMNS", "LINES")}
-        env.update(HOME=tmp, USERPROFILE=tmp, CCBAR_HOME=os.path.join(tmp, "ccbar"), CCBAR_LANG=lang, TZ="UTC0",
-                   CLAUDE_CONFIG_DIR=os.path.join(tmp, "claude"), LANG="C.UTF-8", LC_ALL="C.UTF-8",
-                   PYTHONIOENCODING="utf-8")
-        out = subprocess.run([sys.executable, "-c", DEMO_RUNNER, str(NOW), root, str(columns)], env=env, cwd=tmp,
-                             capture_output=True, text=True, encoding="utf-8")
+        out = subprocess.run([sys.executable, "-c", DEMO_RUNNER, str(NOW), root, str(columns)], env=ccbar_env(tmp, lang),
+                             cwd=tmp, capture_output=True, text=True, encoding="utf-8")
     if out.returncode:
         raise SystemExit(f"ccbar demo's steps: {out.stderr.strip()}")
     steps = json.loads(out.stdout)
@@ -605,17 +617,59 @@ def cell_text(text):
     return "".join(out)
 
 
+def sgr_runs(line):
+    """The runs of a line of ANSI text (links dropped): [(text, state)], state a dict of fg and bg (each None, the
+    terminal's own, or an (r, g, b) as tools/screenshot.py draws it: the 16 colors from PALETTE, the 256 from
+    xterm()), bold, dim, italic, under and reverse."""
+    state = dict(fg=None, bg=None, bold=False, dim=False, italic=False, under=False, reverse=False)
+    runs, pos = [], 0
+
+    def emit(chunk):
+        if chunk:
+            runs.append((chunk, dict(state)))
+    for m in ESCAPE.finditer(line):
+        emit(line[pos:m.start()])
+        pos = m.end()
+        if m.group(1) is None:
+            continue  # a link: its text stays, the link goes
+        codes = [int(c) for c in m.group(1).split(";") if c] or [0]
+        i = 0
+        while i < len(codes):
+            c = codes[i]
+            if c == 0:
+                state.update(fg=None, bg=None, bold=False, dim=False, italic=False, under=False, reverse=False)
+            elif c in (1, 2, 3, 4, 7):
+                state[{1: "bold", 2: "dim", 3: "italic", 4: "under", 7: "reverse"}[c]] = True
+            elif c == 22:
+                state.update(bold=False, dim=False)
+            elif c in (23, 24, 27):
+                state[{23: "italic", 24: "under", 27: "reverse"}[c]] = False
+            elif 30 <= c <= 37 or 90 <= c <= 97:
+                state["fg"] = PALETTE[("bright" if c >= 90 else "") + ANSI_NAMES[c % 10]]
+            elif 40 <= c <= 47 or 100 <= c <= 107:
+                state["bg"] = PALETTE[("bright" if c >= 100 else "") + ANSI_NAMES[c % 10]]
+            elif c in (39, 49):
+                state["fg" if c == 39 else "bg"] = None
+            elif c in (38, 48) and i + 1 < len(codes):
+                key = "fg" if c == 38 else "bg"
+                if codes[i + 1] == 5 and i + 2 < len(codes):
+                    state[key] = xterm(codes[i + 2])
+                    i += 2
+                elif codes[i + 1] == 2 and i + 4 < len(codes):
+                    state[key] = tuple(codes[i + 2:i + 5])
+                    i += 4
+            i += 1
+    emit(line[pos:])
+    return runs
+
+
 def ansi_html(text, fg, bg):
     """ANSI text (colors, bold, dim, italics, underline, reverse; links dropped) as HTML rows of spans, drawn in a
     terminal of fg on bg, as tools/screenshot.py draws them (dim: the color 45% of the way to the background)."""
     rows = []
     for line in text.rstrip("\n").split("\n"):
-        state = dict(fg=None, bg=None, bold=False, dim=False, italic=False, under=False, reverse=False)
-        spans, pos = [], 0
-
-        def emit(chunk):
-            if not chunk:
-                return
+        spans = []
+        for chunk, state in sgr_runs(line):
             f, b = state["fg"] or fg, state["bg"] or bg
             if state["reverse"]:
                 f, b = b, f
@@ -634,39 +688,6 @@ def ansi_html(text, fg, bg):
                 style.append("text-decoration:underline")
             body = cell_text(chunk)
             spans.append(f'<span style="{";".join(style)}">{body}</span>' if style else body)
-        for m in ESCAPE.finditer(line):
-            emit(line[pos:m.start()])
-            pos = m.end()
-            if m.group(1) is None:
-                continue  # a link: its text stays, the link goes
-            codes = [int(c) for c in m.group(1).split(";") if c] or [0]
-            i = 0
-            while i < len(codes):
-                c = codes[i]
-                if c == 0:
-                    state.update(fg=None, bg=None, bold=False, dim=False, italic=False, under=False, reverse=False)
-                elif c in (1, 2, 3, 4, 7):
-                    state[{1: "bold", 2: "dim", 3: "italic", 4: "under", 7: "reverse"}[c]] = True
-                elif c == 22:
-                    state.update(bold=False, dim=False)
-                elif c in (23, 24, 27):
-                    state[{23: "italic", 24: "under", 27: "reverse"}[c]] = False
-                elif 30 <= c <= 37 or 90 <= c <= 97:
-                    state["fg"] = PALETTE[("bright" if c >= 90 else "") + ANSI_NAMES[c % 10]]
-                elif 40 <= c <= 47 or 100 <= c <= 107:
-                    state["bg"] = PALETTE[("bright" if c >= 100 else "") + ANSI_NAMES[c % 10]]
-                elif c in (39, 49):
-                    state["fg" if c == 39 else "bg"] = None
-                elif c in (38, 48) and i + 1 < len(codes):
-                    key = "fg" if c == 38 else "bg"
-                    if codes[i + 1] == 5 and i + 2 < len(codes):
-                        state[key] = xterm(codes[i + 2])
-                        i += 2
-                    elif codes[i + 1] == 2 and i + 4 < len(codes):
-                        state[key] = tuple(codes[i + 2:i + 5])
-                        i += 4
-                i += 1
-        emit(line[pos:])
         rows.append("".join(spans))
     return rows
 
@@ -714,6 +735,132 @@ def demo_html(root, lang="en"):
 </div>
 <figcaption><span>{t["demo caption"]}<span class="sr-only">{esc(t["demo sr"].format(presets=presets, themes=themes))}</span></span> <label for="demo-pause" class="demo-toggle">{esc(t["pause"])}</label></figcaption>
 </figure>"""
+
+
+# ---------------------------------------------------------------- the gallery's previews
+
+# Every preset and theme ccbar offers, built-in and of the gallery (from this checkout, never the network), as
+# ccbar demo lists them, from ccbar.py run in an empty home at the instant of the tests, in UTC and in a language.
+# Each preset is rendered once per width with the sample data, in a theme of marks: a shade per color name
+# (MARK + its index), which the output gives back as 38;2;R;G;B, so its colors stay names (a hex color of the layout
+# stays a hex color; no theme changes it). Each theme gives, per color name, what ccbar writes for it: a 24-bit
+# color, or for a name it leaves to the terminal, its 16 or 256-color code. Printed as JSON:
+# {names, presets: [{name, source, desc, lines: {width: ANSI}}], themes: [{name, source, desc, colors, text}]}.
+GALLERY_RUNNER = r"""
+import importlib.util, json, os, sys, time
+NOW, ROOT, WIDTHS, MARK = float(sys.argv[1]), sys.argv[2], [int(w) for w in sys.argv[3].split(",")], int(sys.argv[4])
+time.time = lambda: NOW
+spec = importlib.util.spec_from_file_location("ccbar", os.path.join(ROOT, "ccbar.py"))
+ccbar = importlib.util.module_from_spec(spec)
+sys.modules["ccbar"] = ccbar
+spec.loader.exec_module(ccbar)
+def http_get(url, *a, **kw):  # the gallery of this checkout
+    if not url.startswith(ccbar.GALLERY + "/"):
+        raise ValueError("no network here: " + url)
+    with open(os.path.join(ROOT, "presets", *url[len(ccbar.GALLERY) + 1:].split("/")), encoding="utf-8") as f:
+        return f.read()
+ccbar.http_get = http_get
+names = list(ccbar.THEMEABLE)
+marks = {n: "#%06x" % (MARK + i) for i, n in enumerate(names)}
+steps, notes = ccbar.demo_steps(gallery=True)
+if notes:
+    sys.exit("; ".join(notes))
+data = ccbar.sample_data()
+out, cache = dict(names=names, presets=[], themes=[]), {}
+for step in steps:
+    cfg = ccbar.step_config(step, {}, cache)
+    if cfg is None:
+        sys.exit("cannot read the %s %s" % (step["kind"], step["name"]))
+    entry = dict(name=step["name"], source=step["source"], desc=step["desc"])
+    if step["kind"] == "preset":
+        if any(m in json.dumps(cfg).lower() for m in marks.values()):
+            sys.exit("the preset %s uses a color of MARK: change MARK in tools/site.py" % step["name"])
+        entry["lines"] = {w: ccbar.render_text(data, dict(cfg, theme=marks, width=w), json.dumps(data), True)
+                          for w in WIDTHS}
+        out["presets"].append(entry)
+    else:
+        palette = ccbar.theme_palette(cfg["theme"])
+        entry.update(colors={n: ccbar.ansi_code(n, 30, palette) for n in names}, text=palette.get("white"))
+        out["themes"].append(entry)
+print(json.dumps(out))
+"""
+GALLERY_WIDTHS = (92, 44)  # a preview as wide as the screenshots, and one as narrow as a phone (as ccbar renders it)
+MARK = 0x0A5C00  # the first shade of the theme of marks: #0a5c00, #0a5c01... (see GALLERY_RUNNER)
+DEFAULT_LAYOUT = "default"  # the theme cards show it, as ccbar demo shows the themes
+
+
+def ccbar_env(tmp, lang):
+    """The environment ccbar.py runs in for the site: an empty home in tmp, the language lang, UTC."""
+    env = {k: v for k, v in os.environ.items() if k not in ("NO_COLOR", "CCBAR_ASCII", "COLUMNS", "LINES")}
+    env.update(HOME=tmp, USERPROFILE=tmp, CCBAR_HOME=os.path.join(tmp, "ccbar"), CCBAR_LANG=lang, TZ="UTC0",
+               CLAUDE_CONFIG_DIR=os.path.join(tmp, "claude"), LANG="C.UTF-8", LC_ALL="C.UTF-8", PYTHONIOENCODING="utf-8")
+    return env
+
+
+def gallery_items(root, lang="en"):
+    """{presets, themes, names}: what GALLERY_RUNNER prints, with each preset's rows (per width) as HTML whose
+    colors are names, and each theme's CSS custom properties."""
+    with tempfile.TemporaryDirectory(prefix="ccbar-site-") as tmp:
+        out = subprocess.run([sys.executable, "-c", GALLERY_RUNNER, str(NOW), root,
+                              ",".join(map(str, GALLERY_WIDTHS)), str(MARK)],
+                             env=ccbar_env(tmp, lang), cwd=tmp, capture_output=True, text=True, encoding="utf-8")
+    if out.returncode:
+        raise SystemExit(f"the gallery's previews: {out.stderr.strip()}")
+    items = json.loads(out.stdout)
+    names = items["names"]
+    for preset in items["presets"]:
+        preset["rows"] = {int(w): preview_rows(text, names) for w, text in preset.pop("lines").items()}
+    for theme in items["themes"]:
+        theme["css"] = theme_vars(theme, names)
+    return items
+
+
+def preview_rows(text, names):
+    """ccbar's output in the theme of marks as HTML rows of spans whose colors are CSS custom properties: a color
+    name is a class (f-red: the text, k-red: the background, which site.css points at --c-red, the theme's shade),
+    a hex color its value (--f:#ff8800); d is dim, o bold."""
+    marks = {tuple((MARK + i).to_bytes(3, "big")): n for i, n in enumerate(names)}
+    rows = []
+    for line in text.rstrip("\n").split("\n"):
+        spans = []
+        for chunk, state in sgr_runs(line):
+            if state["reverse"] or state["italic"] or state["under"]:
+                raise ValueError(f"ccbar wrote a style the gallery's previews do not draw: {line!r}")
+            cls, style = [], []
+            for key, letter in (("fg", "f"), ("bg", "k")):
+                value = state[key]
+                if value in marks:
+                    cls.append(f"{letter}-{marks[value]}")
+                elif value is not None:
+                    style.append(f"--{letter}:{hexcolor(value)}")
+            cls += ["d"] * state["dim"] + ["o"] * state["bold"]
+            attrs = (f' class="{" ".join(cls)}"' if cls else "") + (f' style="{";".join(style)}"' if style else "")
+            body = cell_text(chunk)
+            spans.append(f"<span{attrs}>{body}</span>" if attrs else body)
+        rows.append("".join(spans))
+    return rows
+
+
+def theme_vars(theme, names):
+    """A theme's CSS custom properties: --t-bg and --t-fg, the terminal it is shown in (a light one for a theme
+    whose text is dark, as the demo does), and --c-NAME, the shade of each color name: the theme's own, or the
+    terminal's for a name it leaves to it, as tools/screenshot.py draws its 16 or 256-color code."""
+    text = rgb(theme.get("text") or "")
+    theme["light"] = bool(text) and sum(text) < 3 * 128
+    bg, fg = (LIGHT_BG, LIGHT_FG) if theme["light"] else (TERM_BG, TERM_FG)
+    out = {"--t-bg": hexcolor(bg), "--t-fg": hexcolor(fg)}
+    for name in names:
+        runs = sgr_runs(theme["colors"][name] + "x")
+        out[f"--c-{name}"] = hexcolor(runs[0][1]["fg"] or fg)
+    return out
+
+
+def preview_html(rows, theme, label):
+    """A status line in the gallery: its rows at each width (site.css shows the narrow ones in a narrow card), in
+    the theme theme, which the class th-NAME gives it (and gallery.js changes)."""
+    pres = "".join(f'<div class="pv-{"w" if w == GALLERY_WIDTHS[0] else "n"}" style="--cols:{w}">{chr(10).join(r)}</div>'
+                   for w, r in sorted(rows.items(), reverse=True))
+    return f'<div class="pv th-{esc(theme)}" role="img" aria-label="{esc(label)}">{pres}</div>'
 
 
 # ---------------------------------------------------------------- copy buttons
@@ -873,7 +1020,8 @@ class Builder:
 
     # the frame of every page
 
-    def frame(self, page, title, body, section, description):
+    def frame(self, page, title, body, section, description, head=""):
+        """A page: its head (and head, what the page adds to it), header and footer around body."""
         lang = lang_of(page)
         t = TEXT[lang]
         up = rel("index.html", page)[:-len("index.html")]
@@ -918,7 +1066,7 @@ class Builder:
 <link rel="icon" href="{up}assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="{up}assets/site.css">
 <script src="{up}assets/site.js" defer></script>
-<script src="{up}assets/search.js" defer></script>
+<script src="{up}assets/search.js" defer></script>{head}
 </head>
 <body>
 <a class="skip" href="#main">{esc(t["skip"])}</a>
@@ -1090,54 +1238,100 @@ class Builder:
         self.pages[page] = self.frame(page, t["home title"], body, "home", intro)
 
     def gallery(self, lang="en"):
+        """Every preset and theme ccbar offers, built-in and of the gallery, each with its command. A preset's
+        preview is its status line as ccbar renders it, its colors left as names (preview_rows()); each theme is a
+        class of the page's <style> that gives those names their shades, so gallery.js recolors a preview in any
+        theme by changing its class. Without JS, every card shows, each preset in its own theme."""
         t = TEXT[lang]
         page = prefix(lang) + "gallery.html"
-        up = rel("index.html", page)[:-len("index.html")]  # the screenshots are at the root of the repository
-        presets = json.loads(read(self.root, "presets/index.json"))
-        themes = json.loads(read(self.root, "presets/themes/index.json"))
+        items = gallery_items(self.root, lang)
+        presets, themes = items["presets"], items["themes"]
         english = ' lang="en"' if lang != "en" else ""  # the gallery's descriptions are English
+        default = next((p for p in presets if p["name"] == DEFAULT_LAYOUT and p["source"] == "built-in"), None)
+        if default is None:
+            self.problems.append(f"gallery: no built-in preset {DEFAULT_LAYOUT} to show the themes on")
+        seen = set()
+        for item in presets + themes:
+            key = ("theme-" if item in themes else "") + item["name"]
+            if key in seen:
+                self.problems.append(f"gallery: two cards named {key}")
+            seen.add(key)
 
         def card(item, kind):
-            name, desc = item["name"], item.get("description", "")
+            name, source = item["name"], item["source"]
+            gallery = source == "gallery"
             if kind == "preset":
-                src, cmd, cid = f"presets/screenshots/{name}.png", f"ccbar load gallery/{name}", name
-                alt = t["preset alt"].format(name=name)
+                cmd = f"ccbar load gallery/{name}" if gallery else f"ccbar load {name}"
+                cid, own = name, item.get("theme") or "none"
+                shot = preview_html(item["rows"], own, t["preset alt"].format(name=name))
             else:
-                src, cmd, cid = f"presets/themes/screenshots/{name}.png", f"ccbar theme add gallery/{name}", f"theme-{name}"
-                alt = t["theme alt"].format(name=name)
-            size = image_size(os.path.join(self.root, *src.split("/")))
-            if size is None:
-                self.problems.append(f"presets: no screenshot {src} for {name}")
-            dims = f' width="{size[0]}" height="{size[1]}"' if size else ""
-            return (f'<li class="g-card {kind}" id="{esc(cid)}">\n<div class="g-shot"><img src="{esc(up + src)}" alt="{esc(alt)}"{dims}'
-                    f' loading="lazy"></div>\n<div class="g-body">\n<h3>{esc(name)}</h3>\n<p{english}>{esc(desc)}</p>\n'
+                cmd = f"ccbar theme add gallery/{name}" if gallery else f"ccbar theme use {name}"
+                cid, own = f"theme-{name}", name
+                swatches = "".join(f'<i class="k-{n}" title="{n}"></i>' for n in items["names"])
+                shot = (f'<div class="sw th-{esc(name)}" role="img" aria-label="'
+                        f'{esc(t["swatches"].format(n=len(items["names"]), name=name))}">{swatches}</div>\n')
+                if default:
+                    narrow = {w: r for w, r in default["rows"].items() if w == GALLERY_WIDTHS[-1]}
+                    shot += preview_html(narrow, name, t["theme alt"].format(name=name, layout=DEFAULT_LAYOUT))
+            desc = f'<p{english if gallery else ""}>{esc(item["desc"])}</p>\n' if item["desc"] else ""
+            return (f'<li class="g-card {kind}" id="{esc(cid)}" data-source="{source}" data-theme="{esc(own)}">\n'
+                    f'<div class="g-shot">{shot}</div>\n<div class="g-body">\n'
+                    f'<h3>{esc(name)} <span class="g-src {source}">{esc(t[source])}</span></h3>\n{desc}'
                     f'<div class="copyable"><code class="cmd"><span class="ps" aria-hidden="true">$ </span>{esc(cmd)}</code>'
                     f'{copy_button("copy_command", lang)}</div>\n</div>\n</li>')
+
+        def count(source=None, kind=None):
+            pool = (presets if kind != "theme" else []) + (themes if kind != "preset" else [])
+            return sum(1 for item in pool if source in (None, item["source"]))
+
+        def button(label, attr, value, n):
+            pressed = "true" if value == "" else "false"
+            return (f'<button type="button" class="tab" data-{attr}="{value}" aria-pressed="{pressed}">{esc(label)}'
+                    f'<span class="n"> · {n}</span></button>')
+        options = "".join(f'<optgroup label="{esc(t[source])}">'
+                          + "".join(f'<option value="{esc(th["name"])}">{esc(th["name"])}</option>'
+                                    for th in themes if th["source"] == source) + "</optgroup>"
+                          for source in ("built-in", "gallery"))
+        data = " ".join(f'data-{key.replace(" ", "-")}="{esc(t[key])}"'
+                        for key in ("shown one", "shown many", "shown zero", "colors pick", "preset alt theme", "try theme"))
+        tools = f"""<div class="g-tools" id="g-tools" hidden {data}>
+<div class="g-filter" role="group" aria-label="{esc(t["filter kind"])}">{button(t["all"], "kind", "", count())}{button(t["presets tab"], "kind", "preset", count(kind="preset"))}{button(t["themes tab"], "kind", "theme", count(kind="theme"))}</div>
+<div class="g-filter" role="group" aria-label="{esc(t["filter source"])}">{button(t["all"], "source", "", count())}{button(t["built-in"], "source", "built-in", count("built-in"))}{button(t["gallery"], "source", "gallery", count("gallery"))}</div>
+<div class="g-fields">
+<label class="g-field"><span>{esc(t["filter text"])}</span><input id="g-q" type="search" autocomplete="off" spellcheck="false" placeholder="{esc(t["filter placeholder"])}"></label>
+<label class="g-field"><span>{esc(t["colors all"])}</span><select id="g-theme"><option value="">{esc(t["colors own"])}</option>{options}</select></label>
+</div>
+<p class="sr-only" role="status" aria-live="polite"></p>
+</div>"""
+        style = "\n".join(f'.th-{th["name"]}{{{";".join(f"{k}:{v}" for k, v in th["css"].items())}}}' for th in themes)
+        head = f'\n<script src="{rel("assets/gallery.js", page)}" defer></script>\n<style>\n{style}\n</style>'
         body = f"""<section class="wrap g-head" aria-labelledby="g-title">
 <p class="prompt" aria-hidden="true">~ $ ccbar gallery</p>
 <h1 id="g-title">{esc(t["gallery h1"])}</h1>
 <p class="lede">{t["gallery lede"]}</p>
-<nav class="tabs" aria-label="{t["gallery sections"]}"><a class="tab on" href="#presets">{t["presets tab"]} · {len(presets)}</a><a class="tab" href="#themes">{t["themes tab"]} · {len(themes)}</a></nav>
+<nav class="tabs" aria-label="{t["gallery sections"]}"><a class="tab" href="#presets">{t["presets tab"]} · {len(presets)}</a><a class="tab" href="#themes">{t["themes tab"]} · {len(themes)}</a></nav>
+{tools}
 </section>
-<section class="wrap g-section" id="presets" aria-labelledby="presets-title">
-<h2 id="presets-title" class="sr-only">{t["Presets"]}</h2>
+<section class="wrap g-section" id="presets" aria-labelledby="presets-title" data-kind="preset">
+<h2 id="presets-title">{t["presets tab"]}</h2>
 <ul class="g-grid">
 {chr(10).join(card(p, "preset") for p in presets)}
 </ul>
 </section>
-<section class="wrap g-section" id="themes" aria-labelledby="themes-title">
+<section class="wrap g-section" id="themes" aria-labelledby="themes-title" data-kind="theme">
 <h2 id="themes-title">{t["themes tab"]}</h2>
 <ul class="g-grid">
 {chr(10).join(card(th, "theme") for th in themes)}
 </ul>
 </section>
+<p class="wrap g-none" hidden>{esc(t["shown zero"])}</p>
 <section class="wrap g-share" aria-labelledby="share-title">
 <div class="share">
 <div><h2 id="share-title">{esc(t["share title"])}</h2><p>{t["share text"]}</p></div>
 <div class="copyable big"><code class="cmd big"><span class="ps" aria-hidden="true">$ </span>ccbar share my-bar</code>{copy_button("copy_command", lang)}</div>
 </div>
 </section>"""
-        self.pages[page] = self.frame(page, t["gallery title"], body, "gallery", t["gallery description"])
+        self.pages[page] = self.frame(page, t["gallery title"], body, "gallery", t["gallery description"], head)
 
     def changelog(self, lang="en"):
         t = TEXT[lang]

@@ -32,6 +32,22 @@
 <link rel="stylesheet" href="assets/site.css">
 <script src="assets/site.js" defer></script>
 <script src="assets/search.js" defer></script>
+<script src="assets/gallery.js" defer></script>
+<style>
+.th-none{--t-bg:#1e2127;--t-fg:#dcdfe4;--c-black:#5c6370;--c-red:#e06c75;--c-green:#98c379;--c-yellow:#e5c07b;--c-blue:#61afef;--c-magenta:#c678dd;--c-cyan:#56b6c2;--c-white:#dcdfe4;--c-gray:#7f848e;--c-darkgray:#303030;--c-claude:#d7875f;--c-orange:#ff8700;--c-gold:#ffd700;--c-lime:#afff00;--c-teal:#00afaf;--c-sky:#87d7ff;--c-navy:#00005f;--c-purple:#af87ff;--c-pink:#ff87af}
+.th-catppuccin{--t-bg:#1e2127;--t-fg:#dcdfe4;--c-black:#45475a;--c-red:#f38ba8;--c-green:#a6e3a1;--c-yellow:#f9e2af;--c-blue:#89b4fa;--c-magenta:#cba6f7;--c-cyan:#94e2d5;--c-white:#cdd6f4;--c-gray:#7f849c;--c-darkgray:#313244;--c-claude:#fab387;--c-orange:#fab387;--c-gold:#f9e2af;--c-lime:#a6e3a1;--c-teal:#94e2d5;--c-sky:#89dceb;--c-navy:#313d5c;--c-purple:#b4befe;--c-pink:#f5c2e7}
+.th-nord{--t-bg:#1e2127;--t-fg:#dcdfe4;--c-black:#3b4252;--c-red:#bf616a;--c-green:#a3be8c;--c-yellow:#ebcb8b;--c-blue:#81a1c1;--c-magenta:#b48ead;--c-cyan:#88c0d0;--c-white:#e5e9f0;--c-gray:#7b88a1;--c-darkgray:#434c5e;--c-claude:#d08770;--c-orange:#d08770;--c-gold:#ebcb8b;--c-lime:#a3be8c;--c-teal:#8fbcbb;--c-sky:#88c0d0;--c-navy:#5e81ac;--c-purple:#b48ead;--c-pink:#c895bf}
+.th-dracula{--t-bg:#1e2127;--t-fg:#dcdfe4;--c-black:#44475a;--c-red:#ff5555;--c-green:#50fa7b;--c-yellow:#f1fa8c;--c-blue:#bd93f9;--c-magenta:#ff79c6;--c-cyan:#8be9fd;--c-white:#f8f8f2;--c-gray:#6272a4;--c-darkgray:#44475a;--c-claude:#ffb86c;--c-orange:#ffb86c;--c-gold:#f1fa8c;--c-lime:#50fa7b;--c-teal:#8be9fd;--c-sky:#8be9fd;--c-navy:#44475a;--c-purple:#bd93f9;--c-pink:#ff79c6}
+.th-gruvbox{--t-bg:#1e2127;--t-fg:#dcdfe4;--c-black:#3c3836;--c-red:#fb4934;--c-green:#b8bb26;--c-yellow:#fabd2f;--c-blue:#83a598;--c-magenta:#d3869b;--c-cyan:#8ec07c;--c-white:#ebdbb2;--c-gray:#928374;--c-darkgray:#504945;--c-claude:#fe8019;--c-orange:#fe8019;--c-gold:#fabd2f;--c-lime:#b8bb26;--c-teal:#8ec07c;--c-sky:#83a598;--c-navy:#076678;--c-purple:#d3869b;--c-pink:#d3869b}
+.th-light{--t-bg:#f8f8f5;--t-fg:#383a42;--c-black:#d4d4d8;--c-red:#c8312b;--c-green:#3f8f3f;--c-yellow:#a86b00;--c-blue:#2f62d6;--c-magenta:#a626a4;--c-cyan:#0f7f86;--c-white:#383a42;--c-gray:#6e7079;--c-darkgray:#c4c5cb;--c-claude:#c15f3c;--c-orange:#c25400;--c-gold:#9a7700;--c-lime:#4d8a1f;--c-teal:#0f7f86;--c-sky:#2f7fc1;--c-navy:#dce6f7;--c-purple:#7c4dcc;--c-pink:#c2477f}
+.th-ember{--t-bg:#1e2127;--t-fg:#dcdfe4;--c-black:#3a3330;--c-red:#e8594a;--c-green:#9ccc65;--c-yellow:#f4c56a;--c-blue:#6fa8dc;--c-magenta:#d7829e;--c-cyan:#7fc8c0;--c-white:#f2e6d8;--c-gray:#9a8f86;--c-darkgray:#2f2926;--c-claude:#f08a4b;--c-orange:#f5a25d;--c-gold:#f4c56a;--c-lime:#b5d56a;--c-teal:#5fb3a8;--c-sky:#8cc7e8;--c-navy:#3d5a80;--c-purple:#b59bd6;--c-pink:#f0a3b5}
+.th-colorsafe{--t-bg:#1e2127;--t-fg:#dcdfe4;--c-black:#1d2026;--c-red:#f05a28;--c-green:#56b4e9;--c-yellow:#f0e442;--c-blue:#7f9cf5;--c-magenta:#cc79a7;--c-cyan:#9ad5f5;--c-white:#f2f2f2;--c-gray:#9a9ca3;--c-darkgray:#343842;--c-claude:#e69f00;--c-orange:#e69f00;--c-gold:#f0e442;--c-lime:#8fd0f2;--c-teal:#2bb0a6;--c-sky:#56b4e9;--c-navy:#1e4f7a;--c-purple:#b39ddb;--c-pink:#e8a0c8}
+.th-contrast{--t-bg:#1e2127;--t-fg:#dcdfe4;--c-black:#000000;--c-red:#ff5f5f;--c-green:#5fff87;--c-yellow:#ffff5f;--c-blue:#87afff;--c-magenta:#ff87ff;--c-cyan:#5fffff;--c-white:#ffffff;--c-gray:#c6c6c6;--c-darkgray:#3a3a3a;--c-claude:#ff9f5f;--c-orange:#ffaf5f;--c-gold:#ffd75f;--c-lime:#afff5f;--c-teal:#5fd7d7;--c-sky:#87d7ff;--c-navy:#00309f;--c-purple:#c39bff;--c-pink:#ffafd7}
+.th-pastel{--t-bg:#1e2127;--t-fg:#dcdfe4;--c-black:#2c2a35;--c-red:#f28b8b;--c-green:#b2e3b0;--c-yellow:#f7e09a;--c-blue:#a7c4f2;--c-magenta:#dab2ef;--c-cyan:#a8e3e3;--c-white:#f3f0f7;--c-gray:#a19dae;--c-darkgray:#3b3946;--c-claude:#f5b898;--c-orange:#f8c49a;--c-gold:#f3d99a;--c-lime:#cbe7a4;--c-teal:#9dd5c9;--c-sky:#b8dbf5;--c-navy:#4a5578;--c-purple:#c6b4f0;--c-pink:#f4bcd4}
+.th-paper{--t-bg:#f8f8f5;--t-fg:#383a42;--c-black:#ece4cf;--c-red:#b3261e;--c-green:#3f7a1d;--c-yellow:#9a6700;--c-blue:#2a5ca8;--c-magenta:#963a89;--c-cyan:#16737a;--c-white:#3a3833;--c-gray:#7a7565;--c-darkgray:#e2d9c1;--c-claude:#b1502a;--c-orange:#b35a00;--c-gold:#8a6d00;--c-lime:#557a17;--c-teal:#18766a;--c-sky:#2b70a3;--c-navy:#d5deeb;--c-purple:#6a4aa8;--c-pink:#a8436b}
+.th-amber{--t-bg:#1e2127;--t-fg:#dcdfe4;--c-black:#1a1306;--c-red:#ff5a1f;--c-green:#c08a2e;--c-yellow:#ffc23d;--c-blue:#d9a046;--c-magenta:#e8a93f;--c-cyan:#ffb547;--c-white:#ffd88a;--c-gray:#a07a3a;--c-darkgray:#3a2c12;--c-claude:#ff9e2c;--c-orange:#ff9e2c;--c-gold:#ffc23d;--c-lime:#d8a84a;--c-teal:#c9963c;--c-sky:#f0bd66;--c-navy:#4a3410;--c-purple:#d9a35a;--c-pink:#f2b070}
+.th-lagoon{--t-bg:#1e2127;--t-fg:#dcdfe4;--c-black:#0f2329;--c-red:#ff7a6b;--c-green:#6fd39a;--c-yellow:#f2d06b;--c-blue:#5fa8d3;--c-magenta:#c49bdc;--c-cyan:#4fd1c5;--c-white:#e0f2f1;--c-gray:#7fa3a8;--c-darkgray:#18343c;--c-claude:#ff9e7a;--c-orange:#ffae6b;--c-gold:#f2d06b;--c-lime:#a8e07a;--c-teal:#2ab3a6;--c-sky:#8fd3f0;--c-navy:#1b4566;--c-purple:#9a9ee8;--c-pink:#f4a7c0}
+</style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to the content</a>
@@ -54,155 +70,352 @@
 <section class="wrap g-head" aria-labelledby="g-title">
 <p class="prompt" aria-hidden="true">~ $ ccbar gallery</p>
 <h1 id="g-title">The gallery</h1>
-<p class="lede">Layouts and themes made with ccbar. Load one in a command, or browse them live in the editor: <code>o</code> for presets, <code>t</code> for themes.</p>
-<nav class="tabs" aria-label="Gallery sections"><a class="tab on" href="#presets">presets · 10</a><a class="tab" href="#themes">themes · 7</a></nav>
+<p class="lede">The presets and themes ccbar comes with, and those of its gallery, made with ccbar. Load one in a command, or browse them live in the editor: <code>o</code> for presets, <code>t</code> for themes.</p>
+<nav class="tabs" aria-label="Gallery sections"><a class="tab" href="#presets">presets · 14</a><a class="tab" href="#themes">themes · 13</a></nav>
+<div class="g-tools" id="g-tools" hidden data-shown-one="{n} shown" data-shown-many="{n} shown" data-shown-zero="Nothing matches these filters." data-colors-pick="colors" data-preset-alt-theme="The {name} preset in the {theme} theme, drawn with sample data" data-try-theme="try it on the presets">
+<div class="g-filter" role="group" aria-label="Show"><button type="button" class="tab" data-kind="" aria-pressed="true">all<span class="n"> · 27</span></button><button type="button" class="tab" data-kind="preset" aria-pressed="false">presets<span class="n"> · 14</span></button><button type="button" class="tab" data-kind="theme" aria-pressed="false">themes<span class="n"> · 13</span></button></div>
+<div class="g-filter" role="group" aria-label="Where from"><button type="button" class="tab" data-source="" aria-pressed="true">all<span class="n"> · 27</span></button><button type="button" class="tab" data-source="built-in" aria-pressed="false">built-in<span class="n"> · 10</span></button><button type="button" class="tab" data-source="gallery" aria-pressed="false">gallery<span class="n"> · 17</span></button></div>
+<div class="g-fields">
+<label class="g-field"><span>filter</span><input id="g-q" type="search" autocomplete="off" spellcheck="false" placeholder="name or description"></label>
+<label class="g-field"><span>colors of the presets</span><select id="g-theme"><option value="">each its own</option><optgroup label="built-in"><option value="none">none</option><option value="catppuccin">catppuccin</option><option value="nord">nord</option><option value="dracula">dracula</option><option value="gruvbox">gruvbox</option><option value="light">light</option></optgroup><optgroup label="gallery"><option value="ember">ember</option><option value="colorsafe">colorsafe</option><option value="contrast">contrast</option><option value="pastel">pastel</option><option value="paper">paper</option><option value="amber">amber</option><option value="lagoon">lagoon</option></optgroup></select></label>
+</div>
+<p class="sr-only" role="status" aria-live="polite"></p>
+</div>
 </section>
-<section class="wrap g-section" id="presets" aria-labelledby="presets-title">
-<h2 id="presets-title" class="sr-only">Presets</h2>
+<section class="wrap g-section" id="presets" aria-labelledby="presets-title" data-kind="preset">
+<h2 id="presets-title">presets</h2>
 <ul class="g-grid">
-<li class="g-card preset" id="powerline">
-<div class="g-shot"><img src="presets/screenshots/powerline.png" alt="The powerline preset, drawn with sample data" width="1744" height="184" loading="lazy"></div>
+<li class="g-card preset" id="default" data-source="built-in" data-theme="none">
+<div class="g-shot"><div class="pv th-none" role="img" aria-label="The default preset, drawn with sample data"><div class="pv-w" style="--cols:92"><span class="f-cyan">Opus 5.5</span> <span class="d">high</span><span class="d"> | </span><span class="f-magenta">my-app</span> <span class="f-green">main</span> <span class="f-yellow"><i class="g">●</i>3</span> <span class="f-green"><i class="g">↑</i>1</span> <span class="d"><i class="g">⚑</i>1</span><span class="d"> | </span><span class="f-blue">PR </span><span class="f-blue">#42</span> <span class="f-green"><i class="g">✓</i></span>
+<span class="f-green"><i class="g" style="width:5ch">▰▰▱▱▱</i></span> <span class="f-green">42%</span> <span class="d">84.0k/200.0k</span><span class="d"> | </span><span class="f-blue">in 152.3k out 9.9k</span>
+<span class="f-yellow">$1.84</span><span class="d"> | </span><span class="f-yellow d">$4.36/h</span><span class="d"> | </span><span class="d">25m20s</span><span class="d"> | </span><span class="f-green">+156</span><span class="d">/</span><span class="f-red">-23</span>
+<span class="d">5h </span><span class="f-yellow"><i class="b" style="width:13ch"></i><i class="g" style="width:7ch">░░░░░░░</i></span> <span class="f-yellow"> 63%</span> <span class="d"><i class="g">↻</i> 15:59</span> <span class="d">(in 1h59)</span> <span class="f-red"><i class="g">⚠</i> full 15:46</span>
+<span class="d">7d </span><span class="f-green"><i class="b" style="width:5ch"></i><i class="g" style="width:15ch">░░░░░░░░░░░░░░░</i></span> <span class="f-green"> 27%</span> <span class="d"><i class="g">↻</i> Sun 01h</span> <span class="d">(in 3d11h)</span> <span class="f-yellow"><i class="g">→</i> 54%</span></div><div class="pv-n" style="--cols:44"><span class="f-cyan">Opus 5.5</span> <span class="d">high</span><span class="d"> | </span><span class="f-magenta">my-app</span> <span class="f-green">main</span>
+<span class="f-green"><i class="g" style="width:5ch">▰▰▱▱▱</i></span> <span class="f-green">42%</span> <span class="d">84.0k/200.0k</span><span class="d"> | </span><span class="f-blue">in 152.3k out 9.9k</span>
+<span class="f-yellow">$1.84</span><span class="d"> | </span><span class="f-yellow d">$4.36/h</span><span class="d"> | </span><span class="d">25m20s</span><span class="d"> | </span><span class="f-green">+156</span><span class="d">/</span><span class="f-red">-23</span>
+<span class="d">5h </span><span class="f-yellow"><i class="b" style="width:3ch"></i><i class="g" style="width:2ch">░░</i></span> <span class="f-yellow"> 63%</span> <span class="d"><i class="g">↻</i> 15:59</span> <span class="d">(in 1h59)</span> <span class="f-red"><i class="g">⚠</i> full 15:46</span>
+<span class="d">7d </span><span class="f-green"><i class="b"></i><i class="g" style="width:4ch">░░░░</i></span> <span class="f-green"> 27%</span> <span class="d"><i class="g">↻</i> Sun 01h</span> <span class="d">(in 3d11h)</span> <span class="f-yellow"><i class="g">→</i> 54%</span></div></div></div>
 <div class="g-body">
-<h3>powerline</h3>
+<h3>default <span class="g-src built-in">built-in</span></h3>
+<p>A line each for the session, the context, the spend and the two quotas</p>
+<div class="copyable"><code class="cmd"><span class="ps" aria-hidden="true">$ </span>ccbar load default</code><button type="button" class="copy" aria-label="Copy the command" hidden>copy</button></div>
+</div>
+</li>
+<li class="g-card preset" id="framed" data-source="built-in" data-theme="none">
+<div class="g-shot"><div class="pv th-none" role="img" aria-label="The framed preset, drawn with sample data"><div class="pv-w" style="--cols:92"><span class="f-claude"><i class="g" style="width:2ch">╭─</i></span> <span class="f-claude"><i class="g">✻</i></span> <span class="f-cyan">Opus 5.5</span> <span class="d">high</span> <span class="f-claude"><i class="g" style="width:58ch">──────────────────────────────────────────────────────────</i></span> <span class="f-magenta">my-app</span> <span class="f-green">main</span> <span class="f-claude"><i class="g" style="width:2ch">─╮</i></span>
+<span class="f-claude"><i class="g">│</i></span> <span class="f-green"><i class="g" style="width:5ch">▰▰▱▱▱</i></span> <span class="f-green">42%</span> <span class="d">84.0k/200.0k</span><span class="d"> <i class="g">·</i> </span><span class="f-blue">in 152.3k out 9.9k</span>                                              <span class="f-claude"><i class="g">│</i></span>
+<span class="f-claude"><i class="g">│</i></span> <span class="f-yellow">$1.84</span><span class="d"> <i class="g">·</i> </span><span class="d">25m20s</span><span class="d"> <i class="g">·</i> </span><span class="f-green">+156</span><span class="d">/</span><span class="f-red">-23</span>                                                       <span class="f-blue">PR </span><span class="f-blue">#42</span> <span class="f-green"><i class="g">✓</i></span> <span class="f-claude"><i class="g">│</i></span>
+<span class="f-claude"><i class="g">├</i></span><span class="f-claude"><i class="g" style="width:2ch">──</i></span><span class="o"> quotas </span><span class="f-claude"><i class="g" style="width:80ch">────────────────────────────────────────────────────────────────────────────────</i></span><span class="f-claude"><i class="g">┤</i></span>
+<span class="f-claude"><i class="g">│</i></span> <span class="d">5h </span><span class="f-yellow"><i class="b" style="width:13ch"></i><i class="g" style="width:7ch">░░░░░░░</i></span> <span class="f-yellow"> 63%</span> <span class="d"><i class="g">↻</i> 15:59</span> <span class="d">(in 1h59)</span>                                           <span class="f-claude"><i class="g">│</i></span>
+<span class="f-claude"><i class="g">│</i></span> <span class="d">7d </span><span class="f-green"><i class="b" style="width:5ch"></i><i class="g" style="width:15ch">░░░░░░░░░░░░░░░</i></span> <span class="f-green"> 27%</span> <span class="d"><i class="g">↻</i> Sun 01h</span> <span class="d">(in 3d11h)</span>                                        <span class="f-claude"><i class="g">│</i></span>
+<span class="f-claude"><i class="g">╰</i></span><span class="f-claude"><i class="g" style="width:78ch">──────────────────────────────────────────────────────────────────────────────</i></span> <span class="d">v2.1.300</span> <span class="f-claude"><i class="g" style="width:3ch">──╯</i></span></div><div class="pv-n" style="--cols:44"><span class="f-claude"><i class="g" style="width:2ch">╭─</i></span> <span class="f-claude"><i class="g">✻</i></span> <span class="f-cyan">Opus 5.5</span> <span class="d">high</span> <span class="f-claude"><i class="g" style="width:10ch">──────────</i></span> <span class="f-magenta">my-app</span> <span class="f-green">main</span> <span class="f-claude"><i class="g" style="width:2ch">─╮</i></span>
+<span class="f-claude"><i class="g">│</i></span> <span class="f-green"><i class="g" style="width:5ch">▰▰▱▱▱</i></span> <span class="f-green">42%</span> <span class="d">84.0k/200.0k</span>                   <span class="f-claude"><i class="g">│</i></span>
+<span class="f-claude"><i class="g">│</i></span> <span class="f-yellow">$1.84</span><span class="d"> <i class="g">·</i> </span><span class="d">25m20s</span><span class="d"> <i class="g">·</i> </span><span class="f-green">+156</span><span class="d">/</span><span class="f-red">-23</span>       <span class="f-blue">PR </span><span class="f-blue">#42</span> <span class="f-green"><i class="g">✓</i></span> <span class="f-claude"><i class="g">│</i></span>
+<span class="f-claude"><i class="g">├</i></span><span class="f-claude"><i class="g" style="width:2ch">──</i></span><span class="o"> quotas </span><span class="f-claude"><i class="g" style="width:32ch">────────────────────────────────</i></span><span class="f-claude"><i class="g">┤</i></span>
+<span class="f-claude"><i class="g">│</i></span> <span class="d">5h </span><span class="f-yellow"><i class="b" style="width:6ch"></i><i class="g" style="width:4ch">░░░░</i></span> <span class="f-yellow"> 63%</span> <span class="d"><i class="g">↻</i> 15:59</span> <span class="d">(in 1h59)</span>     <span class="f-claude"><i class="g">│</i></span>
+<span class="f-claude"><i class="g">│</i></span> <span class="d">7d </span><span class="f-green"><i class="b" style="width:3ch"></i><i class="g" style="width:7ch">░░░░░░░</i></span> <span class="f-green"> 27%</span> <span class="d"><i class="g">↻</i> Sun 01h</span> <span class="d">(in 3d11h)</span>  <span class="f-claude"><i class="g">│</i></span>
+<span class="f-claude"><i class="g">╰</i></span><span class="f-claude"><i class="g" style="width:30ch">──────────────────────────────</i></span> <span class="d">v2.1.300</span> <span class="f-claude"><i class="g" style="width:3ch">──╯</i></span></div></div></div>
+<div class="g-body">
+<h3>framed <span class="g-src built-in">built-in</span></h3>
+<p>Everything in a frame, the quotas under a titled rule</p>
+<div class="copyable"><code class="cmd"><span class="ps" aria-hidden="true">$ </span>ccbar load framed</code><button type="button" class="copy" aria-label="Copy the command" hidden>copy</button></div>
+</div>
+</li>
+<li class="g-card preset" id="minimal" data-source="built-in" data-theme="none">
+<div class="g-shot"><div class="pv th-none" role="img" aria-label="The minimal preset, drawn with sample data"><div class="pv-w" style="--cols:92"><span class="f-cyan">Opus 5.5</span><span class="d">  </span><span class="f-magenta">my-app</span> <span class="f-green">main</span>                                     <span class="f-green"><i class="g" style="width:5ch">▰▰▱▱▱</i></span> <span class="f-green">42%</span><span class="d">  </span><span class="d">5h </span><span class="f-yellow"><i class="g" style="width:8ch">▰▰▰▰▰▱▱▱</i></span> <span class="f-yellow"> 63%</span><span class="d">  </span><span class="f-yellow">$1.84</span></div><div class="pv-n" style="--cols:44"><span class="f-cyan">Opus 5.5</span>  <span class="f-green"><i class="g" style="width:5ch">▰▰▱▱▱</i></span> <span class="f-green">42%</span><span class="d">  </span><span class="d">5h </span><span class="f-yellow"><i class="g" style="width:8ch">▰▰▰▰▰▱▱▱</i></span> <span class="f-yellow"> 63%</span><span class="d">  </span><span class="f-yellow">$1.84</span></div></div></div>
+<div class="g-body">
+<h3>minimal <span class="g-src built-in">built-in</span></h3>
+<p>One calm line: model and folder, then context and the 5h quota</p>
+<div class="copyable"><code class="cmd"><span class="ps" aria-hidden="true">$ </span>ccbar load minimal</code><button type="button" class="copy" aria-label="Copy the command" hidden>copy</button></div>
+</div>
+</li>
+<li class="g-card preset" id="sections" data-source="built-in" data-theme="none">
+<div class="g-shot"><div class="pv th-none" role="img" aria-label="The sections preset, drawn with sample data"><div class="pv-w" style="--cols:92"><span class="f-gray"><i class="g" style="width:2ch">──</i></span><span class="f-claude o"> session </span><span class="f-gray"><i class="g" style="width:2ch">──</i></span> <span class="f-cyan">Opus 5.5</span> <span class="d">high</span> <span class="f-gray"><i class="g" style="width:31ch">───────────────────────────────</i></span>  <span class="f-magenta">my-app</span> <span class="f-green">main</span> <span class="f-yellow"><i class="g">●</i>3</span> <span class="f-green"><i class="g">↑</i>1</span> <span class="d"><i class="g">⚑</i>1</span><span class="d"> <i class="g">·</i> </span><span class="f-blue">PR </span><span class="f-blue">#42</span> <span class="f-green"><i class="g">✓</i></span>
+<span class="f-green"><i class="g" style="width:5ch">▰▰▱▱▱</i></span> <span class="f-green">42%</span> <span class="d">84.0k/200.0k</span><span class="d"> <i class="g">·</i> </span><span class="f-blue">in 152.3k out 9.9k</span>              <span class="f-yellow">$1.84</span><span class="d"> <i class="g">·</i> </span><span class="f-yellow d">$4.36/h</span><span class="d"> <i class="g">·</i> </span><span class="d">25m20s</span><span class="d"> <i class="g">·</i> </span><span class="f-green">+156</span><span class="d">/</span><span class="f-red">-23</span>
+<span class="f-gray"><i class="g" style="width:2ch">──</i></span><span class="f-claude o"> usage </span><span class="f-gray"><i class="g" style="width:83ch">───────────────────────────────────────────────────────────────────────────────────</i></span>
+<span class="d">5h </span><span class="f-yellow"><i class="b" style="width:6ch"></i><i class="g" style="width:4ch">░░░░</i></span> <span class="f-yellow"> 63%</span> <span class="d"><i class="g">↻</i> 15:59</span>                                      <span class="d">7d </span><span class="f-green"><i class="b" style="width:3ch"></i><i class="g" style="width:7ch">░░░░░░░</i></span> <span class="f-green"> 27%</span> <span class="d"><i class="g">↻</i> Sun 01h</span></div><div class="pv-n" style="--cols:44"><span class="f-gray"><i class="g" style="width:2ch">──</i></span><span class="f-claude o"> session </span><span class="f-gray"><i class="g" style="width:2ch">──</i></span> <span class="f-cyan">Opus 5.5</span> <span class="f-gray"><i class="g" style="width:15ch">───────────────</i></span>  <span class="f-green">main</span>
+<span class="f-green"><i class="g" style="width:5ch">▰▰▱▱▱</i></span> <span class="f-green">42%</span> <span class="d">84.0k/200.0k</span>        <span class="f-yellow">$1.84</span><span class="d"> <i class="g">·</i> </span><span class="d">25m20s</span>
+<span class="f-gray"><i class="g" style="width:2ch">──</i></span><span class="f-claude o"> usage </span><span class="f-gray"><i class="g" style="width:35ch">───────────────────────────────────</i></span>
+<span class="d">5h </span><span class="f-yellow"><i class="b" style="width:6ch"></i><i class="g" style="width:4ch">░░░░</i></span> <span class="f-yellow"> 63%</span> <span class="d"><i class="g">↻</i> 15:59</span></div></div></div>
+<div class="g-body">
+<h3>sections <span class="g-src built-in">built-in</span></h3>
+<p>Titled rules split the session from the usage</p>
+<div class="copyable"><code class="cmd"><span class="ps" aria-hidden="true">$ </span>ccbar load sections</code><button type="button" class="copy" aria-label="Copy the command" hidden>copy</button></div>
+</div>
+</li>
+<li class="g-card preset" id="powerline" data-source="gallery" data-theme="none">
+<div class="g-shot"><div class="pv th-none" role="img" aria-label="The powerline preset, drawn with sample data"><div class="pv-w" style="--cols:92"><span class="k-claude"><i class="g">⠀</i></span><span class="f-black k-claude o">Opus 5.5</span><span class="k-claude"> </span><span class="k-navy"> </span><span class="f-white k-navy">my-app</span><span class="k-navy"> </span><span class="k-teal"> </span><span class="f-black k-teal">main</span><span class="k-teal"> </span><span class="k-darkgray"> </span><span class="f-yellow k-darkgray"><i class="g">●</i>3</span><span class="k-darkgray"> </span><span class="f-green k-darkgray"><i class="g">↑</i>1</span><span class="k-darkgray"> </span><span class="k-darkgray d"><i class="g">⚑</i>1</span><span class="k-darkgray"> </span>                      <span class="k-darkgray"> </span><span class="k-darkgray"><i class="g" style="width:5ch">▰▰▱▱▱</i></span><span class="k-darkgray"> </span><span class="k-darkgray">42%</span><span class="k-darkgray"> </span><span class="k-gold"> </span><span class="f-black k-gold">$1.84</span><span class="k-gold"> </span><span class="k-darkgray"> </span><span class="k-darkgray d">5h </span><span class="k-darkgray"><i class="g" style="width:8ch">▰▰▰▰▰▱▱▱</i></span><span class="k-darkgray"> </span><span class="k-darkgray"> 63%</span><span class="k-darkgray"> </span></div><div class="pv-n" style="--cols:44"><span class="k-claude"><i class="g">⠀</i></span><span class="f-black k-claude o">Opus 5.5</span><span class="k-claude"> </span><span class="k-navy"> </span><span class="f-white k-navy">my-app</span><span class="k-navy"> </span>  <span class="k-gold"> </span><span class="f-black k-gold">$1.84</span><span class="k-gold"> </span><span class="k-darkgray"> </span><span class="k-darkgray d">5h </span><span class="k-darkgray"><i class="g" style="width:7ch">▰▰▰▰▱▱▱</i></span><span class="k-darkgray"> </span><span class="k-darkgray"> 63%</span><span class="k-darkgray"> </span></div></div></div>
+<div class="g-body">
+<h3>powerline <span class="g-src gallery">gallery</span></h3>
 <p>Colored blocks, like a shell prompt</p>
 <div class="copyable"><code class="cmd"><span class="ps" aria-hidden="true">$ </span>ccbar load gallery/powerline</code><button type="button" class="copy" aria-label="Copy the command" hidden>copy</button></div>
 </div>
 </li>
-<li class="g-card preset" id="zen">
-<div class="g-shot"><img src="presets/screenshots/zen.png" alt="The zen preset, drawn with sample data" width="1744" height="184" loading="lazy"></div>
+<li class="g-card preset" id="zen" data-source="gallery" data-theme="none">
+<div class="g-shot"><div class="pv th-none" role="img" aria-label="The zen preset, drawn with sample data"><div class="pv-w" style="--cols:92"><span class="f-gray"><i class="g">◦</i></span> <span class="d">Opus 5.5</span><span class="d">  <i class="g">·</i>  </span><span class="f-green d">42%</span><span class="d">  <i class="g">·</i>  </span><span class="d">5h </span><span class="f-yellow d">63%</span> <span class="f-red"><i class="g">⚠</i> full 15:46</span><span class="d">  <i class="g">·</i>  </span><span class="d">$1.84</span></div><div class="pv-n" style="--cols:44"><span class="f-gray"><i class="g">◦</i></span> <span class="d">Opus 5.5</span><span class="d">  <i class="g">·</i>  </span><span class="f-green d">42%</span><span class="d">  <i class="g">·</i>  </span><span class="d">5h </span><span class="f-yellow d">63%</span> <span class="f-red"><i class="g">⚠</i> full 15:46</span></div></div></div>
 <div class="g-body">
-<h3>zen</h3>
+<h3>zen <span class="g-src gallery">gallery</span></h3>
 <p>One quiet line: model, context, pace, cost</p>
 <div class="copyable"><code class="cmd"><span class="ps" aria-hidden="true">$ </span>ccbar load gallery/zen</code><button type="button" class="copy" aria-label="Copy the command" hidden>copy</button></div>
 </div>
 </li>
-<li class="g-card preset" id="dashboard">
-<div class="g-shot"><img src="presets/screenshots/dashboard.png" alt="The dashboard preset, drawn with sample data" width="1744" height="220" loading="lazy"></div>
+<li class="g-card preset" id="dashboard" data-source="gallery" data-theme="none">
+<div class="g-shot"><div class="pv th-none" role="img" aria-label="The dashboard preset, drawn with sample data"><div class="pv-w" style="--cols:92"><span class="f-cyan o">Opus 5.5</span> <span class="d">high</span><span class="f-gray"> <i class="g">┊</i> </span><span class="f-magenta">my-app</span> <span class="f-green">main</span> <span class="f-yellow"><i class="g">●</i>3</span> <span class="f-green"><i class="g">↑</i>1</span> <span class="d"><i class="g">⚑</i>1</span>                 <span class="d">5h </span><span class="f-yellow"><i class="g" style="width:10ch">■■■■■■□□□□</i></span> <span class="f-yellow"> 63%</span> <span class="d"><i class="g">↻</i> 15:59</span> <span class="f-red"><i class="g">⚠</i> full 15:46</span>
+<span class="f-green"><i class="g" style="width:8ch">▰▰▰▱▱▱▱▱</i></span> <span class="f-green">42%</span> <span class="d">84.0k/200.0k</span><span class="f-gray"> <i class="g">┊</i> </span><span class="f-yellow">$1.84</span><span class="d"> <i class="g">·</i> </span><span class="f-yellow d">$4.36/h</span><span class="d"> <i class="g">·</i> </span><span class="d">25m20s</span>      <span class="d">7d </span><span class="f-green"><i class="g" style="width:10ch">■■■□□□□□□□</i></span> <span class="f-green"> 27%</span> <span class="d"><i class="g">↻</i> Sun 01h</span> <span class="f-yellow"><i class="g">→</i> 54%</span></div><div class="pv-n" style="--cols:44"><span class="f-cyan o">Opus 5.5</span> <span class="d">high</span><span class="f-gray"> <i class="g">┊</i> </span><span class="f-magenta">my-app</span> <span class="f-green">main</span>  <span class="d">5h </span><span class="f-yellow"><i class="g" style="width:7ch">■■■■□□□</i></span> <span class="f-yellow"> 63%</span>
+<span class="f-green"><i class="g" style="width:8ch">▰▰▰▱▱▱▱▱</i></span> <span class="f-green">42%</span><span class="f-gray"> <i class="g">┊</i> </span><span class="f-yellow">$1.84</span>         <span class="d">7d </span><span class="f-green"><i class="g" style="width:7ch">■■□□□□□</i></span> <span class="f-green"> 27%</span></div></div></div>
 <div class="g-body">
-<h3>dashboard</h3>
+<h3>dashboard <span class="g-src gallery">gallery</span></h3>
 <p>Two columns: session on the left, limits on the right</p>
 <div class="copyable"><code class="cmd"><span class="ps" aria-hidden="true">$ </span>ccbar load gallery/dashboard</code><button type="button" class="copy" aria-label="Copy the command" hidden>copy</button></div>
 </div>
 </li>
-<li class="g-card preset" id="gauges">
-<div class="g-shot"><img src="presets/screenshots/gauges.png" alt="The gauges preset, drawn with sample data" width="1744" height="292" loading="lazy"></div>
+<li class="g-card preset" id="gauges" data-source="gallery" data-theme="none">
+<div class="g-shot"><div class="pv th-none" role="img" aria-label="The gauges preset, drawn with sample data"><div class="pv-w" style="--cols:92"><span class="f-claude"><i class="g">✻</i></span> Opus 5.5 <span class="f-darkgray"><i class="g" style="width:76ch">────────────────────────────────────────────────────────────────────────────</i></span> <span class="f-gray">main</span>
+<span class="d">ctx </span><span class="f-green"><i class="g" style="width:24ch">━━━━━━━━━━──────────────</i></span> <span class="f-green">42%</span>
+<span class="d"><i class="g">⠀</i>5h </span><span class="f-yellow"><i class="g" style="width:24ch">━━━━━━━━━━━━━━━─────────</i></span> <span class="f-yellow"> 63%</span> <span class="d"><i class="g">↻</i> 15:59</span> <span class="f-red"><i class="g">⚠</i> full 15:46</span>
+<span class="d"><i class="g">⠀</i>7d </span><span class="f-green"><i class="g" style="width:24ch">━━━━━━──────────────────</i></span> <span class="f-green"> 27%</span> <span class="d"><i class="g">↻</i> Sun 01h</span> <span class="f-yellow"><i class="g">→</i> 54%</span></div><div class="pv-n" style="--cols:44"><span class="f-claude"><i class="g">✻</i></span> Opus 5.5 <span class="f-darkgray"><i class="g" style="width:28ch">────────────────────────────</i></span> <span class="f-gray">main</span>
+<span class="d">ctx </span><span class="f-green"><i class="g" style="width:14ch">━━━━━━────────</i></span> <span class="f-green">42%</span>
+<span class="d"><i class="g">⠀</i>5h </span><span class="f-yellow"><i class="g" style="width:14ch">━━━━━━━━━─────</i></span> <span class="f-yellow"> 63%</span> <span class="d"><i class="g">↻</i> 15:59</span> <span class="f-red"><i class="g">⚠</i> full 15:46</span>
+<span class="d"><i class="g">⠀</i>7d </span><span class="f-green"><i class="g" style="width:14ch">━━━━──────────</i></span> <span class="f-green"> 27%</span> <span class="d"><i class="g">↻</i> Sun 01h</span> <span class="f-yellow"><i class="g">→</i> 54%</span></div></div></div>
 <div class="g-body">
-<h3>gauges</h3>
+<h3>gauges <span class="g-src gallery">gallery</span></h3>
 <p>A gauge per resource, aligned, with the pace</p>
 <div class="copyable"><code class="cmd"><span class="ps" aria-hidden="true">$ </span>ccbar load gallery/gauges</code><button type="button" class="copy" aria-label="Copy the command" hidden>copy</button></div>
 </div>
 </li>
-<li class="g-card preset" id="focus">
-<div class="g-shot"><img src="presets/screenshots/focus.png" alt="The focus preset, drawn with sample data" width="1744" height="184" loading="lazy"></div>
+<li class="g-card preset" id="focus" data-source="gallery" data-theme="none">
+<div class="g-shot"><div class="pv th-none" role="img" aria-label="The focus preset, drawn with sample data"><div class="pv-w" style="--cols:92"><span class="d">ctx </span><span class="f-green"><i class="g" style="width:10ch">⣿⣿⣿⣿⣀⣀⣀⣀⣀⣀</i></span> <span class="f-green">42%</span><span class="d">   </span><span class="d">5h </span><span class="f-yellow"><i class="g" style="width:10ch">⣿⣿⣿⣿⣿⣿⣀⣀⣀⣀</i></span> <span class="f-yellow"> 63%</span> <span class="f-red"><i class="g">⚠</i> full 15:46</span><span class="d">   </span><span class="d">7d </span><span class="f-green"><i class="g" style="width:10ch">⣿⣿⣿⣀⣀⣀⣀⣀⣀⣀</i></span> <span class="f-green"> 27%</span> <span class="f-yellow"><i class="g">→</i> 54%</span></div><div class="pv-n" style="--cols:44"><span class="d">ctx </span><span class="f-green"><i class="g" style="width:6ch">⣿⣿⣿⣀⣀⣀</i></span> <span class="f-green">42%</span><span class="d">   </span><span class="d">5h </span><span class="f-yellow"><i class="g" style="width:6ch">⣿⣿⣿⣿⣀⣀</i></span> <span class="f-yellow"> 63%</span> <span class="f-red"><i class="g">⚠</i> full 15:46</span></div></div></div>
 <div class="g-body">
-<h3>focus</h3>
+<h3>focus <span class="g-src gallery">gallery</span></h3>
 <p>One line, only what runs out: context, 5h and weekly quotas</p>
 <div class="copyable"><code class="cmd"><span class="ps" aria-hidden="true">$ </span>ccbar load gallery/focus</code><button type="button" class="copy" aria-label="Copy the command" hidden>copy</button></div>
 </div>
 </li>
-<li class="g-card preset" id="workbench">
-<div class="g-shot"><img src="presets/screenshots/workbench.png" alt="The workbench preset, drawn with sample data" width="1744" height="220" loading="lazy"></div>
+<li class="g-card preset" id="workbench" data-source="gallery" data-theme="none">
+<div class="g-shot"><div class="pv th-none" role="img" aria-label="The workbench preset, drawn with sample data"><div class="pv-w" style="--cols:92"><span class="f-claude"><i class="g">❯</i></span> <span class="f-magenta o">my-app</span> <span class="d">on </span><span class="f-green">main</span> <span class="f-yellow"><i class="g">●</i>3</span> <span class="f-green"><i class="g">↑</i>1</span> <span class="d"><i class="g">⚑</i>1</span><span class="d">  </span><span class="f-teal"><i class="g">⎇</i> feature-auth</span><span class="d">  </span><span class="f-blue">PR </span><span class="f-blue">#42</span> <span class="f-green"><i class="g">✓</i></span>                    <span class="f-green">+156</span><span class="d">/</span><span class="f-red">-23</span><span class="d">  </span><span class="d">acme/my-app</span>
+<span class="f-claude"><i class="g">⠀</i></span> <span class="f-cyan">Opus 5.5</span> <span class="d">high</span><span class="d">  </span><span class="f-green"><i class="g" style="width:6ch">▰▰▰▱▱▱</i></span> <span class="f-green">42%</span><span class="d">  </span><span class="f-green">cache warm 91% (40m)</span>                     <span class="d">5h </span><span class="f-yellow"><i class="g" style="width:6ch">▰▰▰▰▱▱</i></span> <span class="f-yellow"> 63%</span> <span class="d">in 1h59</span></div><div class="pv-n" style="--cols:44"><span class="f-claude"><i class="g">❯</i></span> <span class="f-magenta o">my-app</span> <span class="d">on </span><span class="f-green">main</span> <span class="f-yellow"><i class="g">●</i>3</span> <span class="f-green"><i class="g">↑</i>1</span> <span class="d"><i class="g">⚑</i>1</span><span class="d">  </span><span class="f-teal"><i class="g">⎇</i> feature-auth</span>
+<span class="f-claude"><i class="g">⠀</i></span> <span class="f-cyan">Opus 5.5</span> <span class="d">high</span><span class="d">  </span><span class="f-green"><i class="g" style="width:6ch">▰▰▰▱▱▱</i></span> <span class="f-green">42%</span>   <span class="d">5h </span><span class="f-yellow"><i class="g" style="width:6ch">▰▰▰▰▱▱</i></span> <span class="f-yellow"> 63%</span></div></div></div>
 <div class="g-body">
-<h3>workbench</h3>
+<h3>workbench <span class="g-src gallery">gallery</span></h3>
 <p>Two lines for coding: folder, branch, worktree, git status and PR, then model and context</p>
 <div class="copyable"><code class="cmd"><span class="ps" aria-hidden="true">$ </span>ccbar load gallery/workbench</code><button type="button" class="copy" aria-label="Copy the command" hidden>copy</button></div>
 </div>
 </li>
-<li class="g-card preset" id="ledger">
-<div class="g-shot"><img src="presets/screenshots/ledger.png" alt="The ledger preset, drawn with sample data" width="1744" height="184" loading="lazy"></div>
+<li class="g-card preset" id="ledger" data-source="gallery" data-theme="none">
+<div class="g-shot"><div class="pv th-none" role="img" aria-label="The ledger preset, drawn with sample data"><div class="pv-w" style="--cols:92"><span class="d">session </span><span class="f-green o">$1.84</span><span class="f-gray d"> <i class="g">│</i> </span><span class="f-green d">$4.36/h</span>           <span class="d">today</span> <span class="f-yellow">$12.40</span> <span class="d"><i class="g">→</i> $21</span><span class="f-gray d"> <i class="g">│</i> </span><span class="d">this week</span> <span class="f-yellow">$58.10</span><span class="f-gray d"> <i class="g">│</i> </span><span class="d">this month</span> <span class="f-yellow">$214.80</span></div><div class="pv-n" style="--cols:44"><span class="d">session </span><span class="f-green o">$1.84</span><span class="f-gray d"> <i class="g">│</i> </span><span class="f-green d">$4.36/h</span>   <span class="d">today</span> <span class="f-yellow">$12.40</span> <span class="d"><i class="g">→</i> $21</span></div></div></div>
 <div class="g-body">
-<h3>ledger</h3>
+<h3>ledger <span class="g-src gallery">gallery</span></h3>
 <p>Watch the money: session cost and rate, spending by day, week and month, against your budgets</p>
 <div class="copyable"><code class="cmd"><span class="ps" aria-hidden="true">$ </span>ccbar load gallery/ledger</code><button type="button" class="copy" aria-label="Copy the command" hidden>copy</button></div>
 </div>
 </li>
-<li class="g-card preset" id="stage">
-<div class="g-shot"><img src="presets/screenshots/stage.png" alt="The stage preset, drawn with sample data" width="1744" height="184" loading="lazy"></div>
+<li class="g-card preset" id="stage" data-source="gallery" data-theme="none">
+<div class="g-shot"><div class="pv th-none" role="img" aria-label="The stage preset, drawn with sample data"><div class="pv-w" style="--cols:92"><span class="k-claude"><i class="g">⠀</i></span><span class="f-black k-claude o">auth refactor</span><span class="k-claude"> </span><span class="d">  </span>acme/my-app<span class="d">  </span><span class="d">on </span><span class="f-green">main</span><span class="d">  </span><span class="f-blue">PR </span><span class="f-blue">#42</span> <span class="f-green"><i class="g">✓</i></span>                     <span class="f-pink">@reviewer</span><span class="d">  </span><span class="f-cyan o">Opus 5.5</span> <span class="d">high</span></div><div class="pv-n" style="--cols:44"><span class="k-claude"><i class="g">⠀</i></span><span class="f-black k-claude o">auth refactor</span><span class="k-claude"> </span><span class="d">  </span>acme/my-app   <span class="f-cyan o">Opus 5.5</span> <span class="d">high</span></div></div></div>
 <div class="g-body">
-<h3>stage</h3>
+<h3>stage <span class="g-src gallery">gallery</span></h3>
 <p>For demos and screen sharing: session, repo, PR and model, no costs or limits</p>
 <div class="copyable"><code class="cmd"><span class="ps" aria-hidden="true">$ </span>ccbar load gallery/stage</code><button type="button" class="copy" aria-label="Copy the command" hidden>copy</button></div>
 </div>
 </li>
-<li class="g-card preset" id="blueprint">
-<div class="g-shot"><img src="presets/screenshots/blueprint.png" alt="The blueprint preset, drawn with sample data" width="1744" height="292" loading="lazy"></div>
+<li class="g-card preset" id="blueprint" data-source="gallery" data-theme="none">
+<div class="g-shot"><div class="pv th-none" role="img" aria-label="The blueprint preset, drawn with sample data"><div class="pv-w" style="--cols:92"><span class="f-blue"><i class="g" style="width:4ch">════</i></span> <span class="f-cyan d"><i class="g">⟨</i></span><span class="f-cyan o">Opus 5.5</span><span class="f-cyan d"><i class="g">⟩</i></span> <span class="f-blue"><i class="g" style="width:24ch">════════════════════════</i></span> auth refactor <span class="f-blue"><i class="g" style="width:23ch">═══════════════════════</i></span> <span class="f-magenta d"><i class="g">⟨</i></span><span class="f-magenta">my-app</span><span class="f-magenta d"><i class="g">⟩</i></span> <span class="f-blue"><i class="g" style="width:4ch">════</i></span>
+<span class="d"><i class="g">⠀</i>ctx </span><span class="f-green"><i class="g" style="width:12ch">■■■■■□□□□□□□</i></span> <span class="f-green">42%</span> <span class="d">84.0k/200.0k</span>                                          <span class="f-yellow d">[</span><span class="f-yellow">$1.84</span><span class="f-yellow d">]</span><span class="d"> </span><span class="d">[</span><span class="d">25m20s</span><span class="d">]</span>
+<span class="f-blue"><i class="g" style="width:82ch">╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌</i></span><span class="f-sky o"> limits </span><span class="f-blue"><i class="g" style="width:2ch">╌╌</i></span>
+<span class="d"><i class="g">⠀</i> 5h </span><span class="f-yellow"><i class="g" style="width:12ch">■■■■■■■■□□□□</i></span> <span class="f-yellow"> 63%</span> <span class="d"><i class="g">↻</i> 15:59</span> <span class="f-red"><i class="g">⚠</i> full 15:46</span>                   <span class="d">7d </span><span class="f-green"><i class="g" style="width:12ch">■■■□□□□□□□□□</i></span> <span class="f-green"> 27%</span> <span class="d"><i class="g">↻</i> Sun 01h</span></div><div class="pv-n" style="--cols:44"><span class="f-blue"><i class="g" style="width:4ch">════</i></span> <span class="f-cyan d"><i class="g">⟨</i></span><span class="f-cyan o">Opus 5.5</span><span class="f-cyan d"><i class="g">⟩</i></span> <span class="f-blue"><i class="g" style="width:14ch">══════════════</i></span> <span class="f-magenta d"><i class="g">⟨</i></span><span class="f-magenta">my-app</span><span class="f-magenta d"><i class="g">⟩</i></span> <span class="f-blue"><i class="g" style="width:4ch">════</i></span>
+<span class="d"><i class="g">⠀</i>ctx </span><span class="f-green"><i class="g" style="width:12ch">■■■■■□□□□□□□</i></span> <span class="f-green">42%</span> <span class="d">84.0k/200.0k</span>   <span class="f-yellow d">[</span><span class="f-yellow">$1.84</span><span class="f-yellow d">]</span>
+<span class="f-blue"><i class="g" style="width:34ch">╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌</i></span><span class="f-sky o"> limits </span><span class="f-blue"><i class="g" style="width:2ch">╌╌</i></span>
+<span class="d"><i class="g">⠀</i> 5h </span><span class="f-yellow"><i class="g" style="width:12ch">■■■■■■■■□□□□</i></span> <span class="f-yellow"> 63%</span> <span class="d"><i class="g">↻</i> 15:59</span> <span class="f-red"><i class="g">⚠</i> full 15:46</span></div></div></div>
 <div class="g-body">
-<h3>blueprint</h3>
+<h3>blueprint <span class="g-src gallery">gallery</span></h3>
 <p>Double rules and frames around the session, a dashed rule over the quotas</p>
 <div class="copyable"><code class="cmd"><span class="ps" aria-hidden="true">$ </span>ccbar load gallery/blueprint</code><button type="button" class="copy" aria-label="Copy the command" hidden>copy</button></div>
 </div>
 </li>
-<li class="g-card preset" id="pulse">
-<div class="g-shot"><img src="presets/screenshots/pulse.png" alt="The pulse preset, drawn with sample data" width="1744" height="184" loading="lazy"></div>
+<li class="g-card preset" id="pulse" data-source="gallery" data-theme="none">
+<div class="g-shot"><div class="pv th-none" role="img" aria-label="The pulse preset, drawn with sample data"><div class="pv-w" style="--cols:92"><span class="f-cyan o">Opus 5.5</span><span class="d">   </span><span class="d">ctx </span><span class="f-green"><i class="g" style="width:12ch">▁▁▂▂▂▂▃▃▃▃▄▄</i></span><span class="f-green"> 42%</span><span class="d">   </span><span class="d">$/h </span><span class="f-yellow"><i class="g" style="width:5ch">▃▅▇▆▅</i><i class="b" style="width:2ch"></i><i class="g" style="width:5ch">▆▆▇▆▆</i></span><span class="f-yellow"> $4.36/h</span><span class="d">   </span><span class="d">5h </span><span class="f-yellow"><i class="g" style="width:12ch">▂▂▃▃▄▄▄▅▅▅▅▆</i></span><span class="f-yellow"> 63%</span></div><div class="pv-n" style="--cols:44"><span class="f-cyan o">Opus 5.5</span><span class="d">   </span><span class="d">ctx </span><span class="f-green"><i class="g" style="width:12ch">▁▁▂▂▂▂▃▃▃▃▄▄</i></span><span class="f-green"> 42%</span></div></div></div>
 <div class="g-body">
-<h3>pulse</h3>
+<h3>pulse <span class="g-src gallery">gallery</span></h3>
 <p>Sparklines of the context, the cost rate and the 5h quota over the session</p>
 <div class="copyable"><code class="cmd"><span class="ps" aria-hidden="true">$ </span>ccbar load gallery/pulse</code><button type="button" class="copy" aria-label="Copy the command" hidden>copy</button></div>
 </div>
 </li>
 </ul>
 </section>
-<section class="wrap g-section" id="themes" aria-labelledby="themes-title">
+<section class="wrap g-section" id="themes" aria-labelledby="themes-title" data-kind="theme">
 <h2 id="themes-title">themes</h2>
 <ul class="g-grid">
-<li class="g-card theme" id="theme-ember">
-<div class="g-shot"><img src="presets/themes/screenshots/ember.png" alt="The ember theme&#x27;s colors, on a status line drawn with sample data" width="1744" height="328" loading="lazy"></div>
+<li class="g-card theme" id="theme-none" data-source="built-in" data-theme="none">
+<div class="g-shot"><div class="sw th-none" role="img" aria-label="The 19 colors of none"><i class="k-black" title="black"></i><i class="k-red" title="red"></i><i class="k-green" title="green"></i><i class="k-yellow" title="yellow"></i><i class="k-blue" title="blue"></i><i class="k-magenta" title="magenta"></i><i class="k-cyan" title="cyan"></i><i class="k-white" title="white"></i><i class="k-gray" title="gray"></i><i class="k-darkgray" title="darkgray"></i><i class="k-claude" title="claude"></i><i class="k-orange" title="orange"></i><i class="k-gold" title="gold"></i><i class="k-lime" title="lime"></i><i class="k-teal" title="teal"></i><i class="k-sky" title="sky"></i><i class="k-navy" title="navy"></i><i class="k-purple" title="purple"></i><i class="k-pink" title="pink"></i></div>
+<div class="pv th-none" role="img" aria-label="The none theme&#x27;s colors, on the default layout drawn with sample data"><div class="pv-n" style="--cols:44"><span class="f-cyan">Opus 5.5</span> <span class="d">high</span><span class="d"> | </span><span class="f-magenta">my-app</span> <span class="f-green">main</span>
+<span class="f-green"><i class="g" style="width:5ch">▰▰▱▱▱</i></span> <span class="f-green">42%</span> <span class="d">84.0k/200.0k</span><span class="d"> | </span><span class="f-blue">in 152.3k out 9.9k</span>
+<span class="f-yellow">$1.84</span><span class="d"> | </span><span class="f-yellow d">$4.36/h</span><span class="d"> | </span><span class="d">25m20s</span><span class="d"> | </span><span class="f-green">+156</span><span class="d">/</span><span class="f-red">-23</span>
+<span class="d">5h </span><span class="f-yellow"><i class="b" style="width:3ch"></i><i class="g" style="width:2ch">░░</i></span> <span class="f-yellow"> 63%</span> <span class="d"><i class="g">↻</i> 15:59</span> <span class="d">(in 1h59)</span> <span class="f-red"><i class="g">⚠</i> full 15:46</span>
+<span class="d">7d </span><span class="f-green"><i class="b"></i><i class="g" style="width:4ch">░░░░</i></span> <span class="f-green"> 27%</span> <span class="d"><i class="g">↻</i> Sun 01h</span> <span class="d">(in 3d11h)</span> <span class="f-yellow"><i class="g">→</i> 54%</span></div></div></div>
 <div class="g-body">
-<h3>ember</h3>
+<h3>none <span class="g-src built-in">built-in</span></h3>
+<p>Your terminal&#x27;s own colors</p>
+<div class="copyable"><code class="cmd"><span class="ps" aria-hidden="true">$ </span>ccbar theme use none</code><button type="button" class="copy" aria-label="Copy the command" hidden>copy</button></div>
+</div>
+</li>
+<li class="g-card theme" id="theme-catppuccin" data-source="built-in" data-theme="catppuccin">
+<div class="g-shot"><div class="sw th-catppuccin" role="img" aria-label="The 19 colors of catppuccin"><i class="k-black" title="black"></i><i class="k-red" title="red"></i><i class="k-green" title="green"></i><i class="k-yellow" title="yellow"></i><i class="k-blue" title="blue"></i><i class="k-magenta" title="magenta"></i><i class="k-cyan" title="cyan"></i><i class="k-white" title="white"></i><i class="k-gray" title="gray"></i><i class="k-darkgray" title="darkgray"></i><i class="k-claude" title="claude"></i><i class="k-orange" title="orange"></i><i class="k-gold" title="gold"></i><i class="k-lime" title="lime"></i><i class="k-teal" title="teal"></i><i class="k-sky" title="sky"></i><i class="k-navy" title="navy"></i><i class="k-purple" title="purple"></i><i class="k-pink" title="pink"></i></div>
+<div class="pv th-catppuccin" role="img" aria-label="The catppuccin theme&#x27;s colors, on the default layout drawn with sample data"><div class="pv-n" style="--cols:44"><span class="f-cyan">Opus 5.5</span> <span class="d">high</span><span class="d"> | </span><span class="f-magenta">my-app</span> <span class="f-green">main</span>
+<span class="f-green"><i class="g" style="width:5ch">▰▰▱▱▱</i></span> <span class="f-green">42%</span> <span class="d">84.0k/200.0k</span><span class="d"> | </span><span class="f-blue">in 152.3k out 9.9k</span>
+<span class="f-yellow">$1.84</span><span class="d"> | </span><span class="f-yellow d">$4.36/h</span><span class="d"> | </span><span class="d">25m20s</span><span class="d"> | </span><span class="f-green">+156</span><span class="d">/</span><span class="f-red">-23</span>
+<span class="d">5h </span><span class="f-yellow"><i class="b" style="width:3ch"></i><i class="g" style="width:2ch">░░</i></span> <span class="f-yellow"> 63%</span> <span class="d"><i class="g">↻</i> 15:59</span> <span class="d">(in 1h59)</span> <span class="f-red"><i class="g">⚠</i> full 15:46</span>
+<span class="d">7d </span><span class="f-green"><i class="b"></i><i class="g" style="width:4ch">░░░░</i></span> <span class="f-green"> 27%</span> <span class="d"><i class="g">↻</i> Sun 01h</span> <span class="d">(in 3d11h)</span> <span class="f-yellow"><i class="g">→</i> 54%</span></div></div></div>
+<div class="g-body">
+<h3>catppuccin <span class="g-src built-in">built-in</span></h3>
+<p>Soft pastels on a dark background (Catppuccin Mocha)</p>
+<div class="copyable"><code class="cmd"><span class="ps" aria-hidden="true">$ </span>ccbar theme use catppuccin</code><button type="button" class="copy" aria-label="Copy the command" hidden>copy</button></div>
+</div>
+</li>
+<li class="g-card theme" id="theme-nord" data-source="built-in" data-theme="nord">
+<div class="g-shot"><div class="sw th-nord" role="img" aria-label="The 19 colors of nord"><i class="k-black" title="black"></i><i class="k-red" title="red"></i><i class="k-green" title="green"></i><i class="k-yellow" title="yellow"></i><i class="k-blue" title="blue"></i><i class="k-magenta" title="magenta"></i><i class="k-cyan" title="cyan"></i><i class="k-white" title="white"></i><i class="k-gray" title="gray"></i><i class="k-darkgray" title="darkgray"></i><i class="k-claude" title="claude"></i><i class="k-orange" title="orange"></i><i class="k-gold" title="gold"></i><i class="k-lime" title="lime"></i><i class="k-teal" title="teal"></i><i class="k-sky" title="sky"></i><i class="k-navy" title="navy"></i><i class="k-purple" title="purple"></i><i class="k-pink" title="pink"></i></div>
+<div class="pv th-nord" role="img" aria-label="The nord theme&#x27;s colors, on the default layout drawn with sample data"><div class="pv-n" style="--cols:44"><span class="f-cyan">Opus 5.5</span> <span class="d">high</span><span class="d"> | </span><span class="f-magenta">my-app</span> <span class="f-green">main</span>
+<span class="f-green"><i class="g" style="width:5ch">▰▰▱▱▱</i></span> <span class="f-green">42%</span> <span class="d">84.0k/200.0k</span><span class="d"> | </span><span class="f-blue">in 152.3k out 9.9k</span>
+<span class="f-yellow">$1.84</span><span class="d"> | </span><span class="f-yellow d">$4.36/h</span><span class="d"> | </span><span class="d">25m20s</span><span class="d"> | </span><span class="f-green">+156</span><span class="d">/</span><span class="f-red">-23</span>
+<span class="d">5h </span><span class="f-yellow"><i class="b" style="width:3ch"></i><i class="g" style="width:2ch">░░</i></span> <span class="f-yellow"> 63%</span> <span class="d"><i class="g">↻</i> 15:59</span> <span class="d">(in 1h59)</span> <span class="f-red"><i class="g">⚠</i> full 15:46</span>
+<span class="d">7d </span><span class="f-green"><i class="b"></i><i class="g" style="width:4ch">░░░░</i></span> <span class="f-green"> 27%</span> <span class="d"><i class="g">↻</i> Sun 01h</span> <span class="d">(in 3d11h)</span> <span class="f-yellow"><i class="g">→</i> 54%</span></div></div></div>
+<div class="g-body">
+<h3>nord <span class="g-src built-in">built-in</span></h3>
+<p>Cool, muted arctic blues</p>
+<div class="copyable"><code class="cmd"><span class="ps" aria-hidden="true">$ </span>ccbar theme use nord</code><button type="button" class="copy" aria-label="Copy the command" hidden>copy</button></div>
+</div>
+</li>
+<li class="g-card theme" id="theme-dracula" data-source="built-in" data-theme="dracula">
+<div class="g-shot"><div class="sw th-dracula" role="img" aria-label="The 19 colors of dracula"><i class="k-black" title="black"></i><i class="k-red" title="red"></i><i class="k-green" title="green"></i><i class="k-yellow" title="yellow"></i><i class="k-blue" title="blue"></i><i class="k-magenta" title="magenta"></i><i class="k-cyan" title="cyan"></i><i class="k-white" title="white"></i><i class="k-gray" title="gray"></i><i class="k-darkgray" title="darkgray"></i><i class="k-claude" title="claude"></i><i class="k-orange" title="orange"></i><i class="k-gold" title="gold"></i><i class="k-lime" title="lime"></i><i class="k-teal" title="teal"></i><i class="k-sky" title="sky"></i><i class="k-navy" title="navy"></i><i class="k-purple" title="purple"></i><i class="k-pink" title="pink"></i></div>
+<div class="pv th-dracula" role="img" aria-label="The dracula theme&#x27;s colors, on the default layout drawn with sample data"><div class="pv-n" style="--cols:44"><span class="f-cyan">Opus 5.5</span> <span class="d">high</span><span class="d"> | </span><span class="f-magenta">my-app</span> <span class="f-green">main</span>
+<span class="f-green"><i class="g" style="width:5ch">▰▰▱▱▱</i></span> <span class="f-green">42%</span> <span class="d">84.0k/200.0k</span><span class="d"> | </span><span class="f-blue">in 152.3k out 9.9k</span>
+<span class="f-yellow">$1.84</span><span class="d"> | </span><span class="f-yellow d">$4.36/h</span><span class="d"> | </span><span class="d">25m20s</span><span class="d"> | </span><span class="f-green">+156</span><span class="d">/</span><span class="f-red">-23</span>
+<span class="d">5h </span><span class="f-yellow"><i class="b" style="width:3ch"></i><i class="g" style="width:2ch">░░</i></span> <span class="f-yellow"> 63%</span> <span class="d"><i class="g">↻</i> 15:59</span> <span class="d">(in 1h59)</span> <span class="f-red"><i class="g">⚠</i> full 15:46</span>
+<span class="d">7d </span><span class="f-green"><i class="b"></i><i class="g" style="width:4ch">░░░░</i></span> <span class="f-green"> 27%</span> <span class="d"><i class="g">↻</i> Sun 01h</span> <span class="d">(in 3d11h)</span> <span class="f-yellow"><i class="g">→</i> 54%</span></div></div></div>
+<div class="g-body">
+<h3>dracula <span class="g-src built-in">built-in</span></h3>
+<p>Bright, vivid colors on a dark background</p>
+<div class="copyable"><code class="cmd"><span class="ps" aria-hidden="true">$ </span>ccbar theme use dracula</code><button type="button" class="copy" aria-label="Copy the command" hidden>copy</button></div>
+</div>
+</li>
+<li class="g-card theme" id="theme-gruvbox" data-source="built-in" data-theme="gruvbox">
+<div class="g-shot"><div class="sw th-gruvbox" role="img" aria-label="The 19 colors of gruvbox"><i class="k-black" title="black"></i><i class="k-red" title="red"></i><i class="k-green" title="green"></i><i class="k-yellow" title="yellow"></i><i class="k-blue" title="blue"></i><i class="k-magenta" title="magenta"></i><i class="k-cyan" title="cyan"></i><i class="k-white" title="white"></i><i class="k-gray" title="gray"></i><i class="k-darkgray" title="darkgray"></i><i class="k-claude" title="claude"></i><i class="k-orange" title="orange"></i><i class="k-gold" title="gold"></i><i class="k-lime" title="lime"></i><i class="k-teal" title="teal"></i><i class="k-sky" title="sky"></i><i class="k-navy" title="navy"></i><i class="k-purple" title="purple"></i><i class="k-pink" title="pink"></i></div>
+<div class="pv th-gruvbox" role="img" aria-label="The gruvbox theme&#x27;s colors, on the default layout drawn with sample data"><div class="pv-n" style="--cols:44"><span class="f-cyan">Opus 5.5</span> <span class="d">high</span><span class="d"> | </span><span class="f-magenta">my-app</span> <span class="f-green">main</span>
+<span class="f-green"><i class="g" style="width:5ch">▰▰▱▱▱</i></span> <span class="f-green">42%</span> <span class="d">84.0k/200.0k</span><span class="d"> | </span><span class="f-blue">in 152.3k out 9.9k</span>
+<span class="f-yellow">$1.84</span><span class="d"> | </span><span class="f-yellow d">$4.36/h</span><span class="d"> | </span><span class="d">25m20s</span><span class="d"> | </span><span class="f-green">+156</span><span class="d">/</span><span class="f-red">-23</span>
+<span class="d">5h </span><span class="f-yellow"><i class="b" style="width:3ch"></i><i class="g" style="width:2ch">░░</i></span> <span class="f-yellow"> 63%</span> <span class="d"><i class="g">↻</i> 15:59</span> <span class="d">(in 1h59)</span> <span class="f-red"><i class="g">⚠</i> full 15:46</span>
+<span class="d">7d </span><span class="f-green"><i class="b"></i><i class="g" style="width:4ch">░░░░</i></span> <span class="f-green"> 27%</span> <span class="d"><i class="g">↻</i> Sun 01h</span> <span class="d">(in 3d11h)</span> <span class="f-yellow"><i class="g">→</i> 54%</span></div></div></div>
+<div class="g-body">
+<h3>gruvbox <span class="g-src built-in">built-in</span></h3>
+<p>Warm, earthy retro colors</p>
+<div class="copyable"><code class="cmd"><span class="ps" aria-hidden="true">$ </span>ccbar theme use gruvbox</code><button type="button" class="copy" aria-label="Copy the command" hidden>copy</button></div>
+</div>
+</li>
+<li class="g-card theme" id="theme-light" data-source="built-in" data-theme="light">
+<div class="g-shot"><div class="sw th-light" role="img" aria-label="The 19 colors of light"><i class="k-black" title="black"></i><i class="k-red" title="red"></i><i class="k-green" title="green"></i><i class="k-yellow" title="yellow"></i><i class="k-blue" title="blue"></i><i class="k-magenta" title="magenta"></i><i class="k-cyan" title="cyan"></i><i class="k-white" title="white"></i><i class="k-gray" title="gray"></i><i class="k-darkgray" title="darkgray"></i><i class="k-claude" title="claude"></i><i class="k-orange" title="orange"></i><i class="k-gold" title="gold"></i><i class="k-lime" title="lime"></i><i class="k-teal" title="teal"></i><i class="k-sky" title="sky"></i><i class="k-navy" title="navy"></i><i class="k-purple" title="purple"></i><i class="k-pink" title="pink"></i></div>
+<div class="pv th-light" role="img" aria-label="The light theme&#x27;s colors, on the default layout drawn with sample data"><div class="pv-n" style="--cols:44"><span class="f-cyan">Opus 5.5</span> <span class="d">high</span><span class="d"> | </span><span class="f-magenta">my-app</span> <span class="f-green">main</span>
+<span class="f-green"><i class="g" style="width:5ch">▰▰▱▱▱</i></span> <span class="f-green">42%</span> <span class="d">84.0k/200.0k</span><span class="d"> | </span><span class="f-blue">in 152.3k out 9.9k</span>
+<span class="f-yellow">$1.84</span><span class="d"> | </span><span class="f-yellow d">$4.36/h</span><span class="d"> | </span><span class="d">25m20s</span><span class="d"> | </span><span class="f-green">+156</span><span class="d">/</span><span class="f-red">-23</span>
+<span class="d">5h </span><span class="f-yellow"><i class="b" style="width:3ch"></i><i class="g" style="width:2ch">░░</i></span> <span class="f-yellow"> 63%</span> <span class="d"><i class="g">↻</i> 15:59</span> <span class="d">(in 1h59)</span> <span class="f-red"><i class="g">⚠</i> full 15:46</span>
+<span class="d">7d </span><span class="f-green"><i class="b"></i><i class="g" style="width:4ch">░░░░</i></span> <span class="f-green"> 27%</span> <span class="d"><i class="g">↻</i> Sun 01h</span> <span class="d">(in 3d11h)</span> <span class="f-yellow"><i class="g">→</i> 54%</span></div></div></div>
+<div class="g-body">
+<h3>light <span class="g-src built-in">built-in</span></h3>
+<p>For light terminals: dark text, light backgrounds</p>
+<div class="copyable"><code class="cmd"><span class="ps" aria-hidden="true">$ </span>ccbar theme use light</code><button type="button" class="copy" aria-label="Copy the command" hidden>copy</button></div>
+</div>
+</li>
+<li class="g-card theme" id="theme-ember" data-source="gallery" data-theme="ember">
+<div class="g-shot"><div class="sw th-ember" role="img" aria-label="The 19 colors of ember"><i class="k-black" title="black"></i><i class="k-red" title="red"></i><i class="k-green" title="green"></i><i class="k-yellow" title="yellow"></i><i class="k-blue" title="blue"></i><i class="k-magenta" title="magenta"></i><i class="k-cyan" title="cyan"></i><i class="k-white" title="white"></i><i class="k-gray" title="gray"></i><i class="k-darkgray" title="darkgray"></i><i class="k-claude" title="claude"></i><i class="k-orange" title="orange"></i><i class="k-gold" title="gold"></i><i class="k-lime" title="lime"></i><i class="k-teal" title="teal"></i><i class="k-sky" title="sky"></i><i class="k-navy" title="navy"></i><i class="k-purple" title="purple"></i><i class="k-pink" title="pink"></i></div>
+<div class="pv th-ember" role="img" aria-label="The ember theme&#x27;s colors, on the default layout drawn with sample data"><div class="pv-n" style="--cols:44"><span class="f-cyan">Opus 5.5</span> <span class="d">high</span><span class="d"> | </span><span class="f-magenta">my-app</span> <span class="f-green">main</span>
+<span class="f-green"><i class="g" style="width:5ch">▰▰▱▱▱</i></span> <span class="f-green">42%</span> <span class="d">84.0k/200.0k</span><span class="d"> | </span><span class="f-blue">in 152.3k out 9.9k</span>
+<span class="f-yellow">$1.84</span><span class="d"> | </span><span class="f-yellow d">$4.36/h</span><span class="d"> | </span><span class="d">25m20s</span><span class="d"> | </span><span class="f-green">+156</span><span class="d">/</span><span class="f-red">-23</span>
+<span class="d">5h </span><span class="f-yellow"><i class="b" style="width:3ch"></i><i class="g" style="width:2ch">░░</i></span> <span class="f-yellow"> 63%</span> <span class="d"><i class="g">↻</i> 15:59</span> <span class="d">(in 1h59)</span> <span class="f-red"><i class="g">⚠</i> full 15:46</span>
+<span class="d">7d </span><span class="f-green"><i class="b"></i><i class="g" style="width:4ch">░░░░</i></span> <span class="f-green"> 27%</span> <span class="d"><i class="g">↻</i> Sun 01h</span> <span class="d">(in 3d11h)</span> <span class="f-yellow"><i class="g">→</i> 54%</span></div></div></div>
+<div class="g-body">
+<h3>ember <span class="g-src gallery">gallery</span></h3>
 <p>Warm shades on a dark background</p>
 <div class="copyable"><code class="cmd"><span class="ps" aria-hidden="true">$ </span>ccbar theme add gallery/ember</code><button type="button" class="copy" aria-label="Copy the command" hidden>copy</button></div>
 </div>
 </li>
-<li class="g-card theme" id="theme-colorsafe">
-<div class="g-shot"><img src="presets/themes/screenshots/colorsafe.png" alt="The colorsafe theme&#x27;s colors, on a status line drawn with sample data" width="1744" height="328" loading="lazy"></div>
+<li class="g-card theme" id="theme-colorsafe" data-source="gallery" data-theme="colorsafe">
+<div class="g-shot"><div class="sw th-colorsafe" role="img" aria-label="The 19 colors of colorsafe"><i class="k-black" title="black"></i><i class="k-red" title="red"></i><i class="k-green" title="green"></i><i class="k-yellow" title="yellow"></i><i class="k-blue" title="blue"></i><i class="k-magenta" title="magenta"></i><i class="k-cyan" title="cyan"></i><i class="k-white" title="white"></i><i class="k-gray" title="gray"></i><i class="k-darkgray" title="darkgray"></i><i class="k-claude" title="claude"></i><i class="k-orange" title="orange"></i><i class="k-gold" title="gold"></i><i class="k-lime" title="lime"></i><i class="k-teal" title="teal"></i><i class="k-sky" title="sky"></i><i class="k-navy" title="navy"></i><i class="k-purple" title="purple"></i><i class="k-pink" title="pink"></i></div>
+<div class="pv th-colorsafe" role="img" aria-label="The colorsafe theme&#x27;s colors, on the default layout drawn with sample data"><div class="pv-n" style="--cols:44"><span class="f-cyan">Opus 5.5</span> <span class="d">high</span><span class="d"> | </span><span class="f-magenta">my-app</span> <span class="f-green">main</span>
+<span class="f-green"><i class="g" style="width:5ch">▰▰▱▱▱</i></span> <span class="f-green">42%</span> <span class="d">84.0k/200.0k</span><span class="d"> | </span><span class="f-blue">in 152.3k out 9.9k</span>
+<span class="f-yellow">$1.84</span><span class="d"> | </span><span class="f-yellow d">$4.36/h</span><span class="d"> | </span><span class="d">25m20s</span><span class="d"> | </span><span class="f-green">+156</span><span class="d">/</span><span class="f-red">-23</span>
+<span class="d">5h </span><span class="f-yellow"><i class="b" style="width:3ch"></i><i class="g" style="width:2ch">░░</i></span> <span class="f-yellow"> 63%</span> <span class="d"><i class="g">↻</i> 15:59</span> <span class="d">(in 1h59)</span> <span class="f-red"><i class="g">⚠</i> full 15:46</span>
+<span class="d">7d </span><span class="f-green"><i class="b"></i><i class="g" style="width:4ch">░░░░</i></span> <span class="f-green"> 27%</span> <span class="d"><i class="g">↻</i> Sun 01h</span> <span class="d">(in 3d11h)</span> <span class="f-yellow"><i class="g">→</i> 54%</span></div></div></div>
 <div class="g-body">
-<h3>colorsafe</h3>
+<h3>colorsafe <span class="g-src gallery">gallery</span></h3>
 <p>Colorblind-friendly: blue when fine, yellow then vermilion for warnings, no red-green pair</p>
 <div class="copyable"><code class="cmd"><span class="ps" aria-hidden="true">$ </span>ccbar theme add gallery/colorsafe</code><button type="button" class="copy" aria-label="Copy the command" hidden>copy</button></div>
 </div>
 </li>
-<li class="g-card theme" id="theme-contrast">
-<div class="g-shot"><img src="presets/themes/screenshots/contrast.png" alt="The contrast theme&#x27;s colors, on a status line drawn with sample data" width="1744" height="328" loading="lazy"></div>
+<li class="g-card theme" id="theme-contrast" data-source="gallery" data-theme="contrast">
+<div class="g-shot"><div class="sw th-contrast" role="img" aria-label="The 19 colors of contrast"><i class="k-black" title="black"></i><i class="k-red" title="red"></i><i class="k-green" title="green"></i><i class="k-yellow" title="yellow"></i><i class="k-blue" title="blue"></i><i class="k-magenta" title="magenta"></i><i class="k-cyan" title="cyan"></i><i class="k-white" title="white"></i><i class="k-gray" title="gray"></i><i class="k-darkgray" title="darkgray"></i><i class="k-claude" title="claude"></i><i class="k-orange" title="orange"></i><i class="k-gold" title="gold"></i><i class="k-lime" title="lime"></i><i class="k-teal" title="teal"></i><i class="k-sky" title="sky"></i><i class="k-navy" title="navy"></i><i class="k-purple" title="purple"></i><i class="k-pink" title="pink"></i></div>
+<div class="pv th-contrast" role="img" aria-label="The contrast theme&#x27;s colors, on the default layout drawn with sample data"><div class="pv-n" style="--cols:44"><span class="f-cyan">Opus 5.5</span> <span class="d">high</span><span class="d"> | </span><span class="f-magenta">my-app</span> <span class="f-green">main</span>
+<span class="f-green"><i class="g" style="width:5ch">▰▰▱▱▱</i></span> <span class="f-green">42%</span> <span class="d">84.0k/200.0k</span><span class="d"> | </span><span class="f-blue">in 152.3k out 9.9k</span>
+<span class="f-yellow">$1.84</span><span class="d"> | </span><span class="f-yellow d">$4.36/h</span><span class="d"> | </span><span class="d">25m20s</span><span class="d"> | </span><span class="f-green">+156</span><span class="d">/</span><span class="f-red">-23</span>
+<span class="d">5h </span><span class="f-yellow"><i class="b" style="width:3ch"></i><i class="g" style="width:2ch">░░</i></span> <span class="f-yellow"> 63%</span> <span class="d"><i class="g">↻</i> 15:59</span> <span class="d">(in 1h59)</span> <span class="f-red"><i class="g">⚠</i> full 15:46</span>
+<span class="d">7d </span><span class="f-green"><i class="b"></i><i class="g" style="width:4ch">░░░░</i></span> <span class="f-green"> 27%</span> <span class="d"><i class="g">↻</i> Sun 01h</span> <span class="d">(in 3d11h)</span> <span class="f-yellow"><i class="g">→</i> 54%</span></div></div></div>
 <div class="g-body">
-<h3>contrast</h3>
+<h3>contrast <span class="g-src gallery">gallery</span></h3>
 <p>High contrast: bright, saturated colors, dim text that stays readable</p>
 <div class="copyable"><code class="cmd"><span class="ps" aria-hidden="true">$ </span>ccbar theme add gallery/contrast</code><button type="button" class="copy" aria-label="Copy the command" hidden>copy</button></div>
 </div>
 </li>
-<li class="g-card theme" id="theme-pastel">
-<div class="g-shot"><img src="presets/themes/screenshots/pastel.png" alt="The pastel theme&#x27;s colors, on a status line drawn with sample data" width="1744" height="328" loading="lazy"></div>
+<li class="g-card theme" id="theme-pastel" data-source="gallery" data-theme="pastel">
+<div class="g-shot"><div class="sw th-pastel" role="img" aria-label="The 19 colors of pastel"><i class="k-black" title="black"></i><i class="k-red" title="red"></i><i class="k-green" title="green"></i><i class="k-yellow" title="yellow"></i><i class="k-blue" title="blue"></i><i class="k-magenta" title="magenta"></i><i class="k-cyan" title="cyan"></i><i class="k-white" title="white"></i><i class="k-gray" title="gray"></i><i class="k-darkgray" title="darkgray"></i><i class="k-claude" title="claude"></i><i class="k-orange" title="orange"></i><i class="k-gold" title="gold"></i><i class="k-lime" title="lime"></i><i class="k-teal" title="teal"></i><i class="k-sky" title="sky"></i><i class="k-navy" title="navy"></i><i class="k-purple" title="purple"></i><i class="k-pink" title="pink"></i></div>
+<div class="pv th-pastel" role="img" aria-label="The pastel theme&#x27;s colors, on the default layout drawn with sample data"><div class="pv-n" style="--cols:44"><span class="f-cyan">Opus 5.5</span> <span class="d">high</span><span class="d"> | </span><span class="f-magenta">my-app</span> <span class="f-green">main</span>
+<span class="f-green"><i class="g" style="width:5ch">▰▰▱▱▱</i></span> <span class="f-green">42%</span> <span class="d">84.0k/200.0k</span><span class="d"> | </span><span class="f-blue">in 152.3k out 9.9k</span>
+<span class="f-yellow">$1.84</span><span class="d"> | </span><span class="f-yellow d">$4.36/h</span><span class="d"> | </span><span class="d">25m20s</span><span class="d"> | </span><span class="f-green">+156</span><span class="d">/</span><span class="f-red">-23</span>
+<span class="d">5h </span><span class="f-yellow"><i class="b" style="width:3ch"></i><i class="g" style="width:2ch">░░</i></span> <span class="f-yellow"> 63%</span> <span class="d"><i class="g">↻</i> 15:59</span> <span class="d">(in 1h59)</span> <span class="f-red"><i class="g">⚠</i> full 15:46</span>
+<span class="d">7d </span><span class="f-green"><i class="b"></i><i class="g" style="width:4ch">░░░░</i></span> <span class="f-green"> 27%</span> <span class="d"><i class="g">↻</i> Sun 01h</span> <span class="d">(in 3d11h)</span> <span class="f-yellow"><i class="g">→</i> 54%</span></div></div></div>
 <div class="g-body">
-<h3>pastel</h3>
+<h3>pastel <span class="g-src gallery">gallery</span></h3>
 <p>Soft pastel shades on a dark background</p>
 <div class="copyable"><code class="cmd"><span class="ps" aria-hidden="true">$ </span>ccbar theme add gallery/pastel</code><button type="button" class="copy" aria-label="Copy the command" hidden>copy</button></div>
 </div>
 </li>
-<li class="g-card theme" id="theme-paper">
-<div class="g-shot"><img src="presets/themes/screenshots/paper.png" alt="The paper theme&#x27;s colors, on a status line drawn with sample data" width="1744" height="328" loading="lazy"></div>
+<li class="g-card theme" id="theme-paper" data-source="gallery" data-theme="paper">
+<div class="g-shot"><div class="sw th-paper" role="img" aria-label="The 19 colors of paper"><i class="k-black" title="black"></i><i class="k-red" title="red"></i><i class="k-green" title="green"></i><i class="k-yellow" title="yellow"></i><i class="k-blue" title="blue"></i><i class="k-magenta" title="magenta"></i><i class="k-cyan" title="cyan"></i><i class="k-white" title="white"></i><i class="k-gray" title="gray"></i><i class="k-darkgray" title="darkgray"></i><i class="k-claude" title="claude"></i><i class="k-orange" title="orange"></i><i class="k-gold" title="gold"></i><i class="k-lime" title="lime"></i><i class="k-teal" title="teal"></i><i class="k-sky" title="sky"></i><i class="k-navy" title="navy"></i><i class="k-purple" title="purple"></i><i class="k-pink" title="pink"></i></div>
+<div class="pv th-paper" role="img" aria-label="The paper theme&#x27;s colors, on the default layout drawn with sample data"><div class="pv-n" style="--cols:44"><span class="f-cyan">Opus 5.5</span> <span class="d">high</span><span class="d"> | </span><span class="f-magenta">my-app</span> <span class="f-green">main</span>
+<span class="f-green"><i class="g" style="width:5ch">▰▰▱▱▱</i></span> <span class="f-green">42%</span> <span class="d">84.0k/200.0k</span><span class="d"> | </span><span class="f-blue">in 152.3k out 9.9k</span>
+<span class="f-yellow">$1.84</span><span class="d"> | </span><span class="f-yellow d">$4.36/h</span><span class="d"> | </span><span class="d">25m20s</span><span class="d"> | </span><span class="f-green">+156</span><span class="d">/</span><span class="f-red">-23</span>
+<span class="d">5h </span><span class="f-yellow"><i class="b" style="width:3ch"></i><i class="g" style="width:2ch">░░</i></span> <span class="f-yellow"> 63%</span> <span class="d"><i class="g">↻</i> 15:59</span> <span class="d">(in 1h59)</span> <span class="f-red"><i class="g">⚠</i> full 15:46</span>
+<span class="d">7d </span><span class="f-green"><i class="b"></i><i class="g" style="width:4ch">░░░░</i></span> <span class="f-green"> 27%</span> <span class="d"><i class="g">↻</i> Sun 01h</span> <span class="d">(in 3d11h)</span> <span class="f-yellow"><i class="g">→</i> 54%</span></div></div></div>
 <div class="g-body">
-<h3>paper</h3>
+<h3>paper <span class="g-src gallery">gallery</span></h3>
 <p>For light terminals: ink-dark shades on a white or cream background</p>
 <div class="copyable"><code class="cmd"><span class="ps" aria-hidden="true">$ </span>ccbar theme add gallery/paper</code><button type="button" class="copy" aria-label="Copy the command" hidden>copy</button></div>
 </div>
 </li>
-<li class="g-card theme" id="theme-amber">
-<div class="g-shot"><img src="presets/themes/screenshots/amber.png" alt="The amber theme&#x27;s colors, on a status line drawn with sample data" width="1744" height="328" loading="lazy"></div>
+<li class="g-card theme" id="theme-amber" data-source="gallery" data-theme="amber">
+<div class="g-shot"><div class="sw th-amber" role="img" aria-label="The 19 colors of amber"><i class="k-black" title="black"></i><i class="k-red" title="red"></i><i class="k-green" title="green"></i><i class="k-yellow" title="yellow"></i><i class="k-blue" title="blue"></i><i class="k-magenta" title="magenta"></i><i class="k-cyan" title="cyan"></i><i class="k-white" title="white"></i><i class="k-gray" title="gray"></i><i class="k-darkgray" title="darkgray"></i><i class="k-claude" title="claude"></i><i class="k-orange" title="orange"></i><i class="k-gold" title="gold"></i><i class="k-lime" title="lime"></i><i class="k-teal" title="teal"></i><i class="k-sky" title="sky"></i><i class="k-navy" title="navy"></i><i class="k-purple" title="purple"></i><i class="k-pink" title="pink"></i></div>
+<div class="pv th-amber" role="img" aria-label="The amber theme&#x27;s colors, on the default layout drawn with sample data"><div class="pv-n" style="--cols:44"><span class="f-cyan">Opus 5.5</span> <span class="d">high</span><span class="d"> | </span><span class="f-magenta">my-app</span> <span class="f-green">main</span>
+<span class="f-green"><i class="g" style="width:5ch">▰▰▱▱▱</i></span> <span class="f-green">42%</span> <span class="d">84.0k/200.0k</span><span class="d"> | </span><span class="f-blue">in 152.3k out 9.9k</span>
+<span class="f-yellow">$1.84</span><span class="d"> | </span><span class="f-yellow d">$4.36/h</span><span class="d"> | </span><span class="d">25m20s</span><span class="d"> | </span><span class="f-green">+156</span><span class="d">/</span><span class="f-red">-23</span>
+<span class="d">5h </span><span class="f-yellow"><i class="b" style="width:3ch"></i><i class="g" style="width:2ch">░░</i></span> <span class="f-yellow"> 63%</span> <span class="d"><i class="g">↻</i> 15:59</span> <span class="d">(in 1h59)</span> <span class="f-red"><i class="g">⚠</i> full 15:46</span>
+<span class="d">7d </span><span class="f-green"><i class="b"></i><i class="g" style="width:4ch">░░░░</i></span> <span class="f-green"> 27%</span> <span class="d"><i class="g">↻</i> Sun 01h</span> <span class="d">(in 3d11h)</span> <span class="f-yellow"><i class="g">→</i> 54%</span></div></div></div>
 <div class="g-body">
-<h3>amber</h3>
+<h3>amber <span class="g-src gallery">gallery</span></h3>
 <p>Amber monochrome, like an old terminal: brighter for warnings, orange-red at the limit</p>
 <div class="copyable"><code class="cmd"><span class="ps" aria-hidden="true">$ </span>ccbar theme add gallery/amber</code><button type="button" class="copy" aria-label="Copy the command" hidden>copy</button></div>
 </div>
 </li>
-<li class="g-card theme" id="theme-lagoon">
-<div class="g-shot"><img src="presets/themes/screenshots/lagoon.png" alt="The lagoon theme&#x27;s colors, on a status line drawn with sample data" width="1744" height="328" loading="lazy"></div>
+<li class="g-card theme" id="theme-lagoon" data-source="gallery" data-theme="lagoon">
+<div class="g-shot"><div class="sw th-lagoon" role="img" aria-label="The 19 colors of lagoon"><i class="k-black" title="black"></i><i class="k-red" title="red"></i><i class="k-green" title="green"></i><i class="k-yellow" title="yellow"></i><i class="k-blue" title="blue"></i><i class="k-magenta" title="magenta"></i><i class="k-cyan" title="cyan"></i><i class="k-white" title="white"></i><i class="k-gray" title="gray"></i><i class="k-darkgray" title="darkgray"></i><i class="k-claude" title="claude"></i><i class="k-orange" title="orange"></i><i class="k-gold" title="gold"></i><i class="k-lime" title="lime"></i><i class="k-teal" title="teal"></i><i class="k-sky" title="sky"></i><i class="k-navy" title="navy"></i><i class="k-purple" title="purple"></i><i class="k-pink" title="pink"></i></div>
+<div class="pv th-lagoon" role="img" aria-label="The lagoon theme&#x27;s colors, on the default layout drawn with sample data"><div class="pv-n" style="--cols:44"><span class="f-cyan">Opus 5.5</span> <span class="d">high</span><span class="d"> | </span><span class="f-magenta">my-app</span> <span class="f-green">main</span>
+<span class="f-green"><i class="g" style="width:5ch">▰▰▱▱▱</i></span> <span class="f-green">42%</span> <span class="d">84.0k/200.0k</span><span class="d"> | </span><span class="f-blue">in 152.3k out 9.9k</span>
+<span class="f-yellow">$1.84</span><span class="d"> | </span><span class="f-yellow d">$4.36/h</span><span class="d"> | </span><span class="d">25m20s</span><span class="d"> | </span><span class="f-green">+156</span><span class="d">/</span><span class="f-red">-23</span>
+<span class="d">5h </span><span class="f-yellow"><i class="b" style="width:3ch"></i><i class="g" style="width:2ch">░░</i></span> <span class="f-yellow"> 63%</span> <span class="d"><i class="g">↻</i> 15:59</span> <span class="d">(in 1h59)</span> <span class="f-red"><i class="g">⚠</i> full 15:46</span>
+<span class="d">7d </span><span class="f-green"><i class="b"></i><i class="g" style="width:4ch">░░░░</i></span> <span class="f-green"> 27%</span> <span class="d"><i class="g">↻</i> Sun 01h</span> <span class="d">(in 3d11h)</span> <span class="f-yellow"><i class="g">→</i> 54%</span></div></div></div>
 <div class="g-body">
-<h3>lagoon</h3>
+<h3>lagoon <span class="g-src gallery">gallery</span></h3>
 <p>Teal and sea blues, sand for warnings, coral at the limit</p>
 <div class="copyable"><code class="cmd"><span class="ps" aria-hidden="true">$ </span>ccbar theme add gallery/lagoon</code><button type="button" class="copy" aria-label="Copy the command" hidden>copy</button></div>
 </div>
 </li>
 </ul>
 </section>
+<p class="wrap g-none" hidden>Nothing matches these filters.</p>
 <section class="wrap g-share" aria-labelledby="share-title">
 <div class="share">
 <div><h2 id="share-title">Made a good one?</h2><p>Propose it: it opens a prefilled GitHub issue. <code>P</code> in the editor does the same.</p></div>
