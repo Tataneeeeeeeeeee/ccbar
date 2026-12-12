@@ -6,7 +6,7 @@ import os
 import sys
 import time
 
-from .helpers import bar, get, join_spaced, text_width
+from .helpers import bar, get, join_spaced, model_forms, text_width
 from .i18n import _, fmt_date, set_time_locale
 from .paths import HISTORY, HOME, WINDOWS
 from .style import seg
@@ -266,9 +266,14 @@ def m_spent(c, o):
         color = "yellow"
     parts = []
     if o.get("period_name", True):
-        word = {"today": _("today"), "week": _("this week"), "7d": _("7 days"),
-                "month": _("this month")}[period]
-        prefix = {"project": _("project"), "model": model_key(c.d) or ("Opus 5.5" if c.sample else "")}
+        model = model_key(c.d) or ("Opus 5.5" if c.sample else "")
+        if o.get("_compact"):  # week, not this week; O5.5, not Opus 5.5
+            word = {"today": _("today", context="short"), "week": _("week"), "7d": _("7d"), "month": _("month")}[period]
+            forms = model_forms(model)
+            model = forms[min(2, len(forms)) - 1] if forms else model
+        else:
+            word = {"today": _("today"), "week": _("this week"), "7d": _("7 days"), "month": _("this month")}[period]
+        prefix = {"project": _("project"), "model": model}
         parts.append([seg(f"{prefix[scope]} {word}" if scope in prefix else word, None, "dim")])
     amount = [seg(f"${v:.2f}", color, o["style"])]
     if budget:

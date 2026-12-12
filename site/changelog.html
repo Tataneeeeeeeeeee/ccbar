@@ -108,6 +108,17 @@ pace the status line and the alert agree. Nothing new is stored: the history fil
 data, and a <code>cmd</code> element of yours shows as <code>‹cmd›</code>, never run. A file that cannot be read, or a theme with a
 mistake, is left out with a short note; with none of yours, the demo says so and goes on.</li>
 </ul>
+<h3 id="changed">Changed<a class="hash" href="#changed" aria-label="Link to this section">#</a></h3>
+<ul>
+<li><strong>Readable short forms on a narrow terminal.</strong> Before cutting anything with <code>…</code>, a row too narrow now gives its
+elements compact forms that still read: the model <code>Opus 5.5</code> becomes <code>Op5.5</code>, <code>O5.5</code>, then <code>O5</code> (for every
+family: <code>S4.6</code>, <code>H4.5</code>…), the effort <code>high</code> becomes <code>hi</code> (<code>élev</code>, <code>alto</code>, <code>hoch</code> in French, Spanish and
+German), <code>25m20s</code> becomes <code>25m</code>, <code>in 152.3k out 9.9k</code> becomes <code>in 152k out 10k</code>, <code>PR #42</code> becomes <code>#42</code>, a branch
+<code>feat/x</code> becomes <code>x</code>, and so on, each element&#x27;s in the <a href="docs/elements.html#narrow-terminals">element reference</a>.
+What is still cut is cut better: a folder or a branch in its middle (<code>narr…orms</code>), a long prefix before its value
+(<code>ses… $1.84</code>), and numbers only after names, since <code>5h 6…</code> reads as another value. So <code>sections</code> at 25 columns
+shows <code>O5</code> where it showed <code>O…</code>.</li>
+</ul>
 <h2 id="262---2026-12-12"><a href="https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.6.1...v2.6.2" rel="noopener">2.6.2</a> - 2026-12-12<a class="hash" href="#262---2026-12-12" aria-label="Link to this section">#</a></h2>
 <p>A security patch: a preview no longer runs the shell commands of a layout whose lines are in the old format.
 Update if you preview layouts from the web or browse the gallery in the editor. Nothing to migrate.</p>
@@ -153,7 +164,7 @@ under the mouse or with its pause button, and stays on the first frame for those
 have the words you type, marks them, and opens the one you pick with the arrows and Enter. It runs in the page
 from an index the site generates: no service, nothing sent anywhere. Without JavaScript the box is not shown.</li>
 </ul>
-<h3 id="changed">Changed<a class="hash" href="#changed" aria-label="Link to this section">#</a></h3>
+<h3 id="changed-1">Changed<a class="hash" href="#changed-1" aria-label="Link to this section">#</a></h3>
 <ul>
 <li><strong>The demo on the home page is readable on a phone.</strong> Where its 92 columns would make the text smaller than
 11px, the terminal plays <code>ccbar demo</code> as it shows in a terminal 44 columns wide instead (ccbar&#x27;s own output at
@@ -243,7 +254,7 @@ sub-folder or from disk, and loads nothing from another site (its two fonts, und
 served with it). A workflow uploads it by SFTP on each release and by hand, only ever into the site&#x27;s <code>ccbar</code>
 folder; <a href="docs/development.html#the-site">Development</a> lists the secrets it needs.</li>
 </ul>
-<h3 id="changed-1">Changed<a class="hash" href="#changed-1" aria-label="Link to this section">#</a></h3>
+<h3 id="changed-2">Changed<a class="hash" href="#changed-2" aria-label="Link to this section">#</a></h3>
 <ul>
 <li><strong><code>--yes</code> is no longer consent to run commands in a terminal.</strong> As for a downloaded layout, <code>ccbar restore --yes</code>
 of a file whose layouts run shell commands asks about them, unless <code>--allow-commands</code>; commands your own layouts
@@ -327,7 +338,7 @@ editor, the Settings view and the first launch in French, Spanish and German, wi
 your language&quot;. <code>tools/screenshots.py</code> makes them from sample data like the English ones, into
 <code>docs/screenshots/&lt;lang&gt;/</code> (<code>fr/editor</code>, or <code>--lang fr</code> for all the French ones), and <code>--check</code> covers them.</li>
 </ul>
-<h3 id="changed-2">Changed<a class="hash" href="#changed-2" aria-label="Link to this section">#</a></h3>
+<h3 id="changed-3">Changed<a class="hash" href="#changed-3" aria-label="Link to this section">#</a></h3>
 <ul>
 <li><strong>Plain <code>ccbar</code> in a folder that has its own layout edits that layout,</strong> as <code>ccbar edit</code> does: the canvas shows
 what Claude Code shows there, the header says <code>◆ folder my-app</code>, and <code>s</code> saves to the folder&#x27;s <code>.ccbar.json</code>.
@@ -373,7 +384,7 @@ before, or pick English, Deutsch, Español or Français whatever the locale. <co
 applies the next time ccbar starts: the status line at its next refresh, the editor when you open it again. A
 language ccbar does not have (<code>CCBAR_LANG=ja</code>) gives English.</li>
 </ul>
-<h3 id="changed-3">Changed<a class="hash" href="#changed-3" aria-label="Link to this section">#</a></h3>
+<h3 id="changed-4">Changed<a class="hash" href="#changed-4" aria-label="Link to this section">#</a></h3>
 <ul>
 <li><strong>The strings live in one table per language,</strong> so that a language can be added as a file. The code holds the
 English text only, <code>_(&quot;you have no theme named &#x27;{name}&#x27;&quot;, name=name)</code>, and <code>src/ccbar/locales/</code> one table per
@@ -431,7 +442,7 @@ their own, both get it, wherever OneDrive moved Documents), creates it if needed
 it says when the execution policy would keep the profile from running. <code>--uninstall</code> takes the block out, and so
 does <code>ccbar uninstall</code>. Tab offers both options after <code>ccbar completion powershell</code>.</li>
 </ul>
-<h3 id="changed-4">Changed<a class="hash" href="#changed-4" aria-label="Link to this section">#</a></h3>
+<h3 id="changed-5">Changed<a class="hash" href="#changed-5" aria-label="Link to this section">#</a></h3>
 <ul>
 <li>The code is now split into modules under <code>src/ccbar/</code>; the single <code>ccbar.py</code> is generated from them
 (<code>python3 tools/bundle.py</code>). Nothing changes for users: <code>ccbar.py</code> is still one complete file, installed and
@@ -465,7 +476,7 @@ shells through <code>TabExpansion2</code> when they are installed: <code>pwsh</c
 <li>Home and End go to the first and last element in the add dialog, and to the top and bottom of the key list (<code>?</code>),
 as they already did in the views and the options.</li>
 </ul>
-<h3 id="changed-5">Changed<a class="hash" href="#changed-5" aria-label="Link to this section">#</a></h3>
+<h3 id="changed-6">Changed<a class="hash" href="#changed-6" aria-label="Link to this section">#</a></h3>
 <ul>
 <li><strong>The key list (<code>?</code>)</strong> lists Home / End and <code>e</code>, and its last line says what is new in 2.2 instead of 2.0. Its
 Lines group moves to the middle column, so that no column gets taller.</li>
@@ -494,7 +505,7 @@ tab, Settings, the key list, the three welcome steps and the quit prompt. It fai
 edge, a French text is cut without <code>…</code> or runs into the next one, the footer loses <code>⏎</code> or esc (or an answer of a
 question), or an English string shows. The same screens are checked in ASCII mode.</li>
 </ul>
-<h3 id="changed-6">Changed<a class="hash" href="#changed-6" aria-label="Link to this section">#</a></h3>
+<h3 id="changed-7">Changed<a class="hash" href="#changed-7" aria-label="Link to this section">#</a></h3>
 <ul>
 <li><strong>Themes is a full view</strong>, like Presets: the built-in themes, yours and the gallery&#x27;s, each with its colors and
 <code>current</code> on yours, the canvas showing the highlighted one (&quot;Previewing dracula on your layout — nothing changes
@@ -565,7 +576,7 @@ and its options; it scrolls on a small terminal.</li>
 <li><strong><code>/</code> searches the list</strong> in the Presets and Themes views, filtering as you type; esc clears the search, then
 closes it.</li>
 </ul>
-<h3 id="changed-7">Changed<a class="hash" href="#changed-7" aria-label="Link to this section">#</a></h3>
+<h3 id="changed-8">Changed<a class="hash" href="#changed-8" aria-label="Link to this section">#</a></h3>
 <ul>
 <li><strong>The bottom line shows the keys for what you are doing</strong> (editing, moving an element, the options, each view
 and dialog) instead of two fixed help lines, with a tip or the last message above it. On a narrow terminal the
@@ -624,7 +635,7 @@ says when it is on.</li>
 <li><strong>The editor in ASCII mode</strong> too: with ASCII only on (or <code>CCBAR_ASCII=1</code>), its boxes, arrows and marks get the
 same stand-ins as the status line, as wide as the original, so nothing moves.</li>
 </ul>
-<h3 id="changed-8">Changed<a class="hash" href="#changed-8" aria-label="Link to this section">#</a></h3>
+<h3 id="changed-9">Changed<a class="hash" href="#changed-9" aria-label="Link to this section">#</a></h3>
 <ul>
 <li><strong>Tested against the real Claude Code</strong>: a weekly CI job starts it, offline and without an account, with ccbar as
 its status line, and checks that what it shows is what ccbar renders, row by row, and that its JSON still has the
@@ -659,7 +670,7 @@ version now does it, once, when the command runs that very <code>ccbar.py</code>
 <li><strong>Usage in the editor</strong> (<code>$</code>): the last 28 days with a bar each, then per project and per model (today, this
 week, this month), with today, this week and this month against your budgets at the top.</li>
 </ul>
-<h3 id="changed-9">Changed<a class="hash" href="#changed-9" aria-label="Link to this section">#</a></h3>
+<h3 id="changed-10">Changed<a class="hash" href="#changed-10" aria-label="Link to this section">#</a></h3>
 <ul>
 <li><strong>The docs are split into pages</strong> in <code>docs/</code>: the editor, elements, colors and themes, usage and budgets, presets
 and projects, commands and configuration, troubleshooting, development. The README keeps the overview, the
@@ -752,7 +763,7 @@ gallery preset (commands never run) and ⏎ keeps it as a preset and loads it.</
 <code>PKGBUILD</code>, a Homebrew formula and <code>packaging/update.sh</code> to point them at a release. Releases attach the
 sdist and the wheel, and can publish to PyPI.</li>
 </ul>
-<h3 id="changed-10">Changed<a class="hash" href="#changed-10" aria-label="Link to this section">#</a></h3>
+<h3 id="changed-11">Changed<a class="hash" href="#changed-11" aria-label="Link to this section">#</a></h3>
 <ul>
 <li>Bars that have the same width at full size keep the same width when they shrink: stacked bars (5h above
 7d) stay lined up in narrow terminals and in the editor&#x27;s width preview.</li>
@@ -797,7 +808,7 @@ upstream and stash entries; each part can be turned off, nothing is shown when c
 the reset, else <code>→ 54%</code>, the usage expected at the reset. Used by the <code>default</code> preset.</li>
 <li><strong>Cost rate</strong> element (<code>burn</code>): session cost per hour, e.g. <code>$4.36/h</code>. Used by <code>default</code> and <code>sections</code>.</li>
 </ul>
-<h3 id="changed-11">Changed<a class="hash" href="#changed-11" aria-label="Link to this section">#</a></h3>
+<h3 id="changed-12">Changed<a class="hash" href="#changed-12" aria-label="Link to this section">#</a></h3>
 <ul>
 <li>When a row is too wide, bars (quotas, context, spend) get narrower first, widest first and down to 5
 columns, before elements are hidden; after hiding, bars get the freed space back. The <code>framed</code> preset now
@@ -816,7 +827,7 @@ presets use it.</p></li>
 and macOS.</p></li>
 <li><p><code>install.sh</code>: <code>CCBAR_REPO</code> to install from another repository.</p></li>
 </ul>
-<h3 id="changed-12">Changed<a class="hash" href="#changed-12" aria-label="Link to this section">#</a></h3>
+<h3 id="changed-13">Changed<a class="hash" href="#changed-13" aria-label="Link to this section">#</a></h3>
 <ul>
 <li>The <code>sections</code> preset uses 10-column quota bars, so both quotas fit on one row from 60 columns.</li>
 </ul>

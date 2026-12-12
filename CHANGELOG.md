@@ -20,6 +20,16 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
   data, and a `cmd` element of yours shows as `‹cmd›`, never run. A file that cannot be read, or a theme with a
   mistake, is left out with a short note; with none of yours, the demo says so and goes on.
 
+### Changed
+- **Readable short forms on a narrow terminal.** Before cutting anything with `…`, a row too narrow now gives its
+  elements compact forms that still read: the model `Opus 5.5` becomes `Op5.5`, `O5.5`, then `O5` (for every
+  family: `S4.6`, `H4.5`…), the effort `high` becomes `hi` (`élev`, `alto`, `hoch` in French, Spanish and
+  German), `25m20s` becomes `25m`, `in 152.3k out 9.9k` becomes `in 152k out 10k`, `PR #42` becomes `#42`, a branch
+  `feat/x` becomes `x`, and so on, each element's in the [element reference](docs/elements.md#narrow-terminals).
+  What is still cut is cut better: a folder or a branch in its middle (`narr…orms`), a long prefix before its value
+  (`ses… $1.84`), and numbers only after names, since `5h 6…` reads as another value. So `sections` at 25 columns
+  shows `O5` where it showed `O…`.
+
 ## [2.6.2] - 2026-12-12
 
 A security patch: a preview no longer runs the shell commands of a layout whose lines are in the old format.

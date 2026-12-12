@@ -335,6 +335,7 @@ class German(English):
             "Repeat": "Wiederholungen",
             "Spaces around": "Abstand drumherum",
             "today": "heute",
+            ("today", "short"): "heute",
             "this week (from Monday)": "diese Woche (ab Montag)",
             "last 7 days": "letzte 7 Tage",
             "this month": "dieser Monat",
@@ -1223,6 +1224,10 @@ class German(English):
             ("high", "effort"): "hoch",
             ("xhigh", "effort"): "hoch+",
             ("max", "effort"): "max",
+            ("lo", "effort, short"): "wenig",
+            ("med", "effort, short"): "mitt",
+            ("hi", "effort, short"): "hoch",
+            ("xhi", "effort, short"): "hoch+",
             "cache": "Cache",
             "warm": "warm",
             "cold": "kalt",
@@ -1235,6 +1240,7 @@ class German(English):
             "Thinking": "Thinking",
             "Shown when extended thinking is on": "Gezeigt, wenn Extended Thinking an ist",
             "thinking": "thinking",
+            "think": "think",
             "Fast mode": "Fast Mode",
             "Shown when fast mode is on": "Gezeigt, wenn der Fast Mode an ist",
             "fast": "fast",
@@ -1830,6 +1836,7 @@ class Spanish(English):
             "Repeat": "Repeticiones",
             "Spaces around": "Espacios alrededor",
             "today": "hoy",
+            ("today", "short"): "hoy",
             "this week (from Monday)": "esta semana (desde el lunes)",
             "last 7 days": "últimos 7 días",
             "this month": "este mes",
@@ -2715,6 +2722,10 @@ class Spanish(English):
             ("high", "effort"): "alto",
             ("xhigh", "effort"): "alto+",
             ("max", "effort"): "máx",
+            ("lo", "effort, short"): "bajo",
+            ("med", "effort, short"): "med",
+            ("hi", "effort, short"): "alto",
+            ("xhi", "effort, short"): "alto+",
             "cache": "caché",
             "warm": "caliente",
             "cold": "fría",
@@ -2727,6 +2738,7 @@ class Spanish(English):
             "Thinking": "Pensamiento",
             "Shown when extended thinking is on": "Se muestra cuando el pensamiento extendido está activado",
             "thinking": "pensando",
+            "think": "pens.",
             "Fast mode": "Modo rápido",
             "Shown when fast mode is on": "Se muestra cuando el modo rápido está activado",
             "fast": "rápido",
@@ -3325,6 +3337,7 @@ class French(English):
             "Repeat": "Répétitions",
             "Spaces around": "Espaces autour",
             "today": "aujourd'hui",
+            ("today", "short"): "auj.",
             "this week (from Monday)": "cette semaine (depuis lundi)",
             "last 7 days": "7 derniers jours",
             "this month": "ce mois",
@@ -4218,6 +4231,10 @@ class French(English):
             ("high", "effort"): "élevé",
             ("xhigh", "effort"): "élevé+",
             ("max", "effort"): "max",
+            ("lo", "effort, short"): "bas",
+            ("med", "effort, short"): "moy",
+            ("hi", "effort, short"): "élev",
+            ("xhi", "effort, short"): "élev+",
             "cache": "cache",
             "warm": "chaud",
             "cold": "froid",
@@ -4230,6 +4247,7 @@ class French(English):
             "Thinking": "Réflexion",
             "Shown when extended thinking is on": "Affiché si la réflexion étendue est active",
             "thinking": "réflexion",
+            "think": "réfl.",
             "Fast mode": "Mode rapide",
             "Shown when fast mode is on": "Affiché si le mode rapide est actif",
             "fast": "rapide",
@@ -5148,12 +5166,56 @@ def fmt_tokens(n):
     return f"{n:.0f}"
 
 
+def fmt_tokens_short(n):
+    """fmt_tokens without its decimal, for a narrow row: 84k, 1.2M."""
+    n = float(n)
+    if n >= 999_500:
+        m = n / 1_000_000
+        return (f"{m:.1f}".rstrip("0").rstrip(".") if m < 9.95 else f"{m:.0f}") + "M"
+    if n >= 1000:
+        return f"{n / 1000:.0f}k"
+    return f"{n:.0f}"
+
+
+# "Opus 5.5", "Sonnet 4.6 (1M context)", "Claude Haiku 4.5": a family, its version, maybe more
+MODEL_NAME = re.compile(r"(?:claude\s+)?([a-z]{3,})[\s-]+(\d+(?:\.\d+)*)(\s*(?:\(.*\)|\[.*\])?)", re.I)
+
+
+def model_forms(name):
+    """The compact forms of a model's name, each shorter than the one before: Opus 5.5 → Op5.5, O5.5, O5 (the
+    first letters of its family, then its version); a context size it names stays until the last two
+    (Opus 4.6 (1M context) → Opus 4.6 1M, Op4.6 1M, O4.6 1M, O4.6, O4). A name ccbar cannot read has none."""
+    m = MODEL_NAME.fullmatch(str(name).strip())
+    if not m:
+        return []
+    family, version, rest = m.groups()
+    size = re.search(r"\b(\d+(?:\.\d+)?[km])\b", rest, re.I)
+    size = " " + size.group(1).upper() if size else ""
+    forms = [f"{family} {version}{size}", family[:2] + version + size,
+             family[:1] + version + size, family[:1] + version, family[:1] + version.split(".")[0]]
+    out = []
+    for form in forms:
+        if text_width(form) < text_width(out[-1] if out else name):
+            out.append(form)
+    return out
+
+
 def fmt_duration(sec):
     sec = int(sec)
     if sec >= 3600:
         return f"{sec // 3600}h{(sec % 3600) // 60:02d}m"
     if sec >= 60:
         return f"{sec // 60}m{sec % 60:02d}s"
+    return f"{sec}s"
+
+
+def fmt_duration_short(sec, level=1):
+    """fmt_duration for a narrow row: 25m (not 25m20s), 1h05 then 1h."""
+    sec = int(sec)
+    if sec >= 3600:
+        return f"{sec // 3600}h" if level > 1 else f"{sec // 3600}h{(sec % 3600) // 60:02d}"
+    if sec >= 60:
+        return f"{sec // 60}m"
     return f"{sec}s"
 
 
@@ -5532,9 +5594,14 @@ def m_spent(c, o):
         color = "yellow"
     parts = []
     if o.get("period_name", True):
-        word = {"today": _("today"), "week": _("this week"), "7d": _("7 days"),
-                "month": _("this month")}[period]
-        prefix = {"project": _("project"), "model": model_key(c.d) or ("Opus 5.5" if c.sample else "")}
+        model = model_key(c.d) or ("Opus 5.5" if c.sample else "")
+        if o.get("_compact"):  # week, not this week; O5.5, not Opus 5.5
+            word = {"today": _("today", context="short"), "week": _("week"), "7d": _("7d"), "month": _("month")}[period]
+            forms = model_forms(model)
+            model = forms[min(2, len(forms)) - 1] if forms else model
+        else:
+            word = {"today": _("today"), "week": _("this week"), "7d": _("7 days"), "month": _("this month")}[period]
+        prefix = {"project": _("project"), "model": model}
         parts.append([seg(f"{prefix[scope]} {word}" if scope in prefix else word, None, "dim")])
     amount = [seg(f"${v:.2f}", color, o["style"])]
     if budget:
@@ -6060,6 +6127,12 @@ def check_alerts(data, cfg, now=None):
 
 
 # A module function takes (ctx, opts) and returns a string, a list of segments, or None (nothing to show).
+# opts["_compact"] (0, then 1, 2…) asks for its compact forms, when a row is too narrow: see module().
+
+
+def compact(o):
+    return int(o.get("_compact") or 0)
+
 
 def field(path, fmt="{}"):
     def fn(c, o):
@@ -6068,8 +6141,16 @@ def field(path, fmt="{}"):
     return fn
 
 
-def flag(path, text):
-    return lambda c, o: text if get(c.d, path) is True else None
+def flag(path, text, short=None):
+    return lambda c, o: (short if short and compact(o) else text) if get(c.d, path) is True else None
+
+
+def m_model(c, o):
+    name = get(c.d, "model.display_name")
+    if name in (None, ""):
+        return None
+    forms = model_forms(name) if compact(o) else []
+    return forms[min(compact(o), len(forms)) - 1] if forms else str(name)
 
 
 def m_output_style(c, o):
@@ -6084,7 +6165,10 @@ def m_vim(c, o):
     col = o["color"]
     if col == "auto":
         col = {"INSERT": "green", "NORMAL": "blue"}.get(mode, "magenta")
-    return [seg(mode, col, o["style"])]
+    text = str(mode)
+    if compact(o):  # INS, then I
+        text = text[:3] if compact(o) == 1 else text[:1]
+    return [seg(text, col, o["style"])]
 
 
 def m_context(c, o):
@@ -6107,7 +6191,9 @@ def m_context(c, o):
     if o.get("pct"):
         parts.append([seg(f"{float(pct):.0f}%", col, o["style"])])
     if o.get("show_tokens") and used is not None and size:
-        parts.append([seg(f"{fmt_tokens(used)}/{fmt_tokens(size)}", None, "dim")])
+        tokens = (f"{fmt_tokens(used)}/{fmt_tokens(size)}", f"{fmt_tokens_short(used)}/{fmt_tokens_short(size)}",
+                  fmt_tokens_short(used))[min(compact(o), 2)]
+        parts.append([seg(tokens, None, "dim")])
     if o.get("forecast"):
         live = [int(c.now), float(pct)]
         minutes = 38 if c.sample else context_forecast(session_points(c, live), c.now)
@@ -6122,7 +6208,10 @@ def m_tokens(c, o):
     tout = get(c.d, "context_window.total_output_tokens")
     if tin is None and tout is None:
         return None
-    return _("in {input} out {output}", input=fmt_tokens(tin or 0), output=fmt_tokens(tout or 0))
+    if compact(o) > 1:  # sent ↑, received ↓, as Claude Code shows them
+        return f"↑{fmt_tokens_short(tin or 0)} ↓{fmt_tokens_short(tout or 0)}"
+    fmt = fmt_tokens_short if compact(o) else fmt_tokens
+    return _("in {input} out {output}", input=fmt(tin or 0), output=fmt(tout or 0))
 
 
 # Claude Code's effort levels in the UI's language, short: the status line counts every column. A level ccbar does
@@ -6130,11 +6219,17 @@ def m_tokens(c, o):
 EFFORT_LABELS = {"low": _("low", context="effort"), "medium": _("medium", context="effort"),
                  "high": _("high", context="effort"), "xhigh": _("xhigh", context="effort"),
                  "max": _("max", context="effort")}
+# ...and as short as they can be, for a narrow row
+EFFORT_SHORT = {"low": _("lo", context="effort, short"), "medium": _("med", context="effort, short"),
+                "high": _("hi", context="effort, short"), "xhigh": _("xhi", context="effort, short"),
+                "max": _("max", context="effort")}
 
 
 def m_effort(c, o):
     level = get(c.d, "effort.level")
-    return None if level in (None, "") else EFFORT_LABELS.get(level, str(level))
+    if level in (None, ""):
+        return None
+    return (EFFORT_SHORT if compact(o) else EFFORT_LABELS).get(level, str(level))
 
 
 def m_cache(c, o):
@@ -6142,10 +6237,12 @@ def m_cache(c, o):
     if not isinstance(pc, dict):
         return None
     warm = bool(pc.get("warm"))
-    txt = _("cache") + " " + (_("warm") if warm else _("cold"))
+    txt = _("warm") if warm else _("cold")
+    if compact(o) < 2:  # warm 91%, without the word
+        txt = _("cache") + " " + txt
     if pc.get("hit_ratio") is not None:
         txt += f" {float(pc['hit_ratio']) * 100:.0f}%"
-    if warm and pc.get("expires_at"):
+    if warm and pc.get("expires_at") and not compact(o):
         txt += f" ({fmt_remaining(pc['expires_at'], c.now)})"
     col = o["color"] if o["color"] != "auto" else ("green" if warm else "gray")
     return [seg(txt, col, o["style"])]
@@ -6153,24 +6250,33 @@ def m_cache(c, o):
 
 def m_cost(c, o):
     v = get(c.d, "cost.total_cost_usd")
-    return None if v is None else f"${float(v):.2f}"
+    if v is None:
+        return None
+    return f"${float(v):.0f}" if compact(o) and float(v) >= 10 else f"${float(v):.2f}"
 
 
 def m_burn(c, o):
     cost, ms = get(c.d, "cost.total_cost_usd"), get(c.d, "cost.total_duration_ms")
     if cost is None or not ms or float(ms) < 60_000:  # meaningless during the first minute
         return None
-    return f"${float(cost) * 3_600_000 / float(ms):.2f}/h"
+    rate = float(cost) * 3_600_000 / float(ms)
+    if compact(o):
+        return f"${rate:.0f}/h" if rate >= 9.95 else f"${rate:.1f}/h"
+    return f"${rate:.2f}/h"
 
 
 def m_duration(c, o):
     v = get(c.d, "cost.total_duration_ms")
-    return None if v is None else fmt_duration(float(v) / 1000)
+    if v is None:
+        return None
+    return fmt_duration_short(float(v) / 1000, compact(o)) if compact(o) else fmt_duration(float(v) / 1000)
 
 
 def m_api_duration(c, o):
     v = get(c.d, "cost.total_api_duration_ms")
-    return None if v is None else "api " + fmt_duration(float(v) / 1000)
+    if v is None:
+        return None
+    return "api " + (fmt_duration_short(float(v) / 1000) if compact(o) else fmt_duration(float(v) / 1000))
 
 
 def m_lines(c, o):
@@ -6178,19 +6284,25 @@ def m_lines(c, o):
     removed = get(c.d, "cost.total_lines_removed")
     if added is None and removed is None:
         return None
-    return [seg(f"+{added or 0}", "green", o["style"]), seg("/", None, "dim"),
-            seg(f"-{removed or 0}", "red", o["style"])]
+    fmt = fmt_tokens_short if compact(o) else (lambda n: str(n))  # +1.2k/-340
+    return [seg(f"+{fmt(added or 0)}", "green", o["style"]), seg("/", None, "dim"),
+            seg(f"-{fmt(removed or 0)}", "red", o["style"])]
 
 
 def _current_dir(c):
     return get(c.d, "workspace.current_dir") or get(c.d, "cwd")
 
 
+def m_version(c, o):
+    v = get(c.d, "version")
+    return None if v in (None, "") else (str(v) if compact(o) else f"v{v}")
+
+
 def m_dir(c, o):
     d = _current_dir(c)
     if not d:
         return None
-    if o.get("full"):
+    if o.get("full") and not compact(o):
         return "~" + d[len(HOME):] if d == HOME or d.startswith(HOME + "/") else d
     return os.path.basename(d.rstrip("/")) or d
 
@@ -6202,7 +6314,19 @@ def uses(cfg, kind):
                for zone in line.values() if isinstance(zone, list) for item in zone)
 
 
+def short_branch(name):
+    """A branch without the part before its last / (feat/narrow-forms → narrow-forms), when what is left says
+    something."""
+    rest = name.rstrip("/").rsplit("/", 1)[-1]
+    return rest if len(rest) >= 3 else name
+
+
 def m_branch(c, o):
+    name = _branch_name(c)
+    return short_branch(name) if name and compact(o) else name
+
+
+def _branch_name(c):
     if c.sample:
         return "main"
     d = _current_dir(c)
@@ -6230,14 +6354,18 @@ def m_git_status(c, o):
         parts.append([seg(f"↑{st['ahead']}", own or "green", o["style"])])
     if o.get("sync") and st["behind"]:
         parts.append([seg(f"↓{st['behind']}", own or "red", o["style"])])
-    if o.get("stash") and st["stash"]:
+    if o.get("stash") and st["stash"] and not (compact(o) and parts):  # the stash goes first, unless it is alone
         parts.append([seg(f"⚑{st['stash']}", own, "dim")])
+    if compact(o) > 1:  # ●3↑1
+        return [s for part in parts for s in part] or None
     return join_spaced(parts) or None
 
 
 def m_repo(c, o):
     owner, name = get(c.d, "workspace.repo.owner"), get(c.d, "workspace.repo.name")
-    return f"{owner}/{name}" if owner and name else None
+    if not (owner and name):
+        return None
+    return str(name) if compact(o) else f"{owner}/{name}"
 
 
 def m_pr(c, o):
@@ -6245,7 +6373,8 @@ def m_pr(c, o):
     if number is None:
         return None
     label = ("!" if get(c.d, "pr.kind") == "mr" else "#") + str(number)
-    out = [seg("PR ", o["color"], o["style"]), seg(label, o["color"], o["style"], get(c.d, "pr.url"))]
+    out = [] if compact(o) else [seg("PR ", o["color"], o["style"])]  # #42 alone
+    out.append(seg(label, o["color"], o["style"], get(c.d, "pr.url")))
     state = {
         "approved": ("✓", "green", ""), "changes_requested": ("✗", "red", ""),
         "pending": ("●", "yellow", ""), "draft": (_("draft"), None, "dim"),
@@ -6270,10 +6399,12 @@ def quota(path, datefmt, key=None):
             parts.append([seg(f"{float(p):3.0f}%" if parts else f"{float(p):.0f}%", col, o["style"])])
         resets = get(c.d, path + ".resets_at")
         if resets and o.get("reset"):
-            when = fmt_date(datetime.datetime.fromtimestamp(float(resets)), o.get("format") or datefmt)
+            fmt = o.get("format") or datefmt
+            fmt = short_date_format(fmt) if compact(o) else fmt
+            when = fmt_date(datetime.datetime.fromtimestamp(float(resets)), fmt)
             parts.append([seg("↻ " + when, None, "dim")])
         if resets and o.get("remaining"):
-            txt = f"{_('in')} {fmt_remaining(resets, c.now)}"
+            txt = fmt_remaining(resets, c.now) if compact(o) else f"{_('in')} {fmt_remaining(resets, c.now)}"
             parts.append([seg(f"({txt})" if o.get("reset") else txt, None, "dim")])
         f = None
         if resets and key and o.get("forecast"):
@@ -6290,8 +6421,19 @@ def quota(path, datefmt, key=None):
     return fn
 
 
+def short_date_format(fmt):
+    """A date format for a narrow row: day and month names abbreviated, no seconds nor century, the day of a
+    reset without its hour (%a %Hh → %a)."""
+    if fmt == "%a %Hh":
+        return "%a"
+    for long, short in (("%A", "%a"), ("%B", "%b"), ("%Y", "%y"), (":%S", ""), ("%S", "")):
+        fmt = fmt.replace(long, short)
+    return fmt
+
+
 def m_clock(c, o):
-    return fmt_date(datetime.datetime.now(), o.get("format") or "%H:%M")
+    fmt = o.get("format") or "%H:%M"
+    return fmt_date(datetime.datetime.now(), short_date_format(fmt) if compact(o) else fmt)
 
 
 def m_text(c, o):
@@ -6357,17 +6499,27 @@ def m_update(c, o):
         new = update_available(c.now)
         if not new:
             return None
-    out = [seg(f"⇡ ccbar {new}", o["color"], o["style"], f"https://github.com/{REPO}/releases/tag/v{new}")]
+    link = f"https://github.com/{REPO}/releases/tag/v{new}"
+    if compact(o):
+        return [seg(f"⇡ {new}", o["color"], o["style"], link)]
+    out = [seg(f"⇡ ccbar {new}", o["color"], o["style"], link)]
     if o.get("how"):
         out += [seg(" "), seg("ccbar update", None, "dim")]
     return out
 
 
-def module(name, desc, fn, opts=(), shorter=None, choices=None, **defaults):
+def module(name, desc, fn, opts=(), shorter=None, choices=None, compact=None, **defaults):
     """shorter: a function of the element's options giving its shorter forms, [{option: value}], each one
-    applied on top of the ones before it: what a row too narrow takes away once nothing in it can be hidden."""
+    applied on top of the ones before it: what a row too narrow takes away once nothing in it can be hidden.
+    compact: the same for its compact forms (Opus 5.5 → Op5.5, high → hi, 25m20s → 25m), which a row takes once
+    every element in it has taken all its shorter forms, before cutting anything with "…"; most are levels()."""
     return {"name": name, "desc": desc, "fn": fn, "opts": list(opts), "choices": choices or {}, "defaults": defaults,
-            "shorter": shorter}
+            "shorter": shorter, "compact": compact, "cut": "end"}
+
+
+def levels(n):
+    """n compact forms: the element's function reads o["_compact"], 1 to n, the higher the shorter."""
+    return lambda o: [{"_compact": k} for k in range(1, n + 1)]
 
 
 def without_bar(o):
@@ -6376,13 +6528,33 @@ def without_bar(o):
 
 
 def quota_shorter(o):
-    """A quota without its time left (when the reset time says it too), its forecast, its reset time, its bar."""
+    """A quota without its time left (when the reset time says it too), its forecast, its reset time, its bar.
+    Without a bar or a percentage, the reset time (or the time left) stays: it is all the quota shows."""
     steps = [{"remaining": False}] if o.get("reset") and o.get("remaining") else []
-    return steps + [{"forecast": False}, {"reset": False, "remaining": False}] + without_bar(o)
+    shows = o.get("pct") or int(o.get("width") or 0) > 0
+    return steps + [{"forecast": False}] + ([{"reset": False, "remaining": False}] if shows else []) + without_bar(o)
 
 
 def context_shorter(o):
-    return [{"forecast": False}, {"show_tokens": False}] + without_bar(o)
+    """The context without its forecast, its tokens (unless they are all it shows) and its bar."""
+    shows = o.get("pct") or int(o.get("width") or 0) > 0
+    return [{"forecast": False}] + ([{"show_tokens": False}] if shows else []) + without_bar(o)
+
+
+def spent_compact(o):
+    """Spent without its forecast, with a shorter period (week, not this week), without its bar, then the amount
+    without the period."""
+    steps = [{"forecast": False}, {"_compact": 1}] + ([{"width": 0}] if int(o.get("width") or 0) > 0 else [])
+    return steps + ([{"period_name": False}] if o.get("period_name", True) else [])
+
+
+def trend_compact(o):
+    """A sparkline of half as many points (4 at least), then without the name of what it shows."""
+    try:
+        points = max(2, int(o.get("points") or 12))
+    except (TypeError, ValueError):
+        points = 12
+    return ([{"points": max(4, points // 2)}] if points > 4 else []) + [{"show_name": False}]
 
 
 QUOTA_OPTS = ["width", "bar", "pct", "reset", "remaining", "format"]
@@ -6391,11 +6563,11 @@ WINDOW_OPTS = QUOTA_OPTS[:5] + ["forecast", "pace"] + QUOTA_OPTS[5:]
 MODULES = {
     # session
     "model": module(_("Model"), _("Model name (Opus 5.5…)"),
-                    field("model.display_name"), color="cyan"),
+                    m_model, compact=levels(5), color="cyan"),
     "effort": module(_("Effort"), _("Reasoning effort (low → max)"),
-                     m_effort, style="dim", join="space"),
+                     m_effort, compact=levels(1), style="dim", join="space"),
     "thinking": module(_("Thinking"), _("Shown when extended thinking is on"),
-                       flag("thinking.enabled", _("thinking")), color="purple"),
+                       flag("thinking.enabled", _("thinking"), _("think")), compact=levels(1), color="purple"),
     "fast": module(_("Fast mode"), _("Shown when fast mode is on"),
                    flag("fast_mode", _("fast")), color="gold"),
     "output_style": module(_("Output style"),
@@ -6406,66 +6578,70 @@ MODULES = {
                       field("session_name"), color="white"),
     "agent": module(_("Agent"), _("Active agent (--agent)"), field("agent.name", "@{}"),
                     color="pink"),
-    "vim": module(_("Vim mode"), _("NORMAL / INSERT / VISUAL"), m_vim, color="auto"),
+    "vim": module(_("Vim mode"), _("NORMAL / INSERT / VISUAL"), m_vim, compact=levels(2), color="auto"),
     "update": module(_("Update"), _("A newer ccbar exists (checked once a day)"),
-                     m_update, ["how"], color="claude", how=False),
-    "version": module(_("Version"), _("Claude Code version"), field("version", "v{}"),
+                     m_update, ["how"], compact=levels(1), color="claude", how=False),
+    "version": module(_("Version"), _("Claude Code version"), m_version, compact=levels(1),
                       style="dim"),
     # context & cost
     "context": module(_("Context"), _("Context window usage"),
                       m_context, ["width", "bar", "pct", "show_tokens", "forecast"],
-                      color="auto", shorter=context_shorter, width=5, bar="pills", pct=True, show_tokens=True,
-                      forecast=False),
+                      color="auto", shorter=context_shorter, compact=levels(2), width=5, bar="pills", pct=True,
+                      show_tokens=True, forecast=False),
     "over200k": module(_("200k warning"),
                        _("Shown when the context exceeds 200k tokens"),
                        flag("exceeds_200k_tokens", ">200k"), color="red", style="bold"),
     "tokens": module(_("Tokens in/out"), _("Session token totals"),
-                     m_tokens, color="blue"),
+                     m_tokens, compact=levels(2), color="blue"),
     "cache": module(_("Prompt cache"), _("Warm/cold, hit ratio, expiry"),
-                    m_cache, color="auto"),
+                    m_cache, compact=levels(2), color="auto"),
     "cost": module(_("Cost"), _("Estimated session cost"), m_cost,
-                   color="yellow"),
+                   compact=levels(1), color="yellow"),
     "burn": module(_("Cost rate"), _("Session cost per hour ($/h)"),
-                   m_burn, color="yellow", style="dim"),
+                   m_burn, compact=levels(1), color="yellow", style="dim"),
     "spent": module(_("Spent"),
                     _("All sessions, this project or this model: today, this week, 7 days or this month"),
-                    m_spent, ["period", "scope", "period_name", "width", "bar", "pct", "forecast"], color="auto",
-                    period="today", scope="all", period_name=True, width=10, bar="blocks", pct=True, forecast=False),
+                    m_spent, ["period", "scope", "period_name", "width", "bar", "pct", "forecast"],
+                    compact=spent_compact, color="auto", period="today", scope="all", period_name=True, width=10,
+                    bar="blocks", pct=True, forecast=False),
     "trend": module(_("Trend"), _("Sparkline ▁▂▅▇ of context, cost rate or a quota over the session"),
-                    m_trend, ["metric", "points", "show_name", "show_value"], color="auto", metric="context",
-                    points=12, show_name=True, show_value=False),
+                    m_trend, ["metric", "points", "show_name", "show_value"], compact=trend_compact,
+                    color="auto", metric="context", points=12, show_name=True, show_value=False),
     "duration": module(_("Duration"), _("Session duration"), m_duration,
-                       style="dim"),
+                       compact=levels(2), style="dim"),
     "api_duration": module(_("API time"), _("Time spent waiting for the API"),
-                           m_api_duration, style="dim"),
-    "lines": module(_("Lines +/-"), _("Lines added / removed"), m_lines),
+                           m_api_duration, compact=levels(1), style="dim"),
+    "lines": module(_("Lines +/-"), _("Lines added / removed"), m_lines, compact=levels(1)),
     # workspace
-    "dir": module(_("Folder"), _("Current folder"), m_dir, ["full"], color="magenta"),
+    "dir": module(_("Folder"), _("Current folder"), m_dir, ["full"],
+                  compact=lambda o: [{"_compact": 1}] if o.get("full") else [], color="magenta"),
     "branch": module(_("Git branch"), _("Current git branch"), m_branch,
-                     color="green", join="space"),
+                     compact=levels(1), color="green", join="space"),
     "git_status": module(_("Git status"),
                          _("Changed files ●, ahead ↑ / behind ↓, stash ⚑"),
-                         m_git_status, ["changes", "sync", "stash"], join="space", changes=True, sync=True, stash=True),
+                         m_git_status, ["changes", "sync", "stash"], compact=levels(2), join="space", changes=True,
+                         sync=True, stash=True),
     "repo": module(_("Repository"), _("owner/name of the origin remote"),
-                   m_repo, style="dim"),
+                   m_repo, compact=levels(1), style="dim"),
     "worktree": module(_("Worktree"), _("Session worktree"), field("worktree.name", "⎇ {}"),
                        color="teal"),
     "pr": module(_("PR"), _("Open PR + review state (clickable)"), m_pr,
-                 color="blue"),
+                 compact=levels(1), color="blue"),
     # limits
     "quota_5h": module(_("5h quota"), _("5-hour window usage + reset"),
-                       quota("rate_limits.five_hour", "%H:%M", "quota_5h"), WINDOW_OPTS, quota_shorter, color="auto",
-                       label="5h", width=20, bar="blocks", pct=True, reset=True, remaining=True, forecast=False,
-                       pace="window", format=""),
+                       quota("rate_limits.five_hour", "%H:%M", "quota_5h"), WINDOW_OPTS, quota_shorter,
+                       compact=levels(1), color="auto", label="5h", width=20, bar="blocks", pct=True, reset=True,
+                       remaining=True, forecast=False, pace="window", format=""),
     "quota_7d": module(_("Weekly quota"), _("Weekly usage + reset"),
                        quota("rate_limits.seven_day", "%a %Hh", "quota_7d"), WINDOW_OPTS, quota_shorter,
-                       color="auto", label=_("7d"), width=20, bar="blocks", pct=True, reset=True, remaining=True,
-                       forecast=False, pace="window", format=""),
+                       compact=levels(1), color="auto", label=_("7d"), width=20, bar="blocks", pct=True, reset=True,
+                       remaining=True, forecast=False, pace="window", format=""),
     "spend": module(_("Spend"), _("Spend vs limit (Claude apps gateway)"),
-                    quota("rate_limits.spend_limit", "%d/%m"), QUOTA_OPTS, quota_shorter, color="auto",
-                    label=_("spend"), width=20, bar="blocks", pct=True, reset=True, remaining=False, format=""),
+                    quota("rate_limits.spend_limit", "%d/%m"), QUOTA_OPTS, quota_shorter, compact=levels(1),
+                    color="auto", label=_("spend"), width=20, bar="blocks", pct=True, reset=True, remaining=False,
+                    format=""),
     # misc
-    "clock": module(_("Clock"), _("Current time"), m_clock, ["format"], style="dim",
+    "clock": module(_("Clock"), _("Current time"), m_clock, ["format"], compact=levels(1), style="dim",
                     format="%H:%M"),
     "text": module(_("Text", context="element"), _("Any fixed text"), m_text, ["text"],
                    text="✻", color="claude"),
@@ -6487,6 +6663,15 @@ MODULES = {
     "deco": module(_("Ornament"), _("A decorative symbol: ✻ ✦ ◆ ● ▸ ★ ░▒▓…"),
                    m_deco, ["symbol", "count"], color="claude", symbol="✻", count=1),
 }
+
+# How the last resort cuts an element with "…" (see _cut_to_fit): a name in its middle (feat…forms: its start and
+# its end tell it from the others), a value only once the names and words of its row are cut (a cut number reads
+# as another: 5h 6…), the others at their end (auth refac…).
+for _key in ("dir", "branch", "repo", "worktree", "agent"):
+    MODULES[_key]["cut"] = "middle"
+for _key in ("context", "over200k", "tokens", "cache", "cost", "burn", "spent", "trend", "duration", "api_duration",
+             "lines", "git_status", "pr", "quota_5h", "quota_7d", "spend", "clock", "version"):
+    MODULES[_key]["cut"] = "value"
 
 # The categories of the add dialog (a), in order: every element of MODULES is in exactly one (a test checks it)
 CATEGORIES = [
@@ -6595,7 +6780,7 @@ def _folder_values(folder):
 
 WHEN_FIELDS = {
     "model": lambda c: [get(c.d, "model.display_name"), get(c.d, "model.id")],
-    "branch": lambda c: [m_branch(c, {})],
+    "branch": lambda c: [_branch_name(c)],
     "dir": lambda c: _folder_values(_current_dir(c)),
     "project": lambda c: _folder_values(project_key(c.d)),
     "effort": lambda c: [get(c.d, "effort.level")],
@@ -7250,18 +7435,23 @@ def _shrink_widths(bars, over, floor=BAR_MIN):
 
 
 def shorter_forms(item):
-    """The element's shorter forms, each one an item (see module() in elements.py), shortest last."""
-    fn = MODULES.get(item.get("type"), {}).get("shorter")
-    out, opts = [], {}
-    for step in fn(item_opts(item)) if fn else ():
-        opts.update(step)
-        out.append(dict(item, **opts))
-    return out
+    """(forms, n): the element's shorter forms then its compact ones, each one an item (see module() in
+    elements.py), shortest last; the first n of them are its shorter forms."""
+    mod = MODULES.get(item.get("type"), {})
+    out, opts, first = [], {}, 0
+    for key in ("shorter", "compact"):
+        fn = mod.get(key)
+        for step in fn(item_opts(item)) if fn else ():
+            opts.update(step)
+            out.append(dict(item, **opts))
+        if key == "shorter":
+            first = len(out)
+    return out, first
 
 
 CUT_MIN = 2  # an element cut to fit keeps at least this many columns, "…" included
 # The narrowest width every built-in preset fits in, in every language: under it, the first row of sections (its
-# titled rule, then the model and the branch cut to CUT_MIN) is wider. A test checks it.
+# titled rule, then the model at its shortest, O5, and the branch cut to CUT_MIN) is wider. A test checks it.
 MIN_WIDTH = 25
 NEVER_CUT = ("rule", "sep", "spacer", "deco", "newline")  # the drawing of a layout: frames, rules, separators
 CUT_LAST = ("text",)  # fixed texts (a frame's corners too) are cut only when nothing else can be
@@ -7284,20 +7474,65 @@ def cut_segs(segs, width):
     return out[:-1] + [(text.rstrip() + "…", color, style, link, bg)]
 
 
+MIDDLE_MIN = 6  # a name cut in its middle keeps at least this many columns of it, else it is cut at its end
+
+
+def cut_middle(segs, width):
+    """A name in `width` columns, cut in its middle (feat…forms: its start and its end tell it from the others),
+    or at its end (cut_segs) when it would keep less than MIDDLE_MIN columns."""
+    over = segs_width(segs) - width
+    if over <= 0:
+        return segs
+    k = max(range(len(segs)), key=lambda n: text_width(segs[n][0]))  # the name, not its prefix or its frame
+    text = segs[k][0]
+    keep = text_width(text) - over - 1
+    if keep < MIDDLE_MIN:
+        return cut_segs(segs, width)
+    head = clip(text, (keep + 1) // 2).rstrip()
+    tail = clip(text[::-1], keep // 2)[::-1].lstrip()
+    return segs[:k] + [(head + "…" + tail,) + tuple(segs[k][1:])] + segs[k + 1:]
+
+
+LABEL_CUT = 3  # a prefix wider than this is cut before the value it names (ses… $1.84, not session…)
+
+
+def cut_element(segs, width, how="end", label=""):
+    """An element in `width` columns: its prefix first when it is long, then the rest, at its end or in its
+    middle (how)."""
+    texts = [s[0] for s in segs]
+    over = segs_width(segs) - width
+    if over > 0 and text_width(label) > LABEL_CUT and label + " " in texts:
+        k = texts.index(label + " ")
+        short = cut_segs([(label,) + tuple(segs[k][1:])], max(CUT_MIN, text_width(label) - over))[0]
+        kept = (short[0] + " ",) + tuple(short[1:])
+        segs = segs[:k] + [kept] + segs[k + 1:]
+    if segs_width(segs) <= width:
+        return segs
+    return cut_middle(segs, width) if how == "middle" else cut_segs(segs, width)
+
+
 def _cut_to_fit(zones, row, over):
     """The last resort for a row still too wide: cut its elements with "…", a column at a time from the widest,
-    never below CUT_MIN; fixed texts only when nothing else is left, the drawing of the layout never."""
+    never below CUT_MIN: names and words first, values (a cut number reads as another: 5h 6…) only when that is
+    not enough, fixed texts only when nothing else is left, the drawing of the layout never."""
     types = {(z, i): it.get("type") for z in ZONES for i, it in row[z]}
+    labels = {(z, i): str(item_opts(it).get("label") or "") for z in ZONES for i, it in row[z]}
     pieces = [p for z in ZONES for p in zones[z] if p["ref"] and not p.get("fill") and not p["ph"]
               and types.get(p["ref"]) not in NEVER_CUT]
-    for last in (False, True):
-        group = [p for p in pieces if (types[p["ref"]] in CUT_LAST) == last]
+
+    def rank(p):
+        kind = types[p["ref"]]
+        return 2 if kind in CUT_LAST else 1 if MODULES[kind].get("cut") == "value" else 0
+
+    for level in (0, 1, 2):
+        group = [p for p in pieces if rank(p) == level]
         while over > 0 and group:
             widths = {k: segs_width(p["segs"]) for k, p in enumerate(group)}
             freed = 0
             for k, w in _shrink_widths(widths, over, CUT_MIN).items():
                 if w < widths[k]:
-                    group[k]["segs"] = cut_segs(group[k]["segs"], w)
+                    ref = group[k]["ref"]
+                    group[k]["segs"] = cut_element(group[k]["segs"], w, MODULES[types[ref]].get("cut"), labels[ref])
                     freed += widths[k] - segs_width(group[k]["segs"])
             if not freed:
                 break
@@ -7310,9 +7545,10 @@ def _fit_row(ctx, cfg, row, width, placeholders, shrink, caps=None, report=None)
     First the bars get narrower (down to BAR_MIN). When that is not enough, the elements of the lowest
     'hide' level are hidden and the bars start again from their own width, so they keep what hiding frees.
     Once nothing is left to hide, the elements that have shorter forms take them, one at a time (a quota loses
-    its time left, then its forecast, its reset time, its bar), the bars starting again each time; then, as a
-    last resort, the elements are cut with "…". So a row is never wider than `width`, down to the narrowest a
-    layout can go (MIN_WIDTH for the built-in presets): a frame stays closed.
+    its time left, then its forecast, its reset time, its bar), the bars starting again each time; then their
+    compact forms, the same way (Opus 5.5 → Op5.5, high → hi, 25m20s → 25m); then, as a last resort, the
+    elements are cut with "…". So a row is never wider than `width`, down to the narrowest a layout can go
+    (MIN_WIDTH for the built-in presets): a frame stays closed.
     caps: {full width: width} bars of that full width start at most that wide (see layout_all).
     report: filled with {full width: [final widths]} of the bars shown.
     """
@@ -7321,8 +7557,11 @@ def _fit_row(ctx, cfg, row, width, placeholders, shrink, caps=None, report=None)
     if caps:
         row = {z: [(i, dict(it, width=caps[full[z, i]]) if caps.get(full.get((z, i))) else it)
                    for i, it in row[z]] for z in ZONES}
-    shorter = {(z, i): shorter_forms(it) for z in ZONES for i, it in row[z]} if shrink else {}
-    taken = dict.fromkeys(shorter, 0)  # how many of its shorter forms each element has taken
+    shorter, first = {}, {}
+    for z in ZONES:
+        for i, it in row[z] if shrink else ():
+            shorter[z, i], first[z, i] = shorter_forms(it)
+    taken = dict.fromkeys(shorter, 0)  # how many of its forms each element has taken
     order = [(z, i) for z in ZONES for i, _it in row[z]]
 
     def done(zones, widths):
@@ -7360,11 +7599,15 @@ def _fit_row(ctx, cfg, row, width, placeholders, shrink, caps=None, report=None)
             low = min(levels)
             hidden |= {(z, i) for z in ZONES for i, it in row[z] if hide_level(it) == low}
             continue
-        # the next shorter form: the least taken first (every quota loses its time left before any its bar),
-        # then the element furthest right
-        forms = [(taken[k], -order.index(k), k) for k in visible if taken.get(k, 0) < len(shorter.get(k, ()))]
+        # the next form: the shorter forms of every element before any compact form, the least taken first
+        # (every quota loses its time left before any its bar), then the element furthest right
+        forms = []
+        for k in visible:
+            if taken.get(k, 0) < len(shorter.get(k, ())):
+                compacting = taken[k] >= first[k]
+                forms.append((compacting, taken[k] - (first[k] if compacting else 0), -order.index(k), k))
         if forms and room < over:
-            k = min(forms)[2]
+            k = min(forms)[3]
             taken[k] += 1
             row = {z: [(i, shorter[k][taken[k] - 1] if (z, i) == k else it) for i, it in row[z]] for z in ZONES}
             cache.pop(k, None)

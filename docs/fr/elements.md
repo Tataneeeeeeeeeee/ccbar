@@ -1,4 +1,4 @@
-<!-- translated from docs/elements.md: source 1a6811dc64f6 -->
+<!-- translated from docs/elements.md: source c0480c362a01 -->
 [ccbar](../../README.fr.md) · [Docs](README.md) · [English](../elements.md)
 
 # Éléments
@@ -453,3 +453,35 @@ Ses valeurs par défaut : `color` `gray`.
 
 Ses valeurs par défaut : `color` `claude`.
 <!-- end generated -->
+
+## Terminaux étroits
+
+Quand une rangée est trop large pour le terminal, ccbar rétrécit ses barres, masque des éléments selon leur niveau **Masquer si étroit**, puis fait prendre aux éléments des formes plus courtes (voir [Terminaux étroits](editor.md#terminaux-étroits) dans la page de l'éditeur). Une fois que chaque élément de la rangée les a prises (un quota sans son temps restant, sa prévision, son heure de reset et sa barre ; le contexte sans sa prévision, ses tokens et sa barre), les éléments prennent les formes compactes ci-dessous, une à la fois en partant de la droite de la rangée, avant que quoi que ce soit ne soit coupé avec `…`. Les mots sont dans la langue de l'interface (l'effort `élevé` devient `élev`, `moyen` devient `moy`).
+
+| Élément | Formes compactes, dans l'ordre |
+| --- | --- |
+| `model` | `Opus 5.5` → `Op5.5` → `O5.5` → `O5`, et de même pour toutes les familles : `Sonnet 4.6 (1M context)` → `Sonnet 4.6 1M` → `So4.6 1M` → `S4.6 1M` → `S4.6` → `S4`. Un nom qui n'est pas une famille et une version est seulement coupé |
+| `effort` | `bas`, `moyen`, `élevé`, `élevé+`, `max` → `bas`, `moy`, `élev`, `élev+`, `max` |
+| `thinking` | `réflexion` → `réfl.` |
+| `vim` | `INSERT` → `INS` → `I` |
+| `update` | `⇡ ccbar 2.7.0 ccbar update` → `⇡ 2.7.0` |
+| `version` | `v2.1.300` → `2.1.300` |
+| `context` | ses tokens, quand c'est tout ce qu'il affiche : `84.0k/200.0k` → `84k/200k` → `84k` |
+| `tokens` | `ent. 152.3k sort. 9.9k` → `ent. 152k sort. 10k` → `↑152k ↓10k` |
+| `cache` | `cache chaud 91% (40m)` → `cache chaud 91%` → `chaud 91%` |
+| `cost` | `$12.40` → `$12` (sous 10 $, `$1.84` reste) |
+| `burn` | `$4.36/h` → `$4.4/h` (`$11/h` à partir de 10 $) |
+| `spent` | `cette semaine $58.10 → $157` → `cette semaine $58.10` → `semaine $58.10` (`Opus 5.5 aujourd'hui` → `O5.5 auj.`) → sans sa barre → `$58.10` |
+| `trend` | la moitié de ses points (4 au moins) → sans son nom (`ctx`) |
+| `duration` | `25m20s` → `25m` ; `1h06m` → `1h06` → `1h` |
+| `api_duration` | `api 10m10s` → `api 10m` |
+| `lines` | `+1234/-23` → `+1k/-23` |
+| `dir` | avec **Chemin complet**, le nom du dossier seul |
+| `branch` | `feat/narrow-forms` → `narrow-forms` |
+| `git_status` | `●3 ↑1 ⚑1` → `●3 ↑1` (le stash part, sauf s'il est seul) → `●3↑1` |
+| `repo` | `acme/my-app` → `my-app` |
+| `pr` | `PR #42 ✓` → `#42 ✓` |
+| `quota_5h`, `quota_7d`, `spend` | sans barre ni pourcentage, le reset reste : `↻ dim. 01h` → `↻ dim.`, `(dans 3j11h)` → `(3j11h)` |
+| `clock` | noms des jours et des mois abrégés, sans les secondes : `samedi 10:09:23` → `sam. 10:09` |
+
+En dernier recours, les éléments sont coupés avec `…`, une colonne à la fois en partant du plus large. Les noms et les mots d'abord : un dossier, une branche, un dépôt, un worktree ou un agent en son milieu (`narr…orms` : son début et sa fin le distinguent des autres), et un préfixe de plus de 3 colonnes avant la valeur qu'il nomme (`ses… $1.84`, pas `session…`). Les nombres (quotas, contexte, coût, durées…) ne sont coupés que si ça ne suffit pas, car un nombre coupé se lit comme un autre (`5h 6…`), les textes fixes après eux, et jamais les séparateurs, les traits ni les ornements.
