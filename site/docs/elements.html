@@ -450,51 +450,44 @@
 </tbody>
 </table></div>
 <p>Its own defaults: <code>color</code> <code>claude</code>.</p>
+<h2 id="narrow-terminals">Narrow terminals<a class="hash" href="#narrow-terminals" aria-label="Link to this section">#</a></h2>
+<p>When a row is too wide for the terminal, ccbar makes its bars narrower, hides elements by their <strong>Hide if narrow</strong> level, then has elements take shorter forms (see <a href="editor.html#narrow-terminals">Narrow terminals</a> in the editor&#x27;s page). Once every element of the row has taken those (a quota without its time left, forecast, reset time and bar; the context without its forecast, tokens and bar), elements take the compact forms below, one at a time from the right of the row, before anything is cut with <code>…</code>. The words are in the interface&#x27;s language (the effort <code>élev</code> in French, <code>alto</code> in Spanish, <code>hoch</code> in German).</p>
+<div class="table" role="region" tabindex="0" aria-label="Table: Element, Compact forms, in order"><table>
+<thead><tr><th>Element</th><th>Compact forms, in order</th></tr></thead>
+<tbody>
+<tr><td><code>model</code></td><td><code>Opus 5.5</code> → <code>Op5.5</code> → <code>O5.5</code> → <code>O5</code>, and the same for every family: <code>Sonnet 4.6 (1M context)</code> → <code>Sonnet 4.6 1M</code> → <code>So4.6 1M</code> → <code>S4.6 1M</code> → <code>S4.6</code> → <code>S4</code>. A name that is not a family and a version is only cut</td></tr>
+<tr><td><code>effort</code></td><td><code>low</code>, <code>medium</code>, <code>high</code>, <code>xhigh</code>, <code>max</code> → <code>lo</code>, <code>med</code>, <code>hi</code>, <code>xhi</code>, <code>max</code></td></tr>
+<tr><td><code>thinking</code></td><td><code>thinking</code> → <code>think</code></td></tr>
+<tr><td><code>vim</code></td><td><code>INSERT</code> → <code>INS</code> → <code>I</code></td></tr>
+<tr><td><code>update</code></td><td><code>⇡ ccbar 2.7.0 ccbar update</code> → <code>⇡ 2.7.0</code></td></tr>
+<tr><td><code>version</code></td><td><code>v2.1.300</code> → <code>2.1.300</code></td></tr>
+<tr><td><code>context</code></td><td>its tokens, when they are all it shows: <code>84.0k/200.0k</code> → <code>84k/200k</code> → <code>84k</code></td></tr>
+<tr><td><code>tokens</code></td><td><code>in 152.3k out 9.9k</code> → <code>in 152k out 10k</code> → <code>↑152k ↓10k</code></td></tr>
+<tr><td><code>cache</code></td><td><code>cache warm 91% (40m)</code> → <code>cache warm 91%</code> → <code>warm 91%</code></td></tr>
+<tr><td><code>cost</code></td><td><code>$12.40</code> → <code>$12</code> (under $10, <code>$1.84</code> stays)</td></tr>
+<tr><td><code>burn</code></td><td><code>$4.36/h</code> → <code>$4.4/h</code> (<code>$11/h</code> from $10)</td></tr>
+<tr><td><code>spent</code></td><td><code>this week $58.10 → $157</code> → <code>this week $58.10</code> → <code>week $58.10</code> (<code>Opus 5.5 today</code> → <code>O5.5 today</code>) → without its bar → <code>$58.10</code></td></tr>
+<tr><td><code>trend</code></td><td>half its points (4 at least) → without its name (<code>ctx</code>)</td></tr>
+<tr><td><code>duration</code></td><td><code>25m20s</code> → <code>25m</code>; <code>1h06m</code> → <code>1h06</code> → <code>1h</code></td></tr>
+<tr><td><code>api_duration</code></td><td><code>api 10m10s</code> → <code>api 10m</code></td></tr>
+<tr><td><code>lines</code></td><td><code>+1234/-23</code> → <code>+1k/-23</code></td></tr>
+<tr><td><code>dir</code></td><td>with <strong>Full path</strong>, the folder&#x27;s name alone</td></tr>
+<tr><td><code>branch</code></td><td><code>feat/narrow-forms</code> → <code>narrow-forms</code></td></tr>
+<tr><td><code>git_status</code></td><td><code>●3 ↑1 ⚑1</code> → <code>●3 ↑1</code> (the stash goes, unless it is all there is) → <code>●3↑1</code></td></tr>
+<tr><td><code>repo</code></td><td><code>acme/my-app</code> → <code>my-app</code></td></tr>
+<tr><td><code>pr</code></td><td><code>PR #42 ✓</code> → <code>#42 ✓</code></td></tr>
+<tr><td><code>quota_5h</code>, <code>quota_7d</code>, <code>spend</code></td><td>without a bar or a percentage, the reset stays: <code>↻ Sun 01h</code> → <code>↻ Sun</code>, <code>(in 3d11h)</code> → <code>(3d11h)</code></td></tr>
+<tr><td><code>clock</code></td><td>day and month names abbreviated, no seconds: <code>Saturday 10:09:23</code> → <code>Sat 10:09</code></td></tr>
+</tbody>
+</table></div>
+<p>The last resort then cuts elements with <code>…</code>, a column at a time from the widest. Names and words go first: a folder, a branch, a repository, a worktree or an agent in its middle (<code>narr…orms</code>: its start and its end tell it from the others), and a prefix longer than 3 columns before the value it names (<code>ses… $1.84</code>, not <code>session…</code>). Numbers (quotas, context, cost, durations…) are cut only when that is not enough, since a cut number reads as another (<code>5h 6…</code>), fixed texts after them, and separators, rules and ornaments never.</p>
 <nav class="pager" aria-label="Previous and next pages"><a rel="prev" class="prev" href="editor.html">← editor</a><a rel="next" class="next" href="themes.html">themes →</a></nav>
 </article>
 <aside class="toc" aria-labelledby="toc-title">
 <p class="label" id="toc-title">on this page</p>
 <ul>
 <li class="l1"><a href="#elements">Elements</a></li>
-<li class="l3"><a href="#options-every-element-has">Options every element has</a></li>
-<li class="l3"><a href="#model">model</a></li>
-<li class="l3"><a href="#effort">effort</a></li>
-<li class="l3"><a href="#thinking">thinking</a></li>
-<li class="l3"><a href="#fast">fast</a></li>
-<li class="l3"><a href="#output_style">output_style</a></li>
-<li class="l3"><a href="#session">session</a></li>
-<li class="l3"><a href="#agent">agent</a></li>
-<li class="l3"><a href="#vim">vim</a></li>
-<li class="l3"><a href="#update">update</a></li>
-<li class="l3"><a href="#version">version</a></li>
-<li class="l3"><a href="#context">context</a></li>
-<li class="l3"><a href="#over200k">over200k</a></li>
-<li class="l3"><a href="#tokens">tokens</a></li>
-<li class="l3"><a href="#cache">cache</a></li>
-<li class="l3"><a href="#cost">cost</a></li>
-<li class="l3"><a href="#burn">burn</a></li>
-<li class="l3"><a href="#spent">spent</a></li>
-<li class="l3"><a href="#trend">trend</a></li>
-<li class="l3"><a href="#duration">duration</a></li>
-<li class="l3"><a href="#api_duration">api_duration</a></li>
-<li class="l3"><a href="#lines">lines</a></li>
-<li class="l3"><a href="#dir">dir</a></li>
-<li class="l3"><a href="#branch">branch</a></li>
-<li class="l3"><a href="#git_status">git_status</a></li>
-<li class="l3"><a href="#repo">repo</a></li>
-<li class="l3"><a href="#worktree">worktree</a></li>
-<li class="l3"><a href="#pr">pr</a></li>
-<li class="l3"><a href="#quota_5h">quota_5h</a></li>
-<li class="l3"><a href="#quota_7d">quota_7d</a></li>
-<li class="l3"><a href="#spend">spend</a></li>
-<li class="l3"><a href="#clock">clock</a></li>
-<li class="l3"><a href="#text">text</a></li>
-<li class="l3"><a href="#cmd">cmd</a></li>
-<li class="l3"><a href="#spacer">spacer</a></li>
-<li class="l3"><a href="#newline">newline</a></li>
-<li class="l3"><a href="#rule">rule</a></li>
-<li class="l3"><a href="#sep">sep</a></li>
-<li class="l3"><a href="#deco">deco</a></li>
+<li class="l2"><a href="#narrow-terminals">Narrow terminals</a></li>
 </ul>
 </aside>
 </div>

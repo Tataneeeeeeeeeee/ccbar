@@ -1,6 +1,7 @@
 """Text width and clipping, number formats, reading Claude Code's JSON, git, and the render context."""
 
 import os
+import re
 import subprocess
 import time
 import unicodedata
@@ -59,12 +60,56 @@ def fmt_tokens(n):
     return f"{n:.0f}"
 
 
+def fmt_tokens_short(n):
+    """fmt_tokens without its decimal, for a narrow row: 84k, 1.2M."""
+    n = float(n)
+    if n >= 999_500:
+        m = n / 1_000_000
+        return (f"{m:.1f}".rstrip("0").rstrip(".") if m < 9.95 else f"{m:.0f}") + "M"
+    if n >= 1000:
+        return f"{n / 1000:.0f}k"
+    return f"{n:.0f}"
+
+
+# "Opus 5.5", "Sonnet 4.6 (1M context)", "Claude Haiku 4.5": a family, its version, maybe more
+MODEL_NAME = re.compile(r"(?:claude\s+)?([a-z]{3,})[\s-]+(\d+(?:\.\d+)*)(\s*(?:\(.*\)|\[.*\])?)", re.I)
+
+
+def model_forms(name):
+    """The compact forms of a model's name, each shorter than the one before: Opus 5.5 → Op5.5, O5.5, O5 (the
+    first letters of its family, then its version); a context size it names stays until the last two
+    (Opus 4.6 (1M context) → Opus 4.6 1M, Op4.6 1M, O4.6 1M, O4.6, O4). A name ccbar cannot read has none."""
+    m = MODEL_NAME.fullmatch(str(name).strip())
+    if not m:
+        return []
+    family, version, rest = m.groups()
+    size = re.search(r"\b(\d+(?:\.\d+)?[km])\b", rest, re.I)
+    size = " " + size.group(1).upper() if size else ""
+    forms = [f"{family} {version}{size}", family[:2] + version + size,
+             family[:1] + version + size, family[:1] + version, family[:1] + version.split(".")[0]]
+    out = []
+    for form in forms:
+        if text_width(form) < text_width(out[-1] if out else name):
+            out.append(form)
+    return out
+
+
 def fmt_duration(sec):
     sec = int(sec)
     if sec >= 3600:
         return f"{sec // 3600}h{(sec % 3600) // 60:02d}m"
     if sec >= 60:
         return f"{sec // 60}m{sec % 60:02d}s"
+    return f"{sec}s"
+
+
+def fmt_duration_short(sec, level=1):
+    """fmt_duration for a narrow row: 25m (not 25m20s), 1h05 then 1h."""
+    sec = int(sec)
+    if sec >= 3600:
+        return f"{sec // 3600}h" if level > 1 else f"{sec // 3600}h{(sec % 3600) // 60:02d}"
+    if sec >= 60:
+        return f"{sec // 60}m"
     return f"{sec}s"
 
 

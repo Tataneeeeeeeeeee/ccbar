@@ -56,10 +56,13 @@ class Narrow(unittest.TestCase):
         self.assertEqual(self.row(self.ITEMS, 21), "Opus 5.5 | 25m20s")
 
     def test_level_0_is_never_hidden(self):
-        # it is cut with "…" instead, a column at a time from the widest element, to fit
+        # it takes its compact forms instead, from the right, then is cut with "…"
         self.assertEqual(self.row(self.ITEMS, 17), "Opus 5.5 | 25m20s")
-        self.assertEqual(self.row(self.ITEMS, 16), "Opus 5… | 25m20s")
-        self.assertEqual(self.row(self.ITEMS, 10), "Op… | 25m…")
+        self.assertEqual(self.row(self.ITEMS, 16), "Opus 5.5 | 25m")
+        self.assertEqual(self.row(self.ITEMS, 13), "Op5.5 | 25m")
+        self.assertEqual(self.row(self.ITEMS, 10), "O5.5 | 25m")
+        self.assertEqual(self.row(self.ITEMS, 9), "O5 | 25m")
+        self.assertEqual(self.row(self.ITEMS, 7), "O5 | 2…")
 
     def test_right_zone_and_gap_count(self):
         right = [{"type": "pr", "hide": 1}]
@@ -84,10 +87,15 @@ class Narrow(unittest.TestCase):
         self.assertEqual(len([p for p in placed if p["ref"]]), 2)
 
     def test_each_element_is_rendered_once(self):
-        # hiding lays the row out again, but must not run the elements again (a cmd element is a process)
+        # hiding lays the row out again, but must not run the elements again (a cmd element is a process): only
+        # an element that takes a shorter or compact form is rendered again, once per form
+        items = self.ITEMS + [{"type": "text", "text": "fixed"}]
         with mock.patch.object(ccbar, "render_item", side_effect=ccbar.render_item) as spy:
-            self.row(self.ITEMS, 10)
-        self.assertEqual(spy.call_count, len(self.ITEMS))
+            self.row(items, 10)
+        types = [call.args[1]["type"] for call in spy.call_args_list]
+        self.assertEqual({t: types.count(t) for t in ("effort", "cost", "lines", "text")},
+                         {"effort": 1, "cost": 1, "lines": 1, "text": 1})
+        self.assertGreater(types.count("model"), 1)  # Op5.5, O5.5, O5
 
 
 class ShrinkBars(unittest.TestCase):
@@ -245,8 +253,8 @@ class ShorterForms(unittest.TestCase):
     def test_the_drawing_of_a_layout_is_not_cut(self):
         items = [{"type": "text", "text": "[["}, {"type": "model"}, {"type": "sep", "symbol": "┃"},
                  {"type": "text", "text": "a fixed text"}]
-        self.assertEqual(self.row(items, 25), "[[ | Opus… ┃ a fixed text")  # the fixed texts last
-        self.assertEqual(self.row(items, 18), "[[ | O… ┃ a fixed…")  # the separators never
+        self.assertEqual(self.row(items, 25), "[[ | Op5.5 ┃ a fixed text")  # the fixed texts last
+        self.assertEqual(self.row(items, 18), "[[ | O5 ┃ a fixed…")  # the separators never
 
     def test_cut_segs(self):
         segs = [ccbar.seg("5h ", None, "dim"), ccbar.seg("█████", "red")]
@@ -263,17 +271,120 @@ class ShorterForms(unittest.TestCase):
         self.assertIn("(in 3d11h)", "".join(t for p in placed for t, *_rest in p["segs"]))
 
 
+class CompactForms(unittest.TestCase):
+    """After the shorter forms, the compact ones (Opus 5.5 → Op5.5, high → hi, 25m20s → 25m), before any "…"."""
+
+    def forms(self, item, data=None):
+        """What the element shows in full, then in each of its compact forms."""
+        cfg = ccbar.normalize_config({"lines": [ccbar.make_line([item])]})
+        with frozen_time():
+            ctx = ccbar.Ctx(data or ccbar.sample_data(), cfg, "", data is None)
+            forms, first = ccbar.shorter_forms(item)
+            items = [item] + forms[first:]
+            return ["".join(t for t, *_rest in ccbar.render_item(ctx, it) or []) for it in items]
+
+    def test_model_names(self):
+        self.assertEqual(ccbar.model_forms("Opus 5.5"), ["Op5.5", "O5.5", "O5"])
+        self.assertEqual(ccbar.model_forms("Sonnet 4"), ["So4", "S4"])
+        self.assertEqual(ccbar.model_forms("Haiku 4.5"), ["Ha4.5", "H4.5", "H4"])
+        self.assertEqual(ccbar.model_forms("Fable 1.2"), ["Fa1.2", "F1.2", "F1"])
+        self.assertEqual(ccbar.model_forms("Claude Opus 4.1"), ["Opus 4.1", "Op4.1", "O4.1", "O4"])
+        self.assertEqual(ccbar.model_forms("Opus 4.6 (1M context)"),
+                         ["Opus 4.6 1M", "Op4.6 1M", "O4.6 1M", "O4.6", "O4"])
+        for name in ("GPT-4o", "Claude 3.5 Sonnet", "claude-opus-4-1", "Opus", "my local model"):
+            self.assertEqual(ccbar.model_forms(name), [], name)  # cut with "…", as before
+
+    def test_each_element(self):
+        with frozen_time():
+            data = ccbar.sample_data()
+        data.update(version="2.1.300", cost=dict(data["cost"], total_cost_usd=12.4, total_duration_ms=4_000_000,
+                                                  total_lines_added=1234))
+        expected = {
+            "model": ["Opus 5.5", "Op5.5", "O5.5", "O5", "O5", "O5"],
+            "effort": ["high", "hi"],
+            "thinking": ["thinking", "think"],
+            "tokens": ["in 152.3k out 9.9k", "in 152k out 10k", "↑152k ↓10k"],
+            "cache": ["cache warm 91% (40m)", "cache warm 91%", "warm 91%"],
+            "cost": ["$12.40", "$12"],
+            "burn": ["$11.16/h", "$11/h"],
+            "duration": ["1h06m", "1h06", "1h"],
+            "api_duration": ["api 10m10s", "api 10m"],
+            "lines": ["+1234/-23", "+1k/-23"],
+            "git_status": ["●3 ↑1 ⚑1", "●3 ↑1", "●3↑1"],
+            "repo": ["acme/my-app", "my-app"],
+            "pr": ["PR #42 ✓", "#42 ✓"],
+            "version": ["v2.1.300", "2.1.300"],
+            "vim": ["INSERT", "INS", "I"],
+        }
+        for kind, forms in expected.items():
+            with self.subTest(kind):
+                self.assertEqual(self.forms({"type": kind}, data if kind != "git_status" else None), forms)
+        self.assertEqual(self.forms({"type": "dir", "full": True})[1], "my-app")
+        self.assertEqual(self.forms({"type": "context", "pct": False, "width": 0}),
+                         ["84.0k/200.0k", "84k/200k", "84k"])  # its tokens, when they are all it shows
+        self.assertEqual(self.forms({"type": "quota_7d", "pct": False, "width": 0})[-1], "7d ↻ Sun")  # its reset day
+        self.assertRegex(self.forms({"type": "clock", "format": "%A %H:%M:%S"})[1], r"^\w{3} \d\d:\d\d$")  # Sat 10:09
+        self.assertEqual(self.forms({"type": "spent", "period": "week", "forecast": True}),
+                         ["this week $58.10 → $157", "this week $58.10", "week $58.10", "week $58.10", "$58.10"])
+        self.assertEqual(self.forms({"type": "spent", "scope": "model"})[2], "O5.5 today $8.20")
+        self.assertEqual(self.forms({"type": "trend", "show_value": True}),
+                         ["ctx ▁▁▂▂▂▂▃▃▃▃▄▄ 42%", "ctx ▁▂▂▃▃▄ 42%", "▁▂▂▃▃▄ 42%"])
+        self.assertEqual(self.forms({"type": "update", "how": True})[1], f"⇡ {self.forms({'type': 'update'})[0][8:]}")
+
+    def test_a_branch_loses_its_prefix_then_is_cut_in_its_middle(self):
+        self.assertEqual(ccbar.short_branch("feat/narrow-forms"), "narrow-forms")
+        self.assertEqual(ccbar.short_branch("dependabot/npm/lodash-4.17"), "lodash-4.17")
+        self.assertEqual(ccbar.short_branch("fix/ui"), "fix/ui")  # ui alone says too little
+        self.assertEqual(ccbar.cut_middle([ccbar.seg("narrow-forms")], 9), [ccbar.seg("narr…orms")])
+        self.assertEqual(ccbar.cut_middle([ccbar.seg("on ", None, "dim"), ccbar.seg("narrow-forms")], 12),
+                         [ccbar.seg("on ", None, "dim"), ccbar.seg("narr…orms")])
+        self.assertEqual(ccbar.cut_middle([ccbar.seg("my-app")], 5), [ccbar.seg("my-a…")])  # too short to cut there
+
+    def test_effort_levels_in_every_language(self):
+        """The short effort levels are translated, no two the same, none longer than the level in full."""
+        for code, module in LANGS.items():
+            with self.subTest(code):
+                short, full = module.EFFORT_SHORT, module.EFFORT_LABELS
+                self.assertEqual(set(short), set(full))
+                self.assertEqual(len(set(short.values())), len(short))
+                for level in full:
+                    self.assertLessEqual(module.text_width(short[level]), module.text_width(full[level]))
+
+    def row(self, items, width):
+        cfg = {"separator": " | ", "lines": [ccbar.make_line(items)]}
+        return plain(render(cfg, width)).rstrip("\n")
+
+    def test_a_long_prefix_is_cut_before_its_value(self):
+        row = self.row([{"type": "cost", "label": "session"}, {"type": "model"}], 16)
+        self.assertEqual(row, "sess… $1.84 | O5")  # not session… | O5
+
+    def test_values_are_cut_after_names(self):
+        row = self.row([{"type": "dir"}, {"type": "quota_5h", "width": 0, "reset": False}], 11)
+        self.assertEqual(row, "m… | 5h 63%")  # not my-a… | 5h 6…
+
+
 # Every built-in preset in each language: a translated text is often longer than the English (dans 3j11h)
 LANGS = {"en": ccbar}
 LANGS.update((code, load(f"ccbar_widths_{code}", {"CCBAR_LANG": code})) for code in ccbar.LANGUAGES if code != "en")
 FRAMES = {"╭": "╮", "│": "│", "├": "┤", "╰": "╯"}
 
 
+_ROWS = {}
+
+
 def rows_at(module, layout, width):
     """The rows of a layout rendered by `module` (a copy of ccbar in a language) at `width`, without colors."""
-    cfg = module.normalize_config(dict(layout, width=width))
-    with frozen_time():
-        return plain(module.render_text(module.sample_data(), cfg, "", sample=True)).splitlines()
+    key = (id(module), repr(layout), width)
+    if key not in _ROWS:
+        cfg = module.normalize_config(dict(layout, width=width))
+        with frozen_time():
+            _ROWS[key] = plain(module.render_text(module.sample_data(), cfg, "", sample=True)).splitlines()
+    return _ROWS[key]
+
+
+# How many elements of the built-in presets ccbar 2.6.1 cut with "…", in every language: (preset, width): count.
+# Only the first row of sections, at its narrowest (O… m…, then Opus… main): the others never cut anything.
+CUT_IN_2_6_1 = {("sections", w): 2 if w <= 27 else 1 for w in range(25, 33)}
 
 
 class Invariants(unittest.TestCase):
@@ -291,11 +402,27 @@ class Invariants(unittest.TestCase):
                                 self.assertEqual(row[-1:], FRAMES[row[0]])
                                 self.assertEqual(module.text_width(row), width)
 
+    def test_compact_forms_cut_less(self):
+        """At no width does a built-in preset have more elements cut with "…" than in 2.6.1, in any language, and
+        the model of sections keeps a form of its own (O5, O5.5, Op5.5) instead of O… or Opus…"""
+        for code, module in LANGS.items():
+            for name in module.BUILTIN_PRESETS:
+                layout = module.read_preset(name)
+                for width in range(ccbar.MIN_WIDTH, 141):
+                    rows = rows_at(module, layout, width)
+                    with self.subTest(lang=code, preset=name, width=width):
+                        cuts = sum(row.count("…") for row in rows)
+                        self.assertLessEqual(cuts, CUT_IN_2_6_1.get((name, width), 0), rows)
+                        if name == "sections" and width <= 32:  # where 2.6.1 cut it: O…, Op…, Opus…
+                            model = rows[0].split(" session ")[1].strip("─ ").split(" ─")[0]
+                            self.assertIn(model, ["O5", "O5.5", "Op5.5", "Opus 5.5"])
+        self.assertEqual(rows_at(ccbar, ccbar.read_preset("sections"), 25)[0], "── session ── O5 ────  m…")
+
     def test_min_width_is_the_narrowest_every_built_in_preset_fits(self):
         too_wide = [name for name in ccbar.BUILTIN_PRESETS
                     if any(ccbar.text_width(row) > ccbar.MIN_WIDTH - 1
                            for row in rows_at(ccbar, ccbar.read_preset(name), ccbar.MIN_WIDTH - 1))]
-        self.assertEqual(too_wide, ["sections"])  # its first row: a titled rule, the model and the branch cut
+        self.assertEqual(too_wide, ["sections"])  # its first row: a titled rule, the model at O5, the branch cut
 
     def test_rows_fit_the_width(self):
         """Every preset, built-in or in the gallery, with and without budgets: no row is wider than the width."""

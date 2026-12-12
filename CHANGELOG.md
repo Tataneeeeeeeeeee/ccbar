@@ -6,6 +6,11 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 ## [Unreleased]
 
 ### Added
+- **`ccbar demo --mine`: your own presets and themes in the tour.** `--mine` adds your saved presets (not
+  `autosave`, the layout ccbar keeps on a load) and your themes after the built-in and gallery ones, labelled
+  "your preset" and "your theme"; `--only-mine` shows only yours and downloads nothing. Always with the sample
+  data, and a `cmd` element of yours shows as `‹cmd›`, never run. A file that cannot be read, or a theme with a
+  mistake, is left out with a short note; with none of yours, the demo says so and goes on.
 - **A richer gallery on the site.** The gallery page shows every preset and theme ccbar offers, the built-in ones
   too, each with its command (`ccbar load NAME` or `gallery/NAME`, `ccbar theme use NAME` or `theme add
   gallery/NAME`). Each preset can be shown in any theme, live: its status line is ccbar's own output as text, not
@@ -13,6 +18,21 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
   shades and has a "try it on the presets" button. Filters show the presets or the themes, the built-in ones or
   the gallery's, or those whose name or description has the words typed. Without JavaScript every card shows, each
   preset in its own colors. The page is lighter too: about 9 KB compressed, where its screenshots weighed 580 KB.
+
+### Changed
+- **Readable short forms on a narrow terminal.** Before cutting anything with `…`, a row too narrow now gives its
+  elements compact forms that still read: the model `Opus 5.5` becomes `Op5.5`, `O5.5`, then `O5` (for every
+  family: `S4.6`, `H4.5`…), the effort `high` becomes `hi` (`élev`, `alto`, `hoch` in French, Spanish and
+  German), `25m20s` becomes `25m`, `in 152.3k out 9.9k` becomes `in 152k out 10k`, `PR #42` becomes `#42`, a branch
+  `feat/x` becomes `x`, and so on, each element's in the [element reference](docs/elements.md#narrow-terminals).
+  What is still cut is cut better: a folder or a branch in its middle (`narr…orms`), a long prefix before its value
+  (`ses… $1.84`), and numbers only after names, since `5h 6…` reads as another value. So `sections` at 25 columns
+  shows `O5` where it showed `O…`.
+
+### Fixed
+- **A command in a line of the old format is no longer run where commands are shown as `‹cmd›`.** A layout whose
+  line is a plain list (the format before zones) kept its `cmd` elements in `ccbar preview URL`, `ccbar demo` and
+  the editor's previews of a gallery preset; they are now shown as `‹cmd›` too, as in a line with zones.
 
 ## [2.6.1] - 2026-12-11
 

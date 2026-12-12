@@ -91,7 +91,8 @@ ccbar themes          list the themes, yours too (ccbar theme new|add|use|delete
 ccbar theme new|add|use|delete NAME  make, install, use or delete a theme of yours
 ccbar preview NAME    preview a preset without loading it (--theme NAME to try a theme)
 ccbar demo            show every preset and theme in turn, the gallery&#x27;s too, with sample data
-                      (--presets or --themes only, --delay SECONDS, --loop, --no-gallery)
+                      (--presets or --themes only, --delay SECONDS, --loop, --no-gallery,
+                      --mine: yours too, --only-mine: yours only)
 ccbar project         which config applies in this folder (a .ccbar.json here or above)
 ccbar project init [PRESET]  create ./.ccbar.json from your layout or a preset
 ccbar trust [FILE]    let a project&#x27;s .ccbar.json run its commands
@@ -112,8 +113,10 @@ ccbar path            print the config file path</code></pre><button type="butto
 <div class="copyable"><pre tabindex="0"><code class="language-sh">ccbar demo                  # everything, a step every 4 seconds; Ctrl-C stops
 ccbar demo --themes         # only the themes (--presets: only the presets)
 ccbar demo --delay 2 --loop # faster, and again from the start until Ctrl-C
-ccbar demo --no-gallery     # only the built-in ones, without the network</code></pre><button type="button" class="copy" aria-label="Copy the code" hidden>copy</button></div>
+ccbar demo --no-gallery     # only the built-in ones, without the network
+ccbar demo --mine           # your own presets and themes too (--only-mine: only yours)</code></pre><button type="button" class="copy" aria-label="Copy the code" hidden>copy</button></div>
 <p>In a terminal, each step takes the screen, which comes back as it was at the end or on Ctrl-C. Piped or written to a file (<code>ccbar demo | less -R</code>), every step is printed once, one after the other, without waiting. Without network, or when the gallery cannot be downloaded, it shows the built-in presets and themes and says so. A gallery preset&#x27;s commands are never run (gallery presets contain none, and a <code>cmd</code> element would show as <code>‹cmd›</code>). It follows the terminal&#x27;s width, <code>NO_COLOR</code> and the ASCII mode, as the status line does.</p>
+<p>Your own presets and themes are left out, unless you ask: <code>--mine</code> adds them, after the built-in and gallery ones of their kind, labelled &quot;your preset&quot; and &quot;your theme&quot;; <code>--only-mine</code> shows only yours, and downloads nothing. Your presets are the ones you saved (<code>ccbar presets</code> lists them), without <code>autosave</code>, the layout ccbar keeps when you load another, which is not one you chose to keep. They show with the sample data too, never your sessions, and <strong>the demo never runs a command</strong>: a <code>cmd</code> element of yours shows as <code>‹cmd›</code>, as a gallery preset&#x27;s does. A preset file that cannot be read, or a theme with a mistake (<code>ccbar themes</code> names it), is left out with a short note; when you have none, the demo says so and goes on with the others. It combines with the rest: <code>ccbar demo --only-mine --themes</code> goes through your themes only.</p>
 <h2 id="tab-completion">Tab completion<a class="hash" href="#tab-completion" aria-label="Link to this section">#</a></h2>
 <p><code>ccbar completion bash|zsh|fish|powershell</code> prints a completion script: commands, options, and the names of your presets and themes where a command takes one (<code>ccbar load &lt;Tab&gt;</code>, <code>--theme &lt;Tab&gt;</code>), files too where a command takes a file. Turn it on once:</p>
 <div class="copyable"><pre tabindex="0"><code class="language-sh">ccbar completion bash &gt; ~/.local/share/bash-completion/completions/ccbar     # bash

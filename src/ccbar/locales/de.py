@@ -210,6 +210,7 @@ class German(English):
             "Repeat": "Wiederholungen",
             "Spaces around": "Abstand drumherum",
             "today": "heute",
+            ("today", "short"): "heute",
             "this week (from Monday)": "diese Woche (ab Montag)",
             "last 7 days": "letzte 7 Tage",
             "this month": "dieser Monat",
@@ -277,8 +278,20 @@ class German(English):
 
             # src/ccbar/demo.py
             "--delay takes a number of seconds, such as 2.5": "--delay erwartet Sekunden, etwa 2.5",
-            "usage: ccbar demo [--presets] [--themes] [--delay SECONDS] [--loop] [--no-gallery]":
-                "Aufruf: ccbar demo [--presets] [--themes] [--delay SEKUNDEN] [--loop] [--no-gallery]",
+            "usage: ccbar demo [--presets] [--themes] [--delay SECONDS] [--loop] [--no-gallery] "
+            "[--mine | --only-mine]":
+                "Aufruf: ccbar demo [--presets] [--themes] [--delay SEKUNDEN] [--loop] [--no-gallery] "
+                "[--mine | --only-mine]",
+            "the gallery could not be downloaded: it is left out": "die Galerie ließ sich nicht laden: sie fehlt",
+            "you have no presets or themes of your own": "du hast keine eigenen Presets oder Themes",
+            "you have no presets of your own": "du hast keine eigenen Presets",
+            "you have no themes of your own": "du hast keine eigenen Themes",
+            "your preset {names} cannot be read: left out": "dein Preset {names} ist nicht lesbar: ausgelassen",
+            "your presets {names} cannot be read: left out": "deine Presets {names} sind nicht lesbar: ausgelassen",
+            "your theme {names} has mistakes: left out": "dein Theme {names} hat Fehler: ausgelassen",
+            "your themes {names} have mistakes: left out": "deine Themes {names} haben Fehler: ausgelassen",
+            "your preset": "dein Preset",
+            "your theme": "dein Theme",
             "the gallery could not be downloaded: built-in presets and themes only":
                 "die Galerie ließ sich nicht laden: nur die eingebauten Presets und Themes",
             "built-in preset": "eingebautes Preset",
@@ -1071,6 +1084,10 @@ class German(English):
             ("high", "effort"): "hoch",
             ("xhigh", "effort"): "hoch+",
             ("max", "effort"): "max",
+            ("lo", "effort, short"): "wenig",
+            ("med", "effort, short"): "mitt",
+            ("hi", "effort, short"): "hoch",
+            ("xhi", "effort, short"): "hoch+",
             "cache": "Cache",
             "warm": "warm",
             "cold": "kalt",
@@ -1083,6 +1100,7 @@ class German(English):
             "Thinking": "Thinking",
             "Shown when extended thinking is on": "Gezeigt, wenn Extended Thinking an ist",
             "thinking": "thinking",
+            "think": "think",
             "Fast mode": "Fast Mode",
             "Shown when fast mode is on": "Gezeigt, wenn der Fast Mode an ist",
             "fast": "fast",
