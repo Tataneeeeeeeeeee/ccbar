@@ -117,6 +117,19 @@ class Downloaded(unittest.TestCase):
                 self.assertIn("risky", shown)
                 self.assertIn("‹cmd›", shown)
 
+    def test_demo_of_yours(self):
+        # ccbar demo --mine / --only-mine: your saved presets are shown with the sample data, their commands too
+        for name, layout in FORMATS.items():
+            ccbar.write_json(ccbar.preset_path("risky"), layout)
+            for flag in ("--mine", "--only-mine"):
+                with self.subTest(name, flag=flag), serve({}), no_command(), frozen_time():
+                    out = io.StringIO()
+                    ccbar.run_demo(ccbar.demo_options(["--presets", "--no-gallery", flag]), out=out, tty=False)
+                    shown = plain(out.getvalue())
+                    self.assertIn("risky  your preset", shown)
+                    self.assertIn("‹cmd›", shown)
+                    self.assertNotIn("touch pwned", shown)
+
     def test_share_refuses_them(self):
         # ccbar share, and the gallery's check of a submission, which renders it only when it has no problem
         for name, layout in FORMATS.items():

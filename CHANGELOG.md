@@ -20,11 +20,6 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
   data, and a `cmd` element of yours shows as `‹cmd›`, never run. A file that cannot be read, or a theme with a
   mistake, is left out with a short note; with none of yours, the demo says so and goes on.
 
-### Fixed
-- **A command in a line of the old format is no longer run where commands are shown as `‹cmd›`.** A layout whose
-  line is a plain list (the format before zones) kept its `cmd` elements in `ccbar preview URL`, `ccbar demo` and
-  the editor's previews of a gallery preset; they are now shown as `‹cmd›` too, as in a line with zones.
-
 ## [2.6.2] - 2026-12-12
 
 A security patch: a preview no longer runs the shell commands of a layout whose lines are in the old format.
