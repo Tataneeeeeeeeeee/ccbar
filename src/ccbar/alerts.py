@@ -13,15 +13,15 @@ from .config import write_json
 from .helpers import get
 from .i18n import _, fmt_date
 from .paths import HISTORY, WINDOWS
-from .usage import (_point, budget_for, context_forecast, context_since_compaction, day_key, fmt_minutes, fmt_money,
-                    forecast, locked, period_bounds, read_history, spent)
+from .usage import (QUOTA_WINDOWS, _point, budget_for, context_forecast, context_since_compaction, day_key, fmt_minutes,
+                    fmt_money, fmt_span, history_points, locked, period_bounds, quota_forecast, read_history, spent)
 
 
 # One desktop notification when a quota reaches the alert level or a budget is passed, or when a quota or the
-# context will be full within alert_ahead minutes at the current pace: once per quota window, budget period or
-# context (a session, until it is compacted), whatever the number of sessions (the state is in the history, under
-# its lock). There is no custom command on purpose: settings can come from a project's .ccbar.json, which never
-# runs anything.
+# context will be full within alert_ahead minutes at the current pace (a quota's: the alert_pace setting, computed as
+# its element's pace option): once per quota window, budget period or context (a session, until it is compacted),
+# whatever the number of sessions (the state is in the history, under its lock). There is no custom command on
+# purpose: settings can come from a project's .ccbar.json, which never runs anything.
 
 # A Windows toast from Windows PowerShell (on every Windows 10 and 11). The message comes from CCBAR_MESSAGE,
 # never from the script's text, and the toast is sent as PowerShell, an app Windows already knows.
@@ -77,8 +77,10 @@ def due_alerts(data, cfg, h, now):
     """[(key, window, message)] of the alerts that apply now, sent or not."""
     out = []
     level, ahead = setting_num(cfg, "alert_at"), setting_num(cfg, "alert_ahead")
-    for key, path, name, length in (("quota_5h", "rate_limits.five_hour", _("5h quota"), 5 * 3600),
-                                    ("quota_7d", "rate_limits.seven_day", _("Weekly quota"), 7 * 86400)):
+    pace = cfg.get("alert_pace") or "sooner"
+    points = history_points(h, data.get("session_id"), _point(data, now)) if ahead > 0 and pace != "window" else []
+    for key, name in (("quota_5h", _("5h quota")), ("quota_7d", _("Weekly quota"))):
+        path, span = QUOTA_WINDOWS[key][0], QUOTA_WINDOWS[key][3]
         try:
             pct = float(get(data, path + ".used_percentage"))
         except (TypeError, ValueError):
@@ -89,10 +91,16 @@ def due_alerts(data, cfg, h, now):
         except (TypeError, ValueError, OverflowError, OSError):
             window, when = day_key(now), None
         if level <= 0 or pct < level:  # under the alert level (which says more): maybe full soon at this pace
-            minutes = full_in(forecast(pct, resets, now, length), now) if ahead > 0 and when else None
+            f = quota_forecast(key, pct, resets, now, points, pace) if ahead > 0 and when else None
+            minutes = full_in(f, now)
             if minutes is not None and minutes <= ahead:
-                out.append(("ahead_" + key, window, _("{name} full in ~{time} at this pace ({pct}% now)",
-                                                      name=name, time=fmt_minutes(minutes), pct=format(pct, ".0f"))))
+                values = {"name": name, "time": fmt_minutes(minutes), "pct": format(pct, ".0f")}
+                if f[2] == "window":
+                    message = _("{name} full in ~{time} at this pace ({pct}% now)", **values)
+                else:
+                    message = _("{name} full in ~{time} at the pace of the last {span} ({pct}% now)",
+                                span=fmt_span(span), **values)
+                out.append(("ahead_" + key, window, message))
             continue
         fmt = "%H:%M" if key == "quota_5h" else "%a %H:%M"
         message = _("{name} at {pct}%", name=name, pct=format(pct, ".0f"))
@@ -115,7 +123,8 @@ def due_alerts(data, cfg, h, now):
 
 
 def full_in(f, now):
-    """Minutes until a quota's forecast (usage.forecast) says it is full, or None when it is not before the reset."""
+    """Minutes until a quota's forecast (usage.quota_forecast) says it is full, or None when it is not before the
+    reset."""
     return (f[1] - now) / 60 if f and f[0] == "full" else None
 
 
@@ -126,13 +135,10 @@ def context_alert(data, h, now, ahead):
     sid = data.get("session_id")
     if not isinstance(sid, str):
         return []
-    sess = h["sessions"].get(sid)
-    points = list(sess.get("points") or []) if isinstance(sess, dict) else []
     live = _point(data, now)
     if live[1] is None:
         return []
-    if not points or live[0] > points[-1][0]:
-        points.append(live)
+    points = history_points(h, sid, live)
     minutes = context_forecast(points, now)
     if minutes is None or minutes > ahead:
         return []

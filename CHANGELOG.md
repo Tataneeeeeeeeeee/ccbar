@@ -6,6 +6,14 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 ## [Unreleased]
 
 ### Added
+- **A recent pace for the quota forecasts.** The 5-hour and weekly forecasts used the pace since the window
+  started, so after a quiet start a sudden burst showed late. The quotas' new **Pace** option (`pace`) chooses:
+  `window` (the default, unchanged), `recent` (the slope of the last 30 minutes for the 5-hour quota, the last 3
+  hours for the weekly one, from the minute points the usage history already keeps for the session; it needs 10
+  minutes or an hour of them) or `sooner` (whichever is full first). The alerts that warn ahead get the same choice
+  in the settings, **Pace** (`alert_pace`), `sooner` by default: a burst now warns early, as
+  `5h quota full in ~40 min at the pace of the last 30 min (52% now)`. One function makes both, so under the same
+  pace the status line and the alert agree. Nothing new is stored: the history files stay as they are.
 - **`ccbar demo --mine`: your own presets and themes in the tour.** `--mine` adds your saved presets (not
   `autosave`, the layout ccbar keeps on a load) and your themes after the built-in and gallery ones, labelled
   "your preset" and "your theme"; `--only-mine` shows only yours and downloads nothing. Always with the sample
