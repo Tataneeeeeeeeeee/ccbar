@@ -84,7 +84,12 @@ class Demo(unittest.TestCase):
     # -- what it shows
     def test_options(self):
         opts = ccbar.demo_options([])
-        self.assertEqual(opts, dict(presets=True, themes=True, delay=ccbar.DEMO_DELAY, loop=False, gallery=True))
+        self.assertEqual(opts, dict(presets=True, themes=True, delay=ccbar.DEMO_DELAY, loop=False, gallery=True,
+                                    mine=False, only_mine=False))
+        self.assertEqual((ccbar.demo_options(["--mine"])["mine"], ccbar.demo_options(["--mine"])["only_mine"]),
+                         (True, False))
+        self.assertEqual((ccbar.demo_options(["--only-mine"])["mine"], ccbar.demo_options(["--only-mine"])["only_mine"]),
+                         (True, True))
         self.assertEqual(ccbar.demo_options(["--themes"])["presets"], False)
         self.assertEqual(ccbar.demo_options(["--presets"])["themes"], False)
         self.assertTrue(all(ccbar.demo_options(["--presets", "--themes"])[k] for k in ("presets", "themes")))
@@ -204,6 +209,125 @@ class Demo(unittest.TestCase):
         self.assertIn("Nice]0;owned [2Jlayoutsecond line", out)
         self.assertNotIn("\033]0;", out)
 
+    # -- yours: --mine and --only-mine
+    def write_mine(self):
+        """Your saved presets and themes: a command in each line format, the autosave, broken files."""
+        cmd = {"type": "cmd", "command": "touch pwned"}
+        ccbar.write_json(ccbar.preset_path("solo"), {"lines": [{"left": [{"type": "model"}, cmd]}]})
+        ccbar.write_json(ccbar.preset_path("old-style"), {"lines": [[{"type": "text", "text": "legacy"}, cmd]]})
+        ccbar.write_json(ccbar.preset_path("autosave"), {"lines": [{"left": [{"type": "text", "text": "kept"}]}]})
+        ccbar.write_json(ccbar.preset_path("no-lines"), {"theme": "nord"})
+        with open(ccbar.preset_path("garbled"), "w", encoding="utf-8") as f:
+            f.write("{not json")
+        ccbar.write_json(ccbar.theme_path("brume"), {"base": "nord", "colors": {"red": "#e8594a"}})
+        ccbar.write_json(ccbar.theme_path("smudged"), {"base": "nowhere", "colors": {"red": "red-ish"}})
+
+    def test_mine_adds_yours_after_the_others(self):
+        self.write_mine()
+        steps, notes = ccbar.demo_steps(mine=True)
+        got = [(s["kind"], s["source"], s["name"]) for s in steps]
+        self.assertEqual(got[:len(ccbar.BUILTIN_PRESETS)], [("preset", "built-in", n) for n in ccbar.BUILTIN_PRESETS])
+        mine = [step for step in got if step[1] == "mine"]
+        self.assertEqual(mine, [("preset", "mine", "old-style"), ("preset", "mine", "solo"), ("theme", "mine", "brume")])
+        self.assertEqual(got.index(("preset", "mine", "solo")) + 1, got.index(("theme", "built-in", "none")))
+        self.assertEqual(got[-1], ("theme", "mine", "brume"))
+        self.assertEqual(notes, ["your presets garbled, no-lines cannot be read: left out",
+                                 "your theme smudged has mistakes: left out"])
+        self.assertEqual(ccbar.demo_steps()[0], [s for s in steps if s["source"] != "mine"], "not without --mine")
+
+    def test_mine_piped(self):
+        self.write_mine()
+        with mock.patch.object(ccbar.subprocess, "run", side_effect=AssertionError("a command ran")), \
+                mock.patch.object(ccbar.subprocess, "Popen", side_effect=AssertionError("a command ran")):
+            out = self.main("--mine", "--no-gallery")
+        shown = plain(out)
+        rows = shown.splitlines()
+        self.assertIn("solo  your preset", rows)
+        self.assertIn("old-style  your preset", rows)
+        self.assertIn("brume  your theme", rows)
+        self.assertNotIn("autosave", shown)  # the layout ccbar kept on a load, not a preset you saved
+        self.assertNotIn("kept", shown)
+        self.assertEqual(shown.count("‹cmd›"), 2, "a command is shown, in either line format, never run")
+        self.assertNotIn("touch pwned", shown)
+        self.assertIn("legacy", shown)
+        self.assertIn("(your presets garbled, no-lines cannot be read: left out)", shown)
+        self.assertIn("(your theme smudged has mistakes: left out)", shown)
+        self.assertNotIn("Traceback", shown)
+        self.assertIn("\033[38;2;232;89;74m", out)  # brume's own red
+        for code in ("\033[?1049h", "\033[2J"):
+            self.assertNotIn(code, out)
+
+    def test_mine_never_your_data(self):
+        self.write_mine()
+        ccbar.write_json(ccbar.LAST_INPUT, {"model": {"display_name": "Secret Model 9"},
+                                            "cost": {"total_cost_usd": 987.65}})
+        shown = plain(self.main("--only-mine"))
+        self.assertNotIn("Secret Model", shown)
+        self.assertNotIn("987.65", shown)
+        self.assertIn("$1.84", shown)
+
+    def test_only_mine(self):
+        self.write_mine()
+        with mock.patch.object(ccbar, "http_get", side_effect=AssertionError("downloaded")):
+            steps, notes = ccbar.demo_steps(mine=True, only_mine=True)
+            shown = plain(self.main("--only-mine", "--themes"))
+        self.assertEqual([(s["kind"], s["name"]) for s in steps],
+                         [("preset", "old-style"), ("preset", "solo"), ("theme", "brume")])
+        self.assertEqual(len(notes), 2)
+        self.assertIn("brume  your theme", shown.splitlines())
+        self.assertNotIn("your preset", shown)  # --themes: no preset, no note about them
+        self.assertNotIn("built-in", shown)
+        self.assertNotIn("gallery theme", shown)
+
+    def test_mine_terminal(self):
+        self.write_mine()
+        out, clock = self.run_tty("--only-mine", "--delay", "1")
+        self.assertEqual(out.count("\033[H\033[2J"), 3)
+        self.assertIn("1/3 · sample data", plain(out))
+        self.assertEqual(plain(out).count("(your theme smudged has mistakes: left out)"), 4)  # each step, and after
+        self.assertIn("\033[?25h\033[?1049l", out)
+
+    def test_mine_none_saved(self):
+        shown = plain(self.main("--mine", "--no-gallery"))
+        self.assertIn("(you have no presets or themes of your own)", shown)
+        self.assertIn("framed", shown)  # and the rest goes on
+        self.assertIn("(you have no themes of your own)", plain(self.main("--mine", "--themes", "--no-gallery")))
+        ccbar.write_json(ccbar.theme_path("brume"), {"base": "nord"})
+        ccbar.write_json(ccbar.preset_path("autosave"), {"lines": []})  # not one of yours
+        shown = plain(self.main("--mine", "--no-gallery"))
+        self.assertIn("(you have no presets of your own)", shown)
+        self.assertNotIn("themes of your own", shown)
+        os.remove(ccbar.theme_path("brume"))
+        self.assertEqual(plain(self.main("--only-mine")), "(you have no presets or themes of your own)\n")
+        out, clock = self.run_tty("--only-mine")
+        self.assertEqual(plain(out), "(you have no presets or themes of your own)\n")  # no screen taken
+        self.assertEqual(clock.sleeps, [])
+
+    def test_mine_offline(self):
+        self.write_mine()
+        with mock.patch.object(ccbar, "http_get", side_effect=offline):
+            shown = plain(self.main("--mine"))
+        self.assertIn("(the gallery could not be downloaded: it is left out)", shown)
+        self.assertIn("solo  your preset", shown.splitlines())
+
+    def test_mine_a_file_gone_during_the_tour(self):
+        self.write_mine()
+        steps = ccbar.demo_steps(mine=True, only_mine=True)[0]
+        os.remove(ccbar.preset_path("solo"))
+        self.assertIsNone(ccbar.shown_step(steps[1], {}, {}))
+        self.assertIn("legacy", plain(ccbar.shown_step(steps[0], {}, {})))
+
+    def test_an_old_format_line_never_runs_its_command(self):
+        # a gallery preset whose line is a plain list (the old format): its cmd is shown as ‹cmd› too
+        risky = {"lines": [[{"type": "model"}, {"type": "cmd", "command": "touch pwned"}]]}
+        layout = ccbar.without_commands(risky)
+        self.assertEqual(layout["lines"][0][1], {"type": "text", "text": "‹cmd›", "style": "dim"})
+        self.assertEqual(ccbar.layout_commands(layout), [])
+        self.assertEqual(risky["lines"][0][1]["type"], "cmd", "a copy")
+        for odd in ({"lines": "x"}, {"lines": [None, 3, {"left": "x"}]}, {}):
+            self.assertEqual(ccbar.without_commands(odd), odd)
+
+
     # -- without the gallery
     def test_offline_built_in_ones_and_a_note(self):
         with mock.patch.object(ccbar, "http_get", side_effect=offline) as get:
@@ -298,9 +422,11 @@ class Demo(unittest.TestCase):
 
     def test_completion(self):
         self.assertIn("demo", ccbar.completions([]))
-        self.assertEqual(set(ccbar.completions(["demo"])), {"--presets", "--themes", "--delay", "--loop", "--no-gallery"})
+        self.assertEqual(set(ccbar.completions(["demo"])),
+                         {"--presets", "--themes", "--delay", "--loop", "--no-gallery", "--mine", "--only-mine"})
         self.assertEqual(ccbar.completions(["demo", "--delay"]), [])
         self.assertIn("ccbar demo", ccbar.USAGE)
+        self.assertIn("--only-mine", ccbar.USAGE)
 
 
 if __name__ == "__main__":

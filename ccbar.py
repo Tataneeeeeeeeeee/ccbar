@@ -20,7 +20,8 @@ Usage:
   ccbar theme new|add|use|delete NAME  make, install, use or delete a theme of yours
   ccbar preview NAME    preview a preset without loading it (--theme NAME to try a theme)
   ccbar demo            show every preset and theme in turn, the gallery's too, with sample data
-                        (--presets or --themes only, --delay SECONDS, --loop, --no-gallery)
+                        (--presets or --themes only, --delay SECONDS, --loop, --no-gallery,
+                        --mine: yours too, --only-mine: yours only)
   ccbar project         which config applies in this folder (a .ccbar.json here or above)
   ccbar project init [PRESET]  create ./.ccbar.json from your layout or a preset
   ccbar trust [FILE]    let a project's .ccbar.json run its commands
@@ -406,8 +407,20 @@ class German(English):
 
             # src/ccbar/demo.py
             "--delay takes a number of seconds, such as 2.5": "--delay erwartet Sekunden, etwa 2.5",
-            "usage: ccbar demo [--presets] [--themes] [--delay SECONDS] [--loop] [--no-gallery]":
-                "Aufruf: ccbar demo [--presets] [--themes] [--delay SEKUNDEN] [--loop] [--no-gallery]",
+            "usage: ccbar demo [--presets] [--themes] [--delay SECONDS] [--loop] [--no-gallery] "
+            "[--mine | --only-mine]":
+                "Aufruf: ccbar demo [--presets] [--themes] [--delay SEKUNDEN] [--loop] [--no-gallery] "
+                "[--mine | --only-mine]",
+            "the gallery could not be downloaded: it is left out": "die Galerie ließ sich nicht laden: sie fehlt",
+            "you have no presets or themes of your own": "du hast keine eigenen Presets oder Themes",
+            "you have no presets of your own": "du hast keine eigenen Presets",
+            "you have no themes of your own": "du hast keine eigenen Themes",
+            "your preset {names} cannot be read: left out": "dein Preset {names} ist nicht lesbar: ausgelassen",
+            "your presets {names} cannot be read: left out": "deine Presets {names} sind nicht lesbar: ausgelassen",
+            "your theme {names} has mistakes: left out": "dein Theme {names} hat Fehler: ausgelassen",
+            "your themes {names} have mistakes: left out": "deine Themes {names} haben Fehler: ausgelassen",
+            "your preset": "dein Preset",
+            "your theme": "dein Theme",
             "the gallery could not be downloaded: built-in presets and themes only":
                 "die Galerie ließ sich nicht laden: nur die eingebauten Presets und Themes",
             "built-in preset": "eingebautes Preset",
@@ -1889,8 +1902,20 @@ class Spanish(English):
 
             # src/ccbar/demo.py
             "--delay takes a number of seconds, such as 2.5": "--delay toma un número de segundos, como 2.5",
-            "usage: ccbar demo [--presets] [--themes] [--delay SECONDS] [--loop] [--no-gallery]":
-                "uso: ccbar demo [--presets] [--themes] [--delay SEGUNDOS] [--loop] [--no-gallery]",
+            "usage: ccbar demo [--presets] [--themes] [--delay SECONDS] [--loop] [--no-gallery] "
+            "[--mine | --only-mine]":
+                "uso: ccbar demo [--presets] [--themes] [--delay SEGUNDOS] [--loop] [--no-gallery] "
+                "[--mine | --only-mine]",
+            "the gallery could not be downloaded: it is left out": "no se pudo descargar la galería: se deja fuera",
+            "you have no presets or themes of your own": "no tienes presets ni temas propios",
+            "you have no presets of your own": "no tienes presets propios",
+            "you have no themes of your own": "no tienes temas propios",
+            "your preset {names} cannot be read: left out": "tu preset {names} no se puede leer: se deja fuera",
+            "your presets {names} cannot be read: left out": "tus presets {names} no se pueden leer: se dejan fuera",
+            "your theme {names} has mistakes: left out": "tu tema {names} tiene errores: se deja fuera",
+            "your themes {names} have mistakes: left out": "tus temas {names} tienen errores: se dejan fuera",
+            "your preset": "tu preset",
+            "your theme": "tu tema",
             "the gallery could not be downloaded: built-in presets and themes only":
                 "no se pudo descargar la galería: solo los presets y temas incluidos",
             "built-in preset": "preset incluido",
@@ -3372,8 +3397,22 @@ class French(English):
 
             # src/ccbar/demo.py
             "--delay takes a number of seconds, such as 2.5": "--delay prend un nombre de secondes, comme 2.5",
-            "usage: ccbar demo [--presets] [--themes] [--delay SECONDS] [--loop] [--no-gallery]":
-                "usage : ccbar demo [--presets] [--themes] [--delay SECONDES] [--loop] [--no-gallery]",
+            "usage: ccbar demo [--presets] [--themes] [--delay SECONDS] [--loop] [--no-gallery] "
+            "[--mine | --only-mine]":
+                "usage : ccbar demo [--presets] [--themes] [--delay SECONDES] [--loop] [--no-gallery] "
+                "[--mine | --only-mine]",
+            "the gallery could not be downloaded: it is left out":
+                "la galerie n'a pas pu être téléchargée : elle est laissée de côté",
+            "you have no presets or themes of your own": "tu n'as ni preset ni thème à toi",
+            "you have no presets of your own": "tu n'as pas de preset à toi",
+            "you have no themes of your own": "tu n'as pas de thème à toi",
+            "your preset {names} cannot be read: left out": "ton preset {names} ne peut pas être lu : laissé de côté",
+            "your presets {names} cannot be read: left out":
+                "tes presets {names} ne peuvent pas être lus : laissés de côté",
+            "your theme {names} has mistakes: left out": "ton thème {names} a des erreurs : laissé de côté",
+            "your themes {names} have mistakes: left out": "tes thèmes {names} ont des erreurs : laissés de côté",
+            "your preset": "ton preset",
+            "your theme": "ton thème",
             "the gallery could not be downloaded: built-in presets and themes only":
                 "la galerie n'a pas pu être téléchargée : presets et thèmes fournis seulement",
             "built-in preset": "preset fourni",
@@ -9418,20 +9457,25 @@ def cmd_restore(args):
 
 
 # --------------------------------------------------------------------------- src/ccbar/demo.py
-# ccbar demo: the presets and the themes, built-in and the gallery's, one after the other, with sample data.
+# ccbar demo: the presets and the themes, built-in and the gallery's (and yours with --mine), one after the other,
+# with sample data.
 
 
 DEMO_DELAY = 4.0  # seconds a step stays on screen
 DEMO_TIMEOUT = 8  # seconds a download of the gallery may take
+# Not one of yours for --mine: the layout ccbar kept when another was loaded (ccbar load), not a preset you saved
+NOT_MINE = ("autosave",)
 
 
 def demo_options(args):
-    """{presets, themes, delay, loop, gallery} of ccbar demo's arguments. Raises ValueError."""
-    opts = dict(presets=False, themes=False, delay=DEMO_DELAY, loop=False, gallery=True)
+    """{presets, themes, delay, loop, gallery, mine, only_mine} of ccbar demo's arguments. Raises ValueError."""
+    opts = dict(presets=False, themes=False, delay=DEMO_DELAY, loop=False, gallery=True, mine=False, only_mine=False)
     it = iter(args)
     for a in it:
-        if a in ("--presets", "--themes", "--loop"):
+        if a in ("--presets", "--themes", "--loop", "--mine"):
             opts[a[2:]] = True
+        elif a == "--only-mine":
+            opts["mine"] = opts["only_mine"] = True
         elif a == "--no-gallery":
             opts["gallery"] = False
         elif a == "--delay" or a.startswith("--delay="):
@@ -9444,7 +9488,8 @@ def demo_options(args):
                 raise ValueError(_("--delay takes a number of seconds, such as 2.5"))
             opts["delay"] = delay
         else:
-            raise ValueError(_("usage: ccbar demo [--presets] [--themes] [--delay SECONDS] [--loop] [--no-gallery]"))
+            raise ValueError(_("usage: ccbar demo [--presets] [--themes] [--delay SECONDS] [--loop] [--no-gallery] "
+                               "[--mine | --only-mine]"))
     if not opts["presets"] and not opts["themes"]:
         opts["presets"] = opts["themes"] = True
     return opts
@@ -9455,27 +9500,87 @@ def printable(text):
     return "".join(c for c in str(text) if c.isprintable())
 
 
-def demo_steps(presets=True, themes=True, gallery=True, timeout=DEMO_TIMEOUT):
-    """([{kind, source, name, desc}], notes): the built-in presets, the gallery's, the built-in themes, the
-    gallery's. When the gallery cannot be downloaded, the built-in ones only, and a note that says so."""
+def demo_steps(presets=True, themes=True, gallery=True, timeout=DEMO_TIMEOUT, mine=False, only_mine=False):
+    """([{kind, source, name, desc}], notes): the built-in presets, the gallery's, yours (mine), the built-in themes,
+    the gallery's, yours. When the gallery cannot be downloaded, the others only, and a note that says so; with
+    only_mine, yours only. A file of yours that cannot be shown is left out, with a note."""
     steps, notes = [], []
     lists = {"preset": [], "theme": []}
-    if gallery:
+    if gallery and not only_mine:
         for kind, url in (("preset", None), ("theme", GALLERY_THEMES)):
             if kind == "preset" and presets or kind == "theme" and themes:
                 try:
                     lists[kind] = fetch_gallery(timeout=timeout, url=url)
                 except ValueError:
-                    notes.append(_("the gallery could not be downloaded: built-in presets and themes only"))
+                    notes.append(_("the gallery could not be downloaded: built-in presets and themes only")
+                                 if not mine else _("the gallery could not be downloaded: it is left out"))
                     break  # no network: do not wait for the other list too
+    yours = my_steps(presets, themes, notes) if mine else {"preset": [], "theme": []}
     if presets:
-        steps += [dict(kind="preset", source="built-in", name=n, desc=PRESET_DESCRIPTIONS.get(n, ""))
-                  for n in BUILTIN_PRESETS]
-        steps += [dict(kind="preset", source="gallery", name=n, desc=printable(d)) for n, d in lists["preset"]]
+        if not only_mine:
+            steps += [dict(kind="preset", source="built-in", name=n, desc=PRESET_DESCRIPTIONS.get(n, ""))
+                      for n in BUILTIN_PRESETS]
+            steps += [dict(kind="preset", source="gallery", name=n, desc=printable(d)) for n, d in lists["preset"]]
+        steps += yours["preset"]
     if themes:
-        steps += [dict(kind="theme", source="built-in", name=n, desc=THEME_DESCRIPTIONS.get(n, "")) for n in THEMES]
-        steps += [dict(kind="theme", source="gallery", name=n, desc=printable(d)) for n, d in lists["theme"]]
+        if not only_mine:
+            steps += [dict(kind="theme", source="built-in", name=n, desc=THEME_DESCRIPTIONS.get(n, ""))
+                      for n in THEMES]
+            steps += [dict(kind="theme", source="gallery", name=n, desc=printable(d)) for n, d in lists["theme"]]
+        steps += yours["theme"]
     return steps, notes
+
+
+def my_preset(name):
+    """The layout of your saved preset `name`, read from its file (whatever its name looks like). Raises
+    ValueError."""
+    path = preset_path(name)
+    try:
+        with open(path, encoding="utf-8") as f:
+            return check_layout(json.load(f), path)
+    except (OSError, ValueError) as e:
+        raise ValueError(str(e))
+
+
+def my_theme(name):
+    """The palette of your theme `name`. Raises ValueError when its file cannot be read or has a mistake."""
+    palette, problems = read_theme(name)
+    if problems:
+        raise ValueError(problems[0])
+    return palette
+
+
+def my_steps(presets, themes, notes):
+    """{kind: [step]}: your saved presets (autosave left out, see NOT_MINE) and your themes, those that can be read.
+    Adds to notes the ones that cannot, and that you have none."""
+    found = {"preset": [], "theme": []}
+    broken = {"preset": [], "theme": []}
+    asked = [k for k, on in (("preset", presets), ("theme", themes)) if on]
+    names = {"preset": [n for n in saved_presets() if n not in NOT_MINE] if presets else [],
+             "theme": custom_themes() if themes else []}
+    for kind in asked:
+        read = my_preset if kind == "preset" else my_theme
+        for name in names[kind]:
+            try:
+                read(name)
+            except ValueError:
+                broken[kind].append(printable(name))
+                continue
+            found[kind].append(dict(kind=kind, source="mine", name=name, desc=""))
+    none = [k for k in asked if not names[k]]
+    if none == ["preset", "theme"]:
+        notes.append(_("you have no presets or themes of your own"))
+    elif none == ["preset"]:
+        notes.append(_("you have no presets of your own"))
+    elif none == ["theme"]:
+        notes.append(_("you have no themes of your own"))
+    if broken["preset"]:
+        notes.append(_n("your preset {names} cannot be read: left out", "your presets {names} cannot be read: left out",
+                        len(broken["preset"]), names=", ".join(broken["preset"])))
+    if broken["theme"]:
+        notes.append(_n("your theme {names} has mistakes: left out", "your themes {names} have mistakes: left out",
+                        len(broken["theme"]), names=", ".join(broken["theme"])))
+    return found
 
 
 def demo_base():
@@ -9485,10 +9590,13 @@ def demo_base():
 
 
 def step_config(step, base, cache, timeout=DEMO_TIMEOUT):
-    """The config a step shows: a preset as it is, its commands not run, or a theme on the default layout. None
-    when a preset or a theme of the gallery cannot be downloaded (cache keeps what was, for --loop)."""
+    """The config a step shows: a preset as it is, its commands not run (yours too), or a theme on the default
+    layout. None when a preset or a theme of the gallery cannot be downloaded (cache keeps what was, for --loop).
+    Raises ValueError when one of yours can no longer be read."""
     name, got = step["name"], None
-    if step["source"] == "gallery":
+    if step["source"] == "mine":
+        got = without_commands(my_preset(name)) if step["kind"] == "preset" else my_theme(name)
+    elif step["source"] == "gallery":
         key = (step["kind"], name)
         if key not in cache:
             try:
@@ -9503,16 +9611,17 @@ def step_config(step, base, cache, timeout=DEMO_TIMEOUT):
         if got is None:
             return None
     if step["kind"] == "preset":
-        layout = got if step["source"] == "gallery" else without_commands(BUILTIN_PRESETS[name])
+        layout = got if step["source"] != "built-in" else without_commands(BUILTIN_PRESETS[name])
         return apply_layout(base, layout)
     cfg = apply_layout(base, DEFAULT_CONFIG)
-    cfg["theme"] = got if step["source"] == "gallery" else name
+    cfg["theme"] = got if step["source"] != "built-in" else name
     return cfg
 
 
 STEP_LABELS = {
     ("preset", "built-in"): _("built-in preset"), ("preset", "gallery"): _("gallery preset"),
     ("theme", "built-in"): _("built-in theme"), ("theme", "gallery"): _("gallery theme"),
+    ("preset", "mine"): _("your preset"), ("theme", "mine"): _("your theme"),
 }
 
 
@@ -9522,7 +9631,7 @@ def step_text(step, cfg, columns):
     if not int(cfg.get("width") or 0) > 0:
         cfg = dict(cfg, width=output_width(cfg, columns))
     data = sample_data()
-    name = theme_label(step["name"]) if step["kind"] == "theme" else step["name"]
+    name = theme_label(step["name"]) if step["kind"] == "theme" else printable(step["name"])
     label = STEP_LABELS[step["kind"], step["source"]]
     head = f"\033[1m{fit(name, columns)}\033[0m"
     if text_width(name) + 2 + text_width(label) <= columns:
@@ -9557,9 +9666,14 @@ def run_demo(opts, out=None, sleep=time.sleep, clock=time.monotonic, tty=None):
     Ctrl-C stops it; the terminal is restored."""
     out = out or sys.stdout
     tty = out.isatty() if tty is None else tty
-    steps, notes = demo_steps(opts["presets"], opts["themes"], opts["gallery"])
+    steps, notes = demo_steps(opts["presets"], opts["themes"], opts["gallery"], mine=opts.get("mine", False),
+                              only_mine=opts.get("only_mine", False))
     base, cache = demo_base(), {}
     note = in_ascii("".join(f"\033[2m({n})\033[0m\n" for n in notes), base)
+    if not steps:  # --only-mine, and nothing of yours: the note says so, no screen to take
+        out.write(note)
+        out.flush()
+        return
     if not tty:
         out.write(note)
         for step in steps:
@@ -9634,7 +9748,7 @@ COMPLETE = {  # command: (its options, what its arguments are)
     "backup": (["--history", "--force"], "files"), "restore": (["--yes", "--allow-commands", "--undo"], "files"),
     "update": (["--check", "--ref", "--force"], None),
     "completion": ([], "shells"),
-    "demo": (["--presets", "--themes", "--delay", "--loop", "--no-gallery"], None),
+    "demo": (["--presets", "--themes", "--delay", "--loop", "--no-gallery", "--mine", "--only-mine"], None),
 }
 
 

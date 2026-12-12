@@ -23,7 +23,8 @@ ccbar themes          list the themes, yours too (ccbar theme new|add|use|delete
 ccbar theme new|add|use|delete NAME  make, install, use or delete a theme of yours
 ccbar preview NAME    preview a preset without loading it (--theme NAME to try a theme)
 ccbar demo            show every preset and theme in turn, the gallery's too, with sample data
-                      (--presets or --themes only, --delay SECONDS, --loop, --no-gallery)
+                      (--presets or --themes only, --delay SECONDS, --loop, --no-gallery,
+                      --mine: yours too, --only-mine: yours only)
 ccbar project         which config applies in this folder (a .ccbar.json here or above)
 ccbar project init [PRESET]  create ./.ccbar.json from your layout or a preset
 ccbar trust [FILE]    let a project's .ccbar.json run its commands
@@ -52,9 +53,12 @@ ccbar demo                  # everything, a step every 4 seconds; Ctrl-C stops
 ccbar demo --themes         # only the themes (--presets: only the presets)
 ccbar demo --delay 2 --loop # faster, and again from the start until Ctrl-C
 ccbar demo --no-gallery     # only the built-in ones, without the network
+ccbar demo --mine           # your own presets and themes too (--only-mine: only yours)
 ```
 
 In a terminal, each step takes the screen, which comes back as it was at the end or on Ctrl-C. Piped or written to a file (`ccbar demo | less -R`), every step is printed once, one after the other, without waiting. Without network, or when the gallery cannot be downloaded, it shows the built-in presets and themes and says so. A gallery preset's commands are never run (gallery presets contain none, and a `cmd` element would show as `‹cmd›`). It follows the terminal's width, `NO_COLOR` and the ASCII mode, as the status line does.
+
+Your own presets and themes are left out, unless you ask: `--mine` adds them, after the built-in and gallery ones of their kind, labelled "your preset" and "your theme"; `--only-mine` shows only yours, and downloads nothing. Your presets are the ones you saved (`ccbar presets` lists them), without `autosave`, the layout ccbar keeps when you load another, which is not one you chose to keep. They show with the sample data too, never your sessions, and **the demo never runs a command**: a `cmd` element of yours shows as `‹cmd›`, as a gallery preset's does. A preset file that cannot be read, or a theme with a mistake (`ccbar themes` names it), is left out with a short note; when you have none, the demo says so and goes on with the others. It combines with the rest: `ccbar demo --only-mine --themes` goes through your themes only.
 
 ## Tab completion
 

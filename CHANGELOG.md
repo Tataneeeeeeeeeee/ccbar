@@ -14,6 +14,11 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
   in the settings, **Pace** (`alert_pace`), `sooner` by default: a burst now warns early, as
   `5h quota full in ~40 min at the pace of the last 30 min (52% now)`. One function makes both, so under the same
   pace the status line and the alert agree. Nothing new is stored: the history files stay as they are.
+- **`ccbar demo --mine`: your own presets and themes in the tour.** `--mine` adds your saved presets (not
+  `autosave`, the layout ccbar keeps on a load) and your themes after the built-in and gallery ones, labelled
+  "your preset" and "your theme"; `--only-mine` shows only yours and downloads nothing. Always with the sample
+  data, and a `cmd` element of yours shows as `‹cmd›`, never run. A file that cannot be read, or a theme with a
+  mistake, is left out with a short note; with none of yours, the demo says so and goes on.
 
 ## [2.6.2] - 2026-12-12
 

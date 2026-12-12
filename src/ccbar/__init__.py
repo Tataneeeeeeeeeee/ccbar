@@ -18,7 +18,8 @@ Usage:
   ccbar theme new|add|use|delete NAME  make, install, use or delete a theme of yours
   ccbar preview NAME    preview a preset without loading it (--theme NAME to try a theme)
   ccbar demo            show every preset and theme in turn, the gallery's too, with sample data
-                        (--presets or --themes only, --delay SECONDS, --loop, --no-gallery)
+                        (--presets or --themes only, --delay SECONDS, --loop, --no-gallery,
+                        --mine: yours too, --only-mine: yours only)
   ccbar project         which config applies in this folder (a .ccbar.json here or above)
   ccbar project init [PRESET]  create ./.ccbar.json from your layout or a preset
   ccbar trust [FILE]    let a project's .ccbar.json run its commands

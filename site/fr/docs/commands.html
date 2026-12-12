@@ -91,7 +91,8 @@ ccbar themes          list the themes, yours too (ccbar theme new|add|use|delete
 ccbar theme new|add|use|delete NAME  make, install, use or delete a theme of yours
 ccbar preview NAME    preview a preset without loading it (--theme NAME to try a theme)
 ccbar demo            show every preset and theme in turn, the gallery&#x27;s too, with sample data
-                      (--presets or --themes only, --delay SECONDS, --loop, --no-gallery)
+                      (--presets or --themes only, --delay SECONDS, --loop, --no-gallery,
+                      --mine: yours too, --only-mine: yours only)
 ccbar project         which config applies in this folder (a .ccbar.json here or above)
 ccbar project init [PRESET]  create ./.ccbar.json from your layout or a preset
 ccbar trust [FILE]    let a project&#x27;s .ccbar.json run its commands
@@ -112,8 +113,10 @@ ccbar path            print the config file path</code></pre><button type="butto
 <div class="copyable"><pre tabindex="0"><code class="language-sh">ccbar demo                  # tout, une étape toutes les 4 secondes ; Ctrl-C arrête
 ccbar demo --themes         # seulement les thèmes (--presets : seulement les presets)
 ccbar demo --delay 2 --loop # plus vite, et à nouveau depuis le début jusqu&#x27;à Ctrl-C
-ccbar demo --no-gallery     # seulement ceux fournis, sans le réseau</code></pre><button type="button" class="copy" aria-label="Copier le code" lang="fr" hidden>copier</button></div>
+ccbar demo --no-gallery     # seulement ceux fournis, sans le réseau
+ccbar demo --mine           # tes presets et thèmes aussi (--only-mine : seulement les tiens)</code></pre><button type="button" class="copy" aria-label="Copier le code" lang="fr" hidden>copier</button></div>
 <p>Dans un terminal, chaque étape prend l&#x27;écran, qui revient tel qu&#x27;il était à la fin ou sur Ctrl-C. Redirigé vers un pipe ou un fichier (<code>ccbar demo | less -R</code>), chaque étape s&#x27;affiche une fois, l&#x27;une après l&#x27;autre, sans attendre. Sans réseau, ou quand la galerie ne peut pas être téléchargée, il montre les presets et thèmes fournis et le dit. Les commandes d&#x27;un preset de la galerie ne sont jamais lancées (les presets de la galerie n&#x27;en ont aucune, et un élément <code>cmd</code> s&#x27;afficherait en <code>‹cmd›</code>). Il suit la largeur du terminal, <code>NO_COLOR</code> et le mode ASCII, comme la status line.</p>
+<p>Tes propres presets et thèmes sont laissés de côté, sauf si tu le demandes : <code>--mine</code> les ajoute, après ceux fournis et ceux de la galerie de leur sorte, avec « ton preset » et « ton thème » ; <code>--only-mine</code> ne montre que les tiens, et ne télécharge rien. Tes presets sont ceux que tu as enregistrés (<code>ccbar presets</code> les liste), sans <code>autosave</code>, la disposition que ccbar garde quand tu en charges une autre, que tu n&#x27;as pas choisi de garder. Ils s&#x27;affichent eux aussi avec les données d&#x27;exemple, jamais tes sessions, et <strong>la démo ne lance jamais de commande</strong> : un élément <code>cmd</code> à toi s&#x27;affiche en <code>‹cmd›</code>, comme celui d&#x27;un preset de la galerie. Un fichier de preset illisible, ou un thème qui a une erreur (<code>ccbar themes</code> la nomme), est laissé de côté avec une courte note ; quand tu n&#x27;en as aucun, la démo le dit et continue avec les autres. Il se combine avec le reste : <code>ccbar demo --only-mine --themes</code> passe en revue tes thèmes seulement.</p>
 <h2 id="complétion-avec-tab">Complétion avec Tab<a class="hash" href="#complétion-avec-tab" aria-label="Lien vers cette section">#</a></h2>
 <p><code>ccbar completion bash|zsh|fish|powershell</code> affiche un script de complétion : les commandes, les options, et les noms de tes presets et thèmes là où une commande en prend un (<code>ccbar load &lt;Tab&gt;</code>, <code>--theme &lt;Tab&gt;</code>), les fichiers aussi là où une commande prend un fichier. Active-la une fois :</p>
 <div class="copyable"><pre tabindex="0"><code class="language-sh">ccbar completion bash &gt; ~/.local/share/bash-completion/completions/ccbar     # bash
