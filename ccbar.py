@@ -58,7 +58,7 @@ import threading
 import time
 import unicodedata
 
-__version__ = "2.6.1"
+__version__ = "2.6.2"
 USAGE = __doc__  # for ccbar --help: in the package, each module has a __doc__ of its own
 
 
@@ -1525,6 +1525,14 @@ class German(English):
             "  … and {below} more": "  … und {below} weitere",
 
             # src/ccbar/whats_new.py
+            "A preview no longer runs the shell commands of a layout whose lines are in the old format (a plain "
+            "list): it shows them as ‹cmd›.":
+                "Eine Vorschau führt die Shell-Befehle eines Layouts mit Zeilen im alten Format (eine einfache "
+                "Liste) nicht mehr aus: Sie zeigt sie als ‹cmd›.",
+            "It affected ccbar preview URL, ccbar demo and the gallery in the editor; loading a layout always asked "
+            "first.":
+                "Betroffen waren ccbar preview URL, ccbar demo und die Galerie im Editor; beim Laden eines Layouts "
+                "wurde immer vorher gefragt.",
             "A narrow status line no longer goes past the edge: elements get shorter, then are cut with …, and a "
             "frame stays closed.":
                 "Eine schmale Statuszeile ragt nicht mehr über den Rand: Elemente werden kürzer, dann mit … gekürzt, "
@@ -3008,6 +3016,14 @@ class Spanish(English):
             "  … and {below} more": "  … y {below} más",
 
             # src/ccbar/whats_new.py
+            "A preview no longer runs the shell commands of a layout whose lines are in the old format (a plain "
+            "list): it shows them as ‹cmd›.":
+                "Una vista previa ya no ejecuta los comandos de shell de un diseño cuyas líneas usan el formato "
+                "antiguo (una lista simple): los muestra como ‹cmd›.",
+            "It affected ccbar preview URL, ccbar demo and the gallery in the editor; loading a layout always asked "
+            "first.":
+                "Afectaba a ccbar preview URL, ccbar demo y la galería del editor; cargar un diseño siempre "
+                "preguntaba antes.",
             "A narrow status line no longer goes past the edge: elements get shorter, then are cut with …, and a "
             "frame stays closed.":
                 "Una status line estrecha ya no se sale del borde: los elementos se acortan, luego se cortan con …, "
@@ -4506,6 +4522,14 @@ class French(English):
             "  … and {below} more": "  … et {below} autres",
 
             # src/ccbar/whats_new.py
+            "A preview no longer runs the shell commands of a layout whose lines are in the old format (a plain "
+            "list): it shows them as ‹cmd›.":
+                "Un aperçu ne lance plus les commandes shell d'une disposition dont les lignes sont à l'ancien "
+                "format (une simple liste) : il les affiche en ‹cmd›.",
+            "It affected ccbar preview URL, ccbar demo and the gallery in the editor; loading a layout always asked "
+            "first.":
+                "Cela concernait ccbar preview URL, ccbar demo et la galerie dans l'éditeur ; charger une "
+                "disposition demandait toujours avant.",
             "A narrow status line no longer goes past the edge: elements get shorter, then are cut with …, and a "
             "frame stays closed.":
                 "Une status line étroite ne dépasse plus du bord : les éléments raccourcissent, puis sont coupés "
@@ -8296,6 +8320,12 @@ def refresh_command():
 # _(line) shows them): the newest first. A test checks that the version being released has its lines: 3 to 6
 # for a minor version, 1 to 6 for a patch (2.5.1).
 WHATS_NEW = {
+    "2.6.2": [
+        "A preview no longer runs the shell commands of a layout whose lines are in the old format (a plain list): "
+        "it shows them as ‹cmd›.",
+        "It affected ccbar preview URL, ccbar demo and the gallery in the editor; loading a layout always asked "
+        "first.",
+    ],
     "2.6.1": [
         "A narrow status line no longer goes past the edge: elements get shorter, then are cut with …, and a frame "
         "stays closed.",
