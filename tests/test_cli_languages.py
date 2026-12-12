@@ -28,7 +28,7 @@ LAYOUT = {"lines": [{"left": [{"type": "model"}, {"type": "cost"}], "right": [{"
 THEME = {"base": "nord", "colors": {"red": "#e8594a"}}
 BROKEN = {"lines": [{"left": [{"type": "model", "when": "colour=red"}, {"type": "hologram"}]}], "theme": "nowhere"}
 # What the commands are given, by name or as data: words of it are not leftovers
-IDS = ["mine", "mine-too", "zen", "risky", "braise", "brume", "rouille", "nosuch", "frobnicate", "tcsh", "hologram",
+IDS = ["mine", "mine-too", "zen", "risky", "braise", "brume", "rouille", "nosuch", "broken", "frobnicate", "tcsh", "hologram",
        "nowhere", "colour", "echo", "hi", "starship", "statusline", "Out-String", "Invoke-Expression",
        "main", "cp1252"]  # main: the branch of the sample; cp1252: an encoding
 SYSTEM = "python3: can't open file: [Errno 2] No such file or directory"  # what Python says, not ccbar
@@ -168,6 +168,12 @@ COMMANDS = {
     "demo": (["demo"],),
     "demo, offline": (["demo", "--themes"], lambda module, folder: mock.patch.object(
         module, "http_get", side_effect=ValueError("cannot download: no network"))),
+    "demo --mine": (["demo", "--mine", "--no-gallery"], write(lambda m: m.theme_path("nowhere"), {"base": "x"})),
+    "demo --only-mine": (["demo", "--only-mine"], write(lambda m: m.preset_path("broken"), {"no": "lines"})),
+    "demo --mine, offline": (["demo", "--mine", "--presets"], lambda module, folder: mock.patch.object(
+        module, "http_get", side_effect=ValueError("cannot download: no network"))),
+    "demo --only-mine, none": (["demo", "--only-mine"], lambda module, folder: mock.patch.multiple(
+        module, saved_presets=lambda: [], custom_themes=lambda: [])),
     "usage": (["usage"],),
     "usage --projects": (["usage", "--projects"],),
     "usage --models": (["usage", "--models"],),

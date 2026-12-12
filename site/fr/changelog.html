@@ -93,6 +93,14 @@
 <p>All notable changes to ccbar. Versions follow <a href="https://semver.org" rel="noopener">semantic versioning</a>; each one is a
 <a href="https://github.com/Tataneeeeeeeeeee/ccbar/releases" rel="noopener">GitHub release</a> and a git tag (<code>v1.1.0</code>).</p>
 <h2 id="unreleased"><a href="https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.6.1...HEAD" rel="noopener">Unreleased</a><a class="hash" href="#unreleased" aria-label="Lien vers cette section">#</a></h2>
+<h3 id="added">Added<a class="hash" href="#added" aria-label="Lien vers cette section">#</a></h3>
+<ul>
+<li><strong><code>ccbar demo --mine</code>: your own presets and themes in the tour.</strong> <code>--mine</code> adds your saved presets (not
+<code>autosave</code>, the layout ccbar keeps on a load) and your themes after the built-in and gallery ones, labelled
+&quot;your preset&quot; and &quot;your theme&quot;; <code>--only-mine</code> shows only yours and downloads nothing. Always with the sample
+data, and a <code>cmd</code> element of yours shows as <code>‹cmd›</code>, never run. A file that cannot be read, or a theme with a
+mistake, is left out with a short note; with none of yours, the demo says so and goes on.</li>
+</ul>
 <h3 id="changed">Changed<a class="hash" href="#changed" aria-label="Lien vers cette section">#</a></h3>
 <ul>
 <li><strong>Readable short forms on a narrow terminal.</strong> Before cutting anything with <code>…</code>, a row too narrow now gives its
@@ -104,12 +112,18 @@ What is still cut is cut better: a folder or a branch in its middle (<code>narr�
 (<code>ses… $1.84</code>), and numbers only after names, since <code>5h 6…</code> reads as another value. So <code>sections</code> at 25 columns
 shows <code>O5</code> where it showed <code>O…</code>.</li>
 </ul>
+<h3 id="fixed">Fixed<a class="hash" href="#fixed" aria-label="Lien vers cette section">#</a></h3>
+<ul>
+<li><strong>A command in a line of the old format is no longer run where commands are shown as <code>‹cmd›</code>.</strong> A layout whose
+line is a plain list (the format before zones) kept its <code>cmd</code> elements in <code>ccbar preview URL</code>, <code>ccbar demo</code> and
+the editor&#x27;s previews of a gallery preset; they are now shown as <code>‹cmd›</code> too, as in a line with zones.</li>
+</ul>
 <h2 id="261---2026-12-11"><a href="https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.6.0...v2.6.1" rel="noopener">2.6.1</a> - 2026-12-11<a class="hash" href="#261---2026-12-11" aria-label="Lien vers cette section">#</a></h2>
 <p>A patch: a status line in a narrow pane no longer goes past the edge, so a frame stays closed, in every language.
 The rest is the website and the docs: they are in French too, and the site gained search, copy buttons, a demo
 readable on a phone, previews for links and search engines, and pages that use the whole screen. Nothing to
 migrate.</p>
-<h3 id="added">Added<a class="hash" href="#added" aria-label="Lien vers cette section">#</a></h3>
+<h3 id="added-1">Added<a class="hash" href="#added-1" aria-label="Lien vers cette section">#</a></h3>
 <ul>
 <li><strong>Copy buttons on the site.</strong> Every command of the gallery (<code>ccbar load gallery/…</code>, <code>ccbar theme add
 gallery/…</code>, <code>ccbar share</code>) and every code block of the docs and the changelog has a copy button, as the install
@@ -166,7 +180,7 @@ v4.4.0, still pinned to its commit), so their runs no longer warn that Node.js 2
 script, both pinned and checked against their SHA-256. The scripts it flagged in <code>ci.yml</code> are fixed, checking
 the same: no more <code>… | grep -q</code> that can fail on a broken pipe, a glob instead of <code>ls | grep</code>, <code>cp -R</code>.</li>
 </ul>
-<h3 id="fixed">Fixed<a class="hash" href="#fixed" aria-label="Lien vers cette section">#</a></h3>
+<h3 id="fixed-1">Fixed<a class="hash" href="#fixed-1" aria-label="Lien vers cette section">#</a></h3>
 <ul>
 <li><strong>A row no longer goes past the width, and a frame stays closed.</strong> When a row was still too wide with its
 bars at their narrowest and nothing left to hide, ccbar gave it as it was: <code>framed</code> in French at 44 columns (the
@@ -186,7 +200,7 @@ the terminal, and the docs, the gallery and the changelog are now a website. Not
 themes and backups are read as before, and the forecast alerts warn 30 minutes ahead unless you change Warn ahead
 (<code>alert_ahead</code>). One change: <code>ccbar restore --yes</code> no longer covers layouts that run shell commands; it asks about
 them in a terminal and needs <code>--allow-commands</code> elsewhere.</p>
-<h3 id="added-1">Added<a class="hash" href="#added-1" aria-label="Lien vers cette section">#</a></h3>
+<h3 id="added-2">Added<a class="hash" href="#added-2" aria-label="Lien vers cette section">#</a></h3>
 <ul>
 <li><strong>Forecast alerts: a warning before a quota or the context runs out.</strong> With the desktop alerts on, ccbar now also
 warns when the 5-hour quota, the weekly quota or the context window will be full within so many minutes at the
@@ -236,7 +250,7 @@ already run need no consent again.</li>
 <p>A patch that finishes the translations of 2.5.1: a color or the theme <code>none</code> can be typed as ccbar shows it in your
 language, and the commands&#x27; output leaves no English word of ccbar&#x27;s own in French, Spanish and German. Nothing to
 migrate: what ccbar writes stays English, as before.</p>
-<h3 id="added-2">Added<a class="hash" href="#added-2" aria-label="Lien vers cette section">#</a></h3>
+<h3 id="added-3">Added<a class="hash" href="#added-3" aria-label="Lien vers cette section">#</a></h3>
 <ul>
 <li><strong>Type a color or the theme <code>none</code> as ccbar shows it in your language.</strong> Since 2.5.1 the editor shows <code>rouge</code>,
 <code>rojo</code> or <code>rot</code>, but its color prompt took only <code>red</code>. It now takes the shown name too, in any case, with or
@@ -251,7 +265,7 @@ update, share, install and uninstall, completion, bad arguments) in English and 
 folders with sample data and no network, and fails on a word of ccbar&#x27;s own both show. It shares its word list
 and allowlist with the status line&#x27;s check in <code>tests/test_languages.py</code>.</li>
 </ul>
-<h3 id="fixed-1">Fixed<a class="hash" href="#fixed-1" aria-label="Lien vers cette section">#</a></h3>
+<h3 id="fixed-2">Fixed<a class="hash" href="#fixed-2" aria-label="Lien vers cette section">#</a></h3>
 <ul>
 <li><strong>No more English in the commands&#x27; output in French, Spanish and German.</strong> <code>ccbar restore</code> named what it restores
 <code>config</code>, <code>preset</code>, <code>theme</code>, <code>history</code> (now <code>thème</code>/<code>usage</code>, <code>tema</code>/<code>uso</code>, <code>Theme</code>/<code>Verbrauch</code>…), an unknown
@@ -265,7 +279,7 @@ and the bases a theme file takes.</li>
 <p>A patch for the translations: the French, Spanish and German status line and editor no longer show English words
 of ccbar&#x27;s own, and a wrapped text no longer leaves a short word alone on its last line. Nothing to migrate:
 configs, presets and themes keep their English values and ids, and ccbar reads them as before.</p>
-<h3 id="fixed-2">Fixed<a class="hash" href="#fixed-2" aria-label="Lien vers cette section">#</a></h3>
+<h3 id="fixed-3">Fixed<a class="hash" href="#fixed-3" aria-label="Lien vers cette section">#</a></h3>
 <ul>
 <li><strong>No more English words in the French, Spanish and German status line and editor.</strong> The Tokens element says
 <code>ent. 152.3k sort. 9.9k</code> in French (<code>ent./sal.</code> in Spanish, <code>ein/aus</code> in German), the Effort element shows
@@ -289,7 +303,7 @@ get it as well. A test checks every wrapped paragraph of the welcome screen, in 
 (This folder), and the gallery has six new presets and six new themes. A row with a Spent element no longer goes
 past the edge of a narrow terminal, and the docs show ccbar in French, Spanish and German. Nothing to migrate: the
 ids in configs and presets do not change, and a folder&#x27;s <code>.ccbar.json</code> works as before.</p>
-<h3 id="added-3">Added<a class="hash" href="#added-3" aria-label="Lien vers cette section">#</a></h3>
+<h3 id="added-4">Added<a class="hash" href="#added-4" aria-label="Lien vers cette section">#</a></h3>
 <ul>
 <li><strong>A layout for one folder, from the editor.</strong> Settings (<code>g</code>) has a <strong>This folder</strong> group: which layout Claude
 Code shows in the folder the editor runs in, the global one or the folder&#x27;s own (its <code>.ccbar.json</code>, here or in a
@@ -328,7 +342,7 @@ Thinking in German). The ids in configs and presets do not change. In the status
 <code>cache</code> prefix follows its warm / cold, which were already translated (<code>caché caliente</code>, <code>Cache warm</code>); the
 other elements print what they always did, in every language.</li>
 </ul>
-<h3 id="fixed-3">Fixed<a class="hash" href="#fixed-3" aria-label="Lien vers cette section">#</a></h3>
+<h3 id="fixed-4">Fixed<a class="hash" href="#fixed-4" aria-label="Lien vers cette section">#</a></h3>
 <ul>
 <li><strong>A narrow terminal no longer pushes a row past the edge because of a bar that is not drawn.</strong> A Spent element
 only draws its bar against a budget (and the budgets are for all sessions, so not with the project or model
@@ -342,7 +356,7 @@ stay lined up across rows.</li>
 each language is one table in <code>src/ccbar/locales/</code>, so another one can be added as a file, and <code>src/ccbar/</code> is a
 working package that the tests run on directly. Nothing to migrate: <code>auto</code>, the default, follows your locale as
 before.</p>
-<h3 id="added-4">Added<a class="hash" href="#added-4" aria-label="Lien vers cette section">#</a></h3>
+<h3 id="added-5">Added<a class="hash" href="#added-5" aria-label="Lien vers cette section">#</a></h3>
 <ul>
 <li><strong>Spanish and German.</strong> Every text of ccbar, the editor, the commands and the status line, in Spanish (Español,
 <code>src/ccbar/locales/es.py</code>) and in German (Deutsch, <code>src/ccbar/locales/de.py</code>, with the informal &quot;du&quot;), each with
@@ -370,7 +384,7 @@ its own (<code>python3 -m ccbar</code> with <code>src/</code> on the path, or <c
 other in cycles, and the whole test suite runs on it as well as on <code>ccbar.py</code> (<code>CCBAR_TEST_TARGET=src</code>), in CI
 too. <code>ccbar.py</code> is still generated from it and is still what installs.</li>
 </ul>
-<h3 id="fixed-4">Fixed<a class="hash" href="#fixed-4" aria-label="Lien vers cette section">#</a></h3>
+<h3 id="fixed-5">Fixed<a class="hash" href="#fixed-5" aria-label="Lien vers cette section">#</a></h3>
 <ul>
 <li>Settings: a click on <code>w what&#x27;s new</code> in the About block shows what&#x27;s new, as <code>w</code> does; only the keyboard did.
 (The rest of About is not an action: <code>ccbar doctor</code> is a command to run in a terminal.)</li>
@@ -389,7 +403,7 @@ new after an update: the editor opens on a short &quot;What&#x27;s new&quot; scr
 the key list shows again. In PowerShell, <code>ccbar completion powershell --install</code> turns Tab completion on in one
 command. Under the hood, <code>ccbar.py</code> is now generated from modules in <code>src/ccbar/</code>; it is still one file to install.
 Nothing to migrate; the new keys are <code>P</code> in Presets and Themes, and <code>w</code> in Settings and the key list.</p>
-<h3 id="added-5">Added<a class="hash" href="#added-5" aria-label="Lien vers cette section">#</a></h3>
+<h3 id="added-6">Added<a class="hash" href="#added-6" aria-label="Lien vers cette section">#</a></h3>
 <ul>
 <li><strong><code>P</code> in the Presets and Themes views shares to the gallery</strong>, as <code>ccbar share</code> does: one of your presets, your
 layout as it is now (the row under yours) or one of your themes. A dialog under the canvas, which keeps showing
@@ -422,7 +436,7 @@ updated as before.</li>
 <li><code>ccbar share</code> and the editor&#x27;s share dialog use the same checks and links; the command does not change.</li>
 <li><strong>The key list (<code>?</code>)</strong> lists <code>P</code>, and <code>w</code> there shows what&#x27;s new; its last line says what is new in 2.3.</li>
 </ul>
-<h3 id="fixed-5">Fixed<a class="hash" href="#fixed-5" aria-label="Lien vers cette section">#</a></h3>
+<h3 id="fixed-6">Fixed<a class="hash" href="#fixed-6" aria-label="Lien vers cette section">#</a></h3>
 <ul>
 <li>Settings on a narrow terminal: the About row left out <code>ccbar doctor</code> after &quot;not showing?&quot;.</li>
 </ul>
@@ -430,7 +444,7 @@ updated as before.</li>
 <p>Your themes can be edited in the editor: <code>e</code> in the Themes view opens a theme&#x27;s colors under the canvas, which shows
 it as you change it. Tab completion comes to PowerShell, and the key list and the editor&#x27;s docs catch up with what
 2.1 added. Nothing to migrate; the new key is <code>e</code> in Themes.</p>
-<h3 id="added-6">Added<a class="hash" href="#added-6" aria-label="Lien vers cette section">#</a></h3>
+<h3 id="added-7">Added<a class="hash" href="#added-7" aria-label="Lien vers cette section">#</a></h3>
 <ul>
 <li><strong><code>e</code> in the Themes view edits a theme&#x27;s colors</strong>, in place under the canvas, which shows the theme live: the 19
 colors in three groups (Base, Colors, Accents), each with a swatch, its hex code and <code>from &lt;base&gt;</code> while it is the
@@ -464,7 +478,7 @@ keep the canvas above, to show what they change). The editor is checked screen b
 sizes, which fixed what was cut or ran past the edge, and in ASCII mode <code>⏎</code> reads <code>Enter</code>. Nothing to migrate;
 the new keys are <code>n</code> (a theme of yours from the highlighted one) and <code>d</code> (delete one of yours) in Themes, and <code>g</code>
 (the budgets) in Usage.</p>
-<h3 id="added-7">Added<a class="hash" href="#added-7" aria-label="Lien vers cette section">#</a></h3>
+<h3 id="added-8">Added<a class="hash" href="#added-8" aria-label="Lien vers cette section">#</a></h3>
 <ul>
 <li><strong><code>n</code> in the Themes view makes a theme of yours</strong> from the highlighted one: it asks for a name, then writes every
 color as <code>ccbar theme new NAME BASE</code> does, for you to edit; <code>d</code> deletes one of yours (it asks first).</li>
@@ -496,7 +510,7 @@ the config file and <code>ccbar doctor</code>. In Settings <code>tab</code> goes
 or French). <code>tab views</code> and <code>? all keys</code> go first (the header shows the views, and <code>?</code> works without its hint);
 <code>⏎</code> and esc stay last.</li>
 </ul>
-<h3 id="fixed-6">Fixed<a class="hash" href="#fixed-6" aria-label="Lien vers cette section">#</a></h3>
+<h3 id="fixed-7">Fixed<a class="hash" href="#fixed-7" aria-label="Lien vers cette section">#</a></h3>
 <ul>
 <li>ASCII mode: <code>⏎</code> showed as <code>&lt;</code>, easy to read as half of <code>&lt;&gt;</code> (<code>←→</code>). Where it names the key (the footer, the key
 list, the panes, tips and messages) it is <code>Enter</code>; footers still fit their width.</li>
@@ -530,7 +544,7 @@ new way to add elements, presets as a view, and a first launch in three steps. Y
 stay as they are, with nothing to migrate, and every key of 1.x still works with the same meaning. The new keys are
 <code>tab</code> (and shift-<code>tab</code>) to go from one view to the next, <code>t</code> for the themes, <code>?</code> for all the keys and <code>/</code> to search
 a list.</p>
-<h3 id="added-8">Added<a class="hash" href="#added-8" aria-label="Lien vers cette section">#</a></h3>
+<h3 id="added-9">Added<a class="hash" href="#added-9" aria-label="Lien vers cette section">#</a></h3>
 <ul>
 <li><strong>Views as tabs</strong>: the header lists Layout, Themes, Presets, Usage and Settings, the one on screen highlighted.
 <code>tab</code> and shift-<code>tab</code> go from one to the next, <code>t</code> <code>o</code> <code>$</code> <code>g</code> open one directly, a click on a tab opens it. On
@@ -576,7 +590,7 @@ did.</li>
 <li>The settings call the yellow threshold &quot;Seuil jaune&quot; in French, like the rest of the editor.</li>
 </ul>
 <h2 id="1160---2026-12-04"><a href="https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.15.0...v1.16.0" rel="noopener">1.16.0</a> - 2026-12-04<a class="hash" href="#1160---2026-12-04" aria-label="Lien vers cette section">#</a></h2>
-<h3 id="added-9">Added<a class="hash" href="#added-9" aria-label="Lien vers cette section">#</a></h3>
+<h3 id="added-10">Added<a class="hash" href="#added-10" aria-label="Lien vers cette section">#</a></h3>
 <ul>
 <li><strong>A guided first launch</strong>: before there is a config, <code>ccbar</code> asks for a layout (built-in or from the gallery)
 and colors, with the status line drawn above as you go, then offers to install it in Claude Code. Esc skips a
@@ -589,7 +603,7 @@ options, your presets and themes (<code>ccbar load &lt;Tab&gt;</code>, <code>--t
 install it.</li>
 </ul>
 <h2 id="1150---2026-12-03"><a href="https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.14.0...v1.15.0" rel="noopener">1.15.0</a> - 2026-12-03<a class="hash" href="#1150---2026-12-03" aria-label="Lien vers cette section">#</a></h2>
-<h3 id="added-10">Added<a class="hash" href="#added-10" aria-label="Lien vers cette section">#</a></h3>
+<h3 id="added-11">Added<a class="hash" href="#added-11" aria-label="Lien vers cette section">#</a></h3>
 <ul>
 <li><strong>Update element</strong> (<code>update</code>): <code>⇡ ccbar 1.16.0</code> when a newer release is out, with a link to it and, if you
 want, the command. It checks once a day in the background, so a render never waits, and shows nothing when ccbar
@@ -602,7 +616,7 @@ background shows as reverse video, and the selected element in the editor is als
 says when it is on.</li>
 </ul>
 <h2 id="1140---2026-12-03"><a href="https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.13.0...v1.14.0" rel="noopener">1.14.0</a> - 2026-12-03<a class="hash" href="#1140---2026-12-03" aria-label="Lien vers cette section">#</a></h2>
-<h3 id="added-11">Added<a class="hash" href="#added-11" aria-label="Lien vers cette section">#</a></h3>
+<h3 id="added-12">Added<a class="hash" href="#added-12" aria-label="Lien vers cette section">#</a></h3>
 <ul>
 <li><strong>The editor in ASCII mode</strong> too: with ASCII only on (or <code>CCBAR_ASCII=1</code>), its boxes, arrows and marks get the
 same stand-ins as the status line, as wide as the original, so nothing moves.</li>
@@ -617,7 +631,7 @@ predated the usage view, the themes and the newer options. A test fails when a p
 recipe, or a screenshot is shown by no page.</li>
 </ul>
 <h2 id="1130---2026-12-03"><a href="https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.12.1...v1.13.0" rel="noopener">1.13.0</a> - 2026-12-03<a class="hash" href="#1130---2026-12-03" aria-label="Lien vers cette section">#</a></h2>
-<h3 id="added-12">Added<a class="hash" href="#added-12" aria-label="Lien vers cette section">#</a></h3>
+<h3 id="added-13">Added<a class="hash" href="#added-13" aria-label="Lien vers cette section">#</a></h3>
 <ul>
 <li><strong><code>ccbar preview --watch</code></strong> (<code>-w</code>): the preview is drawn again whenever the config, the project&#x27;s <code>.ccbar.json</code>,
 a preset, a theme or the last input changes, and when the terminal is resized; an error shows until the next
@@ -630,14 +644,14 @@ line gets an ASCII stand-in as wide as it, so the layout does not change. <code>
 locale is not UTF-8.</li>
 </ul>
 <h2 id="1121---2026-12-03"><a href="https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.12.0...v1.12.1" rel="noopener">1.12.1</a> - 2026-12-03<a class="hash" href="#1121---2026-12-03" aria-label="Lien vers cette section">#</a></h2>
-<h3 id="fixed-7">Fixed<a class="hash" href="#fixed-7" aria-label="Lien vers cette section">#</a></h3>
+<h3 id="fixed-8">Fixed<a class="hash" href="#fixed-8" aria-label="Lien vers cette section">#</a></h3>
 <ul>
 <li>Installs updated from an earlier version kept running <code>ccbar.py</code> directly, without the faster launcher: the
 update is done by the old copy, which could not rewrite Claude Code&#x27;s command. The first render of the new
 version now does it, once, when the command runs that very <code>ccbar.py</code>.</li>
 </ul>
 <h2 id="1120---2026-12-03"><a href="https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.11.0...v1.12.0" rel="noopener">1.12.0</a> - 2026-12-03<a class="hash" href="#1120---2026-12-03" aria-label="Lien vers cette section">#</a></h2>
-<h3 id="added-13">Added<a class="hash" href="#added-13" aria-label="Lien vers cette section">#</a></h3>
+<h3 id="added-14">Added<a class="hash" href="#added-14" aria-label="Lien vers cette section">#</a></h3>
 <ul>
 <li><strong>Usage in the editor</strong> (<code>$</code>): the last 28 days with a bar each, then per project and per model (today, this
 week, this month), with today, this week and this month against your budgets at the top.</li>
@@ -658,7 +672,7 @@ Modules only some commands need are imported when used. A test keeps every eleme
 time, instead of a link to <code>ccbar.py</code>, which Python compiled at every render.</li>
 </ul>
 <h2 id="1110---2026-12-03"><a href="https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.10.0...v1.11.0" rel="noopener">1.11.0</a> - 2026-12-03<a class="hash" href="#1110---2026-12-03" aria-label="Lien vers cette section">#</a></h2>
-<h3 id="added-14">Added<a class="hash" href="#added-14" aria-label="Lien vers cette section">#</a></h3>
+<h3 id="added-15">Added<a class="hash" href="#added-15" aria-label="Lien vers cette section">#</a></h3>
 <ul>
 <li><strong>Context forecast</strong>: the context element can show when the window fills up at the current pace
 (<code>→ full ~25 min</code>, yellow under 30 minutes, red under 10), from the last 30 minutes since the last
@@ -670,7 +684,7 @@ project and per model).</li>
 form that the gallery workflow checks and, once accepted, adds with a screenshot.</li>
 </ul>
 <h2 id="1100---2026-12-02"><a href="https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.9.0...v1.10.0" rel="noopener">1.10.0</a> - 2026-12-02<a class="hash" href="#1100---2026-12-02" aria-label="Lien vers cette section">#</a></h2>
-<h3 id="added-15">Added<a class="hash" href="#added-15" aria-label="Lien vers cette section">#</a></h3>
+<h3 id="added-16">Added<a class="hash" href="#added-16" aria-label="Lien vers cette section">#</a></h3>
 <ul>
 <li><strong>Spending per model</strong>: the usage history adds each session&#x27;s spending to the model it runs. Spent can
 count only this model (<code>Opus 5.5 today $8.20</code>); <code>ccbar usage --models</code> lists them.</li>
@@ -680,7 +694,7 @@ count only this model (<code>Opus 5.5 today $8.20</code>); <code>ccbar usage --m
 settings, <code>--theme</code> and project configs, checked by the doctor.</li>
 </ul>
 <h2 id="190---2026-12-02"><a href="https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.8.0...v1.9.0" rel="noopener">1.9.0</a> - 2026-12-02<a class="hash" href="#190---2026-12-02" aria-label="Lien vers cette section">#</a></h2>
-<h3 id="added-16">Added<a class="hash" href="#added-16" aria-label="Lien vers cette section">#</a></h3>
+<h3 id="added-17">Added<a class="hash" href="#added-17" aria-label="Lien vers cette section">#</a></h3>
 <ul>
 <li><strong>Show only if</strong> on every element: <code>branch=main</code>, <code>model=*opus*</code>, <code>dir=~/work/*</code>, <code>branch!=main|master</code>,
 <code>worktree</code>, <code>!agent</code>, several with commas. Globs, case-insensitive. The doctor reports conditions it cannot
@@ -692,13 +706,13 @@ a command both cmd.exe and bash run, and the doctor reads Windows paths. CI test
 comments on it with a check and a preview, and once it is labelled <code>accepted</code>, adds the preset, its
 screenshot (<code>tools/screenshot.py</code>) and its test on a branch.</li>
 </ul>
-<h3 id="fixed-8">Fixed<a class="hash" href="#fixed-8" aria-label="Lien vers cette section">#</a></h3>
+<h3 id="fixed-9">Fixed<a class="hash" href="#fixed-9" aria-label="Lien vers cette section">#</a></h3>
 <ul>
 <li>Loading a preset (from the gallery too) reset your budgets and alerts: they are now yours, kept across
 layouts and left out of saved presets.</li>
 </ul>
 <h2 id="180---2026-12-02"><a href="https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.7.0...v1.8.0" rel="noopener">1.8.0</a> - 2026-12-02<a class="hash" href="#180---2026-12-02" aria-label="Lien vers cette section">#</a></h2>
-<h3 id="added-17">Added<a class="hash" href="#added-17" aria-label="Lien vers cette section">#</a></h3>
+<h3 id="added-18">Added<a class="hash" href="#added-18" aria-label="Lien vers cette section">#</a></h3>
 <ul>
 <li><strong>Budgets</strong>: daily, weekly and monthly budgets in the settings. With one, Spent shows
 <code>$12.40/$20 ██████░░░░ 62%</code>, colored by the share used, and an optional forecast at the current pace
@@ -709,7 +723,7 @@ Claude Code was started in). Spent can count only this project; <code>ccbar usag
 budget is passed, once per quota window or budget period (notify-send on Linux, osascript on macOS).</li>
 </ul>
 <h2 id="170---2026-12-02"><a href="https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.6.0...v1.7.0" rel="noopener">1.7.0</a> - 2026-12-02<a class="hash" href="#170---2026-12-02" aria-label="Lien vers cette section">#</a></h2>
-<h3 id="added-18">Added<a class="hash" href="#added-18" aria-label="Lien vers cette section">#</a></h3>
+<h3 id="added-19">Added<a class="hash" href="#added-19" aria-label="Lien vers cette section">#</a></h3>
 <ul>
 <li><strong>Spent</strong> element: what all sessions spent today, this week, in the last 7 days or this month.
 <code>ccbar render</code> keeps a usage history (<code>history.json</code>: spending per day, a trend point a minute per
@@ -721,7 +735,7 @@ durations, tokens), in its unit: the element is green, yellow or red by its own 
 percentages 0 keeps the global setting.</li>
 </ul>
 <h2 id="160---2026-12-02"><a href="https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.5.0...v1.6.0" rel="noopener">1.6.0</a> - 2026-12-02<a class="hash" href="#160---2026-12-02" aria-label="Lien vers cette section">#</a></h2>
-<h3 id="added-19">Added<a class="hash" href="#added-19" aria-label="Lien vers cette section">#</a></h3>
+<h3 id="added-20">Added<a class="hash" href="#added-20" aria-label="Lien vers cette section">#</a></h3>
 <ul>
 <li><code>ccbar doctor</code>: checks Claude Code&#x27;s settings, runs the exact status line command and times it, checks
 the config and the project&#x27;s, slow elements, the last call from Claude Code and the terminal, with a fix
@@ -743,7 +757,7 @@ sdist and the wheel, and can publish to PyPI.</li>
 <code>ccbar update</code> refuses to overwrite a copy installed by a package manager and names the right command.</li>
 </ul>
 <h2 id="150---2026-12-02"><a href="https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.4.0...v1.5.0" rel="noopener">1.5.0</a> - 2026-12-02<a class="hash" href="#150---2026-12-02" aria-label="Lien vers cette section">#</a></h2>
-<h3 id="added-20">Added<a class="hash" href="#added-20" aria-label="Lien vers cette section">#</a></h3>
+<h3 id="added-21">Added<a class="hash" href="#added-21" aria-label="Lien vers cette section">#</a></h3>
 <ul>
 <li><strong>Show from</strong> option on every element with a value (quotas, spend, context, cache, cost, cost rate,
 durations, tokens, lines): the element appears only once its value reaches the threshold. The editor&#x27;s
@@ -757,7 +771,7 @@ run once you <code>ccbar trust</code> that exact content; a change to the file w
 the settings; <code>ccbar preview --theme NAME</code> tries one. Loading a preset keeps your theme.</li>
 </ul>
 <h2 id="140---2026-12-02"><a href="https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.3.0...v1.4.0" rel="noopener">1.4.0</a> - 2026-12-02<a class="hash" href="#140---2026-12-02" aria-label="Lien vers cette section">#</a></h2>
-<h3 id="added-21">Added<a class="hash" href="#added-21" aria-label="Lien vers cette section">#</a></h3>
+<h3 id="added-22">Added<a class="hash" href="#added-22" aria-label="Lien vers cette section">#</a></h3>
 <ul>
 <li>Preset gallery in the repository (<code>presets/</code>): <code>powerline</code>, <code>zen</code>, <code>dashboard</code>, <code>gauges</code>, each with a
 screenshot. <code>ccbar gallery</code> lists them.</li>
@@ -771,7 +785,7 @@ the terminal width Claude Code gives it.</li>
 settings, undo, lines, save, quit, presets, save as).</li>
 </ul>
 <h2 id="130---2026-12-02"><a href="https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.2.0...v1.3.0" rel="noopener">1.3.0</a> - 2026-12-02<a class="hash" href="#130---2026-12-02" aria-label="Lien vers cette section">#</a></h2>
-<h3 id="added-22">Added<a class="hash" href="#added-22" aria-label="Lien vers cette section">#</a></h3>
+<h3 id="added-23">Added<a class="hash" href="#added-23" aria-label="Lien vers cette section">#</a></h3>
 <ul>
 <li><strong>Git status</strong> element (<code>git_status</code>): <code>●3 ↑1 ↓2 ⚑1</code> for changed files, commits ahead / behind the
 upstream and stash entries; each part can be turned off, nothing is shown when clean and in sync. Used by
@@ -787,7 +801,7 @@ columns, before elements are hidden; after hiding, bars get the freed space back
 fits in 40 columns.</li>
 </ul>
 <h2 id="120---2026-12-02"><a href="https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.1.0...v1.2.0" rel="noopener">1.2.0</a> - 2026-12-02<a class="hash" href="#120---2026-12-02" aria-label="Lien vers cette section">#</a></h2>
-<h3 id="added-23">Added<a class="hash" href="#added-23" aria-label="Lien vers cette section">#</a></h3>
+<h3 id="added-24">Added<a class="hash" href="#added-24" aria-label="Lien vers cette section">#</a></h3>
 <ul>
 <li><p>Elements can hide when the status line is too narrow: a new <strong>Hide order if too narrow</strong> option (<code>hide</code>) on
 every element, <code>0</code> = never, <code>1</code> = hidden first, then <code>2</code>… Rules take the space that frees up. The built-in
@@ -803,12 +817,12 @@ and macOS.</p></li>
 <ul>
 <li>The <code>sections</code> preset uses 10-column quota bars, so both quotas fit on one row from 60 columns.</li>
 </ul>
-<h3 id="fixed-9">Fixed<a class="hash" href="#fixed-9" aria-label="Lien vers cette section">#</a></h3>
+<h3 id="fixed-10">Fixed<a class="hash" href="#fixed-10" aria-label="Lien vers cette section">#</a></h3>
 <ul>
 <li>A row starting with a colored space lost that space in Claude Code.</li>
 </ul>
 <h2 id="110---2026-12-02"><a href="https://github.com/Tataneeeeeeeeeee/ccbar/compare/v1.0.0...v1.1.0" rel="noopener">1.1.0</a> - 2026-12-02<a class="hash" href="#110---2026-12-02" aria-label="Lien vers cette section">#</a></h2>
-<h3 id="added-24">Added<a class="hash" href="#added-24" aria-label="Lien vers cette section">#</a></h3>
+<h3 id="added-25">Added<a class="hash" href="#added-25" aria-label="Lien vers cette section">#</a></h3>
 <ul>
 <li>Presets: <code>ccbar presets</code>, <code>save</code>, <code>load</code>, <code>delete</code>, <code>export</code>, <code>preview NAME</code>.</li>
 <li>Preset browser in the editor (<code>o</code>) with a live preview, and save as (<code>S</code>).</li>
