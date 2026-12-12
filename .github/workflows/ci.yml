@@ -170,7 +170,7 @@ jobs:
           diff -r -x .ftp-deploy-sync-state.json -x ccbar "$RUNNER_TEMP/portfolio" "$r"   # the Portfolio untouched
           if grep -q ccbar "$r/.ftp-deploy-sync-state.json"; then exit 1; fi   # its state knows nothing of ccbar/
           cp -R "$RUNNER_TEMP/site" "$RUNNER_TEMP/site2"
-          rm -r "$RUNNER_TEMP/site2/.ftp-deploy-sync-state.json" "$RUNNER_TEMP/site2/changelog.html" "$RUNNER_TEMP/site2/presets"
+          rm -r "$RUNNER_TEMP/site2/.ftp-deploy-sync-state.json" "$RUNNER_TEMP/site2/changelog.html" "$RUNNER_TEMP/site2/docs/screenshots"
           echo "dir=$(python3 tools/site.py --deploy-dir)" >> "$GITHUB_OUTPUT"
       - name: Upload the site, a page and a folder fewer
         uses: SamKirkland/FTP-Deploy-Action@110f9186c050f71550953127052e77650219c287 # v4.4.0
@@ -180,7 +180,7 @@ jobs:
         run: |
           r=$RUNNER_TEMP/ftp/root
           diff -r -x .ftp-deploy-sync-state.json -x old.html "$RUNNER_TEMP/site2" "$r/ccbar"
-          test ! -e "$r/ccbar/changelog.html" && test ! -e "$r/ccbar/presets"
+          test ! -e "$r/ccbar/changelog.html" && test ! -e "$r/ccbar/docs/screenshots"
           test "$(cat "$r/ccbar/old.html")" = old
           diff -r -x .ftp-deploy-sync-state.json -x ccbar "$RUNNER_TEMP/portfolio" "$r"
           rm "$RUNNER_TEMP/portfolio/dropped.html"
