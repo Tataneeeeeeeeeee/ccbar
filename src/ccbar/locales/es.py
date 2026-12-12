@@ -29,6 +29,8 @@ class Spanish(English):
             "5h quota": "Cuota 5h",
             "Weekly quota": "Cuota semanal",
             "{name} full in ~{time} at this pace ({pct}% now)": "{name} agotada en ~{time} a este ritmo ({pct}% ahora)",
+            "{name} full in ~{time} at the pace of the last {span} ({pct}% now)":
+                "{name} agotada en ~{time} al ritmo del último tramo de {span} ({pct}% ahora)",
             "{name} at {pct}%": "{name} al {pct}%",
             ", resets {when}": ", se reinicia {when}",
             "Today's budget": "Presupuesto de hoy",
@@ -176,6 +178,7 @@ class Spanish(English):
             "Reset time": "Hora de reinicio",
             "Time left": "Tiempo restante",
             "Forecast at the current pace": "Previsión al ritmo actual",
+            "Pace of the forecast": "Ritmo de la previsión",
             "Period": "Período",
             "Sessions": "Sesiones",
             "Value": "Valor",
@@ -213,6 +216,9 @@ class Spanish(English):
             "cost rate": "costo por hora",
             ("5h quota", "metric"): "cuota 5h",
             "weekly quota": "cuota semanal",
+            "whole window": "toda la ventana",
+            "recent": "reciente",
+            "sooner of the two": "el más pronto",
             "separator": "separador",
             "space": "espacio",
             "none": "ninguno",
@@ -245,6 +251,7 @@ class Spanish(English):
             "Desktop alerts (quotas, budgets)": "Alertas de escritorio (cuotas, presupuestos)",
             "Alert when a quota reaches (%)": "Alertar cuando una cuota llega a (%)",
             "Warn ahead of time (min, 0 = off)": "Avisar con antelación (min, 0 = no)",
+            "Pace for warning ahead": "Ritmo para avisar antes",
             "ASCII only (terminals without Unicode)": "Solo ASCII (terminales sin Unicode)",
             "Language (auto: the system's)": "Idioma (auto: el del sistema)",
             "Separator": "Separador",
@@ -263,6 +270,7 @@ class Spanish(English):
             "Desktop alerts": "Alertas escritorio",
             "Alert at": "Alertar al",
             "Warn ahead": "Avisar antes",
+            "Pace": "Ritmo",
             "on": "sí",
             "off": "no",
             "auto": "auto",
@@ -725,6 +733,10 @@ class Spanish(English):
             "0 turns that step off.": "0 desactiva ese paso.",
             "Hidden until the value reaches this ({unit}); 0 shows it always.":
                 "Oculto hasta que el valor llega a esto ({unit}); 0 lo muestra siempre.",
+            "The forecast's pace: since the window started, the recent one (the last {span}), or the sooner of the "
+            "two, which sees a sudden burst early.":
+                "El ritmo de la previsión: desde el inicio de la ventana, el reciente (el último tramo de {span}), o "
+                "el que llegue antes, que ve pronto un pico de uso.",
 
             # src/ccbar/editor/presets_view.py
             "Save the layout as preset:": "Guardar el diseño como preset:",
@@ -856,6 +868,12 @@ class Spanish(English):
             "window, when the alerts are on; off sends none.":
                 "Una alerta cuando una cuota o el contexto se llenará en tantos minutos al ritmo actual, una vez por "
                 "ventana, cuando las alertas están activadas; con «no», ninguna.",
+            "The quotas' pace for warning ahead: since the window started, the recent one (the last {span_5h} for 5h, "
+            "{span_7d} for the week), or the sooner of the two, which warns early of a burst. A quota's Pace option "
+            "chooses the same for its forecast.":
+                "El ritmo de las cuotas para avisar antes: desde el inicio de la ventana, el reciente (el último "
+                "tramo de {span_5h} para la de 5h, de {span_7d} para la semanal), o el que llegue antes de los dos, "
+                "que avisa pronto de un uso intenso. La opción Ritmo de una cuota elige lo mismo para su previsión.",
             "this folder has its own layout: you edit {path}": "esta carpeta tiene su propio diseño: editas {path}",
             "{path} applies here, but has commands not trusted or an error: you edit the global layout":
                 "{path} se aplica aquí, pero tiene comandos no aprobados o un error: editas el diseño global",

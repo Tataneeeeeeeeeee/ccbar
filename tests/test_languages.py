@@ -52,6 +52,7 @@ GALLERY = (DOWN,) * 5 + (ENTER, DOWN, DOWN)  # Presets: down to the gallery's ro
 SCENES = {
     "main": ([], False),
     "options in place": ([ENTER], False),
+    "options, a quota's pace": ([DOWN, DOWN, DOWN, ENTER, *(DOWN,) * 11], False),
     "add": (["a"], False),
     "add, searching": (["a", "c", "o"], False),
     "add, context & tokens": (["a", K.KEY_RIGHT, DOWN, DOWN, DOWN], False),  # the prompt cache, its name and help
@@ -69,6 +70,7 @@ SCENES = {
     "usage, models": (["$", K.KEY_RIGHT, K.KEY_RIGHT, DOWN], False),
     "settings": (["g"], False),
     "settings, budgets": (["g", "\t", "\t", "\t"], False),
+    "settings, alerts' pace": (["g", *("\t",) * 4, DOWN, DOWN, DOWN], False),
     "settings, this folder": (["g", *("\t",) * 5], False),
     "settings, this folder, its own": (["g", *("\t",) * 5], False, True),  # True: the folder has a .ccbar.json
     "settings, this folder, used": (["g", "f"], False),

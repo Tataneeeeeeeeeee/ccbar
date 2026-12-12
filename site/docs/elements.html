@@ -75,6 +75,7 @@
 <h1 id="elements">Elements<a class="hash" href="#elements" aria-label="Link to this section">#</a></h1>
 <p>Press <code>a</code> in the <a href="editor.html">editor</a> to add one; <code>ccbar modules</code> lists them in the terminal. Every element also has the <a href="editor.html#show-only-from-a-value">display conditions and thresholds</a> of the editor, and the spending elements are explained in <a href="usage.html">Usage, budgets and alerts</a>.</p>
 <p>The 5-hour and weekly quotas can show a <strong>forecast</strong> at the current pace (usage so far ÷ time elapsed in the window): <code>⚠ full 16:40</code> in red when that pace hits the limit before the reset, otherwise <code>→ 54%</code>, the usage expected at the reset. There is no forecast in the first 10% of a window, where the pace means little.</p>
+<p>That pace is the whole window&#x27;s, so after a quiet start a sudden burst shows late. The <strong>Pace</strong> option (<code>pace</code>) chooses it: <code>window</code> (the default, as above), <code>recent</code> (the pace of the last 30 minutes for the 5-hour quota, the last 3 hours for the weekly one, from the points the <a href="usage.html#trends">usage history</a> keeps for the session, as if it kept going), or <code>sooner</code> (whichever of the two is full first; neither full, the higher at the reset). The recent pace needs 3 points over 10 minutes (5 hours) or an hour (weekly) of the current window, and says nothing while the quota is not growing: <code>recent</code> then shows no forecast, <code>sooner</code> the window&#x27;s. The <a href="usage.html#desktop-alerts">desktop alerts</a> that warn ahead have the same choice.</p>
 <p>The git status element shows <code>●3 ↑1 ↓2 ⚑1</code>: files changed (staged, unstaged or untracked), commits ahead of and behind the upstream branch, and stash entries. Each part can be turned off, and nothing is shown when the tree is clean and in sync. It runs <code>git status</code> at most every 2 seconds, without taking git&#x27;s index lock; when it is shown, the branch element reads the branch from that same command.</p>
 <p>Quotas and spend only appear for claude.ai subscribers (or behind a gateway with a spend limit), after the first response of a session. The <code>cmd</code> element runs its command with the session JSON on stdin and shows the first line it prints, so you can display anything.</p>
 <p>The tables below are written from ccbar&#x27;s code by <code>python3 tools/docs.py</code>: option names are the keys of the <a href="commands.html#configuration">config file</a>, and the editor shows the label next to them. An element&#x27;s config only needs the options that differ from the defaults.</p>
@@ -337,6 +338,7 @@
 <tr><td><code>reset</code></td><td>Reset time</td><td>on / off</td><td>on</td></tr>
 <tr><td><code>remaining</code></td><td>Time left</td><td>on / off</td><td>on</td></tr>
 <tr><td><code>forecast</code></td><td>Forecast at the current pace</td><td>on / off</td><td>off</td></tr>
+<tr><td><code>pace</code></td><td>Pace of the forecast</td><td>one of: <code>window</code>, <code>recent</code>, <code>sooner</code></td><td><code>window</code></td></tr>
 <tr><td><code>format</code></td><td>Date format (strftime, empty = auto)</td><td>text</td><td>empty</td></tr>
 <tr><td><code>show_from</code></td><td>Show from (0 = always)</td><td>a number</td><td><code>0</code></td></tr>
 <tr><td><code>warn_at</code></td><td>Yellow from</td><td>a number</td><td><code>0</code></td></tr>
@@ -355,6 +357,7 @@
 <tr><td><code>reset</code></td><td>Reset time</td><td>on / off</td><td>on</td></tr>
 <tr><td><code>remaining</code></td><td>Time left</td><td>on / off</td><td>on</td></tr>
 <tr><td><code>forecast</code></td><td>Forecast at the current pace</td><td>on / off</td><td>off</td></tr>
+<tr><td><code>pace</code></td><td>Pace of the forecast</td><td>one of: <code>window</code>, <code>recent</code>, <code>sooner</code></td><td><code>window</code></td></tr>
 <tr><td><code>format</code></td><td>Date format (strftime, empty = auto)</td><td>text</td><td>empty</td></tr>
 <tr><td><code>show_from</code></td><td>Show from (0 = always)</td><td>a number</td><td><code>0</code></td></tr>
 <tr><td><code>warn_at</code></td><td>Yellow from</td><td>a number</td><td><code>0</code></td></tr>

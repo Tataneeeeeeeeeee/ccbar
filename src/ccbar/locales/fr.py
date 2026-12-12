@@ -35,6 +35,8 @@ class French(English):
             "Weekly quota": "Quota semaine",
             "{name} full in ~{time} at this pace ({pct}% now)":
                 "{name} plein dans ~{time} à ce rythme ({pct} % maintenant)",
+            "{name} full in ~{time} at the pace of the last {span} ({pct}% now)":
+                "{name} plein dans ~{time} au rythme des dernières {span} ({pct} % maintenant)",
             "{name} at {pct}%": "{name} à {pct} %",
             ", resets {when}": ", reset {when}",
             "Today's budget": "Budget du jour",
@@ -182,6 +184,7 @@ class French(English):
             "Reset time": "Heure de reset",
             "Time left": "Temps restant",
             "Forecast at the current pace": "Prévision au rythme actuel",
+            "Pace of the forecast": "Rythme de la prévision",
             "Period": "Période",
             "Sessions": "Sessions",
             "Value": "Valeur",
@@ -219,6 +222,9 @@ class French(English):
             "cost rate": "coût horaire",
             ("5h quota", "metric"): "quota 5h",
             "weekly quota": "quota semaine",
+            "whole window": "toute la fenêtre",
+            "recent": "récent",
+            "sooner of the two": "le plus tôt",
             "separator": "séparateur",
             "space": "espace",
             "none": "aucun",
@@ -251,6 +257,7 @@ class French(English):
             "Desktop alerts (quotas, budgets)": "Alertes bureau (quotas, budgets)",
             "Alert when a quota reaches (%)": "Alerte quand un quota atteint (%)",
             "Warn ahead of time (min, 0 = off)": "Prévenir à l'avance (min, 0 = non)",
+            "Pace for warning ahead": "Rythme pour prévenir avant",
             "ASCII only (terminals without Unicode)": "ASCII seulement (terminaux sans Unicode)",
             "Language (auto: the system's)": "Langue (auto : celle du système)",
             "Separator": "Séparateur",
@@ -269,6 +276,7 @@ class French(English):
             "Desktop alerts": "Alertes bureau",
             "Alert at": "Alerte à",
             "Warn ahead": "Prévenir avant",
+            "Pace": "Rythme",
             "on": "oui",
             "off": "non",
             "auto": "auto",
@@ -729,6 +737,10 @@ class French(English):
             "0 turns that step off.": "0 désactive ce palier.",
             "Hidden until the value reaches this ({unit}); 0 shows it always.":
                 "Masqué tant que la valeur n'atteint pas ce seuil ({unit}) ; 0 l'affiche toujours.",
+            "The forecast's pace: since the window started, the recent one (the last {span}), or the sooner of the "
+            "two, which sees a sudden burst early.":
+                "Le rythme de la prévision : depuis le début de la fenêtre, le récent (les dernières {span}), ou le "
+                "plus tôt des deux, qui voit tôt un emballement soudain.",
 
             # src/ccbar/editor/presets_view.py
             "Save the layout as preset:": "Sauver la disposition comme preset :",
@@ -861,6 +873,12 @@ class French(English):
             "window, when the alerts are on; off sends none.":
                 "Une alerte quand un quota ou le contexte sera plein dans ce nombre de minutes au rythme actuel, une "
                 "fois par fenêtre, quand les alertes sont activées ; avec « non », aucune.",
+            "The quotas' pace for warning ahead: since the window started, the recent one (the last {span_5h} for 5h, "
+            "{span_7d} for the week), or the sooner of the two, which warns early of a burst. A quota's Pace option "
+            "chooses the same for its forecast.":
+                "Le rythme des quotas pour prévenir avant : depuis le début de la fenêtre, le récent (les dernières "
+                "{span_5h} pour le 5h, {span_7d} pour la semaine), ou le plus tôt des deux, qui prévient tôt d'un "
+                "emballement. L'option Rythme d'un quota fait le même choix pour sa prévision.",
             "this folder has its own layout: you edit {path}":
                 "ce dossier a sa propre disposition : tu modifies {path}",
             "{path} applies here, but has commands not trusted or an error: you edit the global layout":

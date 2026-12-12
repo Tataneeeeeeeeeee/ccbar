@@ -11,7 +11,7 @@ from ..paths import CONF_PATH, PROJECT_FILE
 from ..project import folder_layout
 from ..settings import same_file
 from ..style import STYLES
-from ..usage import fit_start, short_home
+from ..usage import QUOTA_WINDOWS, fit_start, fmt_span, short_home
 from .options import wrap_words
 
 
@@ -22,7 +22,7 @@ class SettingsMixin:
         (_("Thresholds"), ["warn", "crit"]),
         (_("Size"), ["width", "padding", "refresh"]),
         (_("Budgets"), ["budget_day", "budget_week", "budget_month"]),
-        (_("Alerts"), ["alerts", "alert_at", "alert_ahead"]),
+        (_("Alerts"), ["alerts", "alert_at", "alert_ahead", "alert_pace"]),
         (_("This folder"), ["folder"]),  # not a setting: an action (folder_action), with two rows under it
     )
     SETTING_COLUMNS = {3: [[0, 1], [2, 3, 4], [5]], 2: [[0, 1, 5], [2, 3, 4]], 1: [[0, 1, 2, 3, 4, 5]]}  # per column
@@ -53,6 +53,10 @@ class SettingsMixin:
         "alert_at": _("The quota percentage that sends an alert, when the alerts are on."),
         "alert_ahead": _("An alert when a quota or the context will be full within so many minutes at the current "
                          "pace, once per window, when the alerts are on; off sends none."),
+        "alert_pace": _("The quotas' pace for warning ahead: since the window started, the recent one (the last "
+                        "{span_5h} for 5h, {span_7d} for the week), or the sooner of the two, which warns early of a "
+                        "burst. A quota's Pace option chooses the same for its forecast.",
+                        span_5h=fmt_span(QUOTA_WINDOWS["quota_5h"][3]), span_7d=fmt_span(QUOTA_WINDOWS["quota_7d"][3])),
     }
 
     def settings(self):
