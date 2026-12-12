@@ -5,6 +5,15 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 
 ## [Unreleased]
 
+### Security
+- **A preview no longer runs the commands of a line in the old format.** A preview shows the `cmd` elements of a
+  layout you have not loaded as `‹cmd›` instead of running them, but it missed those of a line written as a plain
+  list (the format before zones, which ccbar still reads): `ccbar preview URL` (and its `--watch`), `ccbar demo`
+  and the editor's previews of a gallery preset (in Presets and on the first launch) ran them. They show as
+  `‹cmd›` now, as in a line with zones. Loading a layout (`ccbar load URL`, `ccbar restore`) and a project's
+  `.ccbar.json` were not affected: they listed these commands and asked first. Since 1.4.0; a test now checks
+  each way a layout comes in, with both formats of a line.
+
 ## [2.6.1] - 2026-12-11
 
 A patch: a status line in a narrow pane no longer goes past the edge, so a frame stays closed, in every language.
