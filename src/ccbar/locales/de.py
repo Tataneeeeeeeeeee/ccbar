@@ -1391,6 +1391,14 @@ class German(English):
             "  … and {below} more": "  … und {below} weitere",
 
             # src/ccbar/whats_new.py
+            "A preview no longer runs the shell commands of a layout whose lines are in the old format (a plain "
+            "list): it shows them as ‹cmd›.":
+                "Eine Vorschau führt die Shell-Befehle eines Layouts mit Zeilen im alten Format (eine einfache "
+                "Liste) nicht mehr aus: Sie zeigt sie als ‹cmd›.",
+            "It affected ccbar preview URL, ccbar demo and the gallery in the editor; loading a layout always asked "
+            "first.":
+                "Betroffen waren ccbar preview URL, ccbar demo und die Galerie im Editor; beim Laden eines Layouts "
+                "wurde immer vorher gefragt.",
             "A narrow status line no longer goes past the edge: elements get shorter, then are cut with …, and a "
             "frame stays closed.":
                 "Eine schmale Statuszeile ragt nicht mehr über den Rand: Elemente werden kürzer, dann mit … gekürzt, "

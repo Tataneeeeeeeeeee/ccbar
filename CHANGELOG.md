@@ -15,6 +15,20 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
   `5h quota full in ~40 min at the pace of the last 30 min (52% now)`. One function makes both, so under the same
   pace the status line and the alert agree. Nothing new is stored: the history files stay as they are.
 
+## [2.6.2] - 2026-12-12
+
+A security patch: a preview no longer runs the shell commands of a layout whose lines are in the old format.
+Update if you preview layouts from the web or browse the gallery in the editor. Nothing to migrate.
+
+### Security
+- **A preview no longer runs the commands of a line in the old format.** A preview shows the `cmd` elements of a
+  layout you have not loaded as `‹cmd›` instead of running them, but it missed those of a line written as a plain
+  list (the format before zones, which ccbar still reads): `ccbar preview URL` (and its `--watch`), `ccbar demo`
+  and the editor's previews of a gallery preset (in Presets and on the first launch) ran them. They show as
+  `‹cmd›` now, as in a line with zones. Loading a layout (`ccbar load URL`, `ccbar restore`) and a project's
+  `.ccbar.json` were not affected: they listed these commands and asked first. Since 1.4.0; a test now checks
+  each way a layout comes in, with both formats of a line.
+
 ## [2.6.1] - 2026-12-11
 
 A patch: a status line in a narrow pane no longer goes past the edge, so a frame stays closed, in every language.
@@ -740,7 +754,8 @@ First release.
 - English interface, French when the locale is French.
 - One-line curl installer.
 
-[Unreleased]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.6.1...HEAD
+[Unreleased]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.6.2...HEAD
+[2.6.2]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.6.1...v2.6.2
 [2.6.1]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.6.0...v2.6.1
 [2.6.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.5.2...v2.6.0
 [2.5.2]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.5.1...v2.5.2
