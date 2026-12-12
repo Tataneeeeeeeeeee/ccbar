@@ -328,30 +328,104 @@ def sparkline(values, top=None):
     return "".join(SPARK[max(0, min(len(SPARK) - 1, int(v / top * len(SPARK))))] for v in values)
 
 
+def history_points(h, sid, live):
+    """A session's trend points from the history `h`, with the live values (a point) as the last one."""
+    sess = h["sessions"].get(sid) if isinstance(sid, str) else None
+    points = list(sess.get("points") or []) if isinstance(sess, dict) else []
+    last = points[-1] if points else None
+    if not (isinstance(last, list) and last and isinstance(last[0], (int, float))) or live[0] > last[0]:
+        points.append(live)
+    return points
+
+
 def session_points(c, live=None):
     """The session's trend points from the history, with the live values as the last one."""
-    sess = c.history()["sessions"].get(c.d.get("session_id"))
-    points = list(sess.get("points") or []) if isinstance(sess, dict) else []
-    now = live or _point(c.d, c.now)
-    if not points or now[0] > points[-1][0]:
-        points.append(now)
-    return points
+    return history_points(c.history(), c.d.get("session_id"), live or _point(c.d, c.now))
 
 
 def forecast(pct, resets, now, window):
     """Where the current pace leads: ("full", when) if it hits 100% before the reset, else ("end", pct at reset).
+    The pace is the window's: the usage so far over the time elapsed since the window started.
 
     None when it means little: start of the window (under 10% elapsed), nothing used yet, already full.
     """
     pct, resets = float(pct), float(resets)
     elapsed = now - (resets - window)
-    if elapsed < window * 0.1 or pct <= 0 or pct >= 100 or resets <= now:
+    if elapsed < window * 0.1 or pct <= 0:
         return None
-    rate = pct / elapsed  # % per second
+    return pace_forecast(pct, resets, now, pct / elapsed)
+
+
+def pace_forecast(pct, resets, now, rate):
+    """forecast()'s answer at a given pace (% per second); None when it is not growing, already full or reset."""
+    pct, resets = float(pct), float(resets)
+    if not rate or rate <= 0 or pct >= 100 or resets <= now:
+        return None
     full_at = now + (100 - pct) / rate
     if full_at < resets:
         return "full", full_at
     return "end", min(100.0, pct + rate * (resets - now))
+
+
+# The quotas that have a forecast: their path in the session JSON, their window, where a trend point (_point) keeps
+# their value, and their recent pace: over how long, and how much history it needs at least. A minute a point, a
+# session keeps 4 hours of them.
+QUOTA_WINDOWS = {
+    "quota_5h": ("rate_limits.five_hour", 5 * 3600, 3, 30 * 60, 10 * 60),
+    "quota_7d": ("rate_limits.seven_day", 7 * 86400, 4, 3 * 3600, 3600),
+}
+PACES = ["window", "recent", "sooner"]  # a quota forecast's pace: the window's, the recent one, the sooner full
+SAMPLE_PACE = {"quota_5h": 0.6 / 60, "quota_7d": 0.4 / 3600}  # % per second, for the sample data: a burst on the 5h
+
+
+def recent_pace(points, key, resets, now):
+    """The recent pace of a quota (% per second): the least-squares slope of its values in the session's points
+    over the last QUOTA_WINDOWS span, from the start of its window on and since it last went down (a reset).
+
+    None without enough history (3 points over the span's minimum) or when it is not growing."""
+    _path, window, i, span, least = QUOTA_WINDOWS[key]
+    start = max(now - span, float(resets) - window)
+    pts = [(float(p[0]), float(p[i])) for p in points
+           if isinstance(p, list) and len(p) > i and isinstance(p[0], (int, float)) and isinstance(p[i], (int, float))
+           and start <= p[0] <= now]
+    for k in range(len(pts) - 1, 0, -1):
+        if pts[k][1] < pts[k - 1][1] - 1:  # went down: the window started again, the pace with it
+            pts = pts[k:]
+            break
+    if len(pts) < 3 or pts[-1][0] - pts[0][0] < least:
+        return None
+    mt = sum(t for t, _v in pts) / len(pts)
+    mv = sum(v for _t, v in pts) / len(pts)
+    slope = sum((t - mt) * (v - mv) for t, v in pts) / sum((t - mt) ** 2 for t, _v in pts)
+    return slope if slope > 0 else None
+
+
+def fmt_span(seconds):
+    """How long a recent pace looks back: 30 min, 3 h."""
+    return f"{seconds // 60} min" if seconds < 3600 else f"{seconds // 3600} h"
+
+
+def quota_forecast(key, pct, resets, now, points, pace="window", sample=False):
+    """A quota's forecast at a pace: since its window started (window, forecast()), its recent pace (recent,
+    recent_pace()), or the sooner of the two (sooner: the earlier full, else the higher at the reset). One function
+    for the element and the alert, so they agree. ("full", when, pace) or ("end", pct at the reset, pace), with the
+    pace that gave it; None when no pace says anything. Any other pace is the window's."""
+    try:
+        pct, resets = float(pct), float(resets)
+    except (TypeError, ValueError):
+        return None
+    found = []
+    if pace != "recent":
+        f = forecast(pct, resets, now, QUOTA_WINDOWS[key][1])
+        found += [f + ("window",)] if f else []
+    if pace in ("recent", "sooner"):
+        rate = SAMPLE_PACE[key] if sample else recent_pace(points, key, resets, now)
+        f = pace_forecast(pct, resets, now, rate)
+        found += [f + ("recent",)] if f else []
+    full = [f for f in found if f[0] == "full"]
+    if full:
+        return min(full, key=lambda f: f[1])
+    return max(found, key=lambda f: f[1]) if found else None
 
 
 def context_since_compaction(points):

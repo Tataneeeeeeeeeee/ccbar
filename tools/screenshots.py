@@ -336,7 +336,7 @@ def english():
                                     ["t"] + DOWN * 2 + ["e", "ENTER", "\t", "DOWN", "ENTER", "\x15", *"#a3d9a5", "ENTER",
                                                        "\t", "RIGHT", "RIGHT"], preset="framed"),
         # the daily budget focused
-        "editor-settings": editor("docs/screenshots/editor-settings.png", 110, 32, ["g", "\t", "\t", "\t"],
+        "editor-settings": editor("docs/screenshots/editor-settings.png", 110, 33, ["g", "\t", "\t", "\t"],
                                   preset="framed", config=BUDGETS),
         # P on a preset of yours, a description typed
         "editor-share": editor("docs/screenshots/editor-share.png", 110, 24, ["o", "P", *"Framed, with the quotas as bars"],

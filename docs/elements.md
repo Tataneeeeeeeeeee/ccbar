@@ -6,6 +6,8 @@ Press `a` in the [editor](editor.md) to add one; `ccbar modules` lists them in t
 
 The 5-hour and weekly quotas can show a **forecast** at the current pace (usage so far ÷ time elapsed in the window): `⚠ full 16:40` in red when that pace hits the limit before the reset, otherwise `→ 54%`, the usage expected at the reset. There is no forecast in the first 10% of a window, where the pace means little.
 
+That pace is the whole window's, so after a quiet start a sudden burst shows late. The **Pace** option (`pace`) chooses it: `window` (the default, as above), `recent` (the pace of the last 30 minutes for the 5-hour quota, the last 3 hours for the weekly one, from the points the [usage history](usage.md#trends) keeps for the session, as if it kept going), or `sooner` (whichever of the two is full first; neither full, the higher at the reset). The recent pace needs 3 points over 10 minutes (5 hours) or an hour (weekly) of the current window, and says nothing while the quota is not growing: `recent` then shows no forecast, `sooner` the window's. The [desktop alerts](usage.md#desktop-alerts) that warn ahead have the same choice.
+
 The git status element shows `●3 ↑1 ↓2 ⚑1`: files changed (staged, unstaged or untracked), commits ahead of and behind the upstream branch, and stash entries. Each part can be turned off, and nothing is shown when the tree is clean and in sync. It runs `git status` at most every 2 seconds, without taking git's index lock; when it is shown, the branch element reads the branch from that same command.
 
 Quotas and spend only appear for claude.ai subscribers (or behind a gateway with a spend limit), after the first response of a session. The `cmd` element runs its command with the session JSON on stdin and shows the first line it prints, so you can display anything.
@@ -324,6 +326,7 @@ Its own defaults: `color` `blue`.
 | `reset` | Reset time | on / off | on |
 | `remaining` | Time left | on / off | on |
 | `forecast` | Forecast at the current pace | on / off | off |
+| `pace` | Pace of the forecast | one of: `window`, `recent`, `sooner` | `window` |
 | `format` | Date format (strftime, empty = auto) | text | empty |
 | `show_from` | Show from (0 = always) | a number | `0` |
 | `warn_at` | Yellow from | a number | `0` |
@@ -343,6 +346,7 @@ Its own defaults: `color` `auto`, `label` `5h`.
 | `reset` | Reset time | on / off | on |
 | `remaining` | Time left | on / off | on |
 | `forecast` | Forecast at the current pace | on / off | off |
+| `pace` | Pace of the forecast | one of: `window`, `recent`, `sooner` | `window` |
 | `format` | Date format (strftime, empty = auto) | text | empty |
 | `show_from` | Show from (0 = always) | a number | `0` |
 | `warn_at` | Yellow from | a number | `0` |

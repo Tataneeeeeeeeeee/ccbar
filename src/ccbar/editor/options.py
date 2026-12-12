@@ -8,9 +8,10 @@ from ..helpers import clip, text_width
 from ..i18n import _, language
 from ..presets import item_name
 from ..style import COLOR_KEYS, RULE_CHARS, color_label, style_label
+from ..usage import QUOTA_WINDOWS, fmt_span
 
 
-TRANSLATED_CHOICES = ("join", "wrap", "title_pos", "char", "period", "metric", "scope")
+TRANSLATED_CHOICES = ("join", "wrap", "title_pos", "char", "period", "metric", "scope", "pace")
 
 
 def fmt_value(key, kind, value):
@@ -57,7 +58,7 @@ OPT_SHORT = {
     "label": _("Prefix"), "wrap": _("Frame", context="short"), "join": _("Join previous"),
     "pad_left": _("Left margin"), "pad_right": _("Right margin"),
     "hide": _("Hide if narrow"), "when": _("Show only if"),
-    "width": _("Width"), "forecast": _("Forecast"), "show_tokens": _("Tokens"),
+    "width": _("Width"), "forecast": _("Forecast"), "pace": _("Pace"), "show_tokens": _("Tokens"),
     "points": _("Points"), "show_value": _("Current value"),
     "how": _("Show the command"), "period_name": _("Period name"),
     "show_from": _("Show from"), "format": _("Date format"),
@@ -201,4 +202,7 @@ def option_help(item, key):
         return first + off
     if key == "show_from":
         return _("Hidden until the value reaches this ({unit}); 0 shows it always.", unit=unit)
+    if key == "pace" and item.get("type") in QUOTA_WINDOWS:
+        return _("The forecast's pace: since the window started, the recent one (the last {span}), or the sooner "
+                 "of the two, which sees a sudden burst early.", span=fmt_span(QUOTA_WINDOWS[item["type"]][3]))
     return OPT_HELP.get(key) or OPTS[key][0]

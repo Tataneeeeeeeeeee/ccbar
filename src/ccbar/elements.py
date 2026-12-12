@@ -14,7 +14,8 @@ from .paths import HOME, REPO, SELF
 from .settings import managed_by
 from .style import RULE_CHARS, SEP_CHARS, seg
 from .update import is_git_checkout, parse_version, update_available
-from .usage import context_forecast, fmt_minutes, forecast, m_spent, m_trend, project_key, session_points, spent_value
+from .usage import (context_forecast, fmt_minutes, m_spent, m_trend, project_key, quota_forecast, session_points,
+                    spent_value)
 
 
 # A module function takes (ctx, opts) and returns a string, a list of segments, or None (nothing to show).
@@ -275,7 +276,8 @@ def m_pr(c, o):
     return out
 
 
-def quota(path, datefmt, window=None):
+def quota(path, datefmt, key=None):
+    """A quota element; `key` names its forecast (QUOTA_WINDOWS), the spend limit has none."""
     def fn(c, o):
         p = get(c.d, path + ".used_percentage")
         if p is None:
@@ -296,7 +298,11 @@ def quota(path, datefmt, window=None):
         if resets and o.get("remaining"):
             txt = fmt_remaining(resets, c.now) if compact(o) else f"{_('in')} {fmt_remaining(resets, c.now)}"
             parts.append([seg(f"({txt})" if o.get("reset") else txt, None, "dim")])
-        f = forecast(p, resets, c.now, window) if (resets and window and o.get("forecast")) else None
+        f = None
+        if resets and key and o.get("forecast"):
+            pace = o.get("pace") or "window"
+            points = session_points(c) if pace != "window" and not c.sample else []
+            f = quota_forecast(key, p, resets, c.now, points, pace, c.sample)
         if f and f[0] == "full":
             when = fmt_date(datetime.datetime.fromtimestamp(f[1]), o.get("format") or datefmt)
             parts.append([seg(f"⚠ {_('full')} {when}", "red")])
@@ -444,7 +450,7 @@ def trend_compact(o):
 
 
 QUOTA_OPTS = ["width", "bar", "pct", "reset", "remaining", "format"]
-WINDOW_OPTS = QUOTA_OPTS[:5] + ["forecast"] + QUOTA_OPTS[5:]
+WINDOW_OPTS = QUOTA_OPTS[:5] + ["forecast", "pace"] + QUOTA_OPTS[5:]
 
 MODULES = {
     # session
@@ -515,13 +521,13 @@ MODULES = {
                  compact=levels(1), color="blue"),
     # limits
     "quota_5h": module(_("5h quota"), _("5-hour window usage + reset"),
-                       quota("rate_limits.five_hour", "%H:%M", 5 * 3600), WINDOW_OPTS, quota_shorter,
+                       quota("rate_limits.five_hour", "%H:%M", "quota_5h"), WINDOW_OPTS, quota_shorter,
                        compact=levels(1), color="auto", label="5h", width=20, bar="blocks", pct=True, reset=True,
-                       remaining=True, forecast=False, format=""),
+                       remaining=True, forecast=False, pace="window", format=""),
     "quota_7d": module(_("Weekly quota"), _("Weekly usage + reset"),
-                       quota("rate_limits.seven_day", "%a %Hh", 7 * 86400), WINDOW_OPTS, quota_shorter,
+                       quota("rate_limits.seven_day", "%a %Hh", "quota_7d"), WINDOW_OPTS, quota_shorter,
                        compact=levels(1), color="auto", label=_("7d"), width=20, bar="blocks", pct=True, reset=True,
-                       remaining=True, forecast=False, format=""),
+                       remaining=True, forecast=False, pace="window", format=""),
     "spend": module(_("Spend"), _("Spend vs limit (Claude apps gateway)"),
                     quota("rate_limits.spend_limit", "%d/%m"), QUOTA_OPTS, quota_shorter, compact=levels(1),
                     color="auto", label=_("spend"), width=20, bar="blocks", pct=True, reset=True, remaining=False,
