@@ -41,7 +41,7 @@ Config: ~/.config/ccbar/config.json (override the folder with CCBAR_HOME);
 a .ccbar.json in a project folder overrides it there.
 """
 
-__version__ = "2.6.1"
+__version__ = "2.6.2"
 USAGE = __doc__  # for ccbar --help: in the package, each module has a __doc__ of its own
 
 # The package's entry point, as ccbar.py has it: import ccbar; ccbar.main(). Imported last, once __version__ is
