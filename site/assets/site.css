@@ -200,8 +200,8 @@ h1, h2, h3, h4, h5, h6 { color: var(--head); }
   box-sizing: border-box; height: calc(var(--lines) * 1.5em + 2 * var(--dpad)); margin: 0; padding: 0 var(--dpad) var(--dpad);
   padding-top: calc(var(--dpad) / 2); font: inherit; line-height: inherit; white-space: pre; overflow: hidden;
 }
-.demo-frame i { display: inline-block; width: 1ch; font-style: normal; text-align: center; } /* symbols: a cell each */
-.demo-frame i.b { height: 1.2em; vertical-align: -0.26em; background: currentColor; } /* full blocks: a bar */
+.demo-frame i, .pv i { display: inline-block; width: 1ch; font-style: normal; text-align: center; } /* symbols: a cell each */
+.demo-frame i.b, .pv i.b { height: 1.2em; vertical-align: -0.26em; background: currentColor; } /* full blocks: a bar */
 .demo-strip { animation: demo-frames calc(var(--n) * 3.2s) steps(var(--n)) infinite; }
 @keyframes demo-frames { to { transform: translateY(-100%); } }
 .demo-pause:checked ~ .demo-win .demo-strip, .demo-win:hover .demo-strip { animation-play-state: paused; }
@@ -324,24 +324,84 @@ h1, h2, h3, h4, h5, h6 { color: var(--head); }
 .g-head .lede { margin-top: 16px; font-size: 17px; }
 .tabs { margin-top: 28px; display: flex; flex-wrap: wrap; gap: 8px; font-family: var(--mono); font-size: 14px; }
 .tab { background: var(--surface); color: var(--nav); border: 1px solid var(--line); border-radius: 6px; padding: 9px 14px; }
-.tab.on { background: var(--accent); border-color: var(--accent); color: #1a1410; }
+.tab.on, .tab[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #1a1410; }
 .tab:hover { color: var(--head); border-color: var(--accent); }
-.tab.on:hover { color: #1a1410; background: var(--accent-hi); }
+.tab.on:hover, .tab[aria-pressed="true"]:hover { color: #1a1410; background: var(--accent-hi); }
+button.tab { font: inherit; cursor: pointer; }
+.tab .n { opacity: 0.75; }
+/* the filters and the theme of the presets (assets/gallery.js shows them) */
+.g-tools { margin-top: 28px; display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: flex-end; font-family: var(--mono); font-size: 14px; }
+.tabs[hidden], .g-tools[hidden], .g-card[hidden], .g-section[hidden], .g-none[hidden], .g-pick[hidden] { display: none; }
+.g-filter { display: flex; flex-wrap: wrap; gap: 8px; }
+.g-fields { display: flex; flex-wrap: wrap; gap: 12px 16px; }
+.g-field, .g-pick { display: flex; flex-direction: column; gap: 6px; color: var(--muted); font-size: 13px; }
+.g-pick { flex-direction: row; align-items: center; gap: 10px; margin: 0 0 12px; font-family: var(--mono); }
+.g-field input, .g-field select, .g-pick select {
+  font: inherit; font-size: 14px; color: var(--text); background: var(--surface); border: 1px solid var(--line-2);
+  border-radius: 6px; padding: 8px 10px; min-width: 0;
+}
+.g-field input { width: 16em; max-width: 100%; }
+.g-field input:focus, .g-field select:focus, .g-pick select:focus { border-color: var(--accent); }
 .g-section { padding-top: 16px; padding-bottom: 40px; }
 .g-section h2 { margin: 16px 0 20px; font-family: var(--mono); font-size: 26px; }
-/* as many columns as the window holds: the cards keep their size and the screenshots stay readable */
+.g-none { padding-top: 24px; padding-bottom: 48px; color: var(--muted); font-family: var(--mono); }
+/* as many columns as the window holds: the cards keep their size and the status lines stay readable */
 .g-grid {
-  list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
+  list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
   gap: clamp(20px, 1.6vw, 32px);
 }
-#presets .g-grid { grid-template-columns: repeat(auto-fill, minmax(min(max(440px, 22vw), 100%), 1fr)); } /* wide screenshots */
+#presets .g-grid { grid-template-columns: repeat(auto-fill, minmax(min(640px, 100%), 1fr)); container: g-grid / inline-size; } /* 92 columns of text */
+@container g-grid (min-width: 1000px) and (max-width: 1299px) { /* one card a row: its text beside the status line */
+  .g-card.preset { flex-direction: row; }
+  .preset .g-shot { border-bottom: 0; border-right: 1px solid var(--line); }
+  .preset .g-body { flex: 0 0 340px; }
+}
 .g-card { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--surface); }
-.g-shot { background: var(--sunken); border-bottom: 1px solid var(--line); }
-.preset .g-shot { padding: 18px; flex: 1; display: flex; align-items: center; }
-.g-shot img { display: block; width: 100%; }
+.g-shot { background: var(--sunken); border-bottom: 1px solid var(--line); padding: 16px; container-type: inline-size; }
+.preset .g-shot { flex: 1; display: flex; flex-direction: column; justify-content: center; }
 .g-body { padding: 18px 20px 20px; }
-.g-body h3 { margin: 0; font-family: var(--mono); font-size: 17px; }
+.g-body h3 { margin: 0; font-family: var(--mono); font-size: 17px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
 .g-body p { margin: 8px 0 14px; color: var(--muted); font-size: 14px; line-height: 1.55; }
+.g-src { font-size: 12px; font-weight: 400; color: var(--dim); border: 1px solid var(--line-2); border-radius: 999px; padding: 1px 8px; }
+.g-src.built-in { color: var(--accent); border-color: #5a4035; }
+.g-try { margin: 0 0 12px; font: inherit; font-family: var(--mono); font-size: 13px; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; }
+.g-try:hover { color: var(--accent-hi); text-decoration: underline; }
+/* a status line in the gallery: ccbar's output, its colors custom properties (tools/site.py, preview_rows()): a color
+   name points at the theme's shade, --c-NAME, which the class th-NAME of the page's <style> gives (gallery.js changes
+   it); dim is the color 45% of the way to the background, as the screenshots draw it */
+.pv {
+  --f: var(--t-fg); --k: var(--t-bg); --ppad: 14px;
+  color: var(--t-fg); background: var(--t-bg); border: 1px solid #3a3e48; border-radius: 8px; padding: var(--ppad);
+}
+.pv-w, .pv-n {
+  margin: 0; font-family: var(--mono); font-variant-ligatures: none; line-height: 1.5; white-space: pre; overflow: hidden;
+  font-size: min(15px, calc((100cqi - 2 * var(--ppad) - 2px) / (var(--cols) * 0.6)));
+}
+.pv span { color: var(--f); background: var(--k); }
+.pv .d { color: color-mix(in srgb, var(--f) 55%, var(--k)); }
+.pv .o { font-weight: 700; }
+@supports not (color: color-mix(in srgb, red 50%, blue)) { .pv .d { opacity: 0.6; } }
+.pv .pv-n { display: none; }
+.pv .pv-n:only-child { display: block; }
+@container (max-width: 560px) { /* the 92 columns would be under 9px: ccbar's render 44 columns wide instead */
+  .pv .pv-w { display: none; }
+  .pv .pv-n { display: block; }
+}
+.f-black { --f: var(--c-black); } .f-red { --f: var(--c-red); } .f-green { --f: var(--c-green); }
+.f-yellow { --f: var(--c-yellow); } .f-blue { --f: var(--c-blue); } .f-magenta { --f: var(--c-magenta); }
+.f-cyan { --f: var(--c-cyan); } .f-white { --f: var(--c-white); } .f-gray { --f: var(--c-gray); }
+.f-darkgray { --f: var(--c-darkgray); } .f-claude { --f: var(--c-claude); } .f-orange { --f: var(--c-orange); }
+.f-gold { --f: var(--c-gold); } .f-lime { --f: var(--c-lime); } .f-teal { --f: var(--c-teal); } .f-sky { --f: var(--c-sky); }
+.f-navy { --f: var(--c-navy); } .f-purple { --f: var(--c-purple); } .f-pink { --f: var(--c-pink); }
+.k-black { --k: var(--c-black); } .k-red { --k: var(--c-red); } .k-green { --k: var(--c-green); }
+.k-yellow { --k: var(--c-yellow); } .k-blue { --k: var(--c-blue); } .k-magenta { --k: var(--c-magenta); }
+.k-cyan { --k: var(--c-cyan); } .k-white { --k: var(--c-white); } .k-gray { --k: var(--c-gray); }
+.k-darkgray { --k: var(--c-darkgray); } .k-claude { --k: var(--c-claude); } .k-orange { --k: var(--c-orange); }
+.k-gold { --k: var(--c-gold); } .k-lime { --k: var(--c-lime); } .k-teal { --k: var(--c-teal); } .k-sky { --k: var(--c-sky); }
+.k-navy { --k: var(--c-navy); } .k-purple { --k: var(--c-purple); } .k-pink { --k: var(--c-pink); }
+/* a theme's 19 shades, then the default layout in it */
+.sw { display: flex; height: 18px; margin-bottom: 12px; border-radius: 4px; overflow: hidden; }
+.sw i { flex: 1; background: var(--k); }
 .cmd {
   display: block; font-size: 12.5px; color: var(--green); background: var(--sunken); border-radius: 6px;
   padding: 9px 11px; overflow-x: auto; white-space: nowrap;
@@ -394,6 +454,10 @@ h1, h2, h3, h4, h5, h6 { color: var(--head); }
   .prose pre { padding: 14px 16px; font-size: 13px; }
   .install { width: 100%; }
   .g-head { padding-top: 40px; }
+  .g-shot { padding: 10px; }
+  .tabs, .g-tools { font-size: 13px; }
+  .tab { padding: 7px 10px; }
+  .pv { --ppad: 10px; }
   .search { flex-basis: 100%; margin-left: 0; }
   .nf { padding-top: 48px; padding-bottom: 64px; }
   .share { padding: 20px; }

@@ -5,6 +5,15 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 
 ## [Unreleased]
 
+### Added
+- **A richer gallery on the site.** The gallery page shows every preset and theme ccbar offers, the built-in ones
+  too, each with its command (`ccbar load NAME` or `gallery/NAME`, `ccbar theme use NAME` or `theme add
+  gallery/NAME`). Each preset can be shown in any theme, live: its status line is ccbar's own output as text, not
+  a picture, recolored in the browser, one preset at a time or all of them at once, and each theme's card shows its
+  shades and has a "try it on the presets" button. Filters show the presets or the themes, the built-in ones or
+  the gallery's, or those whose name or description has the words typed. Without JavaScript every card shows, each
+  preset in its own colors. The page is lighter too: about 9 KB compressed, where its screenshots weighed 580 KB.
+
 ## [2.6.1] - 2026-12-11
 
 A patch: a status line in a narrow pane no longer goes past the edge, so a frame stays closed, in every language.
