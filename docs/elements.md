@@ -448,3 +448,35 @@ Its own defaults: `color` `gray`.
 
 Its own defaults: `color` `claude`.
 <!-- end generated -->
+
+## Narrow terminals
+
+When a row is too wide for the terminal, ccbar makes its bars narrower, hides elements by their **Hide if narrow** level, then has elements take shorter forms (see [Narrow terminals](editor.md#narrow-terminals) in the editor's page). Once every element of the row has taken those (a quota without its time left, forecast, reset time and bar; the context without its forecast, tokens and bar), elements take the compact forms below, one at a time from the right of the row, before anything is cut with `…`. The words are in the interface's language (the effort `élev` in French, `alto` in Spanish, `hoch` in German).
+
+| Element | Compact forms, in order |
+| --- | --- |
+| `model` | `Opus 5.5` → `Op5.5` → `O5.5` → `O5`, and the same for every family: `Sonnet 4.6 (1M context)` → `Sonnet 4.6 1M` → `So4.6 1M` → `S4.6 1M` → `S4.6` → `S4`. A name that is not a family and a version is only cut |
+| `effort` | `low`, `medium`, `high`, `xhigh`, `max` → `lo`, `med`, `hi`, `xhi`, `max` |
+| `thinking` | `thinking` → `think` |
+| `vim` | `INSERT` → `INS` → `I` |
+| `update` | `⇡ ccbar 2.7.0 ccbar update` → `⇡ 2.7.0` |
+| `version` | `v2.1.300` → `2.1.300` |
+| `context` | its tokens, when they are all it shows: `84.0k/200.0k` → `84k/200k` → `84k` |
+| `tokens` | `in 152.3k out 9.9k` → `in 152k out 10k` → `↑152k ↓10k` |
+| `cache` | `cache warm 91% (40m)` → `cache warm 91%` → `warm 91%` |
+| `cost` | `$12.40` → `$12` (under $10, `$1.84` stays) |
+| `burn` | `$4.36/h` → `$4.4/h` (`$11/h` from $10) |
+| `spent` | `this week $58.10 → $157` → `this week $58.10` → `week $58.10` (`Opus 5.5 today` → `O5.5 today`) → without its bar → `$58.10` |
+| `trend` | half its points (4 at least) → without its name (`ctx`) |
+| `duration` | `25m20s` → `25m`; `1h06m` → `1h06` → `1h` |
+| `api_duration` | `api 10m10s` → `api 10m` |
+| `lines` | `+1234/-23` → `+1k/-23` |
+| `dir` | with **Full path**, the folder's name alone |
+| `branch` | `feat/narrow-forms` → `narrow-forms` |
+| `git_status` | `●3 ↑1 ⚑1` → `●3 ↑1` (the stash goes, unless it is all there is) → `●3↑1` |
+| `repo` | `acme/my-app` → `my-app` |
+| `pr` | `PR #42 ✓` → `#42 ✓` |
+| `quota_5h`, `quota_7d`, `spend` | without a bar or a percentage, the reset stays: `↻ Sun 01h` → `↻ Sun`, `(in 3d11h)` → `(3d11h)` |
+| `clock` | day and month names abbreviated, no seconds: `Saturday 10:09:23` → `Sat 10:09` |
+
+The last resort then cuts elements with `…`, a column at a time from the widest. Names and words go first: a folder, a branch, a repository, a worktree or an agent in its middle (`narr…orms`: its start and its end tell it from the others), and a prefix longer than 3 columns before the value it names (`ses… $1.84`, not `session…`). Numbers (quotas, context, cost, durations…) are cut only when that is not enough, since a cut number reads as another (`5h 6…`), fixed texts after them, and separators, rules and ornaments never.
