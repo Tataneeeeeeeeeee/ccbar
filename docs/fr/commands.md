@@ -1,4 +1,4 @@
-<!-- translated from docs/commands.md: source e220e142685f -->
+<!-- translated from docs/commands.md: source d6465370d18f -->
 [ccbar](../../README.fr.md) · [Docs](README.md) · [English](../commands.md)
 
 # Commandes et configuration
@@ -136,7 +136,7 @@ La disposition est dans `~/.config/ccbar/config.json` (définis `CCBAR_HOME` pou
 }
 ```
 
-Réglages : `separator`, `separator_color`, `separator_style`, `warn` / `crit` (seuils des couleurs `auto`, en %), `width` (0 = largeur du terminal), `refresh` (secondes entre deux rafraîchissements automatiques, écrit dans le `refreshInterval` de Claude Code ; 0 = seulement sur événement), `padding`, `budget_day` / `budget_week` / `budget_month` (en $, 0 = aucun), `alerts` (notifications de bureau, `false` par défaut), `alert_at` (leur seuil de quota, en %), `alert_ahead` (minutes : une alerte quand un quota ou le contexte sera plein d'ici là au rythme actuel ; 30 par défaut, 0 = non), `ascii` (caractères ASCII seulement, `false` par défaut), `language` (`auto`, par défaut, ou une langue : `en`, `de`, `es`, `fr` ; voir plus bas).
+Réglages : `separator`, `separator_color`, `separator_style`, `warn` / `crit` (seuils des couleurs `auto`, en %), `width` (0 = largeur du terminal), `refresh` (secondes entre deux rafraîchissements automatiques, écrit dans le `refreshInterval` de Claude Code ; 0 = seulement sur événement), `padding`, `budget_day` / `budget_week` / `budget_month` (en $, 0 = aucun), `alerts` (notifications de bureau, `false` par défaut), `alert_at` (leur seuil de quota, en %), `alert_ahead` (minutes : une alerte quand un quota ou le contexte sera plein d'ici là au rythme actuel ; 30 par défaut, 0 = non), `alert_pace` (le rythme des quotas pour celle-ci : `window`, `recent` ou `sooner`, par défaut ; voir [Alertes bureau](usage.md#alertes-bureau)), `ascii` (caractères ASCII seulement, `false` par défaut), `language` (`auto`, par défaut, ou une langue : `en`, `de`, `es`, `fr` ; voir plus bas).
 
 Les options d'un élément ne doivent être présentes que si elles diffèrent des valeurs par défaut ; `ccbar modules` liste les types d'éléments.
 

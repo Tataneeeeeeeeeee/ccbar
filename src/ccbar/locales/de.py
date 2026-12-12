@@ -32,6 +32,8 @@ class German(English):
             "Weekly quota": "Wochenlimit",
             "{name} full in ~{time} at this pace ({pct}% now)":
                 "{name} voll in ~{time} bei diesem Tempo (jetzt {pct} %)",
+            "{name} full in ~{time} at the pace of the last {span} ({pct}% now)":
+                "{name} voll in ~{time} beim Tempo der letzten {span} (jetzt {pct} %)",
             "{name} at {pct}%": "{name} bei {pct} %",
             ", resets {when}": ", Reset {when}",
             "Today's budget": "Budget heute",
@@ -183,6 +185,7 @@ class German(English):
             "Reset time": "Reset-Zeit",
             "Time left": "Restzeit",
             "Forecast at the current pace": "Prognose beim aktuellen Tempo",
+            "Pace of the forecast": "Tempo der Prognose",
             "Period": "Zeitraum",
             "Sessions": "Sitzungen",
             "Value": "Wert",
@@ -220,6 +223,9 @@ class German(English):
             "cost rate": "Kosten pro Stunde",
             ("5h quota", "metric"): "5h-Limit",
             "weekly quota": "Wochenlimit",
+            "whole window": "ganzes Fenster",
+            "recent": "zuletzt",
+            "sooner of the two": "das frühere",
             "separator": "Trenner",
             "space": "Leerzeichen",
             "none": "keine",
@@ -252,6 +258,7 @@ class German(English):
             "Desktop alerts (quotas, budgets)": "Desktop-Alarme (Limits, Budgets)",
             "Alert when a quota reaches (%)": "Alarm, wenn ein Limit erreicht (%)",
             "Warn ahead of time (min, 0 = off)": "Vorwarnung (Min., 0 = aus)",
+            "Pace for warning ahead": "Tempo der Vorwarnung",
             "ASCII only (terminals without Unicode)": "Nur ASCII (Terminals ohne Unicode)",
             "Language (auto: the system's)": "Sprache (auto: die des Systems)",
             "Separator": "Trenner",
@@ -270,6 +277,7 @@ class German(English):
             "Desktop alerts": "Desktop-Alarme",
             "Alert at": "Alarm bei",
             "Warn ahead": "Vorwarnung",
+            "Pace": "Tempo",
             "on": "an",
             "off": "aus",
             "auto": "auto",
@@ -716,6 +724,10 @@ class German(English):
             "0 turns that step off.": "0 schaltet diese Stufe aus.",
             "Hidden until the value reaches this ({unit}); 0 shows it always.":
                 "Verborgen, bis der Wert dies erreicht ({unit}); 0 zeigt es immer.",
+            "The forecast's pace: since the window started, the recent one (the last {span}), or the sooner of the "
+            "two, which sees a sudden burst early.":
+                "Das Tempo der Prognose: seit Beginn des Fensters, das der letzten {span} (zuletzt) oder das frühere "
+                "der beiden, das einen plötzlichen Schub früh erkennt.",
 
             # src/ccbar/editor/presets_view.py
             "Save the layout as preset:": "Layout als Preset speichern:",
@@ -846,6 +858,12 @@ class German(English):
             "window, when the alerts are on; off sends none.":
                 "Ein Alarm, wenn ein Limit oder der Kontext beim aktuellen Tempo in so vielen Minuten voll ist, "
                 "einmal pro Fenster, wenn Alarme an sind; aus sendet keinen.",
+            "The quotas' pace for warning ahead: since the window started, the recent one (the last {span_5h} for 5h, "
+            "{span_7d} for the week), or the sooner of the two, which warns early of a burst. A quota's Pace option "
+            "chooses the same for its forecast.":
+                "Das Tempo der Limits für die Vorwarnung: seit Beginn des Fensters, das der letzten {span_5h} "
+                "(5h-Limit) bzw. {span_7d} (Wochenlimit) oder das frühere der beiden, das früh vor einem Schub warnt. "
+                "Die Option Tempo eines Limits wählt dasselbe für seine Prognose.",
             "this folder has its own layout: you edit {path}":
                 "dieser Ordner hat ein eigenes Layout: du bearbeitest {path}",
             "{path} applies here, but has commands not trusted or an error: you edit the global layout":

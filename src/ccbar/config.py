@@ -9,7 +9,7 @@ from .locales import LANGUAGES
 from .paths import CONF_PATH
 from .style import (BARS, BG_NAMES, COLOR_NAMES, DECO_CHARS, JOINS, RULE_CHARS, SEPARATORS, STYLES, THEMES, WRAPS,
     ZONES, all_themes, color_label, style_label, theme_label)
-from .usage import PERIODS, SCOPES, TREND_METRICS
+from .usage import PACES, PERIODS, SCOPES, TREND_METRICS
 
 
 # key -> (label, kind, choices); kinds: choice, combo (choice or free text), bool, int, text
@@ -31,6 +31,7 @@ OPTS = {
     "reset": (_("Reset time"), "bool", None),
     "remaining": (_("Time left"), "bool", None),
     "forecast": (_("Forecast at the current pace"), "bool", None),
+    "pace": (_("Pace of the forecast"), "choice", PACES),
     "period": (_("Period"), "choice", PERIODS),
     "scope": (_("Sessions"), "choice", SCOPES),
     "metric": (_("Value"), "choice", TREND_METRICS),
@@ -69,6 +70,7 @@ VALUE_LABELS = {
     "all": _("all"), "project": _("this project"), "model": _("this model"),
     "context": _("context"), "burn": _("cost rate"), "quota_5h": _("5h quota", context="metric"),
     "quota_7d": _("weekly quota"),
+    "window": _("whole window"), "recent": _("recent"), "sooner": _("sooner of the two"),
     "sep": _("separator"), "space": _("space"), "none": _("none"),
     "left": _("left"), "center": _("center"), "right": _("right"),
     "thin": _("thin"), "thick": _("thick"), "double": "double", "dotted": _("dotted"),
@@ -93,6 +95,7 @@ GLOBAL_FIELDS = [
     ("alerts", (_("Desktop alerts (quotas, budgets)"), "bool", None)),
     ("alert_at", (_("Alert when a quota reaches (%)"), "int", None)),
     ("alert_ahead", (_("Warn ahead of time (min, 0 = off)"), "int", None)),
+    ("alert_pace", (_("Pace for warning ahead"), "choice", PACES)),
     ("ascii", (_("ASCII only (terminals without Unicode)"), "bool", None)),
     ("language", (_("Language (auto: the system's)"), "choice", ["auto", *LANGUAGES])),
 ]
@@ -108,7 +111,7 @@ SETTING_NAMES = {
     "width": _("Total width"), "padding": _("Padding"),
     "refresh": _("Auto refresh"), "budget_day": _("Day"), "budget_week": _("Week"),
     "budget_month": _("Month"), "alerts": _("Desktop alerts"),
-    "alert_at": _("Alert at"), "alert_ahead": _("Warn ahead"),
+    "alert_at": _("Alert at"), "alert_ahead": _("Warn ahead"), "alert_pace": _("Pace"),
 }
 
 
@@ -132,6 +135,8 @@ def setting_value(key, value):
         return str(value)
     if key == "separator":
         return f"'{value}'"
+    if key == "alert_pace":
+        return VALUE_LABELS.get(value, str(value))
     if key == "language":
         return language_name(value)
     if key == "separator_color":
@@ -156,7 +161,7 @@ DEFAULT_CONFIG = {
     "separator": " | ", "separator_color": "default", "separator_style": "dim",
     "warn": 50, "crit": 80, "width": 0, "refresh": 60, "padding": 0, "theme": "none",
     "budget_day": 0, "budget_week": 0, "budget_month": 0, "alerts": False, "alert_at": 90, "alert_ahead": 30,
-    "ascii": False, "language": "auto",
+    "alert_pace": "sooner", "ascii": False, "language": "auto",
     "lines": [
         make_line([{"type": "model"}, {"type": "effort", "hide": 3}, {"type": "dir"}, {"type": "branch"},
                    {"type": "git_status", "hide": 2}, {"type": "pr", "hide": 2}]),
