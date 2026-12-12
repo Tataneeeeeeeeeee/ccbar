@@ -14,6 +14,15 @@ from .update import parse_version
 # _(line) shows them): the newest first. A test checks that the version being released has its lines: 3 to 6
 # for a minor version, 1 to 6 for a patch (2.5.1).
 WHATS_NEW = {
+    "2.7.0": [
+        "The quota forecasts can follow your recent pace, so a sudden burst shows early: Pace, in a quota's "
+        "options, and in Settings (g) for the alerts.",
+        "ccbar demo --mine adds your own presets and themes to the tour, and ccbar demo --only-mine shows only "
+        "yours.",
+        "On a narrow terminal, elements first take short forms that still read, such as Op5.5, hi and 25m, before "
+        "anything is cut.",
+        "The website's gallery shows every preset in every theme, live: ethanvertforest.fr/ccbar/gallery.html.",
+    ],
     "2.6.2": [
         "A preview no longer runs the shell commands of a layout whose lines are in the old format (a plain list): "
         "it shows them as ‹cmd›.",
