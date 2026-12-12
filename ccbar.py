@@ -153,6 +153,8 @@ class German(English):
             "Weekly quota": "Wochenlimit",
             "{name} full in ~{time} at this pace ({pct}% now)":
                 "{name} voll in ~{time} bei diesem Tempo (jetzt {pct} %)",
+            "{name} full in ~{time} at the pace of the last {span} ({pct}% now)":
+                "{name} voll in ~{time} beim Tempo der letzten {span} (jetzt {pct} %)",
             "{name} at {pct}%": "{name} bei {pct} %",
             ", resets {when}": ", Reset {when}",
             "Today's budget": "Budget heute",
@@ -304,6 +306,7 @@ class German(English):
             "Reset time": "Reset-Zeit",
             "Time left": "Restzeit",
             "Forecast at the current pace": "Prognose beim aktuellen Tempo",
+            "Pace of the forecast": "Tempo der Prognose",
             "Period": "Zeitraum",
             "Sessions": "Sitzungen",
             "Value": "Wert",
@@ -341,6 +344,9 @@ class German(English):
             "cost rate": "Kosten pro Stunde",
             ("5h quota", "metric"): "5h-Limit",
             "weekly quota": "Wochenlimit",
+            "whole window": "ganzes Fenster",
+            "recent": "zuletzt",
+            "sooner of the two": "das frühere",
             "separator": "Trenner",
             "space": "Leerzeichen",
             "none": "keine",
@@ -373,6 +379,7 @@ class German(English):
             "Desktop alerts (quotas, budgets)": "Desktop-Alarme (Limits, Budgets)",
             "Alert when a quota reaches (%)": "Alarm, wenn ein Limit erreicht (%)",
             "Warn ahead of time (min, 0 = off)": "Vorwarnung (Min., 0 = aus)",
+            "Pace for warning ahead": "Tempo der Vorwarnung",
             "ASCII only (terminals without Unicode)": "Nur ASCII (Terminals ohne Unicode)",
             "Language (auto: the system's)": "Sprache (auto: die des Systems)",
             "Separator": "Trenner",
@@ -391,6 +398,7 @@ class German(English):
             "Desktop alerts": "Desktop-Alarme",
             "Alert at": "Alarm bei",
             "Warn ahead": "Vorwarnung",
+            "Pace": "Tempo",
             "on": "an",
             "off": "aus",
             "auto": "auto",
@@ -837,6 +845,10 @@ class German(English):
             "0 turns that step off.": "0 schaltet diese Stufe aus.",
             "Hidden until the value reaches this ({unit}); 0 shows it always.":
                 "Verborgen, bis der Wert dies erreicht ({unit}); 0 zeigt es immer.",
+            "The forecast's pace: since the window started, the recent one (the last {span}), or the sooner of the "
+            "two, which sees a sudden burst early.":
+                "Das Tempo der Prognose: seit Beginn des Fensters, das der letzten {span} (zuletzt) oder das frühere "
+                "der beiden, das einen plötzlichen Schub früh erkennt.",
 
             # src/ccbar/editor/presets_view.py
             "Save the layout as preset:": "Layout als Preset speichern:",
@@ -967,6 +979,12 @@ class German(English):
             "window, when the alerts are on; off sends none.":
                 "Ein Alarm, wenn ein Limit oder der Kontext beim aktuellen Tempo in so vielen Minuten voll ist, "
                 "einmal pro Fenster, wenn Alarme an sind; aus sendet keinen.",
+            "The quotas' pace for warning ahead: since the window started, the recent one (the last {span_5h} for 5h, "
+            "{span_7d} for the week), or the sooner of the two, which warns early of a burst. A quota's Pace option "
+            "chooses the same for its forecast.":
+                "Das Tempo der Limits für die Vorwarnung: seit Beginn des Fensters, das der letzten {span_5h} "
+                "(5h-Limit) bzw. {span_7d} (Wochenlimit) oder das frühere der beiden, das früh vor einem Schub warnt. "
+                "Die Option Tempo eines Limits wählt dasselbe für seine Prognose.",
             "this folder has its own layout: you edit {path}":
                 "dieser Ordner hat ein eigenes Layout: du bearbeitest {path}",
             "{path} applies here, but has commands not trusted or an error: you edit the global layout":
@@ -1622,6 +1640,8 @@ class Spanish(English):
             "5h quota": "Cuota 5h",
             "Weekly quota": "Cuota semanal",
             "{name} full in ~{time} at this pace ({pct}% now)": "{name} agotada en ~{time} a este ritmo ({pct}% ahora)",
+            "{name} full in ~{time} at the pace of the last {span} ({pct}% now)":
+                "{name} agotada en ~{time} al ritmo del último tramo de {span} ({pct}% ahora)",
             "{name} at {pct}%": "{name} al {pct}%",
             ", resets {when}": ", se reinicia {when}",
             "Today's budget": "Presupuesto de hoy",
@@ -1769,6 +1789,7 @@ class Spanish(English):
             "Reset time": "Hora de reinicio",
             "Time left": "Tiempo restante",
             "Forecast at the current pace": "Previsión al ritmo actual",
+            "Pace of the forecast": "Ritmo de la previsión",
             "Period": "Período",
             "Sessions": "Sesiones",
             "Value": "Valor",
@@ -1806,6 +1827,9 @@ class Spanish(English):
             "cost rate": "costo por hora",
             ("5h quota", "metric"): "cuota 5h",
             "weekly quota": "cuota semanal",
+            "whole window": "toda la ventana",
+            "recent": "reciente",
+            "sooner of the two": "el más pronto",
             "separator": "separador",
             "space": "espacio",
             "none": "ninguno",
@@ -1838,6 +1862,7 @@ class Spanish(English):
             "Desktop alerts (quotas, budgets)": "Alertas de escritorio (cuotas, presupuestos)",
             "Alert when a quota reaches (%)": "Alertar cuando una cuota llega a (%)",
             "Warn ahead of time (min, 0 = off)": "Avisar con antelación (min, 0 = no)",
+            "Pace for warning ahead": "Ritmo para avisar antes",
             "ASCII only (terminals without Unicode)": "Solo ASCII (terminales sin Unicode)",
             "Language (auto: the system's)": "Idioma (auto: el del sistema)",
             "Separator": "Separador",
@@ -1856,6 +1881,7 @@ class Spanish(English):
             "Desktop alerts": "Alertas escritorio",
             "Alert at": "Alertar al",
             "Warn ahead": "Avisar antes",
+            "Pace": "Ritmo",
             "on": "sí",
             "off": "no",
             "auto": "auto",
@@ -2306,6 +2332,10 @@ class Spanish(English):
             "0 turns that step off.": "0 desactiva ese paso.",
             "Hidden until the value reaches this ({unit}); 0 shows it always.":
                 "Oculto hasta que el valor llega a esto ({unit}); 0 lo muestra siempre.",
+            "The forecast's pace: since the window started, the recent one (the last {span}), or the sooner of the "
+            "two, which sees a sudden burst early.":
+                "El ritmo de la previsión: desde el inicio de la ventana, el reciente (el último tramo de {span}), o "
+                "el que llegue antes, que ve pronto un pico de uso.",
 
             # src/ccbar/editor/presets_view.py
             "Save the layout as preset:": "Guardar el diseño como preset:",
@@ -2437,6 +2467,12 @@ class Spanish(English):
             "window, when the alerts are on; off sends none.":
                 "Una alerta cuando una cuota o el contexto se llenará en tantos minutos al ritmo actual, una vez por "
                 "ventana, cuando las alertas están activadas; con «no», ninguna.",
+            "The quotas' pace for warning ahead: since the window started, the recent one (the last {span_5h} for 5h, "
+            "{span_7d} for the week), or the sooner of the two, which warns early of a burst. A quota's Pace option "
+            "chooses the same for its forecast.":
+                "El ritmo de las cuotas para avisar antes: desde el inicio de la ventana, el reciente (el último "
+                "tramo de {span_5h} para la de 5h, de {span_7d} para la semanal), o el que llegue antes de los dos, "
+                "que avisa pronto de un uso intenso. La opción Ritmo de una cuota elige lo mismo para su previsión.",
             "this folder has its own layout: you edit {path}": "esta carpeta tiene su propio diseño: editas {path}",
             "{path} applies here, but has commands not trusted or an error: you edit the global layout":
                 "{path} se aplica aquí, pero tiene comandos no aprobados o un error: editas el diseño global",
@@ -3087,6 +3123,8 @@ class French(English):
             "Weekly quota": "Quota semaine",
             "{name} full in ~{time} at this pace ({pct}% now)":
                 "{name} plein dans ~{time} à ce rythme ({pct} % maintenant)",
+            "{name} full in ~{time} at the pace of the last {span} ({pct}% now)":
+                "{name} plein dans ~{time} au rythme des dernières {span} ({pct} % maintenant)",
             "{name} at {pct}%": "{name} à {pct} %",
             ", resets {when}": ", reset {when}",
             "Today's budget": "Budget du jour",
@@ -3234,6 +3272,7 @@ class French(English):
             "Reset time": "Heure de reset",
             "Time left": "Temps restant",
             "Forecast at the current pace": "Prévision au rythme actuel",
+            "Pace of the forecast": "Rythme de la prévision",
             "Period": "Période",
             "Sessions": "Sessions",
             "Value": "Valeur",
@@ -3271,6 +3310,9 @@ class French(English):
             "cost rate": "coût horaire",
             ("5h quota", "metric"): "quota 5h",
             "weekly quota": "quota semaine",
+            "whole window": "toute la fenêtre",
+            "recent": "récent",
+            "sooner of the two": "le plus tôt",
             "separator": "séparateur",
             "space": "espace",
             "none": "aucun",
@@ -3303,6 +3345,7 @@ class French(English):
             "Desktop alerts (quotas, budgets)": "Alertes bureau (quotas, budgets)",
             "Alert when a quota reaches (%)": "Alerte quand un quota atteint (%)",
             "Warn ahead of time (min, 0 = off)": "Prévenir à l'avance (min, 0 = non)",
+            "Pace for warning ahead": "Rythme pour prévenir avant",
             "ASCII only (terminals without Unicode)": "ASCII seulement (terminaux sans Unicode)",
             "Language (auto: the system's)": "Langue (auto : celle du système)",
             "Separator": "Séparateur",
@@ -3321,6 +3364,7 @@ class French(English):
             "Desktop alerts": "Alertes bureau",
             "Alert at": "Alerte à",
             "Warn ahead": "Prévenir avant",
+            "Pace": "Rythme",
             "on": "oui",
             "off": "non",
             "auto": "auto",
@@ -3767,6 +3811,10 @@ class French(English):
             "0 turns that step off.": "0 désactive ce palier.",
             "Hidden until the value reaches this ({unit}); 0 shows it always.":
                 "Masqué tant que la valeur n'atteint pas ce seuil ({unit}) ; 0 l'affiche toujours.",
+            "The forecast's pace: since the window started, the recent one (the last {span}), or the sooner of the "
+            "two, which sees a sudden burst early.":
+                "Le rythme de la prévision : depuis le début de la fenêtre, le récent (les dernières {span}), ou le "
+                "plus tôt des deux, qui voit tôt un emballement soudain.",
 
             # src/ccbar/editor/presets_view.py
             "Save the layout as preset:": "Sauver la disposition comme preset :",
@@ -3899,6 +3947,12 @@ class French(English):
             "window, when the alerts are on; off sends none.":
                 "Une alerte quand un quota ou le contexte sera plein dans ce nombre de minutes au rythme actuel, une "
                 "fois par fenêtre, quand les alertes sont activées ; avec « non », aucune.",
+            "The quotas' pace for warning ahead: since the window started, the recent one (the last {span_5h} for 5h, "
+            "{span_7d} for the week), or the sooner of the two, which warns early of a burst. A quota's Pace option "
+            "chooses the same for its forecast.":
+                "Le rythme des quotas pour prévenir avant : depuis le début de la fenêtre, le récent (les dernières "
+                "{span_5h} pour le 5h, {span_7d} pour la semaine), ou le plus tôt des deux, qui prévient tôt d'un "
+                "emballement. L'option Rythme d'un quota fait le même choix pour sa prévision.",
             "this folder has its own layout: you edit {path}":
                 "ce dossier a sa propre disposition : tu modifies {path}",
             "{path} applies here, but has commands not trusted or an error: you edit the global layout":
@@ -5496,30 +5550,104 @@ def sparkline(values, top=None):
     return "".join(SPARK[max(0, min(len(SPARK) - 1, int(v / top * len(SPARK))))] for v in values)
 
 
+def history_points(h, sid, live):
+    """A session's trend points from the history `h`, with the live values (a point) as the last one."""
+    sess = h["sessions"].get(sid) if isinstance(sid, str) else None
+    points = list(sess.get("points") or []) if isinstance(sess, dict) else []
+    last = points[-1] if points else None
+    if not (isinstance(last, list) and last and isinstance(last[0], (int, float))) or live[0] > last[0]:
+        points.append(live)
+    return points
+
+
 def session_points(c, live=None):
     """The session's trend points from the history, with the live values as the last one."""
-    sess = c.history()["sessions"].get(c.d.get("session_id"))
-    points = list(sess.get("points") or []) if isinstance(sess, dict) else []
-    now = live or _point(c.d, c.now)
-    if not points or now[0] > points[-1][0]:
-        points.append(now)
-    return points
+    return history_points(c.history(), c.d.get("session_id"), live or _point(c.d, c.now))
 
 
 def forecast(pct, resets, now, window):
     """Where the current pace leads: ("full", when) if it hits 100% before the reset, else ("end", pct at reset).
+    The pace is the window's: the usage so far over the time elapsed since the window started.
 
     None when it means little: start of the window (under 10% elapsed), nothing used yet, already full.
     """
     pct, resets = float(pct), float(resets)
     elapsed = now - (resets - window)
-    if elapsed < window * 0.1 or pct <= 0 or pct >= 100 or resets <= now:
+    if elapsed < window * 0.1 or pct <= 0:
         return None
-    rate = pct / elapsed  # % per second
+    return pace_forecast(pct, resets, now, pct / elapsed)
+
+
+def pace_forecast(pct, resets, now, rate):
+    """forecast()'s answer at a given pace (% per second); None when it is not growing, already full or reset."""
+    pct, resets = float(pct), float(resets)
+    if not rate or rate <= 0 or pct >= 100 or resets <= now:
+        return None
     full_at = now + (100 - pct) / rate
     if full_at < resets:
         return "full", full_at
     return "end", min(100.0, pct + rate * (resets - now))
+
+
+# The quotas that have a forecast: their path in the session JSON, their window, where a trend point (_point) keeps
+# their value, and their recent pace: over how long, and how much history it needs at least. A minute a point, a
+# session keeps 4 hours of them.
+QUOTA_WINDOWS = {
+    "quota_5h": ("rate_limits.five_hour", 5 * 3600, 3, 30 * 60, 10 * 60),
+    "quota_7d": ("rate_limits.seven_day", 7 * 86400, 4, 3 * 3600, 3600),
+}
+PACES = ["window", "recent", "sooner"]  # a quota forecast's pace: the window's, the recent one, the sooner full
+SAMPLE_PACE = {"quota_5h": 0.6 / 60, "quota_7d": 0.4 / 3600}  # % per second, for the sample data: a burst on the 5h
+
+
+def recent_pace(points, key, resets, now):
+    """The recent pace of a quota (% per second): the least-squares slope of its values in the session's points
+    over the last QUOTA_WINDOWS span, from the start of its window on and since it last went down (a reset).
+
+    None without enough history (3 points over the span's minimum) or when it is not growing."""
+    _path, window, i, span, least = QUOTA_WINDOWS[key]
+    start = max(now - span, float(resets) - window)
+    pts = [(float(p[0]), float(p[i])) for p in points
+           if isinstance(p, list) and len(p) > i and isinstance(p[0], (int, float)) and isinstance(p[i], (int, float))
+           and start <= p[0] <= now]
+    for k in range(len(pts) - 1, 0, -1):
+        if pts[k][1] < pts[k - 1][1] - 1:  # went down: the window started again, the pace with it
+            pts = pts[k:]
+            break
+    if len(pts) < 3 or pts[-1][0] - pts[0][0] < least:
+        return None
+    mt = sum(t for t, _v in pts) / len(pts)
+    mv = sum(v for _t, v in pts) / len(pts)
+    slope = sum((t - mt) * (v - mv) for t, v in pts) / sum((t - mt) ** 2 for t, _v in pts)
+    return slope if slope > 0 else None
+
+
+def fmt_span(seconds):
+    """How long a recent pace looks back: 30 min, 3 h."""
+    return f"{seconds // 60} min" if seconds < 3600 else f"{seconds // 3600} h"
+
+
+def quota_forecast(key, pct, resets, now, points, pace="window", sample=False):
+    """A quota's forecast at a pace: since its window started (window, forecast()), its recent pace (recent,
+    recent_pace()), or the sooner of the two (sooner: the earlier full, else the higher at the reset). One function
+    for the element and the alert, so they agree. ("full", when, pace) or ("end", pct at the reset, pace), with the
+    pace that gave it; None when no pace says anything. Any other pace is the window's."""
+    try:
+        pct, resets = float(pct), float(resets)
+    except (TypeError, ValueError):
+        return None
+    found = []
+    if pace != "recent":
+        f = forecast(pct, resets, now, QUOTA_WINDOWS[key][1])
+        found += [f + ("window",)] if f else []
+    if pace in ("recent", "sooner"):
+        rate = SAMPLE_PACE[key] if sample else recent_pace(points, key, resets, now)
+        f = pace_forecast(pct, resets, now, rate)
+        found += [f + ("recent",)] if f else []
+    full = [f for f in found if f[0] == "full"]
+    if full:
+        return min(full, key=lambda f: f[1])
+    return max(found, key=lambda f: f[1]) if found else None
 
 
 def context_since_compaction(points):
@@ -5728,10 +5856,10 @@ def usage_table(h, now, group, heading, top=20):
 
 
 # One desktop notification when a quota reaches the alert level or a budget is passed, or when a quota or the
-# context will be full within alert_ahead minutes at the current pace: once per quota window, budget period or
-# context (a session, until it is compacted), whatever the number of sessions (the state is in the history, under
-# its lock). There is no custom command on purpose: settings can come from a project's .ccbar.json, which never
-# runs anything.
+# context will be full within alert_ahead minutes at the current pace (a quota's: the alert_pace setting, computed as
+# its element's pace option): once per quota window, budget period or context (a session, until it is compacted),
+# whatever the number of sessions (the state is in the history, under its lock). There is no custom command on
+# purpose: settings can come from a project's .ccbar.json, which never runs anything.
 
 # A Windows toast from Windows PowerShell (on every Windows 10 and 11). The message comes from CCBAR_MESSAGE,
 # never from the script's text, and the toast is sent as PowerShell, an app Windows already knows.
@@ -5787,8 +5915,10 @@ def due_alerts(data, cfg, h, now):
     """[(key, window, message)] of the alerts that apply now, sent or not."""
     out = []
     level, ahead = setting_num(cfg, "alert_at"), setting_num(cfg, "alert_ahead")
-    for key, path, name, length in (("quota_5h", "rate_limits.five_hour", _("5h quota"), 5 * 3600),
-                                    ("quota_7d", "rate_limits.seven_day", _("Weekly quota"), 7 * 86400)):
+    pace = cfg.get("alert_pace") or "sooner"
+    points = history_points(h, data.get("session_id"), _point(data, now)) if ahead > 0 and pace != "window" else []
+    for key, name in (("quota_5h", _("5h quota")), ("quota_7d", _("Weekly quota"))):
+        path, span = QUOTA_WINDOWS[key][0], QUOTA_WINDOWS[key][3]
         try:
             pct = float(get(data, path + ".used_percentage"))
         except (TypeError, ValueError):
@@ -5799,10 +5929,16 @@ def due_alerts(data, cfg, h, now):
         except (TypeError, ValueError, OverflowError, OSError):
             window, when = day_key(now), None
         if level <= 0 or pct < level:  # under the alert level (which says more): maybe full soon at this pace
-            minutes = full_in(forecast(pct, resets, now, length), now) if ahead > 0 and when else None
+            f = quota_forecast(key, pct, resets, now, points, pace) if ahead > 0 and when else None
+            minutes = full_in(f, now)
             if minutes is not None and minutes <= ahead:
-                out.append(("ahead_" + key, window, _("{name} full in ~{time} at this pace ({pct}% now)",
-                                                      name=name, time=fmt_minutes(minutes), pct=format(pct, ".0f"))))
+                values = {"name": name, "time": fmt_minutes(minutes), "pct": format(pct, ".0f")}
+                if f[2] == "window":
+                    message = _("{name} full in ~{time} at this pace ({pct}% now)", **values)
+                else:
+                    message = _("{name} full in ~{time} at the pace of the last {span} ({pct}% now)",
+                                span=fmt_span(span), **values)
+                out.append(("ahead_" + key, window, message))
             continue
         fmt = "%H:%M" if key == "quota_5h" else "%a %H:%M"
         message = _("{name} at {pct}%", name=name, pct=format(pct, ".0f"))
@@ -5825,7 +5961,8 @@ def due_alerts(data, cfg, h, now):
 
 
 def full_in(f, now):
-    """Minutes until a quota's forecast (usage.forecast) says it is full, or None when it is not before the reset."""
+    """Minutes until a quota's forecast (usage.quota_forecast) says it is full, or None when it is not before the
+    reset."""
     return (f[1] - now) / 60 if f and f[0] == "full" else None
 
 
@@ -5836,13 +5973,10 @@ def context_alert(data, h, now, ahead):
     sid = data.get("session_id")
     if not isinstance(sid, str):
         return []
-    sess = h["sessions"].get(sid)
-    points = list(sess.get("points") or []) if isinstance(sess, dict) else []
     live = _point(data, now)
     if live[1] is None:
         return []
-    if not points or live[0] > points[-1][0]:
-        points.append(live)
+    points = history_points(h, sid, live)
     minutes = context_forecast(points, now)
     if minutes is None or minutes > ahead:
         return []
@@ -6082,7 +6216,8 @@ def m_pr(c, o):
     return out
 
 
-def quota(path, datefmt, window=None):
+def quota(path, datefmt, key=None):
+    """A quota element; `key` names its forecast (QUOTA_WINDOWS), the spend limit has none."""
     def fn(c, o):
         p = get(c.d, path + ".used_percentage")
         if p is None:
@@ -6101,7 +6236,11 @@ def quota(path, datefmt, window=None):
         if resets and o.get("remaining"):
             txt = f"{_('in')} {fmt_remaining(resets, c.now)}"
             parts.append([seg(f"({txt})" if o.get("reset") else txt, None, "dim")])
-        f = forecast(p, resets, c.now, window) if (resets and window and o.get("forecast")) else None
+        f = None
+        if resets and key and o.get("forecast"):
+            pace = o.get("pace") or "window"
+            points = session_points(c) if pace != "window" and not c.sample else []
+            f = quota_forecast(key, p, resets, c.now, points, pace, c.sample)
         if f and f[0] == "full":
             when = fmt_date(datetime.datetime.fromtimestamp(f[1]), o.get("format") or datefmt)
             parts.append([seg(f"⚠ {_('full')} {when}", "red")])
@@ -6208,7 +6347,7 @@ def context_shorter(o):
 
 
 QUOTA_OPTS = ["width", "bar", "pct", "reset", "remaining", "format"]
-WINDOW_OPTS = QUOTA_OPTS[:5] + ["forecast"] + QUOTA_OPTS[5:]
+WINDOW_OPTS = QUOTA_OPTS[:5] + ["forecast", "pace"] + QUOTA_OPTS[5:]
 
 MODULES = {
     # session
@@ -6276,12 +6415,13 @@ MODULES = {
                  color="blue"),
     # limits
     "quota_5h": module(_("5h quota"), _("5-hour window usage + reset"),
-                       quota("rate_limits.five_hour", "%H:%M", 5 * 3600), WINDOW_OPTS, quota_shorter, color="auto",
-                       label="5h", width=20, bar="blocks", pct=True, reset=True, remaining=True, forecast=False, format=""),
+                       quota("rate_limits.five_hour", "%H:%M", "quota_5h"), WINDOW_OPTS, quota_shorter, color="auto",
+                       label="5h", width=20, bar="blocks", pct=True, reset=True, remaining=True, forecast=False,
+                       pace="window", format=""),
     "quota_7d": module(_("Weekly quota"), _("Weekly usage + reset"),
-                       quota("rate_limits.seven_day", "%a %Hh", 7 * 86400), WINDOW_OPTS, quota_shorter,
+                       quota("rate_limits.seven_day", "%a %Hh", "quota_7d"), WINDOW_OPTS, quota_shorter,
                        color="auto", label=_("7d"), width=20, bar="blocks", pct=True, reset=True, remaining=True,
-                       forecast=False, format=""),
+                       forecast=False, pace="window", format=""),
     "spend": module(_("Spend"), _("Spend vs limit (Claude apps gateway)"),
                     quota("rate_limits.spend_limit", "%d/%m"), QUOTA_OPTS, quota_shorter, color="auto",
                     label=_("spend"), width=20, bar="blocks", pct=True, reset=True, remaining=False, format=""),
@@ -6517,6 +6657,7 @@ OPTS = {
     "reset": (_("Reset time"), "bool", None),
     "remaining": (_("Time left"), "bool", None),
     "forecast": (_("Forecast at the current pace"), "bool", None),
+    "pace": (_("Pace of the forecast"), "choice", PACES),
     "period": (_("Period"), "choice", PERIODS),
     "scope": (_("Sessions"), "choice", SCOPES),
     "metric": (_("Value"), "choice", TREND_METRICS),
@@ -6555,6 +6696,7 @@ VALUE_LABELS = {
     "all": _("all"), "project": _("this project"), "model": _("this model"),
     "context": _("context"), "burn": _("cost rate"), "quota_5h": _("5h quota", context="metric"),
     "quota_7d": _("weekly quota"),
+    "window": _("whole window"), "recent": _("recent"), "sooner": _("sooner of the two"),
     "sep": _("separator"), "space": _("space"), "none": _("none"),
     "left": _("left"), "center": _("center"), "right": _("right"),
     "thin": _("thin"), "thick": _("thick"), "double": "double", "dotted": _("dotted"),
@@ -6579,6 +6721,7 @@ GLOBAL_FIELDS = [
     ("alerts", (_("Desktop alerts (quotas, budgets)"), "bool", None)),
     ("alert_at", (_("Alert when a quota reaches (%)"), "int", None)),
     ("alert_ahead", (_("Warn ahead of time (min, 0 = off)"), "int", None)),
+    ("alert_pace", (_("Pace for warning ahead"), "choice", PACES)),
     ("ascii", (_("ASCII only (terminals without Unicode)"), "bool", None)),
     ("language", (_("Language (auto: the system's)"), "choice", ["auto", *LANGUAGES])),
 ]
@@ -6594,7 +6737,7 @@ SETTING_NAMES = {
     "width": _("Total width"), "padding": _("Padding"),
     "refresh": _("Auto refresh"), "budget_day": _("Day"), "budget_week": _("Week"),
     "budget_month": _("Month"), "alerts": _("Desktop alerts"),
-    "alert_at": _("Alert at"), "alert_ahead": _("Warn ahead"),
+    "alert_at": _("Alert at"), "alert_ahead": _("Warn ahead"), "alert_pace": _("Pace"),
 }
 
 
@@ -6617,6 +6760,8 @@ def setting_value(key, value):
         return str(value)
     if key == "separator":
         return f"'{value}'"
+    if key == "alert_pace":
+        return VALUE_LABELS.get(value, str(value))
     if key == "language":
         return language_name(value)
     if key == "separator_color":
@@ -6641,7 +6786,7 @@ DEFAULT_CONFIG = {
     "separator": " | ", "separator_color": "default", "separator_style": "dim",
     "warn": 50, "crit": 80, "width": 0, "refresh": 60, "padding": 0, "theme": "none",
     "budget_day": 0, "budget_week": 0, "budget_month": 0, "alerts": False, "alert_at": 90, "alert_ahead": 30,
-    "ascii": False, "language": "auto",
+    "alert_pace": "sooner", "ascii": False, "language": "auto",
     "lines": [
         make_line([{"type": "model"}, {"type": "effort", "hide": 3}, {"type": "dir"}, {"type": "branch"},
                    {"type": "git_status", "hide": 2}, {"type": "pr", "hide": 2}]),
@@ -6781,7 +6926,8 @@ PRESET_DESCRIPTIONS = {
     "sections": _("Titled rules split the session from the usage"),
 }
 # yours, whatever the layout
-PERSONAL = ("budget_day", "budget_week", "budget_month", "alerts", "alert_at", "alert_ahead", "ascii", "language")
+PERSONAL = ("budget_day", "budget_week", "budget_month", "alerts", "alert_at", "alert_ahead", "alert_pace", "ascii",
+            "language")
 LAYOUT_ONLY = ("previous_statusline", "preset", "theme") + PERSONAL  # config keys that are not part of a layout
 KEPT_ON_LOAD = ("previous_statusline", "theme") + PERSONAL  # ...and those of them that a new layout keeps
 PRESET_NAME = re.compile(r"^[\w][\w.-]{0,63}$")
@@ -9834,7 +9980,7 @@ def cmd_completion(args):
 # Text for the editor: values, option names and help, word wrapping.
 
 
-TRANSLATED_CHOICES = ("join", "wrap", "title_pos", "char", "period", "metric", "scope")
+TRANSLATED_CHOICES = ("join", "wrap", "title_pos", "char", "period", "metric", "scope", "pace")
 
 
 def fmt_value(key, kind, value):
@@ -9881,7 +10027,7 @@ OPT_SHORT = {
     "label": _("Prefix"), "wrap": _("Frame", context="short"), "join": _("Join previous"),
     "pad_left": _("Left margin"), "pad_right": _("Right margin"),
     "hide": _("Hide if narrow"), "when": _("Show only if"),
-    "width": _("Width"), "forecast": _("Forecast"), "show_tokens": _("Tokens"),
+    "width": _("Width"), "forecast": _("Forecast"), "pace": _("Pace"), "show_tokens": _("Tokens"),
     "points": _("Points"), "show_value": _("Current value"),
     "how": _("Show the command"), "period_name": _("Period name"),
     "show_from": _("Show from"), "format": _("Date format"),
@@ -10025,6 +10171,9 @@ def option_help(item, key):
         return first + off
     if key == "show_from":
         return _("Hidden until the value reaches this ({unit}); 0 shows it always.", unit=unit)
+    if key == "pace" and item.get("type") in QUOTA_WINDOWS:
+        return _("The forecast's pace: since the window started, the recent one (the last {span}), or the sooner "
+                 "of the two, which sees a sudden burst early.", span=fmt_span(QUOTA_WINDOWS[item["type"]][3]))
     return OPT_HELP.get(key) or OPTS[key][0]
 
 
@@ -12029,7 +12178,7 @@ class SettingsMixin:
         (_("Thresholds"), ["warn", "crit"]),
         (_("Size"), ["width", "padding", "refresh"]),
         (_("Budgets"), ["budget_day", "budget_week", "budget_month"]),
-        (_("Alerts"), ["alerts", "alert_at", "alert_ahead"]),
+        (_("Alerts"), ["alerts", "alert_at", "alert_ahead", "alert_pace"]),
         (_("This folder"), ["folder"]),  # not a setting: an action (folder_action), with two rows under it
     )
     SETTING_COLUMNS = {3: [[0, 1], [2, 3, 4], [5]], 2: [[0, 1, 5], [2, 3, 4]], 1: [[0, 1, 2, 3, 4, 5]]}  # per column
@@ -12060,6 +12209,10 @@ class SettingsMixin:
         "alert_at": _("The quota percentage that sends an alert, when the alerts are on."),
         "alert_ahead": _("An alert when a quota or the context will be full within so many minutes at the current "
                          "pace, once per window, when the alerts are on; off sends none."),
+        "alert_pace": _("The quotas' pace for warning ahead: since the window started, the recent one (the last "
+                        "{span_5h} for 5h, {span_7d} for the week), or the sooner of the two, which warns early of a "
+                        "burst. A quota's Pace option chooses the same for its forecast.",
+                        span_5h=fmt_span(QUOTA_WINDOWS["quota_5h"][3]), span_7d=fmt_span(QUOTA_WINDOWS["quota_7d"][3])),
     }
 
     def settings(self):

@@ -1,4 +1,4 @@
-<!-- translated from docs/elements.md: source 85e6622f3aaf -->
+<!-- translated from docs/elements.md: source 1a6811dc64f6 -->
 [ccbar](../../README.fr.md) · [Docs](README.md) · [English](../elements.md)
 
 # Éléments
@@ -6,6 +6,8 @@
 Appuie sur `a` dans l'[éditeur](editor.md) pour en ajouter un ; `ccbar modules` les liste dans le terminal. Chaque élément a aussi les [conditions d'affichage et les seuils](editor.md#afficher-à-partir-dune-valeur) de l'éditeur, et les éléments de dépense sont expliqués dans [Usage, budgets et alertes](usage.md).
 
 Les quotas 5h et semaine peuvent afficher une **prévision** au rythme actuel (l'usage jusqu'ici ÷ le temps écoulé dans la fenêtre) : `⚠ plein 16:40` en rouge quand ce rythme atteint la limite avant le reset, sinon `→ 54%`, l'usage attendu au reset. Il n'y a pas de prévision dans les premiers 10 % d'une fenêtre, où le rythme ne veut pas dire grand-chose.
+
+Ce rythme est celui de toute la fenêtre : après un début calme, un emballement soudain se voit tard. L'option **Rythme** (`pace`) le choisit : `window` (par défaut, comme ci-dessus), `recent` (le rythme des 30 dernières minutes pour le quota 5h, des 3 dernières heures pour celui de la semaine, d'après les points que l'[historique d'usage](usage.md#tendances) garde pour la session, comme s'il continuait), ou `sooner` (celui des deux qui est plein le plus tôt ; si aucun ne l'est, le plus haut au reset). Le rythme récent demande 3 points sur 10 minutes (5h) ou une heure (semaine) de la fenêtre en cours, et ne dit rien tant que le quota ne monte pas : `recent` n'affiche alors pas de prévision, `sooner` celle de la fenêtre. Les [alertes bureau](usage.md#alertes-bureau) qui préviennent à l'avance ont le même choix.
 
 L'élément Statut git affiche `●3 ↑1 ↓2 ⚑1` : les fichiers modifiés (indexés, non indexés ou non suivis), les commits d'avance et de retard sur la branche amont, et les entrées du stash. Chaque partie peut être désactivée, et rien ne s'affiche quand l'arbre est propre et synchronisé. Il lance `git status` au plus toutes les 2 secondes, sans prendre le verrou d'index de git ; quand il est affiché, l'élément Branche git lit la branche dans cette même commande.
 
@@ -325,6 +327,7 @@ Ses valeurs par défaut : `color` `blue`.
 | `reset` | Heure de reset | oui / non | oui |
 | `remaining` | Temps restant | oui / non | oui |
 | `forecast` | Prévision au rythme actuel | oui / non | non |
+| `pace` | Rythme de la prévision | au choix : `window`, `recent`, `sooner` | `window` |
 | `format` | Format de date (strftime, vide = auto) | du texte | vide |
 | `show_from` | Afficher à partir de (0 = toujours) | un nombre | `0` |
 | `warn_at` | Jaune à partir de | un nombre | `0` |
@@ -344,6 +347,7 @@ Ses valeurs par défaut : `color` `auto`, `label` `5h`.
 | `reset` | Heure de reset | oui / non | oui |
 | `remaining` | Temps restant | oui / non | oui |
 | `forecast` | Prévision au rythme actuel | oui / non | non |
+| `pace` | Rythme de la prévision | au choix : `window`, `recent`, `sooner` | `window` |
 | `format` | Format de date (strftime, vide = auto) | du texte | vide |
 | `show_from` | Afficher à partir de (0 = toujours) | un nombre | `0` |
 | `warn_at` | Jaune à partir de | un nombre | `0` |
