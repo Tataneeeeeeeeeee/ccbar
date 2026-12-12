@@ -270,8 +270,20 @@ class Spanish(English):
 
             # src/ccbar/demo.py
             "--delay takes a number of seconds, such as 2.5": "--delay toma un número de segundos, como 2.5",
-            "usage: ccbar demo [--presets] [--themes] [--delay SECONDS] [--loop] [--no-gallery]":
-                "uso: ccbar demo [--presets] [--themes] [--delay SEGUNDOS] [--loop] [--no-gallery]",
+            "usage: ccbar demo [--presets] [--themes] [--delay SECONDS] [--loop] [--no-gallery] "
+            "[--mine | --only-mine]":
+                "uso: ccbar demo [--presets] [--themes] [--delay SEGUNDOS] [--loop] [--no-gallery] "
+                "[--mine | --only-mine]",
+            "the gallery could not be downloaded: it is left out": "no se pudo descargar la galería: se deja fuera",
+            "you have no presets or themes of your own": "no tienes presets ni temas propios",
+            "you have no presets of your own": "no tienes presets propios",
+            "you have no themes of your own": "no tienes temas propios",
+            "your preset {names} cannot be read: left out": "tu preset {names} no se puede leer: se deja fuera",
+            "your presets {names} cannot be read: left out": "tus presets {names} no se pueden leer: se dejan fuera",
+            "your theme {names} has mistakes: left out": "tu tema {names} tiene errores: se deja fuera",
+            "your themes {names} have mistakes: left out": "tus temas {names} tienen errores: se dejan fuera",
+            "your preset": "tu preset",
+            "your theme": "tu tema",
             "the gallery could not be downloaded: built-in presets and themes only":
                 "no se pudo descargar la galería: solo los presets y temas incluidos",
             "built-in preset": "preset incluido",

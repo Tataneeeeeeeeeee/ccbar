@@ -5,6 +5,18 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 
 ## [Unreleased]
 
+### Added
+- **`ccbar demo --mine`: your own presets and themes in the tour.** `--mine` adds your saved presets (not
+  `autosave`, the layout ccbar keeps on a load) and your themes after the built-in and gallery ones, labelled
+  "your preset" and "your theme"; `--only-mine` shows only yours and downloads nothing. Always with the sample
+  data, and a `cmd` element of yours shows as `‹cmd›`, never run. A file that cannot be read, or a theme with a
+  mistake, is left out with a short note; with none of yours, the demo says so and goes on.
+
+### Fixed
+- **A command in a line of the old format is no longer run where commands are shown as `‹cmd›`.** A layout whose
+  line is a plain list (the format before zones) kept its `cmd` elements in `ccbar preview URL`, `ccbar demo` and
+  the editor's previews of a gallery preset; they are now shown as `‹cmd›` too, as in a line with zones.
+
 ## [2.6.1] - 2026-12-11
 
 A patch: a status line in a narrow pane no longer goes past the edge, so a frame stays closed, in every language.

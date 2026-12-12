@@ -276,8 +276,22 @@ class French(English):
 
             # src/ccbar/demo.py
             "--delay takes a number of seconds, such as 2.5": "--delay prend un nombre de secondes, comme 2.5",
-            "usage: ccbar demo [--presets] [--themes] [--delay SECONDS] [--loop] [--no-gallery]":
-                "usage : ccbar demo [--presets] [--themes] [--delay SECONDES] [--loop] [--no-gallery]",
+            "usage: ccbar demo [--presets] [--themes] [--delay SECONDS] [--loop] [--no-gallery] "
+            "[--mine | --only-mine]":
+                "usage : ccbar demo [--presets] [--themes] [--delay SECONDES] [--loop] [--no-gallery] "
+                "[--mine | --only-mine]",
+            "the gallery could not be downloaded: it is left out":
+                "la galerie n'a pas pu être téléchargée : elle est laissée de côté",
+            "you have no presets or themes of your own": "tu n'as ni preset ni thème à toi",
+            "you have no presets of your own": "tu n'as pas de preset à toi",
+            "you have no themes of your own": "tu n'as pas de thème à toi",
+            "your preset {names} cannot be read: left out": "ton preset {names} ne peut pas être lu : laissé de côté",
+            "your presets {names} cannot be read: left out":
+                "tes presets {names} ne peuvent pas être lus : laissés de côté",
+            "your theme {names} has mistakes: left out": "ton thème {names} a des erreurs : laissé de côté",
+            "your themes {names} have mistakes: left out": "tes thèmes {names} ont des erreurs : laissés de côté",
+            "your preset": "ton preset",
+            "your theme": "ton thème",
             "the gallery could not be downloaded: built-in presets and themes only":
                 "la galerie n'a pas pu être téléchargée : presets et thèmes fournis seulement",
             "built-in preset": "preset fourni",

@@ -1,4 +1,4 @@
-<!-- translated from docs/commands.md: source e220e142685f -->
+<!-- translated from docs/commands.md: source 3e5ac937789c -->
 [ccbar](../../README.fr.md) · [Docs](README.md) · [English](../commands.md)
 
 # Commandes et configuration
@@ -24,7 +24,8 @@ ccbar themes          list the themes, yours too (ccbar theme new|add|use|delete
 ccbar theme new|add|use|delete NAME  make, install, use or delete a theme of yours
 ccbar preview NAME    preview a preset without loading it (--theme NAME to try a theme)
 ccbar demo            show every preset and theme in turn, the gallery's too, with sample data
-                      (--presets or --themes only, --delay SECONDS, --loop, --no-gallery)
+                      (--presets or --themes only, --delay SECONDS, --loop, --no-gallery,
+                      --mine: yours too, --only-mine: yours only)
 ccbar project         which config applies in this folder (a .ccbar.json here or above)
 ccbar project init [PRESET]  create ./.ccbar.json from your layout or a preset
 ccbar trust [FILE]    let a project's .ccbar.json run its commands
@@ -53,9 +54,12 @@ ccbar demo                  # tout, une étape toutes les 4 secondes ; Ctrl-C ar
 ccbar demo --themes         # seulement les thèmes (--presets : seulement les presets)
 ccbar demo --delay 2 --loop # plus vite, et à nouveau depuis le début jusqu'à Ctrl-C
 ccbar demo --no-gallery     # seulement ceux fournis, sans le réseau
+ccbar demo --mine           # tes presets et thèmes aussi (--only-mine : seulement les tiens)
 ```
 
 Dans un terminal, chaque étape prend l'écran, qui revient tel qu'il était à la fin ou sur Ctrl-C. Redirigé vers un pipe ou un fichier (`ccbar demo | less -R`), chaque étape s'affiche une fois, l'une après l'autre, sans attendre. Sans réseau, ou quand la galerie ne peut pas être téléchargée, il montre les presets et thèmes fournis et le dit. Les commandes d'un preset de la galerie ne sont jamais lancées (les presets de la galerie n'en ont aucune, et un élément `cmd` s'afficherait en `‹cmd›`). Il suit la largeur du terminal, `NO_COLOR` et le mode ASCII, comme la status line.
+
+Tes propres presets et thèmes sont laissés de côté, sauf si tu le demandes : `--mine` les ajoute, après ceux fournis et ceux de la galerie de leur sorte, avec « ton preset » et « ton thème » ; `--only-mine` ne montre que les tiens, et ne télécharge rien. Tes presets sont ceux que tu as enregistrés (`ccbar presets` les liste), sans `autosave`, la disposition que ccbar garde quand tu en charges une autre, que tu n'as pas choisi de garder. Ils s'affichent eux aussi avec les données d'exemple, jamais tes sessions, et **la démo ne lance jamais de commande** : un élément `cmd` à toi s'affiche en `‹cmd›`, comme celui d'un preset de la galerie. Un fichier de preset illisible, ou un thème qui a une erreur (`ccbar themes` la nomme), est laissé de côté avec une courte note ; quand tu n'en as aucun, la démo le dit et continue avec les autres. Il se combine avec le reste : `ccbar demo --only-mine --themes` passe en revue tes thèmes seulement.
 
 ## Complétion avec Tab
 

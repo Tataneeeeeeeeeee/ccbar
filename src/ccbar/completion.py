@@ -29,7 +29,7 @@ COMPLETE = {  # command: (its options, what its arguments are)
     "backup": (["--history", "--force"], "files"), "restore": (["--yes", "--allow-commands", "--undo"], "files"),
     "update": (["--check", "--ref", "--force"], None),
     "completion": ([], "shells"),
-    "demo": (["--presets", "--themes", "--delay", "--loop", "--no-gallery"], None),
+    "demo": (["--presets", "--themes", "--delay", "--loop", "--no-gallery", "--mine", "--only-mine"], None),
 }
 
 
