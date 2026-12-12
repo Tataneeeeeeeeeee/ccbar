@@ -640,9 +640,9 @@ class French(English):
             "save as a preset": "sauver comme preset",
             "show it in Claude Code": "l'afficher dans Claude Code",
             "back to the default": "revenir au défaut",
-            "New in 2.6:": "Nouveau en 2.6 :",
-            "g, then Warn ahead, warns before a quota runs out.":
-                "g, puis Prévenir avant : une alerte avant qu'un quota s'épuise.",
+            "New in 2.7:": "Nouveau en 2.7 :",
+            "g, then Pace: alerts follow your recent pace.":
+                "g, puis Rythme : les alertes suivent ton rythme récent.",
             "All keys": "Toutes les touches",
             "· the line at the bottom shows the ones for what you are doing":
                 "· la ligne du bas montre celles de ce que tu fais",
@@ -1415,6 +1415,21 @@ class French(English):
             "  … and {below} more": "  … et {below} autres",
 
             # src/ccbar/whats_new.py
+            "The quota forecasts can follow your recent pace, so a sudden burst shows early: Pace, in a quota's "
+            "options, and in Settings (g) for the alerts.":
+                "Les prévisions des quotas peuvent suivre ton rythme récent, pour voir tôt un emballement soudain : "
+                "Rythme, dans les options d'un quota, et dans les Réglages (g) pour les alertes.",
+            "ccbar demo --mine adds your own presets and themes to the tour, and ccbar demo --only-mine shows only "
+            "yours.":
+                "ccbar demo --mine ajoute tes propres presets et thèmes à la visite, et ccbar demo --only-mine ne "
+                "montre que les tiens.",
+            "On a narrow terminal, elements first take short forms that still read, such as Op5.5, hi and 25m, "
+            "before anything is cut.":
+                "Dans un terminal étroit, les éléments prennent d'abord des formes courtes qui restent lisibles, "
+                "comme Op5.5, élev et 25m, avant que rien ne soit coupé.",
+            "The website's gallery shows every preset in every theme, live: ethanvertforest.fr/ccbar/gallery.html.":
+                "La galerie du site montre chaque preset dans chaque thème, en direct : "
+                "ethanvertforest.fr/ccbar/fr/gallery.html.",
             "A preview no longer runs the shell commands of a layout whose lines are in the old format (a plain "
             "list): it shows them as ‹cmd›.":
                 "Un aperçu ne lance plus les commandes shell d'une disposition dont les lignes sont à l'ancien "

@@ -40,8 +40,8 @@ class KeysMixin:
             ("i", _("show it in Claude Code")),
             ("R", _("back to the default")), ("q", _("quit"))])),
     )
-    NEW_IN = (_("New in 2.6:"),
-              _("g, then Warn ahead, warns before a quota runs out."))
+    NEW_IN = (_("New in 2.7:"),
+              _("g, then Pace: alerts follow your recent pace."))
 
     # -- the list of keys
     def key_columns(self, w):

@@ -5,6 +5,15 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 
 ## [Unreleased]
 
+## [2.7.0] - 2026-12-12
+
+The quota forecasts and the alerts that warn ahead can follow your recent pace, so a sudden burst shows early;
+`ccbar demo --mine` and `--only-mine` add your own presets and themes to the tour; on a narrow terminal, elements
+take short forms that still read before anything is cut with `…`; and the site's gallery shows every preset in every
+theme, live. Nothing to migrate: configs, presets, themes and the usage history are read as before. The status
+line's forecasts keep the window's pace unless you set a quota's **Pace** (`pace`); the alerts that warn ahead now
+use the sooner of the two paces by default (**Pace** in the settings, `alert_pace`).
+
 ### Added
 - **A recent pace for the quota forecasts.** The 5-hour and weekly forecasts used the pace since the window
   started, so after a quiet start a sudden burst showed late. The quotas' new **Pace** option (`pace`) chooses:
@@ -776,7 +785,8 @@ First release.
 - English interface, French when the locale is French.
 - One-line curl installer.
 
-[Unreleased]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.6.2...HEAD
+[Unreleased]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.7.0...HEAD
+[2.7.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.6.2...v2.7.0
 [2.6.2]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.6.1...v2.6.2
 [2.6.1]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.6.0...v2.6.1
 [2.6.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.5.2...v2.6.0

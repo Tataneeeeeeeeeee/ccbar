@@ -58,7 +58,7 @@ import threading
 import time
 import unicodedata
 
-__version__ = "2.6.2"
+__version__ = "2.7.0"
 USAGE = __doc__  # for ccbar --help: in the package, each module has a __doc__ of its own
 
 
@@ -764,9 +764,9 @@ class German(English):
             "save as a preset": "als Preset speichern",
             "show it in Claude Code": "in Claude Code zeigen",
             "back to the default": "zurück zum Standard",
-            "New in 2.6:": "Neu in 2.6:",
-            "g, then Warn ahead, warns before a quota runs out.":
-                "g, dann Vorwarnung, warnt, bevor ein Limit ausgeht.",
+            "New in 2.7:": "Neu in 2.7:",
+            "g, then Pace: alerts follow your recent pace.":
+                "g, dann Tempo: Alarme folgen deinem jüngsten Tempo.",
             "All keys": "Alle Tasten",
             "· the line at the bottom shows the ones for what you are doing":
                 "· die Zeile unten zeigt die für das, was du gerade tust",
@@ -1531,6 +1531,21 @@ class German(English):
             "  … and {below} more": "  … und {below} weitere",
 
             # src/ccbar/whats_new.py
+            "The quota forecasts can follow your recent pace, so a sudden burst shows early: Pace, in a quota's "
+            "options, and in Settings (g) for the alerts.":
+                "Die Prognosen der Limits können deinem jüngsten Tempo folgen, damit ein plötzlicher Schub früh "
+                "auffällt: Tempo, in den Optionen eines Limits, und in den Einstellungen (g) für die Alarme.",
+            "ccbar demo --mine adds your own presets and themes to the tour, and ccbar demo --only-mine shows only "
+            "yours.":
+                "ccbar demo --mine nimmt deine eigenen Presets und Themes in die Tour auf, und ccbar demo "
+                "--only-mine zeigt nur deine.",
+            "On a narrow terminal, elements first take short forms that still read, such as Op5.5, hi and 25m, "
+            "before anything is cut.":
+                "In einem schmalen Terminal nehmen die Elemente zuerst kurze, noch lesbare Formen an, etwa Op5.5, "
+                "hoch und 25m, bevor etwas abgeschnitten wird.",
+            "The website's gallery shows every preset in every theme, live: ethanvertforest.fr/ccbar/gallery.html.":
+                "Die Galerie der Website zeigt jedes Preset in jedem Theme, live: "
+                "ethanvertforest.fr/ccbar/gallery.html.",
             "A preview no longer runs the shell commands of a layout whose lines are in the old format (a plain "
             "list): it shows them as ‹cmd›.":
                 "Eine Vorschau führt die Shell-Befehle eines Layouts mit Zeilen im alten Format (eine einfache "
@@ -2265,9 +2280,9 @@ class Spanish(English):
             "save as a preset": "guardar como preset",
             "show it in Claude Code": "mostrarlo en Claude Code",
             "back to the default": "volver al diseño por defecto",
-            "New in 2.6:": "Novedades de 2.6:",
-            "g, then Warn ahead, warns before a quota runs out.":
-                "g, luego Avisar antes, avisa antes de que se agote una cuota.",
+            "New in 2.7:": "Novedades de 2.7:",
+            "g, then Pace: alerts follow your recent pace.":
+                "g, luego Ritmo: las alertas siguen tu ritmo reciente.",
             "All keys": "Todas las teclas",
             "· the line at the bottom shows the ones for what you are doing":
                 "· la línea de abajo muestra las de lo que estás haciendo",
@@ -3028,6 +3043,21 @@ class Spanish(English):
             "  … and {below} more": "  … y {below} más",
 
             # src/ccbar/whats_new.py
+            "The quota forecasts can follow your recent pace, so a sudden burst shows early: Pace, in a quota's "
+            "options, and in Settings (g) for the alerts.":
+                "Las previsiones de las cuotas pueden seguir tu ritmo reciente, para ver pronto un pico repentino: "
+                "Ritmo, en las opciones de una cuota, y en Ajustes (g) para las alertas.",
+            "ccbar demo --mine adds your own presets and themes to the tour, and ccbar demo --only-mine shows only "
+            "yours.":
+                "ccbar demo --mine añade tus propios presets y temas al recorrido, y ccbar demo --only-mine muestra "
+                "solo los tuyos.",
+            "On a narrow terminal, elements first take short forms that still read, such as Op5.5, hi and 25m, "
+            "before anything is cut.":
+                "En un terminal estrecho, los elementos toman primero formas cortas que se siguen leyendo, como "
+                "Op5.5, alto y 25m, antes de cortar nada.",
+            "The website's gallery shows every preset in every theme, live: ethanvertforest.fr/ccbar/gallery.html.":
+                "La galería del sitio web muestra cada preset en cada tema, en vivo: "
+                "ethanvertforest.fr/ccbar/gallery.html.",
             "A preview no longer runs the shell commands of a layout whose lines are in the old format (a plain "
             "list): it shows them as ‹cmd›.":
                 "Una vista previa ya no ejecuta los comandos de shell de un diseño cuyas líneas usan el formato "
@@ -3765,9 +3795,9 @@ class French(English):
             "save as a preset": "sauver comme preset",
             "show it in Claude Code": "l'afficher dans Claude Code",
             "back to the default": "revenir au défaut",
-            "New in 2.6:": "Nouveau en 2.6 :",
-            "g, then Warn ahead, warns before a quota runs out.":
-                "g, puis Prévenir avant : une alerte avant qu'un quota s'épuise.",
+            "New in 2.7:": "Nouveau en 2.7 :",
+            "g, then Pace: alerts follow your recent pace.":
+                "g, puis Rythme : les alertes suivent ton rythme récent.",
             "All keys": "Toutes les touches",
             "· the line at the bottom shows the ones for what you are doing":
                 "· la ligne du bas montre celles de ce que tu fais",
@@ -4540,6 +4570,21 @@ class French(English):
             "  … and {below} more": "  … et {below} autres",
 
             # src/ccbar/whats_new.py
+            "The quota forecasts can follow your recent pace, so a sudden burst shows early: Pace, in a quota's "
+            "options, and in Settings (g) for the alerts.":
+                "Les prévisions des quotas peuvent suivre ton rythme récent, pour voir tôt un emballement soudain : "
+                "Rythme, dans les options d'un quota, et dans les Réglages (g) pour les alertes.",
+            "ccbar demo --mine adds your own presets and themes to the tour, and ccbar demo --only-mine shows only "
+            "yours.":
+                "ccbar demo --mine ajoute tes propres presets et thèmes à la visite, et ccbar demo --only-mine ne "
+                "montre que les tiens.",
+            "On a narrow terminal, elements first take short forms that still read, such as Op5.5, hi and 25m, "
+            "before anything is cut.":
+                "Dans un terminal étroit, les éléments prennent d'abord des formes courtes qui restent lisibles, "
+                "comme Op5.5, élev et 25m, avant que rien ne soit coupé.",
+            "The website's gallery shows every preset in every theme, live: ethanvertforest.fr/ccbar/gallery.html.":
+                "La galerie du site montre chaque preset dans chaque thème, en direct : "
+                "ethanvertforest.fr/ccbar/fr/gallery.html.",
             "A preview no longer runs the shell commands of a layout whose lines are in the old format (a plain "
             "list): it shows them as ‹cmd›.":
                 "Un aperçu ne lance plus les commandes shell d'une disposition dont les lignes sont à l'ancien "
@@ -8563,6 +8608,15 @@ def refresh_command():
 # _(line) shows them): the newest first. A test checks that the version being released has its lines: 3 to 6
 # for a minor version, 1 to 6 for a patch (2.5.1).
 WHATS_NEW = {
+    "2.7.0": [
+        "The quota forecasts can follow your recent pace, so a sudden burst shows early: Pace, in a quota's "
+        "options, and in Settings (g) for the alerts.",
+        "ccbar demo --mine adds your own presets and themes to the tour, and ccbar demo --only-mine shows only "
+        "yours.",
+        "On a narrow terminal, elements first take short forms that still read, such as Op5.5, hi and 25m, before "
+        "anything is cut.",
+        "The website's gallery shows every preset in every theme, live: ethanvertforest.fr/ccbar/gallery.html.",
+    ],
     "2.6.2": [
         "A preview no longer runs the shell commands of a layout whose lines are in the old format (a plain list): "
         "it shows them as ‹cmd›.",
@@ -13606,8 +13660,8 @@ class KeysMixin:
             ("i", _("show it in Claude Code")),
             ("R", _("back to the default")), ("q", _("quit"))])),
     )
-    NEW_IN = (_("New in 2.6:"),
-              _("g, then Warn ahead, warns before a quota runs out."))
+    NEW_IN = (_("New in 2.7:"),
+              _("g, then Pace: alerts follow your recent pace."))
 
     # -- the list of keys
     def key_columns(self, w):
