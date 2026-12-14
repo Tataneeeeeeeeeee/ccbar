@@ -1,4 +1,4 @@
-<!-- translated from README.md: source d650164e9556 -->
+<!-- translated from README.md: source 63c2c9837e2d -->
 # ccbar
 
 [![CI](https://github.com/Tataneeeeeeeeeee/ccbar/actions/workflows/ci.yml/badge.svg)](https://github.com/Tataneeeeeeeeeee/ccbar/actions/workflows/ci.yml)
@@ -13,7 +13,7 @@ Construis ta propre status line pour [Claude Code](https://code.claude.com) dans
 - **Disposition libre** : autant de lignes que tu veux, chacune avec une zone gauche, centre et droite ; sauts de ligne, espaces, traits qui s'étirent pour remplir la largeur.
 - **Style** : 20 couleurs (avec des seuils vert / jaune / rouge automatiques), fonds, marges, styles de barre, cadres comme `[ ]` ou `⟨ ⟩`, séparateurs, ornements.
 - **Éditeur visuel** : ta status line dessinée en direct pendant que tu la modifies, avec les données réelles de ta session ou un exemple ; déplace les éléments avec les flèches ou la souris, change leurs options sur place pendant que la ligne suit, ajoute-les par catégorie ou par nom, annule et rétablis. Thèmes, presets, usage et réglages sont des vues à un `tab` de distance, et `?` liste toutes les touches.
-- **Tes couleurs** : 19 couleurs nommées, n'importe quelle couleur hex (`#d97757`), et des thèmes (catppuccin, nord, dracula, gruvbox, light) qui recolorent n'importe quelle disposition, ou les tiens, modifiés couleur par couleur dans l'éditeur.
+- **Tes couleurs** : 19 couleurs nommées, n'importe quelle couleur hex (`#d97757`), et des thèmes (catppuccin, nord, dracula, gruvbox, light) qui recolorent n'importe quelle disposition, ou les tiens, modifiés couleur par couleur dans l'éditeur ou faits du schéma de couleurs de ton terminal (`ccbar theme import`).
 - **Par projet** : un `.ccbar.json` dans un dépôt lui donne sa propre status line, ou juste son propre thème.
 - **Affiche ce qui compte quand ça compte** : un élément peut attendre que sa valeur atteigne un seuil, par ex. le quota semaine à partir de 50 %.
 - **Tient dans les panneaux étroits** : les barres rétrécissent, puis les éléments les moins importants (ton ordre de masquage) disparaissent, puis le reste raccourcit, si bien qu'une rangée ne dépasse jamais du bord et qu'un cadre reste fermé.

@@ -1,14 +1,15 @@
-"""The Themes view: built-in themes, yours and the gallery's; new and delete."""
+"""The Themes view: built-in themes, yours and the gallery's; new, import and delete."""
 
 import json
 import os
 
 from ..gallery import GALLERY_THEMES, fetch_gallery, fetch_gallery_theme
 from ..helpers import clip, fit, text_width
-from ..i18n import _
+from ..i18n import _, _n
+from ..schemes import SchemeError, read_scheme, scheme_theme
 from ..style import (COLORS, THEMES, _theme_cache, check_theme, color_label, custom_themes, read_theme, theme_label,
     theme_path, xterm_hex)
-from ..themes import check_theme_name, create_theme, write_theme
+from ..themes import check_theme_name, create_theme, import_name, write_theme
 from ..usage import fit_start, short_home
 from .options import wrap_words
 
@@ -146,6 +147,44 @@ class ThemesMixin:
         self.msg = "✓ " + _("theme '{name}' made from {base} · e edits its colors · ⏎ applies it", name=name, base=base)
         return "yours", name
 
+    def import_scheme(self):
+        """i in the Themes view: a theme of yours made of a terminal's color scheme, as ccbar theme import FILE does
+        (its colors made readable on its background). The row of the new theme, or None."""
+        path = self.prompt(_("Import a scheme, file:"))
+        if not path or not path.strip():
+            return None
+        path = os.path.expanduser(path.strip())
+        try:
+            with open(path, "rb") as f:
+                colors, scheme_name, _fmt = read_scheme(f.read(), path)
+        except OSError as e:
+            self.msg = "✗ " + _("cannot read {path}: {error}", path=short_home(path), error=e.strerror or e)
+            return None
+        except SchemeError as e:
+            self.msg = "✗ " + f"{os.path.basename(path)}: {e}"
+            return None
+        try:
+            suggested = import_name({"name": None, "scheme": None}, scheme_name, path)
+        except ValueError:
+            suggested = ""
+        name = self.prompt(_("Name of the theme:"), suggested)
+        if not name:
+            return None
+        try:
+            check_theme_name(name, force=True)
+        except ValueError as e:
+            self.msg = "✗ " + str(e)
+            return None
+        if name in custom_themes() and not self.confirm(_("Replace your theme '{name}'?", name=name)):
+            return None
+        base, theme, changes = scheme_theme(colors)
+        write_theme(name, base, theme)
+        self.msg = "✓ " + _("theme '{name}' imported · ⏎ applies it", name=name)
+        if changes:
+            count = sum(len(c[0]) for c in changes)
+            self.msg += " · " + _n("{n} color made easier to read", "{n} colors made easier to read", count)
+        return "yours", name
+
     def delete_theme(self, entry, current):
         if entry["kind"] != "yours":
             self.msg = _("d deletes your own themes only")
@@ -228,6 +267,8 @@ class ThemesMixin:
                 sel, want = max(0, sel), None
             elif k in (self.c.KEY_HOME, self.c.KEY_END):  # the first row, the last
                 sel, want = (0 if k == self.c.KEY_HOME else len(entries) - 1), None
+            elif k == "i":
+                want = self.import_scheme() or want
             elif not entry:
                 continue
             elif self.is_enter(k):

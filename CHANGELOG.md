@@ -6,6 +6,17 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 ## [Unreleased]
 
 ### Added
+- **`ccbar theme import FILE`: your terminal's colors as a theme.** It reads a color scheme of Alacritty (TOML, or
+  the older YAML), Kitty, iTerm2 (`.itermcolors`), base16 / base24, Windows Terminal (a scheme, or `settings.json`
+  with `--scheme NAME`), Xresources or Ghostty, by its extension or its content (`--format` forces it; `-` reads
+  the standard input), and writes a theme of yours with its 19 colors from the scheme's background, foreground and
+  16 ANSI colors (the mapping is in [Colors and themes](docs/themes.md#your-terminals-colors)). Each color is
+  checked against the background (WCAG contrast: 4.5 for the text, 3 for the colors), and one too faint is made
+  just readable enough, its hue kept, and listed; `--exact` keeps them as they are. Light schemes get the `light`
+  base and a light `black`. It shows the theme on your layout with the sample data; `--use` uses it, `--name`
+  names it (else the scheme's or the file's name), and it replaces a theme of yours only with `--force`. Standard
+  library only: on Python 3.8 to 3.10, which have no `tomllib`, a small reader of its own reads Alacritty's TOML.
+  In the editor's Themes view, `i` does the same: it asks for the file, then a name.
 - **An alert when a quota is available again.** Once the 5-hour or weekly quota reached a level (**Back after** in
   Settings › Alerts, `alert_reset`: 90% by default, 0 = off), the desktop alerts say so as its window resets:
   `5h quota available again: it reset at 15:00`. The status line that sees the quota at that level starts one ccbar

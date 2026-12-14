@@ -30,7 +30,8 @@ BROKEN = {"lines": [{"left": [{"type": "model", "when": "colour=red"}, {"type": 
 # What the commands are given, by name or as data: words of it are not leftovers
 IDS = ["mine", "mine-too", "zen", "risky", "braise", "brume", "rouille", "nosuch", "broken", "frobnicate", "tcsh", "hologram",
        "nowhere", "colour", "echo", "hi", "starship", "statusline", "Out-String", "Invoke-Expression",
-       "main", "cp1252"]  # main: the branch of the sample; cp1252: an encoding
+       "main", "cp1252",  # main: the branch of the sample; cp1252: an encoding
+       "sable", "sable-exact", "Sable", "Dune", *ccbar.SCHEME_KEYS]  # a scheme's name, its keys (color3, background)
 SYSTEM = "python3: can't open file: [Errno 2] No such file or directory"  # what Python says, not ccbar
 
 
@@ -48,10 +49,12 @@ GIVEN += [*HISTORY["projects"], *HISTORY["models"], *IDS, SYSTEM]
 # What the built-in presets' layouts say themselves (ccbar demo shows them): the titles of their rules, in English
 GIVEN += [str(item[f]) for layout in ccbar.BUILTIN_PRESETS.values() for line in layout["lines"]
           for zone in line.values() for item in zone for f in ("label", "title", "text") if item.get(f)]
-# Lists of keys, as a file or a condition takes them: the bases of a theme file, the fields of a condition
-KEY_LISTS = [", ".join(ccbar.THEMES), ", ".join(ccbar.WHEN_FIELDS)]
+# Lists of keys, as a file or a condition takes them: the bases of a theme file, the fields of a condition, the
+# formats of --format
+KEY_LISTS = [", ".join(ccbar.THEMES), ", ".join(ccbar.WHEN_FIELDS), ", ".join(ccbar.FORMATS)]  # ccbar theme import
 # Names, not words to translate: products, and a key of the keyboard
-NAMES_TOO = {"Claude", "Code", "Python", "PowerShell", "GitHub", "JSON", "Tab", "NO_COLOR", "UTF", "ASCII", "Unicode"}
+NAMES_TOO = {"Claude", "Code", "Python", "PowerShell", "GitHub", "JSON", "Tab", "NO_COLOR", "UTF", "ASCII", "Unicode",
+             "Windows", "Terminal", "Alacritty", "Kitty", "iTerm2", "Xresources", "Ghostty", "base16"}
 SHELLS = {"bash", "zsh", "fish", "powershell", "pwsh"}
 UNCHECKED = {"usage --csv", "completion bash"}  # data and code
 
@@ -94,12 +97,30 @@ def scrub(module, text):
                 continue
             in_command = False
             bare = token.strip("'«»\"“”„‘’()[],.:;")
-            if (re.search(r"[/\\~]|^--?\w|^\w+=|\.(json|md|py|bak|url|yml)$", bare) or bare in IDS or bare in NAMES
+            if (re.search(r"[/\\~]|^--?\w|^\w+=|\.(json|md|py|bak|url|yml|conf)$|^#[0-9a-f]{6}$", bare) or bare in IDS
+                    or bare in NAMES
                     or (k == 0 and bare in module.MODULES)):
                 continue
             kept.append(token)
         rows.append(" ".join(kept))
     return "\n".join(rows)
+
+
+# A light Windows Terminal scheme, with a yellow and a cyan too pale for its background: ccbar theme import
+SCHEME = {"name": "Sable", "background": "#fbfaf4", "foreground": "#3a3b44", "black": "#3a3b44", "red": "#c4302b",
+          "green": "#3d8a3d", "yellow": "#e8c000", "blue": "#2a5fc8", "purple": "#a22ca0", "cyan": "#6ad0d8",
+          "white": "#e8e6dc", "brightBlack": "#80828c", "brightRed": "#d8463f", "brightGreen": "#4fa04f",
+          "brightYellow": "#9a7600", "brightBlue": "#3d76e0", "brightPurple": "#b845b5", "brightCyan": "#1a8a92",
+          "brightWhite": "#ffffff"}
+
+
+def text_file(name, text):
+    """Write a text file in the folder first."""
+    def setup(module, folder):
+        with open(os.path.join(folder, name), "w", encoding="utf-8") as f:
+            f.write(text)
+        return contextlib.nullcontext()
+    return setup
 
 
 def env(**values):
@@ -162,6 +183,22 @@ COMMANDS = {
     "theme delete": (["theme", "delete", "brume"],),
     "themes, one broken": (["themes"], write(lambda m: m.theme_path("nowhere"), {"base": "x", "colors": {"y": 1}})),
     "theme add, broken": (["theme", "add", "../../ccbar/themes/nowhere.json", "broken"],),
+    "theme import": (["theme", "import", "scheme.json"], text_file("scheme.json", json.dumps(SCHEME))),
+    "theme import --exact --use": (["theme", "import", "scheme.json", "--exact", "--use", "--name", "sable-exact"],),
+    "theme import, taken": (["theme", "import", "scheme.json"],),
+    "theme import, which scheme": (["theme", "import", "settings.json"], text_file("settings.json", json.dumps(
+        {"schemes": [SCHEME, dict(SCHEME, name="Dune")]}))),
+    "theme import, no such scheme": (["theme", "import", "settings.json", "--scheme", "nosuch"],),
+    "theme import, unknown format": (["theme", "import", "scheme.json", "--format", "frobnicate"],),
+    "theme import, not a scheme": (["theme", "import", "notes.conf"], text_file("notes.conf", "hello\n")),
+    "theme import, half a scheme": (["theme", "import", "half.conf"], text_file("half.conf", "background #000000\n")),
+    "theme import, not a color": (["theme", "import", "bad.conf"], text_file("bad.conf", "".join(
+        f"color{i} #10203{i % 10}\n" for i in range(16)) + "background #000\nforeground nowhere\n")),
+    "theme import, empty stdin": (["theme", "import", "-", "--format", "kitty"],),
+    "theme import, no name": (["theme", "import", "!!.conf"], text_file("!!.conf", "background #000\nforeground #fff\n"
+                                                                     + "".join(f"color{i} #8{i}8\n" for i in range(16)))),
+    "theme import, bad option": (["theme", "import", "scheme.json", "--frobnicate"],),
+    "theme import, no file": (["theme", "import"],),
     "gallery": (["gallery"],),
     "preview": (["preview", "-s"],),
     "preview a theme": (["preview", "minimal", "-s", "--theme", "nord"],),
