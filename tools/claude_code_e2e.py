@@ -3,7 +3,10 @@
   python3 tools/claude_code_e2e.py [--claude PATH] [--keep]
 
 Claude Code starts in a pseudo-terminal, with a throwaway config folder, no account, a fake API key and an
-API address that answers nothing: no request leaves the machine and nothing is sent. Its statusLine runs this
+API address that answers nothing: no request leaves the machine and nothing is sent. Its working folder is a
+linked git worktree of a throwaway repository with an origin remote, and it gets a folder with --add-dir, so
+that its JSON has the fields of a repository, a worktree and an added folder; the keys of that JSON are
+printed, without their values. Its statusLine runs this
 checkout's ccbar.py with a known layout. Once the status line is drawn, the screen is read (with pyte) and
 checked against what ccbar renders itself for the JSON Claude Code sent:
 
@@ -51,17 +54,60 @@ def field(data, path):
     return True
 
 
+def key_tree(data, prefix=""):
+    """Every key of the JSON, dotted, with the type of its value but not the value: what Claude Code sends,
+    printed in CI without a path or an id of the runner."""
+    out = []
+    for key in sorted(data):
+        value, path = data[key], prefix + key
+        if isinstance(value, dict) and value:
+            out += key_tree(value, path + ".")
+        else:
+            kind = ("null" if value is None else "bool" if isinstance(value, bool) else
+                    "number" if isinstance(value, (int, float)) else "string" if isinstance(value, str) else
+                    f"list of {len(value)}" if isinstance(value, list) else "{}")
+            out.append(f"{path}: {kind}")
+    return out
+
+
+def extra_dir(work):
+    """A folder added with --add-dir, next to the working folder: workspace.added_dirs."""
+    return os.path.join(os.path.dirname(work), "extra")
+
+
+def git_worktree(repo, work):
+    """The working folder as a linked worktree of a repository with an origin remote, so that Claude Code sends
+    workspace.repo and workspace.git_worktree; False without git (the folder is then a plain one)."""
+    git = shutil.which("git")
+    if not git:
+        return False
+    quiet = {"stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
+    try:
+        subprocess.run([git, "init", "-q", repo], check=True, **quiet)
+        for args in (["remote", "add", "origin", "https://github.com/example/e2e.git"],
+                     ["-c", "user.name=e2e", "-c", "user.email=e2e@example.com", "commit", "-q", "--allow-empty",
+                      "-m", "e2e"],
+                     ["worktree", "add", "-q", "-b", "e2e", work]):
+            subprocess.run([git, "-C", repo] + args, check=True, **quiet)
+    except (OSError, subprocess.CalledProcessError):
+        return False
+    return os.path.isdir(work)
+
+
 def setup(tmp):
-    claude, ccbar, work = (os.path.join(tmp, d) for d in ("claude", "ccbar", "work"))
-    for d in (claude, ccbar, work):
+    claude, ccbar, work, repo = (os.path.join(tmp, d) for d in ("claude", "ccbar", "work", "repo"))
+    for d in (claude, ccbar, extra_dir(work)):
         os.makedirs(d)
+    if not git_worktree(repo, work):
+        os.makedirs(work)
     command = f'"{sys.executable}" "{os.path.join(ROOT, "ccbar.py")}" render'
     with open(os.path.join(claude, "settings.json"), "w") as f:
         json.dump({"statusLine": {"type": "command", "command": command, "padding": 0}}, f)
     with open(os.path.join(claude, ".claude.json"), "w") as f:  # no first-run screens
         json.dump({"hasCompletedOnboarding": True, "theme": "dark",
                    "customApiKeyResponses": {"approved": [KEY[-20:]], "rejected": []},
-                   "projects": {work: {"hasTrustDialogAccepted": True, "hasCompletedProjectOnboarding": True}}}, f)
+                   "projects": {d: {"hasTrustDialogAccepted": True, "hasCompletedProjectOnboarding": True}
+                                for d in (work, repo)}}, f)
     with open(os.path.join(ccbar, "config.json"), "w") as f:
         json.dump(LAYOUT, f)
     env = {k: v for k, v in os.environ.items() if not k.startswith(("CLAUDE", "ANTHROPIC", "CCBAR", "COLUMNS", "LINES"))}
@@ -83,7 +129,7 @@ def run_claude(claude, env, work, timeout=60):
     pid, fd = pty.fork()
     if pid == 0:
         os.chdir(work)
-        os.execve(claude, [claude], env)
+        os.execve(claude, [claude, "--add-dir", extra_dir(work)], env)
     fcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack("HHHH", ROWS, COLS, 0, 0))
     end, seen = time.monotonic() + timeout, None
     try:
@@ -161,7 +207,8 @@ def main(argv):
         print(f"{version}, {COLS}x{ROWS}:")
         print("\n".join(f"  |{row.rstrip()}" for row in screen if row.strip()))
         if raw:
-            print("JSON fields:", ", ".join(sorted(json.loads(raw))))
+            print("JSON fields (values left out):")
+            print("\n".join("  " + line for line in key_tree(json.loads(raw))))
         for p in problems:
             print("✗ " + p)
         if not problems:
