@@ -25,6 +25,8 @@ Usage:
   ccbar trust [FILE]    let a project's .ccbar.json run its commands
   ccbar edit [FILE]     open the editor on a layout file (default: this project's .ccbar.json)
   ccbar usage           what your sessions cost, day by day (--projects, --models, --csv)
+  ccbar stats           the last 7 days: cost per day, quota peaks, busiest hours
+                        (--days N: the last N days, up to 90 · --json · --no-color)
   ccbar backup [FILE]   save your config, presets and themes in one file, to move them to another machine
                         (--history: your usage too)
   ccbar restore FILE    put a backup back, after showing what it changes (--undo: take the last restore back)

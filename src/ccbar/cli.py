@@ -15,6 +15,7 @@ from .paths import CONF_PATH, WINDOWS
 from .project import cmd_project, cmd_trust
 from .render import Uncolored, no_color
 from .share import cmd_share
+from .stats import cmd_stats
 from .themes import cmd_theme, cmd_themes
 from .update import cmd_check_update, cmd_update, move_to_launcher
 from .usage import cmd_usage
@@ -42,12 +43,12 @@ def main():
             sys.stdout.flush()
             move_to_launcher()
     elif cmd in ("preview", "presets", "save", "load", "delete", "export", "update", "gallery", "project", "trust",
-                 "edit", "doctor", "usage", "share", "theme", "themes", "backup", "restore", "check-update",
+                 "edit", "doctor", "usage", "stats", "share", "theme", "themes", "backup", "restore", "check-update",
                  "complete", "completion", "whats-new", "demo"):
         commands = {"preview": cmd_preview, "save": cmd_save, "load": cmd_load, "delete": cmd_delete,
                     "export": cmd_export, "update": cmd_update, "presets": lambda _args: cmd_presets(),
                     "gallery": lambda _args: cmd_gallery(), "project": cmd_project, "trust": cmd_trust,
-                    "edit": cmd_edit, "doctor": cmd_doctor, "usage": cmd_usage,
+                    "edit": cmd_edit, "doctor": cmd_doctor, "usage": cmd_usage, "stats": cmd_stats,
                     "share": cmd_share, "theme": cmd_theme, "themes": cmd_themes, "backup": cmd_backup,
                     "restore": cmd_restore, "check-update": cmd_check_update, "complete": cmd_complete,
                     "completion": cmd_completion, "whats-new": cmd_whats_new, "demo": cmd_demo}

@@ -78,19 +78,33 @@ PROJECTS = [("work/my-app", 0.55), ("work/api", 0.3), ("notes", 0.15)]
 MODELS = [("Opus 5.5", 0.7), ("Sonnet 5.5", 0.25), ("Haiku 5.5", 0.05)]
 
 
+# A working day's active minutes per hour, for a $1 day (ccbar stats): mornings and afternoons, a little evening
+HOURS = {9: 2.5, 10: 4.5, 11: 4.5, 12: 1, 14: 3.5, 15: 5, 16: 5, 17: 3, 18: 1, 21: 0.8}
+
+
 def sample_history(home):
-    """Four weeks of spending, split between three projects and three models."""
-    days, projects, models = {}, {}, {}
-    for i, cost in enumerate(DAILY):
+    """Four weeks of spending, split between three projects and three models, with what ccbar stats shows: the
+    quota peaks (the 5-hour limit reached on the busiest days), sessions and active hours."""
+    days, projects, models, stats = {}, {}, {}, {}
+    week = 0.0
+    for i, cost in reversed(list(enumerate(DAILY))):
+        when = time.gmtime(NOW - i * 86400)
+        week = 0.0 if when.tm_wday == 0 else week  # the weekly quota starts again on Mondays
         if not cost:
             continue
-        day = time.strftime("%Y-%m-%d", time.gmtime(NOW - i * 86400))
+        day = time.strftime("%Y-%m-%d", when)
         days[day] = cost
         for name, share in PROJECTS:
             projects.setdefault(os.path.join(home, name), {})[day] = round(cost * share, 2)
         for name, share in MODELS:
             models.setdefault(name, {})[day] = round(cost * share, 2)
-    return {"days": days, "sessions": {}, "projects": projects, "models": models}
+        week += cost
+        q5 = min(100, round(15 + cost * 7.2))
+        stats[day] = {"q5": q5, "q7": round(week * 1.6), "sessions": 1 + int(cost // 4),
+                      "hours": {str(h): min(60, round(cost * w)) for h, w in HOURS.items()}}
+        if q5 >= 100:
+            stats[day]["hits"] = [int(NOW - i * 86400 + 3600)]
+    return {"days": days, "sessions": {}, "projects": projects, "models": models, "stats": {"days": stats}}
 
 
 def version():
@@ -244,6 +258,16 @@ def trends(out):
     return out, make
 
 
+def stats(out):
+    """ccbar stats over two weeks of the sample history, in 80 columns."""
+    def make():
+        from screenshot import screenshot
+        with Env() as env:
+            env.setup(history=True)
+            screenshot(env.ccbar("stats", "--days", "14", columns=80), 80, os.path.join(ROOT, out))
+    return out, make
+
+
 def gallery():
     """A recipe per preset and per theme of the online gallery, from their index."""
     def index(*path):
@@ -349,6 +373,7 @@ def english():
         "presets": editor("docs/screenshots/presets.png", 110, 30, ["o"] + DOWN * 3, preset="sections", saved=["my-layout"]),
         "themes": themes_grid("docs/screenshots/themes.png"),
         "trends": trends("docs/screenshots/trends.png"),
+        "stats": stats("docs/screenshots/stats.png"),
         **gallery(),
         # not a page's: the picture of the site's link previews (tools/site.py names it in each page's head)
         "og": og_image(OG),

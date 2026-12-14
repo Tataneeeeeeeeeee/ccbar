@@ -54,6 +54,8 @@ class Completions(unittest.TestCase):
 
     def test_options_and_ends(self):
         self.assertEqual(self.c("usage"), ["--projects", "--models", "--csv"])
+        self.assertEqual(self.c("stats"), ["--days", "--json", "--no-color"])
+        self.assertEqual(self.c("stats", "--days"), [])  # a number
         self.assertEqual(self.c("update", "--ref"), [])
         self.assertEqual(self.c("save", "x"), [])  # one name only
         self.assertEqual(self.c("nope"), [])

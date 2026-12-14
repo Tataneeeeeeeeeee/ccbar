@@ -1343,6 +1343,40 @@ class German(English):
             "load it with --allow-commands if you trust them": "lade es mit --allow-commands, wenn du ihnen vertraust",
             "Load it anyway? [y/N] ": "Trotzdem laden? [j/N] ",
 
+            # src/ccbar/stats.py
+            "last {n} day": "letzter {n} Tag",
+            "last {n} days": "letzte {n} Tage",
+            "cost": "Kosten",
+            "active": "aktiv",
+            "total": "Summe",
+            "activity": "Aktivität",
+            "hours": "Stunden",
+            "{amount} a day": "{amount} pro Tag",
+            "{n} active day": "{n} aktiver Tag",
+            "{n} active days": "{n} aktive Tage",
+            "{amount} an active day": "{amount} pro aktivem Tag",
+            "none recorded (quotas come with a claude.ai subscription)":
+                "keine notiert (Limits gibt es mit einem claude.ai-Abo)",
+            "peak {pct} on {day}": "Spitze {pct} am {day}",
+            "limit reached {n} time": "Limit {n}-mal erreicht",
+            "limit reached {n} times": "Limit {n}-mal erreicht",
+            "limit never reached": "Limit nie erreicht",
+            "{n} session": "{n} Sitzung",
+            "{n} sessions": "{n} Sitzungen",
+            "{time} active": "{time} aktiv",
+            "busiest: {start}–{end}": "meiste Aktivität: {start}–{end}",
+            "Quotas, sessions and hours are recorded from now on.":
+                "Limits, Sitzungen und Stunden werden ab jetzt notiert.",
+            "Quotas, sessions and hours are only recorded since {day}.":
+                "Limits, Sitzungen und Stunden werden erst seit {day} notiert.",
+            "--days takes a number of days, from 1 to {most}": "--days erwartet eine Anzahl Tage, von 1 bis {most}",
+            "usage: ccbar stats [--days N] [--json] [--no-color]":
+                "Aufruf: ccbar stats [--days N] [--json] [--no-color]",
+            "No usage recorded yet: ccbar records it from now on, each time Claude Code renders the status line. "
+            "Come back after a few sessions.":
+                "Noch kein Verbrauch notiert: ccbar notiert ihn ab jetzt, wann immer Claude Code die Statuszeile "
+                "rendert. Schau nach ein paar Sitzungen wieder vorbei.",
+
             # src/ccbar/style.py
             "Your terminal's own colors": "Die Farben deines Terminals",
             "Soft pastels on a dark background (Catppuccin Mocha)":
