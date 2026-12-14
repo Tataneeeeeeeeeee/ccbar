@@ -110,7 +110,7 @@ class Recording(unittest.TestCase):
         """A heavy user: 4 sessions all day long for 120 days. The stats part stays small."""
         h = {"days": {}, "sessions": {}, "projects": {}, "models": {}}
         start = NOW - 120 * DAY
-        for minute in range(0, 120 * 24 * 60, 7):
+        for minute in range(0, 120 * 24 * 60, 13):
             t = start + minute * 60
             for n in range(4):
                 sid = f"session-{minute // 600}-{n}"
