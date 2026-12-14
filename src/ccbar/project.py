@@ -1,6 +1,5 @@
 """Per-project config (.ccbar.json), its trust, and the commands project, project init and trust."""
 
-import copy
 import json
 import os
 
@@ -89,6 +88,7 @@ def project_config(cfg, path):
 
     "preset" starts from one of your presets (by name only), "lines" replaces the layout, and display
     settings replace yours. Commands of an untrusted file are shown as text, never run."""
+    import copy
     proj = read_project(path)
     new = copy.deepcopy(cfg)
     if proj.get("preset"):

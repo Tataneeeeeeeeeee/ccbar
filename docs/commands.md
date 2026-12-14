@@ -38,6 +38,7 @@ ccbar backup [FILE]   save your config, presets and themes in one file, to move 
                       (--history: your usage too)
 ccbar restore FILE    put a backup back, after showing what it changes (--undo: take the last restore back)
 ccbar doctor          find out why the status line does not show (or is slow)
+                      (--time: what a render's time is made of, element by element)
 ccbar update          update ccbar (--check: only look · --ref TAG: install that version)
 ccbar modules         list the available elements
 ccbar completion SHELL  print the Tab completion for bash, zsh, fish or powershell (see docs/commands.md)

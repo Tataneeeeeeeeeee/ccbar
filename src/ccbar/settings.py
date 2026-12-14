@@ -2,8 +2,6 @@
 
 import json
 import os
-import shlex
-import shutil
 import sys
 
 from .config import pruned, write_json
@@ -81,6 +79,8 @@ def launcher():
 def statusline_command():
     """What Claude Code runs. A package's own files move when it is upgraded (or Python is): its ccbar
     command on the PATH does not. Other copies run through the launcher, which imports ccbar."""
+    import shlex
+    import shutil
     if managed_by():
         found = shutil.which("ccbar")
         if found:
@@ -94,6 +94,7 @@ def statusline_command():
 def quote_path(path):
     """A path for a command line: shell quoting, or on Windows double quotes and forward slashes, which both
     cmd.exe and the bash Claude Code uses there understand."""
+    import shlex
     if WINDOWS:
         return '"' + path.replace("\\", "/") + '"'
     return shlex.quote(path)

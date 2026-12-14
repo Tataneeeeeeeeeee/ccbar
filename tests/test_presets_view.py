@@ -2,6 +2,7 @@
 and / searches the presets and the themes."""
 import json
 import os
+import subprocess
 from unittest import mock
 
 from .fake_curses import ENTER, ESC, K, click
@@ -31,7 +32,7 @@ class View(EditorTest):
         cm = serve(self.pages)
         self.http = cm.__enter__()
         self.addCleanup(cm.__exit__, None, None, None)
-        cm = mock.patch.object(ccbar.subprocess, "run", side_effect=AssertionError("ran a command"))
+        cm = mock.patch.object(subprocess, "run", side_effect=AssertionError("ran a command"))
         cm.__enter__()
         self.addCleanup(cm.__exit__, None, None, None)
 

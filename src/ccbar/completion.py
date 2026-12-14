@@ -1,8 +1,6 @@
 """Shell completion: ccbar complete and ccbar completion SHELL."""
 
 import os
-import shutil
-import subprocess
 import sys
 
 from .i18n import _
@@ -20,7 +18,7 @@ THEME_OPT = ["--theme"]
 IMPORT_OPTIONS = ["--name", "--format", "--scheme", "--use", "--exact", "--force"]
 COMPLETE = {  # command: (its options, what its arguments are)
     "render": ([], None), "install": ([], None), "uninstall": ([], None), "presets": ([], None),
-    "gallery": ([], None), "themes": ([], None), "doctor": ([], None), "modules": ([], None), "path": ([], None),
+    "gallery": ([], None), "themes": ([], None), "doctor": (["--time"], None), "modules": ([], None), "path": ([], None),
     "preview": (["-s", "--sample", "-w", "--watch"] + THEME_OPT, "layouts"),
     "load": (["--force", "--allow-commands"], "layouts"),
     "save": ([], "saved"), "delete": ([], "saved"), "export": ([], "files"),
@@ -197,7 +195,8 @@ class Profile:
 
 def ask_powershell(exe):
     """(profile path, execution policy) as this PowerShell sees them, or None when it does not answer."""
-    import base64  # not at the top: the status line, which imports this file, never needs it
+    import base64
+    import subprocess
     encoded = base64.b64encode(PROFILE_QUERY.encode("utf-16-le")).decode()
     env = dict(os.environ)
     if exe == "powershell":  # nor 7's module folders for 5.1
@@ -215,6 +214,7 @@ def ask_powershell(exe):
 def powershell_profiles():
     """The profiles (CurrentUserAllHosts) of the PowerShells here: PowerShell 7, and Windows PowerShell 5.1 on Windows,
     which keep theirs in different folders. A PowerShell that is gone, but whose folder is there, gets its usual path."""
+    import shutil
     override = os.environ.get("CCBAR_TEST_POWERSHELL_PROFILES")  # for the tests only: never the real profile
     if override:
         return [Profile(p, "PowerShell") for p in override.split(os.pathsep) if p]

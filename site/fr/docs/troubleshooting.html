@@ -80,6 +80,21 @@
 ✓ la commande marche : 7 lignes en 62 ms
 ✓ dernier appel de Claude Code il y a 12 s</code></pre><button type="button" class="copy" aria-label="Copier le code" lang="fr" hidden>copier</button></div>
 <p>Claude Code lit le réglage de la status line à son démarrage : après <code>ccbar install</code>, redémarre-le.</p>
+<h2 id="une-status-line-lente">Une status line lente<a class="hash" href="#une-status-line-lente" aria-label="Lien vers cette section">#</a></h2>
+<p>Claude Code lance la commande de la status line à chaque rafraîchissement et l&#x27;attend, alors ccbar garde un rendu court : un nouveau processus Python, le code compilé de ccbar, les quelques fichiers qu&#x27;il lit, et seulement ce dont ta disposition a besoin (git seulement dans un dépôt, tes éléments <code>cmd</code>). Avec les presets fournis, il prend quelques millisecondes de plus que le démarrage de Python lui-même. <code>ccbar doctor</code> nomme un élément qui prend plus de 100 ms à lui seul, avec quoi faire :</p>
+<ul>
+<li><strong>Un élément <code>cmd</code></strong> lance sa commande à chaque rafraîchissement : rends la commande plus rapide, ou fais écrire son résultat dans un fichier par une tâche plus lente et afficher ce fichier par la commande.</li>
+<li><strong>Statut git</strong> dans un très gros dépôt : <code>git config core.untrackedCache true</code> et <code>git config core.fsmonitor true</code> y accélèrent <code>git status</code>, ou affiche la branche seule, qui n&#x27;a pas besoin de <code>git status</code>.</li>
+</ul>
+<p><code>ccbar doctor --time</code> ajoute de quoi le temps est fait : la commande que lance Claude Code (la médiane de 5 essais), répartie entre le démarrage de Python, le chargement de ccbar et le reste (le shell, les fichiers, les éléments, git), puis chaque élément de ta disposition tel qu&#x27;un nouveau processus le rend, du plus lent au plus rapide :</p>
+<div class="copyable"><pre tabindex="0"><code>la commande de la status line    35.3 ms  médiane de 5 essais
+  démarrage de Python            10.1 ms
+  chargement de ccbar            13.0 ms
+  le rendu                       12.1 ms  le reste : fichiers, éléments, git
+le rendu, dans ce processus       2.4 ms  chaque élément comme dans un nouveau processus
+  Statut git                      1.9 ms
+  Branche git                     1.8 ms
+  12 autres éléments              0.3 ms</code></pre><button type="button" class="copy" aria-label="Copier le code" lang="fr" hidden>copier</button></div>
 <p>Python ne garde jamais le code compilé d&#x27;un script qu&#x27;il lance directement, si bien que <code>python3 ccbar.py render</code> compilerait les milliers de lignes de ccbar à chaque rendu. <code>ccbar install</code> écrit donc un lanceur de deux lignes, <code>ccbar_run.py</code>, à côté de <code>ccbar.py</code>, et y fait pointer Claude Code : le lanceur importe ccbar, dont Python garde le code compilé, et chaque rendu prend environ deux fois moins de temps. Une installation faite par une version plus ancienne passe au lanceur à son premier rendu, et <code>ccbar doctor</code> prévient quand Claude Code lance encore <code>ccbar.py</code> directement. Les paquets (pipx, AUR, Homebrew) lancent leur commande <code>ccbar</code>, qui marche aussi ainsi, avec le code compilé fait à l&#x27;installation du paquet.</p>
 <h2 id="terminaux-sans-unicode">Terminaux sans Unicode<a class="hash" href="#terminaux-sans-unicode" aria-label="Lien vers cette section">#</a></h2>
 <p>Quand les barres, les flèches et les symboles s&#x27;affichent en <code>?</code> ou en carrés (un terminal qui n&#x27;est pas en UTF-8, une police qui ne les a pas), active <strong>ASCII seulement</strong> dans les réglages (<code>g</code>), ou définis <code>CCBAR_ASCII=1</code> (<code>0</code> le force à non). Chaque caractère de la status line prend alors un équivalent ASCII exactement aussi large, si bien que la disposition ne bouge pas : les barres deviennent <code>###---</code>, <code>→</code> devient <code>&gt;</code>, <code>✓</code> devient <code>v</code>, le stash git <code>s</code>, l&#x27;heure de reset <code>@</code>, les cadres et les traits <code>| - + &lt; &gt;</code>, et les lettres perdent leurs accents (<code>été</code> → <code>ete</code>). Cela vaut aussi pour ton propre texte, puisqu&#x27;un terminal qui ne sait pas afficher <code>→</code> ne sait pas non plus afficher <code>é</code>, et pour l&#x27;éditeur : ses cadres, flèches et marques, avec <code>⏎</code> écrit <code>Enter</code> là où il nomme la touche. <code>ccbar doctor</code> le suggère quand la locale n&#x27;est pas en UTF-8. Le réglage est à toi : charger un preset le garde.</p>
@@ -98,6 +113,7 @@ rm -rf ~/.local/bin/ccbar ~/.local/share/ccbar ~/.config/ccbar   # le lanceur es
 <p class="label" id="toc-title">sur cette page</p>
 <ul>
 <li class="l1"><a href="#dépannage">Dépannage</a></li>
+<li class="l2"><a href="#une-status-line-lente">Une status line lente</a></li>
 <li class="l2"><a href="#terminaux-sans-unicode">Terminaux sans Unicode</a></li>
 <li class="l2"><a href="#sans-couleurs">Sans couleurs</a></li>
 <li class="l2"><a href="#désinstaller">Désinstaller</a></li>

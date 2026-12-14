@@ -14,6 +14,7 @@ import json
 import os
 import re
 import string
+import subprocess
 import sys
 import traceback
 import unicodedata
@@ -224,7 +225,7 @@ class Recorder:
             stack.enter_context(frozen_time())
             stack.enter_context(mock.patch.dict(sys.modules, {"curses": FakeCurses()}))
             stack.enter_context(mock.patch.object(module, "http_get", side_effect=lambda url, *a, **k: PAGES[url]))
-            stack.enter_context(mock.patch.object(module.subprocess, "run", side_effect=AssertionError("ran a command")))
+            stack.enter_context(mock.patch.object(subprocess, "run", side_effect=AssertionError("ran a command")))
             stack.enter_context(mock.patch("webbrowser.open", return_value=False))
             stack.enter_context(mock.patch.object(module.Editor, "browser_in_terminal", return_value=False))
             if not welcome:  # a config: the editor, not the first launch

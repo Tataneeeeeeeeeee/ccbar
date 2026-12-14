@@ -1,6 +1,5 @@
 """The options of the elements, the global settings, and reading and normalizing the config."""
 
-import copy
 import json
 import os
 
@@ -217,6 +216,7 @@ def load_config():
         with open(CONF_PATH, encoding="utf-8") as f:
             cfg = json.load(f)
     except Exception:
+        import copy
         cfg = copy.deepcopy(DEFAULT_CONFIG)
     return normalize_config(cfg)
 
@@ -227,6 +227,7 @@ def normalize_config(cfg):
     for key, value in GLOBAL_DEFAULTS.items():
         cfg.setdefault(key, value)
     if not isinstance(cfg.get("lines"), list):
+        import copy
         cfg["lines"] = copy.deepcopy(DEFAULT_CONFIG["lines"])
     cfg["lines"] = [normalize_line(line) for line in cfg["lines"]]
     return cfg
@@ -234,6 +235,7 @@ def normalize_config(cfg):
 
 def pruned(cfg):
     """Copy of the config without empty lines: what gets written to disk."""
+    import copy
     c = copy.deepcopy(cfg)
     c["lines"] = [line for line in c["lines"] if any(line[z] for z in ZONES)]
     return c

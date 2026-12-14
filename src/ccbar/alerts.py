@@ -4,8 +4,6 @@ out soon at the current pace, or a quota that was nearly used up is available ag
 import datetime
 import json
 import os
-import shutil
-import subprocess
 import sys
 import time
 
@@ -39,6 +37,7 @@ $app = '{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\WindowsPowerShell\v1.0\powershell
 
 def notifier(message):
     """The command that shows a desktop notification here, or None. The message is also in CCBAR_MESSAGE."""
+    import shutil
     if WINDOWS:
         powershell = shutil.which("powershell")  # Windows PowerShell: pwsh cannot load the toast classes
         if not powershell:
@@ -55,6 +54,7 @@ def notifier(message):
 
 
 def notify(message):
+    import subprocess
     cmd = notifier(message)
     if cmd:
         # detached, without a console window on Windows: the status line never waits for it
@@ -297,6 +297,7 @@ def can_wait():
 def wait_in_background():
     """Start `ccbar reset-wait`, detached: it outlives the render and Claude Code, with no console window and no
     pipe that Claude Code would wait on."""
+    import subprocess
     kw = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
     if WINDOWS:
         kw["creationflags"] = 0x00000008 | 0x00000200  # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP

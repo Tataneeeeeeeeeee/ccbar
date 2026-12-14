@@ -1,8 +1,6 @@
 """The share dialog (P in Presets and Themes): propose one of your presets, your layout or one of your themes to
 the gallery, as ccbar share does."""
 
-import threading
-
 from ..helpers import clip, fit, text_width
 from ..i18n import _
 from ..presets import check_preset_name, read_preset, saved_presets
@@ -59,6 +57,7 @@ class ShareMixin:
     def gallery_check(self, kind):
         """The gallery's names, read in the background: {"names": [...] or None, "error": text or None}. The lists
         the views downloaded already serve."""
+        import threading
         known = self.theme_gallery if kind == "theme" else self.gallery
         state = {"names": None, "error": None, "thread": None}
         if isinstance(known, list):

@@ -1,6 +1,7 @@
 """ccbar preview --watch: the preview drawn again when a file it reads changes, or the terminal's size."""
 import io
 import os
+import shutil
 import time
 import unittest
 from unittest import mock
@@ -38,7 +39,7 @@ class Watch(unittest.TestCase):
             if not steps:
                 raise KeyboardInterrupt
             steps.pop(0)()
-        size = mock.patch.object(ccbar.shutil, "get_terminal_size",
+        size = mock.patch.object(shutil, "get_terminal_size",
                                  side_effect=lambda *_a: os.terminal_size(sizes.pop(0) if sizes and len(sizes) > 1
                                                                           else (sizes[0] if sizes else (100, 24))))
         with size:

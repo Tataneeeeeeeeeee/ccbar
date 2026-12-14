@@ -3,8 +3,6 @@
 import json
 import os
 import re
-import shlex
-import subprocess
 import sys
 import time
 
@@ -60,6 +58,7 @@ def update_available(now):
 
 
 def check_in_background():
+    import subprocess
     kw = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
     if WINDOWS:
         kw["creationflags"] = 0x00000008 | 0x00000200  # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
@@ -126,6 +125,7 @@ def cmd_update(args):
 def news_of_new_copy(old):
     """[(version, [lines])] that the copy just installed tells about the versions after `old`, in your language: it
     knows them, this one does not. Nothing when it cannot (an older copy, one without the command)."""
+    import subprocess
     try:
         out = subprocess.run([sys.executable, SELF, "whats-new", old, "--json"], capture_output=True, timeout=30,
                              stdin=subprocess.DEVNULL)
@@ -143,6 +143,7 @@ def move_to_launcher():
         line = read_settings().get("statusLine")
         if managed_by() or not is_ours(line):
             return
+        import shlex
         command = line["command"]
         words = shlex.split(command.replace("\\", "/") if WINDOWS else command)
         if any(w.endswith(".py") and same_file(w, SELF) for w in words) and launcher():
@@ -153,6 +154,7 @@ def move_to_launcher():
 
 def refresh_command():
     """After an update, the new copy writes Claude Code's command: it may run differently (a launcher…)."""
+    import subprocess
     try:
         if is_ours(read_settings().get("statusLine")):
             code = "import sys; sys.path.insert(0, sys.argv[1]); import ccbar; ccbar.sync_if_installed(ccbar.load_config())"

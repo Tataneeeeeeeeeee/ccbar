@@ -130,6 +130,23 @@ outside a worktree session (option <code>linked</code>, on). The prompt cache ca
 element links to the repository&#x27;s page. New options are off but <code>linked</code>; existing layouts render as before
 but in a linked git worktree. The Claude Code check prints the keys of the JSON it gets (not their values), from
 a linked worktree with an added folder.</li>
+<li><strong><code>ccbar doctor --time</code>: what a render&#x27;s time is made of.</strong> After the usual checks, the command Claude Code
+runs (the median of 5 runs), split into Python&#x27;s start, loading ccbar and the render, then each element of your
+layout as a new process renders it, slowest first. The checks now name an element that takes more than 100 ms
+(300 ms before) with what to do about it: a <code>cmd</code> element runs its command at each refresh, and <code>git status</code> in
+a very large repository is sped up by <code>core.untrackedCache</code> and <code>core.fsmonitor</code>. See
+<a href="../docs/troubleshooting.html#a-slow-status-line">A slow status line</a>.</li>
+</ul>
+<h3 id="changed">Changed<a class="hash" href="#changed" aria-label="Lien vers cette section">#</a></h3>
+<ul>
+<li><strong>A faster status line.</strong> Claude Code starts the status line at each refresh, so each render is a new process;
+it now takes 4 to 8 ms less with the built-in presets (25 ms instead of 33 on a laptop with Python 3.14, 21
+instead of 27 with Python 3.8), and up to 12 ms less in a git repository, with the same output. A render no
+longer loads the standard modules only commands and the editor use (<code>subprocess</code>, <code>shutil</code>, <code>copy</code>…); the git
+status element runs one <code>git status</code> instead of two (git 2.35 or later counts the stash in it); the branch element
+alone keeps the branch git gave until the repository&#x27;s <code>HEAD</code> changes, in <code>~/.config/ccbar/git-branches.json</code>,
+instead of starting git at each refresh; and outside a git repository neither element starts git. CI checks the
+time of a render against Python&#x27;s own start on every system, and the modules it loads.</li>
 </ul>
 <h2 id="270---2026-12-12"><a href="https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.6.2...v2.7.0" rel="noopener">2.7.0</a> - 2026-12-12<a class="hash" href="#270---2026-12-12" aria-label="Lien vers cette section">#</a></h2>
 <p>The quota forecasts and the alerts that warn ahead can follow your recent pace, so a sudden burst shows early;
@@ -161,7 +178,7 @@ shades and has a &quot;try it on the presets&quot; button. Filters show the pres
 the gallery&#x27;s, or those whose name or description has the words typed. Without JavaScript every card shows, each
 preset in its own colors. The page is lighter too: about 9 KB compressed, where its screenshots weighed 580 KB.</li>
 </ul>
-<h3 id="changed">Changed<a class="hash" href="#changed" aria-label="Lien vers cette section">#</a></h3>
+<h3 id="changed-1">Changed<a class="hash" href="#changed-1" aria-label="Lien vers cette section">#</a></h3>
 <ul>
 <li><strong>Readable short forms on a narrow terminal.</strong> Before cutting anything with <code>…</code>, a row too narrow now gives its
 elements compact forms that still read: the model <code>Opus 5.5</code> becomes <code>Op5.5</code>, <code>O5.5</code>, then <code>O5</code> (for every
@@ -217,7 +234,7 @@ under the mouse or with its pause button, and stays on the first frame for those
 have the words you type, marks them, and opens the one you pick with the arrows and Enter. It runs in the page
 from an index the site generates: no service, nothing sent anywhere. Without JavaScript the box is not shown.</li>
 </ul>
-<h3 id="changed-1">Changed<a class="hash" href="#changed-1" aria-label="Lien vers cette section">#</a></h3>
+<h3 id="changed-2">Changed<a class="hash" href="#changed-2" aria-label="Lien vers cette section">#</a></h3>
 <ul>
 <li><strong>The demo on the home page is readable on a phone.</strong> Where its 92 columns would make the text smaller than
 11px, the terminal plays <code>ccbar demo</code> as it shows in a terminal 44 columns wide instead (ccbar&#x27;s own output at
@@ -307,7 +324,7 @@ sub-folder or from disk, and loads nothing from another site (its two fonts, und
 served with it). A workflow uploads it by SFTP on each release and by hand, only ever into the site&#x27;s <code>ccbar</code>
 folder; <a href="../docs/development.html#the-site">Development</a> lists the secrets it needs.</li>
 </ul>
-<h3 id="changed-2">Changed<a class="hash" href="#changed-2" aria-label="Lien vers cette section">#</a></h3>
+<h3 id="changed-3">Changed<a class="hash" href="#changed-3" aria-label="Lien vers cette section">#</a></h3>
 <ul>
 <li><strong><code>--yes</code> is no longer consent to run commands in a terminal.</strong> As for a downloaded layout, <code>ccbar restore --yes</code>
 of a file whose layouts run shell commands asks about them, unless <code>--allow-commands</code>; commands your own layouts
@@ -391,7 +408,7 @@ editor, the Settings view and the first launch in French, Spanish and German, wi
 your language&quot;. <code>tools/screenshots.py</code> makes them from sample data like the English ones, into
 <code>docs/screenshots/&lt;lang&gt;/</code> (<code>fr/editor</code>, or <code>--lang fr</code> for all the French ones), and <code>--check</code> covers them.</li>
 </ul>
-<h3 id="changed-3">Changed<a class="hash" href="#changed-3" aria-label="Lien vers cette section">#</a></h3>
+<h3 id="changed-4">Changed<a class="hash" href="#changed-4" aria-label="Lien vers cette section">#</a></h3>
 <ul>
 <li><strong>Plain <code>ccbar</code> in a folder that has its own layout edits that layout,</strong> as <code>ccbar edit</code> does: the canvas shows
 what Claude Code shows there, the header says <code>◆ folder my-app</code>, and <code>s</code> saves to the folder&#x27;s <code>.ccbar.json</code>.
@@ -437,7 +454,7 @@ before, or pick English, Deutsch, Español or Français whatever the locale. <co
 applies the next time ccbar starts: the status line at its next refresh, the editor when you open it again. A
 language ccbar does not have (<code>CCBAR_LANG=ja</code>) gives English.</li>
 </ul>
-<h3 id="changed-4">Changed<a class="hash" href="#changed-4" aria-label="Lien vers cette section">#</a></h3>
+<h3 id="changed-5">Changed<a class="hash" href="#changed-5" aria-label="Lien vers cette section">#</a></h3>
 <ul>
 <li><strong>The strings live in one table per language,</strong> so that a language can be added as a file. The code holds the
 English text only, <code>_(&quot;you have no theme named &#x27;{name}&#x27;&quot;, name=name)</code>, and <code>src/ccbar/locales/</code> one table per
@@ -495,7 +512,7 @@ their own, both get it, wherever OneDrive moved Documents), creates it if needed
 it says when the execution policy would keep the profile from running. <code>--uninstall</code> takes the block out, and so
 does <code>ccbar uninstall</code>. Tab offers both options after <code>ccbar completion powershell</code>.</li>
 </ul>
-<h3 id="changed-5">Changed<a class="hash" href="#changed-5" aria-label="Lien vers cette section">#</a></h3>
+<h3 id="changed-6">Changed<a class="hash" href="#changed-6" aria-label="Lien vers cette section">#</a></h3>
 <ul>
 <li>The code is now split into modules under <code>src/ccbar/</code>; the single <code>ccbar.py</code> is generated from them
 (<code>python3 tools/bundle.py</code>). Nothing changes for users: <code>ccbar.py</code> is still one complete file, installed and
@@ -529,7 +546,7 @@ shells through <code>TabExpansion2</code> when they are installed: <code>pwsh</c
 <li>Home and End go to the first and last element in the add dialog, and to the top and bottom of the key list (<code>?</code>),
 as they already did in the views and the options.</li>
 </ul>
-<h3 id="changed-6">Changed<a class="hash" href="#changed-6" aria-label="Lien vers cette section">#</a></h3>
+<h3 id="changed-7">Changed<a class="hash" href="#changed-7" aria-label="Lien vers cette section">#</a></h3>
 <ul>
 <li><strong>The key list (<code>?</code>)</strong> lists Home / End and <code>e</code>, and its last line says what is new in 2.2 instead of 2.0. Its
 Lines group moves to the middle column, so that no column gets taller.</li>
@@ -558,7 +575,7 @@ tab, Settings, the key list, the three welcome steps and the quit prompt. It fai
 edge, a French text is cut without <code>…</code> or runs into the next one, the footer loses <code>⏎</code> or esc (or an answer of a
 question), or an English string shows. The same screens are checked in ASCII mode.</li>
 </ul>
-<h3 id="changed-7">Changed<a class="hash" href="#changed-7" aria-label="Lien vers cette section">#</a></h3>
+<h3 id="changed-8">Changed<a class="hash" href="#changed-8" aria-label="Lien vers cette section">#</a></h3>
 <ul>
 <li><strong>Themes is a full view</strong>, like Presets: the built-in themes, yours and the gallery&#x27;s, each with its colors and
 <code>current</code> on yours, the canvas showing the highlighted one (&quot;Previewing dracula on your layout — nothing changes
@@ -629,7 +646,7 @@ and its options; it scrolls on a small terminal.</li>
 <li><strong><code>/</code> searches the list</strong> in the Presets and Themes views, filtering as you type; esc clears the search, then
 closes it.</li>
 </ul>
-<h3 id="changed-8">Changed<a class="hash" href="#changed-8" aria-label="Lien vers cette section">#</a></h3>
+<h3 id="changed-9">Changed<a class="hash" href="#changed-9" aria-label="Lien vers cette section">#</a></h3>
 <ul>
 <li><strong>The bottom line shows the keys for what you are doing</strong> (editing, moving an element, the options, each view
 and dialog) instead of two fixed help lines, with a tip or the last message above it. On a narrow terminal the
@@ -688,7 +705,7 @@ says when it is on.</li>
 <li><strong>The editor in ASCII mode</strong> too: with ASCII only on (or <code>CCBAR_ASCII=1</code>), its boxes, arrows and marks get the
 same stand-ins as the status line, as wide as the original, so nothing moves.</li>
 </ul>
-<h3 id="changed-9">Changed<a class="hash" href="#changed-9" aria-label="Lien vers cette section">#</a></h3>
+<h3 id="changed-10">Changed<a class="hash" href="#changed-10" aria-label="Lien vers cette section">#</a></h3>
 <ul>
 <li><strong>Tested against the real Claude Code</strong>: a weekly CI job starts it, offline and without an account, with ccbar as
 its status line, and checks that what it shows is what ccbar renders, row by row, and that its JSON still has the
@@ -723,7 +740,7 @@ version now does it, once, when the command runs that very <code>ccbar.py</code>
 <li><strong>Usage in the editor</strong> (<code>$</code>): the last 28 days with a bar each, then per project and per model (today, this
 week, this month), with today, this week and this month against your budgets at the top.</li>
 </ul>
-<h3 id="changed-10">Changed<a class="hash" href="#changed-10" aria-label="Lien vers cette section">#</a></h3>
+<h3 id="changed-11">Changed<a class="hash" href="#changed-11" aria-label="Lien vers cette section">#</a></h3>
 <ul>
 <li><strong>The docs are split into pages</strong> in <code>docs/</code>: the editor, elements, colors and themes, usage and budgets, presets
 and projects, commands and configuration, troubleshooting, development. The README keeps the overview, the
@@ -816,7 +833,7 @@ gallery preset (commands never run) and ⏎ keeps it as a preset and loads it.</
 <code>PKGBUILD</code>, a Homebrew formula and <code>packaging/update.sh</code> to point them at a release. Releases attach the
 sdist and the wheel, and can publish to PyPI.</li>
 </ul>
-<h3 id="changed-11">Changed<a class="hash" href="#changed-11" aria-label="Lien vers cette section">#</a></h3>
+<h3 id="changed-12">Changed<a class="hash" href="#changed-12" aria-label="Lien vers cette section">#</a></h3>
 <ul>
 <li>Bars that have the same width at full size keep the same width when they shrink: stacked bars (5h above
 7d) stay lined up in narrow terminals and in the editor&#x27;s width preview.</li>
@@ -861,7 +878,7 @@ upstream and stash entries; each part can be turned off, nothing is shown when c
 the reset, else <code>→ 54%</code>, the usage expected at the reset. Used by the <code>default</code> preset.</li>
 <li><strong>Cost rate</strong> element (<code>burn</code>): session cost per hour, e.g. <code>$4.36/h</code>. Used by <code>default</code> and <code>sections</code>.</li>
 </ul>
-<h3 id="changed-12">Changed<a class="hash" href="#changed-12" aria-label="Lien vers cette section">#</a></h3>
+<h3 id="changed-13">Changed<a class="hash" href="#changed-13" aria-label="Lien vers cette section">#</a></h3>
 <ul>
 <li>When a row is too wide, bars (quotas, context, spend) get narrower first, widest first and down to 5
 columns, before elements are hidden; after hiding, bars get the freed space back. The <code>framed</code> preset now
@@ -880,7 +897,7 @@ presets use it.</p></li>
 and macOS.</p></li>
 <li><p><code>install.sh</code>: <code>CCBAR_REPO</code> to install from another repository.</p></li>
 </ul>
-<h3 id="changed-13">Changed<a class="hash" href="#changed-13" aria-label="Lien vers cette section">#</a></h3>
+<h3 id="changed-14">Changed<a class="hash" href="#changed-14" aria-label="Lien vers cette section">#</a></h3>
 <ul>
 <li>The <code>sections</code> preset uses 10-column quota bars, so both quotas fit on one row from 60 columns.</li>
 </ul>

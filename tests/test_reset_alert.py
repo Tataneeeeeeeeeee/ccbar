@@ -208,7 +208,9 @@ class OneWaits(Base):
         with mock.patch.object(ccbar, "wait_for_resets") as wait:
             ccbar.cmd_reset_wait([])
         wait.assert_called_once_with()
-        self.assertIsNotNone(ccbar.try_lock(ccbar.reset_lock()))  # it let it go
+        again = ccbar.try_lock(ccbar.reset_lock())  # it let it go
+        self.assertIsNotNone(again)
+        ccbar.release(again)
 
 
 class Waiting(Base):
@@ -301,14 +303,14 @@ class Spawn(unittest.TestCase):
     """The real wait_in_background (isolated() replaces it)."""
 
     def test_detached(self):
-        with mock.patch.object(ccbar.subprocess, "Popen") as popen, mock.patch.object(ccbar, "WINDOWS", False):
+        with mock.patch.object(subprocess, "Popen") as popen, mock.patch.object(ccbar, "WINDOWS", False):
             ccbar.wait_in_background()
         args, kw = popen.call_args
         self.assertEqual(args[0], [sys.executable, ccbar.SELF, "reset-wait"])  # nothing from the config
         self.assertTrue(kw["start_new_session"])
         for stream in ("stdin", "stdout", "stderr"):  # no pipe Claude Code would wait on
-            self.assertEqual(kw[stream], ccbar.subprocess.DEVNULL)
-        with mock.patch.object(ccbar.subprocess, "Popen") as popen, mock.patch.object(ccbar, "WINDOWS", True):
+            self.assertEqual(kw[stream], subprocess.DEVNULL)
+        with mock.patch.object(subprocess, "Popen") as popen, mock.patch.object(ccbar, "WINDOWS", True):
             ccbar.wait_in_background()
         self.assertEqual(popen.call_args[1]["creationflags"], 0x208)  # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
         self.assertNotIn("start_new_session", popen.call_args[1])

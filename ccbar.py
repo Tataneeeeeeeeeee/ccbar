@@ -35,6 +35,7 @@ Usage:
                         (--history: your usage too)
   ccbar restore FILE    put a backup back, after showing what it changes (--undo: take the last restore back)
   ccbar doctor          find out why the status line does not show (or is slow)
+                        (--time: what a render's time is made of, element by element)
   ccbar update          update ccbar (--check: only look · --ref TAG: install that version)
   ccbar modules         list the available elements
   ccbar completion SHELL  print the Tab completion for bash, zsh, fish or powershell (see docs/commands.md)
@@ -46,20 +47,12 @@ anywhere, duplicated and styled (colors, background, margins, frames...).
 Config: ~/.config/ccbar/config.json (override the folder with CCBAR_HOME);
 a .ccbar.json in a project folder overrides it there.
 """
-import contextlib
-import copy
 import datetime
-import fnmatch
 import json
 import locale
 import os
 import re
-import shlex
-import shutil
-import subprocess
 import sys
-import textwrap
-import threading
 import time
 import unicodedata
 
@@ -85,6 +78,7 @@ TRUST_PATH = os.path.join(CONF_DIR, "trusted.json")  # project files allowed to 
 HISTORY = os.path.join(CONF_DIR, "history.json")  # cost per day, last cost and trend points per session
 THEMES_DIR = os.path.join(CONF_DIR, "themes")  # your own themes, NAME.json
 UPDATE_CHECK = os.path.join(CONF_DIR, "update-check.json")  # the update element's last check: when, what it found
+GIT_BRANCHES = os.path.join(CONF_DIR, "git-branches.json")  # the branch of each folder, while its HEAD file is unchanged
 STATE_PATH = os.path.join(CONF_DIR, "state.json")  # what the editor remembers: the last version whose news you saw
 BACKUPS_DIR = os.path.join(CONF_DIR, "backups")  # what ccbar restore replaced, to undo it (ccbar restore --undo)
 PROJECT_FILE = ".ccbar.json"
@@ -453,6 +447,14 @@ class German(English):
             "{minutes} min ago": "vor {minutes} min",
             "{hours} h ago": "vor {hours} h",
             "{days} days ago": "vor {days} Tagen",
+            "{command}: it runs at each refresh; make it faster, or have it print a result it keeps in a file":
+                "{command}: dieser Befehl läuft bei jedem Refresh; mach ihn schneller, oder lass ihn ein in "
+                "einer Datei gespeichertes Ergebnis ausgeben",
+            "git status is slow in this repository: git config core.untrackedCache true and core.fsmonitor true speed "
+            "it up, or show the branch alone":
+                "git status ist in diesem Repository langsam: git config core.untrackedCache true und core.fsmonitor "
+                "true beschleunigen es, oder zeig nur den Branch",
+            "git is slow in this repository": "git ist in diesem Repository langsam",
             "{settings} is not valid JSON": "{settings} ist kein gültiges JSON",
             "Claude Code ignores it: fix it ({error})": "Claude Code ignoriert sie: korrigiere sie ({error})",
             "ccbar is not installed in Claude Code": "ccbar ist nicht in Claude Code installiert",
@@ -537,6 +539,16 @@ class German(English):
             "{fails} problem(s) to fix": "{fails} Problem(e) zu beheben",
             "everything looks fine": "alles sieht gut aus",
             " ({warns} warning(s))": " ({warns} Warnung(en))",
+            "the status line command": "der Befehl der Statuszeile",
+            "median of {n} runs": "Median von {n} Läufen",
+            "Python starts": "Start von Python",
+            "ccbar loads": "Laden von ccbar",
+            "the render": "das Rendern",
+            "the rest: files, elements, git": "der Rest: Dateien, Elemente, git",
+            "the render, in this process": "das Rendern, in diesem Prozess",
+            "each element as in a new process": "jedes Element wie in einem neuen Prozess",
+            "{n} other element": "{n} weiteres Element",
+            "{n} other elements": "{n} weitere Elemente",
 
             # src/ccbar/editor/add_dialog.py
             "it goes at the start of line {line}, {where} zone":
@@ -2076,6 +2088,14 @@ class Spanish(English):
             "{minutes} min ago": "hace {minutes} min",
             "{hours} h ago": "hace {hours} h",
             "{days} days ago": "hace {days} días",
+            "{command}: it runs at each refresh; make it faster, or have it print a result it keeps in a file":
+                "{command}: este comando se ejecuta en cada refresco; hazlo más rápido, o que muestre un "
+                "resultado guardado en un archivo",
+            "git status is slow in this repository: git config core.untrackedCache true and core.fsmonitor true speed "
+            "it up, or show the branch alone":
+                "git status es lento en este repositorio: git config core.untrackedCache true y core.fsmonitor true "
+                "lo aceleran, o muestra solo la rama",
+            "git is slow in this repository": "git es lento en este repositorio",
             "{settings} is not valid JSON": "{settings} no es JSON válido",
             "Claude Code ignores it: fix it ({error})": "Claude Code lo ignora: corrígelo ({error})",
             "ccbar is not installed in Claude Code": "ccbar no está instalado en Claude Code",
@@ -2160,6 +2180,16 @@ class Spanish(English):
             "{fails} problem(s) to fix": "{fails} problema(s) que corregir",
             "everything looks fine": "todo parece estar bien",
             " ({warns} warning(s))": " ({warns} aviso(s))",
+            "the status line command": "el comando de la status line",
+            "median of {n} runs": "mediana de {n} ejecuciones",
+            "Python starts": "arranque de Python",
+            "ccbar loads": "carga de ccbar",
+            "the render": "el renderizado",
+            "the rest: files, elements, git": "el resto: archivos, elementos, git",
+            "the render, in this process": "el renderizado, en este proceso",
+            "each element as in a new process": "cada elemento como en un proceso nuevo",
+            "{n} other element": "{n} elemento más",
+            "{n} other elements": "{n} elementos más",
 
             # src/ccbar/editor/add_dialog.py
             "it goes at the start of line {line}, {where} zone": "va al principio de la línea {line}, zona {where}",
@@ -3701,6 +3731,14 @@ class French(English):
             "{minutes} min ago": "il y a {minutes} min",
             "{hours} h ago": "il y a {hours} h",
             "{days} days ago": "il y a {days} jours",
+            "{command}: it runs at each refresh; make it faster, or have it print a result it keeps in a file":
+                "{command} : cette commande tourne à chaque rafraîchissement ; rends-la plus rapide, ou fais-lui "
+                "afficher un résultat gardé dans un fichier",
+            "git status is slow in this repository: git config core.untrackedCache true and core.fsmonitor true speed "
+            "it up, or show the branch alone":
+                "git status est lent dans ce dépôt : git config core.untrackedCache true et core.fsmonitor true "
+                "l'accélèrent, ou affiche la branche seule",
+            "git is slow in this repository": "git est lent dans ce dépôt",
             "{settings} is not valid JSON": "{settings} n'est pas du JSON valide",
             "Claude Code ignores it: fix it ({error})": "Claude Code l'ignore : corrige-le ({error})",
             "ccbar is not installed in Claude Code": "ccbar n'est pas installé dans Claude Code",
@@ -3784,6 +3822,16 @@ class French(English):
             "{fails} problem(s) to fix": "{fails} problème(s) à corriger",
             "everything looks fine": "tout a l'air bon",
             " ({warns} warning(s))": " ({warns} avertissement(s))",
+            "the status line command": "la commande de la status line",
+            "median of {n} runs": "médiane de {n} essais",
+            "Python starts": "démarrage de Python",
+            "ccbar loads": "chargement de ccbar",
+            "the render": "le rendu",
+            "the rest: files, elements, git": "le reste : fichiers, éléments, git",
+            "the render, in this process": "le rendu, dans ce processus",
+            "each element as in a new process": "chaque élément comme dans un nouveau processus",
+            "{n} other element": "{n} autre élément",
+            "{n} other elements": "{n} autres éléments",
 
             # src/ccbar/editor/add_dialog.py
             "it goes at the start of line {line}, {where} zone": "il va au début de la ligne {line}, zone {where}",
@@ -5494,6 +5542,8 @@ def char_width(ch):
 
 
 def text_width(s):
+    if s.isascii():  # one column a character: most of what a render measures
+        return len(s)
     return sum(char_width(c) for c in s)
 
 
@@ -5620,10 +5670,65 @@ def join_spaced(parts):
 _git_cache = {}
 
 
+GIT_ENV = ("GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_CEILING_DIRECTORIES", "GIT_DISCOVERY_ACROSS_FILESYSTEM")
+
+
+def git_head(path):
+    """The HEAD file of the repository git finds from path, looking up from it as git does: in a .git folder, in
+    the folder a .git file names (a worktree, a submodule), or in the folder itself (a bare repository). ""
+    when there is none: git would find none either, so it need not be started. None when the environment
+    changes how git looks (GIT_DIR...): then only git can tell."""
+    if any(os.environ.get(v) for v in GIT_ENV):
+        return None
+    d = os.path.abspath(path)
+    while True:
+        dot = os.path.join(d, ".git")
+        if os.path.isdir(dot):
+            return os.path.join(dot, "HEAD")
+        if os.path.isfile(dot):
+            try:
+                with open(dot, encoding="utf-8") as f:
+                    line = f.readline().strip()
+            except (OSError, ValueError):
+                return None
+            return os.path.join(d, line[len("gitdir:"):].strip(), "HEAD") if line.startswith("gitdir:") else None
+        if os.path.isfile(os.path.join(d, "HEAD")) and os.path.isdir(os.path.join(d, "objects")) \
+                and os.path.isdir(os.path.join(d, "refs")):
+            return os.path.join(d, "HEAD")
+        parent = os.path.dirname(d)
+        if parent == d:
+            return ""
+        d = parent
+
+
+def _head_stamp(head):
+    if not head:
+        return None
+    try:
+        st = os.stat(head)
+    except OSError:
+        return None
+    return [head, st.st_mtime_ns, st.st_size, st.st_ino]
+
+
 def git_branch(path):
+    """The branch checked out at path (or the commit, detached), None outside a repository. The branch git gave
+    is kept in GIT_BRANCHES with the date of HEAD: the next renders, each a new process, show it without
+    starting git until HEAD changes (a checkout). A detached HEAD is asked to git each time."""
     hit = _git_cache.get(path)
     if hit and time.time() - hit[0] < 2:
         return hit[1]
+    head = git_head(path)
+    if head == "":  # not in a repository
+        _git_cache[path] = (time.time(), None)
+        return None
+    stamp = _head_stamp(head)
+    known = _read_branches() if stamp else {}
+    entry = known.get(path)
+    if stamp and isinstance(entry, list) and entry[:-1] == stamp and isinstance(entry[-1], str):
+        _git_cache[path] = (time.time(), entry[-1])
+        return entry[-1]
+    import subprocess  # here, not at the top: a render that runs no command does not load it
     env = dict(os.environ, GIT_OPTIONAL_LOCKS="0")
     branch = None
     for args in (["symbolic-ref", "--short", "-q", "HEAD"], ["rev-parse", "--short", "HEAD"]):
@@ -5633,30 +5738,91 @@ def git_branch(path):
             break
         if r.returncode == 0 and r.stdout.strip():
             branch = r.stdout.strip()
+            if args[0] == "symbolic-ref" and stamp and stamp == _head_stamp(stamp[0]):
+                _write_branches(known, path, stamp + [branch])
             break
     _git_cache[path] = (time.time(), branch)
     return branch
 
 
+def _read_branches():
+    try:
+        with open(GIT_BRANCHES, encoding="utf-8") as f:
+            known = json.load(f)
+    except (OSError, ValueError):
+        return {}
+    return known if isinstance(known, dict) else {}
+
+
+def _write_branches(known, path, entry):
+    """Keep the branch of path, with the last folders seen (a few: one per project open in Claude Code)."""
+    known = {k: v for k, v in known.items() if k != path}
+    known[path] = entry
+    known = dict(list(known.items())[-20:])
+    tmp = f"{GIT_BRANCHES}.tmp{os.getpid()}"
+    try:
+        os.makedirs(os.path.dirname(GIT_BRANCHES), exist_ok=True)
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(known, f)
+        os.replace(tmp, GIT_BRANCHES)
+    except OSError:  # a folder ccbar cannot write, or another render replacing it at the same time (Windows)
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
+
+
 _status_cache = {}
+_show_stash = [True]  # git status --show-stash: the stash count in the same command, from git 2.35
 
 
 def _git(path, *args, timeout=1.0):
+    import subprocess  # here, not at the top: a render that runs no command does not load it
     env = dict(os.environ, GIT_OPTIONAL_LOCKS="0")  # never take the index lock a running git command needs
     return subprocess.run(["git", "-C", path, *args], capture_output=True, text=True, timeout=timeout, env=env)
 
 
+def may_have_stash(head):
+    """Whether the repository of this HEAD file may have stash entries: the stash's log is there, in its folder or
+    the main one of a worktree. True when it cannot tell (no HEAD file known)."""
+    if not head:
+        return True
+    folders = [os.path.dirname(head)]
+    try:
+        with open(os.path.join(folders[0], "commondir"), encoding="utf-8") as f:  # a worktree's: the main .git
+            folders.append(os.path.join(folders[0], f.read().strip()))
+    except (OSError, ValueError):
+        pass
+    for folder in folders:
+        try:
+            if os.path.getsize(os.path.join(folder, "logs", "refs", "stash")):
+                return True
+        except OSError:
+            pass
+    return False
+
+
 def git_status(path):
-    """{changed, ahead, behind, stash} for the repository at path (cached 2 s), or None outside a repository."""
+    """{changed, ahead, behind, stash} for the repository at path (cached 2 s), or None outside a repository.
+    One git command; a second one to count the stash with a git older than 2.35, when there is a stash."""
     hit = _status_cache.get(path)
     if hit and time.time() - hit[0] < 2:
         return hit[1]
     status = None
+    head_file = git_head(path)
+    if head_file == "":  # not in a repository
+        _status_cache[path] = (time.time(), status)
+        return status
+    import subprocess  # here, not at the top: a render that runs no command does not load it
     try:
-        r = _git(path, "status", "--porcelain=v2", "--branch")
+        show_stash = _show_stash[0]
+        r = _git(path, "status", "--porcelain=v2", "--branch", *(["--show-stash"] if show_stash else []))
+        if r.returncode == 129 and show_stash:  # an option this git does not know
+            _show_stash[0] = show_stash = False
+            r = _git(path, "status", "--porcelain=v2", "--branch")
         if r.returncode == 0:
             status = {"changed": 0, "ahead": 0, "behind": 0, "stash": 0, "branch": None}
-            oid = None
+            oid, counted = None, False
             for line in r.stdout.splitlines():
                 if line.startswith("# branch.head "):
                     head = line[len("# branch.head "):].strip()
@@ -5666,13 +5832,16 @@ def git_status(path):
                 elif line.startswith("# branch.ab "):
                     ahead, behind = line.split()[2:4]
                     status["ahead"], status["behind"] = int(ahead), -int(behind)
+                elif line.startswith("# stash "):
+                    status["stash"], counted = int(line.split()[2]), True
                 elif line[:1] in ("1", "2", "u", "?"):
                     status["changed"] += 1
             if not status["branch"] and oid and oid != "(initial)":
                 status["branch"] = oid[:7]  # detached: the commit, as git_branch shows it
-            s = _git(path, "rev-list", "--walk-reflogs", "--count", "refs/stash")
-            if s.returncode == 0 and s.stdout.strip().isdigit():
-                status["stash"] = int(s.stdout.strip())
+            if not counted and may_have_stash(head_file):  # a git before 2.35 does not count it in porcelain v2
+                s = _git(path, "rev-list", "--walk-reflogs", "--count", "refs/stash")
+                if s.returncode == 0 and s.stdout.strip().isdigit():
+                    status["stash"] = int(s.stdout.strip())
     except (OSError, subprocess.SubprocessError, ValueError, IndexError):
         status = None
     _status_cache[path] = (time.time(), status)
@@ -6425,6 +6594,7 @@ $app = '{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\WindowsPowerShell\v1.0\powershell
 
 def notifier(message):
     """The command that shows a desktop notification here, or None. The message is also in CCBAR_MESSAGE."""
+    import shutil
     if WINDOWS:
         powershell = shutil.which("powershell")  # Windows PowerShell: pwsh cannot load the toast classes
         if not powershell:
@@ -6441,6 +6611,7 @@ def notifier(message):
 
 
 def notify(message):
+    import subprocess
     cmd = notifier(message)
     if cmd:
         # detached, without a console window on Windows: the status line never waits for it
@@ -6683,6 +6854,7 @@ def can_wait():
 def wait_in_background():
     """Start `ccbar reset-wait`, detached: it outlives the render and Claude Code, with no console window and no
     pipe that Claude Code would wait on."""
+    import subprocess
     kw = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
     if WINDOWS:
         kw["creationflags"] = 0x00000008 | 0x00000200  # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
@@ -7199,6 +7371,7 @@ def m_deco(c, o):
 
 
 def m_cmd(c, o):
+    import subprocess
     cmd = o.get("command")
     if not cmd:
         return None
@@ -7564,6 +7737,7 @@ def when_met(ctx, text):
         if patterns is None:
             ok = bool(values)
         else:
+            import fnmatch
             pats = [os.path.expanduser(p) if field in ("dir", "project") else p for p in patterns]
             ok = any(fnmatch.fnmatchcase(v.lower(), p.lower()) for v in values for p in pats)
         if ok == negated:
@@ -7800,6 +7974,7 @@ def load_config():
         with open(CONF_PATH, encoding="utf-8") as f:
             cfg = json.load(f)
     except Exception:
+        import copy
         cfg = copy.deepcopy(DEFAULT_CONFIG)
     return normalize_config(cfg)
 
@@ -7810,6 +7985,7 @@ def normalize_config(cfg):
     for key, value in GLOBAL_DEFAULTS.items():
         cfg.setdefault(key, value)
     if not isinstance(cfg.get("lines"), list):
+        import copy
         cfg["lines"] = copy.deepcopy(DEFAULT_CONFIG["lines"])
     cfg["lines"] = [normalize_line(line) for line in cfg["lines"]]
     return cfg
@@ -7817,6 +7993,7 @@ def normalize_config(cfg):
 
 def pruned(cfg):
     """Copy of the config without empty lines: what gets written to disk."""
+    import copy
     c = copy.deepcopy(cfg)
     c["lines"] = [line for line in c["lines"] if any(line[z] for z in ZONES)]
     return c
@@ -7910,6 +8087,7 @@ def layout_of(cfg):
 
 def apply_layout(cfg, layout, name=None):
     """A new config with the layout of a preset, keeping what is not part of the layout."""
+    import copy
     new = copy.deepcopy(layout)
     for key in LAYOUT_ONLY:
         new.pop(key, None)
@@ -7941,6 +8119,7 @@ def list_presets():
 
 def read_preset(ref):
     """Layout of a preset name or of a JSON file path. Raises ValueError with a readable message."""
+    import copy
     is_file = os.sep in ref or ref.endswith(".json") or ref.startswith(".")
     path = os.path.expanduser(ref) if is_file else preset_path(ref)
     if os.path.exists(path):
@@ -8673,6 +8852,8 @@ def launcher():
 def statusline_command():
     """What Claude Code runs. A package's own files move when it is upgraded (or Python is): its ccbar
     command on the PATH does not. Other copies run through the launcher, which imports ccbar."""
+    import shlex
+    import shutil
     if managed_by():
         found = shutil.which("ccbar")
         if found:
@@ -8686,6 +8867,7 @@ def statusline_command():
 def quote_path(path):
     """A path for a command line: shell quoting, or on Windows double quotes and forward slashes, which both
     cmd.exe and the bash Claude Code uses there understand."""
+    import shlex
     if WINDOWS:
         return '"' + path.replace("\\", "/") + '"'
     return shlex.quote(path)
@@ -8806,6 +8988,7 @@ def project_config(cfg, path):
 
     "preset" starts from one of your presets (by name only), "lines" replaces the layout, and display
     settings replace yours. Commands of an untrusted file are shown as text, never run."""
+    import copy
     proj = read_project(path)
     new = copy.deepcopy(cfg)
     if proj.get("preset"):
@@ -9006,6 +9189,7 @@ def watched_files():
 
 
 def watch_state():
+    import shutil
     state = []
     for path in watched_files():
         try:
@@ -9199,6 +9383,7 @@ def update_available(now):
 
 
 def check_in_background():
+    import subprocess
     kw = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
     if WINDOWS:
         kw["creationflags"] = 0x00000008 | 0x00000200  # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
@@ -9265,6 +9450,7 @@ def cmd_update(args):
 def news_of_new_copy(old):
     """[(version, [lines])] that the copy just installed tells about the versions after `old`, in your language: it
     knows them, this one does not. Nothing when it cannot (an older copy, one without the command)."""
+    import subprocess
     try:
         out = subprocess.run([sys.executable, SELF, "whats-new", old, "--json"], capture_output=True, timeout=30,
                              stdin=subprocess.DEVNULL)
@@ -9282,6 +9468,7 @@ def move_to_launcher():
         line = read_settings().get("statusLine")
         if managed_by() or not is_ours(line):
             return
+        import shlex
         command = line["command"]
         words = shlex.split(command.replace("\\", "/") if WINDOWS else command)
         if any(w.endswith(".py") and same_file(w, SELF) for w in words) and launcher():
@@ -9292,6 +9479,7 @@ def move_to_launcher():
 
 def refresh_command():
     """After an update, the new copy writes Claude Code's command: it may run differently (a launcher…)."""
+    import subprocess
     try:
         if is_ours(read_settings().get("statusLine")):
             code = "import sys; sys.path.insert(0, sys.argv[1]); import ccbar; ccbar.sync_if_installed(ccbar.load_config())"
@@ -10369,6 +10557,7 @@ SHARE_URL_MAX = 7_500  # GitHub refuses longer links
 
 def share_layout(layout):
     """What a shared layout holds: its lines and the look settings that differ from the defaults."""
+    import copy
     cfg = normalize_config(copy.deepcopy(layout) if isinstance(layout, dict) else {})
     out = {k: cfg[k] for k in SHARED_SETTINGS if k in cfg and cfg[k] != GLOBAL_DEFAULTS.get(k)}
     out["lines"] = pruned(cfg)["lines"]
@@ -10377,6 +10566,7 @@ def share_layout(layout):
 
 def gallery_problems(layout):
     """Why a layout cannot go into the gallery ([] when it can)."""
+    import copy
     if not isinstance(layout, dict) or not isinstance(layout.get("lines"), list):
         return [_("it is not a ccbar layout (no \"lines\")")]
     out = []
@@ -10407,6 +10597,7 @@ def gallery_problems(layout):
 
 
 def share_preview(layout, width=90):
+    import copy
     cfg = normalize_config(copy.deepcopy(layout))
     cfg["width"] = width
     return render_text(sample_data(), cfg, "", True)
@@ -10414,6 +10605,7 @@ def share_preview(layout, width=90):
 
 def theme_preview(theme, width=90):
     """The default layout with sample data in a theme (a palette, or the JSON of a theme file)."""
+    import copy
     palette = check_theme(theme)[0] if isinstance(theme, dict) and "colors" in theme else theme
     cfg = normalize_config({"lines": copy.deepcopy(DEFAULT_CONFIG["lines"])})
     cfg["width"], cfg["theme"] = width, palette
@@ -10513,6 +10705,7 @@ def paste_file(path, kind="preset"):
 
 def cmd_share(args):
     """ccbar share NAME [PRESET|FILE] [-d DESCRIPTION] [--print] · ccbar share --theme NAME [-d …]"""
+    import shutil
     args, description, open_it = list(args), None, True
     kind = "theme" if "--theme" in args else "preset"
     args = [a for a in args if a != "--theme"]
@@ -10570,6 +10763,7 @@ class PresetExists(ValueError):
 
 def store_download(name, layout, force=False):
     """Save a downloaded layout as preset `name`; PresetExists if you have a different one by that name."""
+    import copy
     layout = layout_of(normalize_config(copy.deepcopy(layout)))
     if name in saved_presets() and not force and layout_of(normalize_config(read_preset(name))) != layout:
         raise PresetExists(_("you already have a different preset named '{name}': add --force to replace it", name=name))
@@ -10600,6 +10794,7 @@ def fetch_layout(ref, timeout=20):
 def without_commands(layout, label="‹cmd›"):
     """Copy of a layout whose cmd elements are shown as text instead of being run, in a line of the old format (a
     plain list, its left zone) too."""
+    import copy
     layout = copy.deepcopy(layout)
     lines = layout.get("lines")
     for line in lines if isinstance(lines, list) else []:
@@ -10764,6 +10959,7 @@ def config_plan(theirs_raw):
     """[(kind, "", action, details)] for each part of the config: the layout as a whole (a backup's layout is
     complete), the other parts setting by setting; a setting the backup does not have (from an older ccbar) stays
     yours. details: the settings that change, as the Settings view shows them."""
+    import copy
     exists = os.path.exists(CONF_PATH)
     mine = pruned(load_config())
     theirs = pruned(normalize_config(copy.deepcopy(theirs_raw)))
@@ -10785,6 +10981,7 @@ def config_plan(theirs_raw):
 def planned_config(data, plan):
     """The config a restore writes, or None when it keeps yours: your settings, with the parts that change taken
     from the backup. The status line ccbar replaced stays this machine's."""
+    import copy
     changed = {what for what, _name, action, _d in plan if what in CONFIG_KINDS and action != "same"}
     if not changed:
         return None
@@ -10829,6 +11026,7 @@ def _amount(value):
 def unmerged_history(h, changes):
     """The history with changes (history_changes()) taken back: each day goes back to what it was, unless it has
     changed again since (a session counted after the restore stays)."""
+    import copy
     h = copy.deepcopy(h)
     for key in HISTORY_KEYS:
         part = changes.get(key) if isinstance(changes, dict) else None
@@ -10884,6 +11082,7 @@ def restore_plan(data):
 
 
 def _keep(path):
+    import shutil
     if os.path.exists(path):
         shutil.copyfile(path, path + ".bak")
 
@@ -10891,6 +11090,7 @@ def _keep(path):
 def merged_history(h, theirs):
     """The history with a backup's merged in: each day keeps the larger of the two amounts, so restoring the
     same backup twice counts nothing twice."""
+    import copy
     h = copy.deepcopy(h)
     for key in HISTORY_KEYS:
         part = theirs.get(key) or {}
@@ -11340,6 +11540,7 @@ def stats_lines(s, ascii=False, color=True, columns=80, warn=50, crit=80):
                 if since is None else
                 _("Quotas, sessions and hours are only recorded since {day}.",
                   day=fmt_date(date(since), "%a %d/%m")))
+        import textwrap
         out += [""] + [pad + paint(row, "dim") for row in textwrap.wrap(note, columns - len(pad))]
     text = "\n".join(out)
     text = ascii_text(text) if ascii else text
@@ -11366,6 +11567,7 @@ def stats_args(args):
 
 
 def cmd_stats(args, now=None):
+    import shutil
     days, as_json, color = stats_args(args)
     now = time.time() if now is None else now
     h = read_history()
@@ -11575,6 +11777,7 @@ def step_text(step, cfg, columns):
 def shown_step(step, base, cache):
     """step_text() at the terminal's width, or None when the step cannot be shown (not downloaded, or a layout of
     the gallery that does not render): the demo goes on with the next one."""
+    import shutil
     try:
         cfg = step_config(step, base, cache)
         return None if cfg is None else step_text(step, cfg, shutil.get_terminal_size((100, 24)).columns)
@@ -11596,6 +11799,7 @@ def run_demo(opts, out=None, sleep=time.sleep, clock=time.monotonic, tty=None):
     """ccbar demo: in a terminal, a screen per step at opts["delay"] seconds each (again and again with --loop),
     the cursor hidden and the screen given back at the end; elsewhere (a pipe, a file), every step once, at once.
     Ctrl-C stops it; the terminal is restored."""
+    import shutil
     out = out or sys.stdout
     tty = out.isatty() if tty is None else tty
     steps, notes = demo_steps(opts["presets"], opts["themes"], opts["gallery"], mine=opts.get("mine", False),
@@ -11670,7 +11874,7 @@ THEME_OPT = ["--theme"]
 IMPORT_OPTIONS = ["--name", "--format", "--scheme", "--use", "--exact", "--force"]
 COMPLETE = {  # command: (its options, what its arguments are)
     "render": ([], None), "install": ([], None), "uninstall": ([], None), "presets": ([], None),
-    "gallery": ([], None), "themes": ([], None), "doctor": ([], None), "modules": ([], None), "path": ([], None),
+    "gallery": ([], None), "themes": ([], None), "doctor": (["--time"], None), "modules": ([], None), "path": ([], None),
     "preview": (["-s", "--sample", "-w", "--watch"] + THEME_OPT, "layouts"),
     "load": (["--force", "--allow-commands"], "layouts"),
     "save": ([], "saved"), "delete": ([], "saved"), "export": ([], "files"),
@@ -11847,7 +12051,8 @@ class Profile:
 
 def ask_powershell(exe):
     """(profile path, execution policy) as this PowerShell sees them, or None when it does not answer."""
-    import base64  # not at the top: the status line, which imports this file, never needs it
+    import base64
+    import subprocess
     encoded = base64.b64encode(PROFILE_QUERY.encode("utf-16-le")).decode()
     env = dict(os.environ)
     if exe == "powershell":  # nor 7's module folders for 5.1
@@ -11865,6 +12070,7 @@ def ask_powershell(exe):
 def powershell_profiles():
     """The profiles (CurrentUserAllHosts) of the PowerShells here: PowerShell 7, and Windows PowerShell 5.1 on Windows,
     which keep theirs in different folders. A PowerShell that is gone, but whose folder is there, gets its usual path."""
+    import shutil
     override = os.environ.get("CCBAR_TEST_POWERSHELL_PROFILES")  # for the tests only: never the real profile
     if override:
         return [Profile(p, "PowerShell") for p in override.split(os.pathsep) if p]
@@ -12333,10 +12539,12 @@ class CoreMixin:
         return self.own if self.previewing and self.own is not None else self.cfg
 
     def checkpoint(self):
+        import copy
         self.history.append((copy.deepcopy(self.cfg), list(self.sel)))
         del self.history[:-100]
 
     def undo(self):
+        import copy
         now = self.snapshot()
         while self.history and json.dumps(pruned(self.history[-1][0]), sort_keys=True) == now:
             self.history.pop()  # a step that changed nothing (options opened and closed)
@@ -12350,6 +12558,7 @@ class CoreMixin:
         self.msg = "↶ " + _("undone · U to redo")
 
     def redo(self):
+        import copy
         if not self.future or self.snapshot() != self.redo_from:  # changed since: what was undone is gone
             self.future = []
             self.msg = _("nothing to redo")
@@ -12698,6 +12907,7 @@ class CoreMixin:
         self.msg = MODULES[t]["name"] + _(" added · ⇧+arrows to place it · ⏎ for its options")
 
     def duplicate(self):
+        import copy
         item = self.sel_item()
         if not item:
             return
@@ -12758,6 +12968,7 @@ class CoreMixin:
         self.msg = "✓ " + _("saved to") + f" {CONF_PATH}"
 
     def handle(self, k):
+        import copy
         c = self.c
         self.msg = ""
         arrows = {c.KEY_LEFT: "L", c.KEY_RIGHT: "R", c.KEY_UP: "U", c.KEY_DOWN: "D",
@@ -13082,6 +13293,20 @@ class InputMixin:
 # The header (the views' tabs) and the footer (the keys of what you are doing); switching views.
 
 
+class FooterContext:
+    """What ChromeMixin.in_context() returns (a class, not contextlib.contextmanager: the status line, which loads
+    this file, does not need contextlib)."""
+
+    def __init__(self, editor, name):
+        self.editor, self.name = editor, name
+
+    def __enter__(self):
+        self.before, self.editor.context = self.editor.context, self.name
+
+    def __exit__(self, *exc):
+        self.editor.context = self.before
+
+
 class ChromeMixin:
     # The views, the tabs of the header: (name, label, method, key). A view is a method that runs until the view
     # closes, with its own loop (self.draw(), then what it shows over it, then a key). open_view() sets self.view
@@ -13229,14 +13454,9 @@ class ChromeMixin:
         _("t tries the themes on your layout; ⏎ keeps one, u undoes it."),
     )
 
-    @contextlib.contextmanager
     def in_context(self, name):
-        """The footer shows the keys of `name` (FOOTER) until the block ends."""
-        before, self.context = self.context, name
-        try:
-            yield
-        finally:
-            self.context = before
+        """with self.in_context(name): the footer shows the keys of `name` (FOOTER) until the block ends."""
+        return FooterContext(self, name)
 
     def installed(self):
         """Whether Claude Code runs ccbar as its status line; settings.json is read again when it changes."""
@@ -14179,6 +14399,7 @@ class AddMixin:
         """The zone the element goes to, with it in place: [(x, segs, whether it is the new element)] from x 0; cut
         on the left (…) when the new element would end past `width`, and on the right (…) when what follows it
         does, at whole elements both ways."""
+        import copy
         li, zone, i = self.insertion()
         line = copy.deepcopy(self.lines()[li])
         for z in ZONES:
@@ -15681,6 +15902,7 @@ class PresetsMixin:
     def keep_preset(self, entry, layout, original):
         """s in the Presets view: a gallery preset or a copy of a built-in one becomes one of yours. The row of the
         new preset, if it is listed apart."""
+        import copy
         kind, name = entry["kind"], entry["name"]
         if kind == "saved":
             self.msg = _("'{name}' is one of yours already", name=name)
@@ -16027,6 +16249,7 @@ class ShareMixin:
     def gallery_check(self, kind):
         """The gallery's names, read in the background: {"names": [...] or None, "error": text or None}. The lists
         the views downloaded already serve."""
+        import threading
         known = self.theme_gallery if kind == "theme" else self.gallery
         state = {"names": None, "error": None, "thread": None}
         if isinstance(known, list):
@@ -17200,7 +17423,21 @@ def project_settings_overrides(folder):
 
 
 SLOW_RENDER = 0.5  # seconds: past this the doctor says the render is slow
-SLOW_ELEMENT = 0.3  # and names an element that takes this long on its own
+SLOW_ELEMENT = 0.1  # and names an element that takes this long on its own (a whole render takes a few ms)
+
+
+def slow_hint(item):
+    """What to do about an element that slows the status line down."""
+    kind = item.get("type")
+    if kind == "cmd":
+        return _("{command}: it runs at each refresh; make it faster, or have it print a result it keeps in a "
+                 "file", command=item.get("command", ""))
+    if kind == "git_status":
+        return _("git status is slow in this repository: git config core.untrackedCache true and "
+                 "core.fsmonitor true speed it up, or show the branch alone")
+    if kind == "branch":
+        return _("git is slow in this repository")
+    return ""
 
 
 def render_costs(data, cfg, raw="", sample=False):
@@ -17234,6 +17471,8 @@ def render_costs(data, cfg, raw="", sample=False):
 
 def doctor_checks(folder=None):
     """[(level, title, hint)] with level in ok / warn / fail / info."""
+    import shlex
+    import subprocess
     folder = folder or os.getcwd()
     out = []
 
@@ -17374,7 +17613,7 @@ def doctor_checks(folder=None):
     for took, it in costs:
         if took > SLOW_ELEMENT:
             add("warn", _("slow element: {element} ({ms} ms)", element=item_name(it), ms=format(took * 1000, ".0f")),
-                it.get("command", "") if it.get("type") == "cmd" else "")
+                slow_hint(it))
 
     # what Claude Code last sent
     try:
@@ -17407,6 +17646,52 @@ def doctor_checks(folder=None):
     return out
 
 
+def median_time(run, n):
+    times = []
+    for _i in range(n):
+        t0 = time.perf_counter()
+        run()
+        times.append(time.perf_counter() - t0)
+    return sorted(times)[n // 2]
+
+
+def time_report(folder=None, runs=5):
+    """ccbar doctor --time: [(label, seconds, note)], the status line command Claude Code runs (median of `runs`),
+    what it is made of, then each element of the layout, slowest first; [] when ccbar is not installed."""
+    import subprocess
+    folder = folder or os.getcwd()
+    entry = (read_settings() or {}).get("statusLine")
+    if not is_ours(entry):
+        return []
+    sample = sample_data()
+    sample["workspace"]["current_dir"] = sample["cwd"] = folder
+    raw = json.dumps(sample)
+    env = dict(os.environ, COLUMNS="104", CCBAR_DOCTOR="1")
+    where = os.path.dirname(SELF)
+
+    def run(*args, **kw):
+        subprocess.run(*args, capture_output=True, text=True, timeout=10, env=env, **kw)
+    with kept_files(LAST_INPUT, LAST_COLUMNS, HISTORY):
+        run(entry["command"], shell=True, input=raw)  # once first: compiled code, caches
+        command = median_time(lambda: run(entry["command"], shell=True, input=raw), runs)
+    start = median_time(lambda: run([sys.executable, "-c", "pass"]), runs)
+    load = median_time(lambda: run([sys.executable, "-c", "import sys; sys.path.insert(0, sys.argv[1]); import ccbar",
+                                    where]), runs) - start
+    cfg = effective_config(folder)[0]
+    whole, costs = render_costs(sample, cfg, raw)
+    out = [(_("the status line command"), command, _("median of {n} runs", n=runs)),
+           ("  " + _("Python starts"), start, ""),
+           ("  " + _("ccbar loads"), max(0.0, load), ""),
+           ("  " + _("the render"), max(0.0, command - start - load), _("the rest: files, elements, git")),
+           (_("the render, in this process"), whole, _("each element as in a new process"))]
+    shown = [(took, it) for took, it in costs if took >= 0.0001]
+    out += [("  " + item_name(it), took, slow_hint(it) if took > SLOW_ELEMENT else "") for took, it in shown]
+    rest = [took for took, _it in costs if took < 0.0001]
+    if rest:  # under 0.1 ms each: together
+        out.append(("  " + _n("{n} other element", "{n} other elements", len(rest)), sum(rest), ""))
+    return out
+
+
 def cmd_doctor(args):
     checks = doctor_checks()
     marks = {"ok": ("✓", "green"), "warn": ("⚠", "yellow"), "fail": ("✗", "red"), "info": ("·", None)}
@@ -17417,6 +17702,15 @@ def cmd_doctor(args):
             print(f"  \033[2m{hint}\033[0m")
     fails = sum(1 for c in checks if c[0] == "fail")
     warns = sum(1 for c in checks if c[0] == "warn")
+    if "--time" in args:
+        report = time_report()
+        print()
+        if not report:
+            print(_("ccbar is not installed in Claude Code"))
+        width = max(text_width(label) for label, _t, _n in report) if report else 0
+        for label, took, note in report:
+            print(f"{label}{' ' * (width - text_width(label))}  {took * 1000:6.1f} ms"
+                  + (f"  \033[2m{note}\033[0m" if note else ""))
     print()
     if fails:
         print(_("{fails} problem(s) to fix", fails=fails))

@@ -102,7 +102,58 @@ class Doctor(unittest.TestCase):
     @unittest.skipIf(os.name == "nt", "a POSIX shell command")
     def test_slow_element(self):
         ccbar.write_json(ccbar.CONF_PATH, {"lines": [{"left": [{"type": "cmd", "command": "sleep 0.4; echo x"}]}]})
-        self.assertTrue(any(t.startswith("slow element: Command") for t in titles(self.checks(), "warn")))
+        slow = [(t, h) for lvl, t, h in self.checks() if lvl == "warn" and t.startswith("slow element: Command")]
+        self.assertEqual(len(slow), 1, slow)
+        self.assertTrue(slow[0][1].startswith("sleep 0.4; echo x: it runs at each refresh"), slow)
+
+    def test_slow_git(self):
+        """A slow element is named past 100 ms, with what to do about it: git in a large repository."""
+        ccbar.write_json(ccbar.CONF_PATH, {"lines": [{"left": [{"type": "git_status"}, {"type": "model"}]}]})
+        ccbar.write_json(ccbar.LAST_INPUT, dict(ccbar.sample_data(), cwd=self.folder))
+        real = ccbar.render_item
+
+        def slow(ctx, item, fill_width=None):
+            self.clock[0] += 0.15 if item["type"] == "git_status" else 0.001
+            return real(ctx, item, fill_width)
+
+        self.clock = [0.0]
+        with mock.patch.object(ccbar, "render_item", side_effect=slow), \
+                mock.patch.object(ccbar.time, "perf_counter", side_effect=lambda: self.clock[0]):
+            checks = self.checks()
+        slow = [(t, h) for lvl, t, h in checks if lvl == "warn" and t.startswith("slow element")]
+        self.assertEqual([t for t, _h in slow], ["slow element: Git status (150 ms)"])
+        self.assertIn("core.untrackedCache", slow[0][1])
+
+    def test_time_report(self):
+        """ccbar doctor --time: the command Claude Code runs and what its time is made of, then each element."""
+        self.assertEqual(ccbar.time_report(self.folder, runs=1), [])  # not installed: nothing to time
+        ccbar.write_json(ccbar.CONF_PATH, {"lines": [{"left": [{"type": "model"}, {"type": "cost"}]}]})
+        self.install()
+        with mock.patch.dict(os.environ, {"CCBAR_HOME": ccbar.CONF_DIR}):
+            report = ccbar.time_report(self.folder, runs=3)
+        labels = [label for label, _t, _n in report]
+        self.assertEqual(labels[:5], ["the status line command", "  Python starts", "  ccbar loads", "  the render",
+                                      "the render, in this process"])
+        named = [label.strip() for label in labels[5:] if "other element" not in label]  # 0.1 ms or more each
+        others = sum(int(label.split()[0]) for label in labels[5:] if "other element" in label)  # the rest, together
+        self.assertTrue(set(named) <= {"Cost", "Model"}, labels)
+        self.assertEqual(len(named) + others, 2, labels)
+        self.assertEqual(report[0][2], "median of 3 runs")
+        self.assertTrue(all(took >= 0 for _l, took, _n in report), report)
+        self.assertFalse(os.path.exists(ccbar.LAST_INPUT))  # Claude Code's last input is left alone
+
+    def test_time_option(self):
+        self.install()
+        out = io.StringIO()
+        with redirect_stdout(out), mock.patch.dict(os.environ, {"CCBAR_HOME": ccbar.CONF_DIR}), \
+                mock.patch.object(ccbar, "time_report", return_value=[("the status line command", 0.0421, "x"),
+                                                                       ("  Model", 0.00004, "")]):
+            try:
+                ccbar.cmd_doctor(["--time"])
+            except SystemExit:
+                pass
+        self.assertIn("the status line command    42.1 ms", out.getvalue())
+        self.assertIn("  Model                     0.0 ms", out.getvalue())
 
     def test_render_time(self):
         ccbar.write_json(ccbar.CONF_PATH, {"lines": [{"left": [{"type": "model"}, {"type": "cost"}]}]})

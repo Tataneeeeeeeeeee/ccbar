@@ -3,9 +3,7 @@
 import datetime
 import json
 import re
-import shutil
 import sys
-import textwrap
 import time
 
 from .config import load_config
@@ -215,6 +213,7 @@ def stats_lines(s, ascii=False, color=True, columns=80, warn=50, crit=80):
                 if since is None else
                 _("Quotas, sessions and hours are only recorded since {day}.",
                   day=fmt_date(date(since), "%a %d/%m")))
+        import textwrap
         out += [""] + [pad + paint(row, "dim") for row in textwrap.wrap(note, columns - len(pad))]
     text = "\n".join(out)
     text = ascii_text(text) if ascii else text
@@ -241,6 +240,7 @@ def stats_args(args):
 
 
 def cmd_stats(args, now=None):
+    import shutil
     days, as_json, color = stats_args(args)
     now = time.time() if now is None else now
     h = read_history()

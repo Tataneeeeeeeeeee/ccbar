@@ -4,8 +4,6 @@ import json
 import locale
 import os
 import re
-import shlex
-import subprocess
 import sys
 import time
 
@@ -13,7 +11,7 @@ from . import __version__
 from .commands import load_last_columns
 from .config import load_config
 from .elements import MODULES, parse_when
-from .helpers import Ctx, _git_cache, _status_cache
+from .helpers import Ctx, _git_cache, _status_cache, text_width
 from .i18n import _, _n
 from .paths import CONF_PATH, HISTORY, HOME, LAST_COLUMNS, LAST_INPUT, SELF, SETTINGS, WINDOWS
 from .presets import PRESET_NAME, item_name
@@ -85,7 +83,21 @@ def project_settings_overrides(folder):
 
 
 SLOW_RENDER = 0.5  # seconds: past this the doctor says the render is slow
-SLOW_ELEMENT = 0.3  # and names an element that takes this long on its own
+SLOW_ELEMENT = 0.1  # and names an element that takes this long on its own (a whole render takes a few ms)
+
+
+def slow_hint(item):
+    """What to do about an element that slows the status line down."""
+    kind = item.get("type")
+    if kind == "cmd":
+        return _("{command}: it runs at each refresh; make it faster, or have it print a result it keeps in a "
+                 "file", command=item.get("command", ""))
+    if kind == "git_status":
+        return _("git status is slow in this repository: git config core.untrackedCache true and "
+                 "core.fsmonitor true speed it up, or show the branch alone")
+    if kind == "branch":
+        return _("git is slow in this repository")
+    return ""
 
 
 def render_costs(data, cfg, raw="", sample=False):
@@ -119,6 +131,8 @@ def render_costs(data, cfg, raw="", sample=False):
 
 def doctor_checks(folder=None):
     """[(level, title, hint)] with level in ok / warn / fail / info."""
+    import shlex
+    import subprocess
     folder = folder or os.getcwd()
     out = []
 
@@ -259,7 +273,7 @@ def doctor_checks(folder=None):
     for took, it in costs:
         if took > SLOW_ELEMENT:
             add("warn", _("slow element: {element} ({ms} ms)", element=item_name(it), ms=format(took * 1000, ".0f")),
-                it.get("command", "") if it.get("type") == "cmd" else "")
+                slow_hint(it))
 
     # what Claude Code last sent
     try:
@@ -292,6 +306,52 @@ def doctor_checks(folder=None):
     return out
 
 
+def median_time(run, n):
+    times = []
+    for _i in range(n):
+        t0 = time.perf_counter()
+        run()
+        times.append(time.perf_counter() - t0)
+    return sorted(times)[n // 2]
+
+
+def time_report(folder=None, runs=5):
+    """ccbar doctor --time: [(label, seconds, note)], the status line command Claude Code runs (median of `runs`),
+    what it is made of, then each element of the layout, slowest first; [] when ccbar is not installed."""
+    import subprocess
+    folder = folder or os.getcwd()
+    entry = (read_settings() or {}).get("statusLine")
+    if not is_ours(entry):
+        return []
+    sample = sample_data()
+    sample["workspace"]["current_dir"] = sample["cwd"] = folder
+    raw = json.dumps(sample)
+    env = dict(os.environ, COLUMNS="104", CCBAR_DOCTOR="1")
+    where = os.path.dirname(SELF)
+
+    def run(*args, **kw):
+        subprocess.run(*args, capture_output=True, text=True, timeout=10, env=env, **kw)
+    with kept_files(LAST_INPUT, LAST_COLUMNS, HISTORY):
+        run(entry["command"], shell=True, input=raw)  # once first: compiled code, caches
+        command = median_time(lambda: run(entry["command"], shell=True, input=raw), runs)
+    start = median_time(lambda: run([sys.executable, "-c", "pass"]), runs)
+    load = median_time(lambda: run([sys.executable, "-c", "import sys; sys.path.insert(0, sys.argv[1]); import ccbar",
+                                    where]), runs) - start
+    cfg = effective_config(folder)[0]
+    whole, costs = render_costs(sample, cfg, raw)
+    out = [(_("the status line command"), command, _("median of {n} runs", n=runs)),
+           ("  " + _("Python starts"), start, ""),
+           ("  " + _("ccbar loads"), max(0.0, load), ""),
+           ("  " + _("the render"), max(0.0, command - start - load), _("the rest: files, elements, git")),
+           (_("the render, in this process"), whole, _("each element as in a new process"))]
+    shown = [(took, it) for took, it in costs if took >= 0.0001]
+    out += [("  " + item_name(it), took, slow_hint(it) if took > SLOW_ELEMENT else "") for took, it in shown]
+    rest = [took for took, _it in costs if took < 0.0001]
+    if rest:  # under 0.1 ms each: together
+        out.append(("  " + _n("{n} other element", "{n} other elements", len(rest)), sum(rest), ""))
+    return out
+
+
 def cmd_doctor(args):
     checks = doctor_checks()
     marks = {"ok": ("✓", "green"), "warn": ("⚠", "yellow"), "fail": ("✗", "red"), "info": ("·", None)}
@@ -302,6 +362,15 @@ def cmd_doctor(args):
             print(f"  \033[2m{hint}\033[0m")
     fails = sum(1 for c in checks if c[0] == "fail")
     warns = sum(1 for c in checks if c[0] == "warn")
+    if "--time" in args:
+        report = time_report()
+        print()
+        if not report:
+            print(_("ccbar is not installed in Claude Code"))
+        width = max(text_width(label) for label, _t, _n in report) if report else 0
+        for label, took, note in report:
+            print(f"{label}{' ' * (width - text_width(label))}  {took * 1000:6.1f} ms"
+                  + (f"  \033[2m{note}\033[0m" if note else ""))
     print()
     if fails:
         print(_("{fails} problem(s) to fix", fails=fails))

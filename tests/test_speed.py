@@ -1,4 +1,5 @@
 """Render speed: the launcher that lets Python cache ccbar's compiled code, and a time budget."""
+import importlib.util
 import json
 import os
 import shlex
@@ -10,7 +11,11 @@ import time
 import unittest
 from unittest import mock
 
-from .helpers import IMPORT_DIR, ROOT, bundle_only, ccbar, isolated, render
+from .helpers import IMPORT_DIR, ROOT, bundle_only, ccbar, isolated, plain, render
+
+spec = importlib.util.spec_from_file_location("ccbar_render_time", os.path.join(ROOT, "tools", "render_time.py"))
+render_time = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(render_time)
 
 ALL = {"lines": [ccbar.make_line([{"type": t} for t in ccbar.MODULES if t not in ("cmd", "newline")])]}
 
@@ -152,6 +157,41 @@ class Budget(unittest.TestCase):
         t = time.perf_counter()
         render(cfg, 120)
         return time.perf_counter() - t
+
+
+class ColdRender(unittest.TestCase):
+    """Claude Code starts a new process at each refresh: the built-in presets rendered as its command does, timed
+    against Python's own start in the same conditions (tools/render_time.py, which CI also runs)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.result = render_time.measure(IMPORT_DIR, runs=5)
+
+    def test_within_the_budget(self):
+        """At most 4 Python starts and 100 ms: generous, so that a busy machine does not fail it, but a render
+        that runs a command or compiles ccbar again (5 to 10 times slower) does."""
+        limit = render_time.budget(self.result["python"])
+        for name, took in self.result["presets"].items():
+            with self.subTest(name):
+                self.assertLess(took, limit, render_time.problems(self.result))
+
+    def test_loads_only_what_it_needs(self):
+        """No git repository and no cmd element: no subprocess, and none of what only commands and the editor
+        use (LAZY in tools/bundle.py, NEVER in tools/render_time.py)."""
+        for name, mods in self.result["loaded"].items():
+            with self.subTest(name):
+                self.assertFalse(render_time.NEVER & {m.split(".")[0] for m in mods}, mods)
+                line = plain(self.result["lines"][name]).strip()
+                self.assertTrue(line and not line.startswith("ccbar:"), line)  # it did render
+
+    def test_the_checks_fail(self):
+        """problems() says when a render is slow or loads what it should not."""
+        result = {"python": 0.02, "presets": {"default": 0.5, "framed": 0.03},
+                  "loaded": {"default": ["json"], "framed": ["json", "subprocess", "urllib.request"]}}
+        found = render_time.problems(result)
+        self.assertEqual(len(found), 2, found)
+        self.assertIn("default: 500 ms, past the budget of 180 ms", found[0])
+        self.assertIn("framed: the render loads subprocess, urllib", found[1])
 
 
 if __name__ == "__main__":

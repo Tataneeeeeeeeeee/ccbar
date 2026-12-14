@@ -3,6 +3,7 @@ import contextlib
 import io
 import json
 import os
+import subprocess
 import unittest
 from contextlib import redirect_stdout
 from unittest import mock
@@ -97,7 +98,7 @@ class Merge(unittest.TestCase):
 class Trust(unittest.TestCase):
     def test_commands_of_an_untrusted_file_never_run(self):
         with project({"lines": [CMD_LINE]}) as (root, _folder), \
-                mock.patch.object(ccbar.subprocess, "run", side_effect=AssertionError("ran a command")):
+                mock.patch.object(subprocess, "run", side_effect=AssertionError("ran a command")):
             self.assertEqual(rendered(root), "Opus 5.5 | ‹cmd: ccbar trust›")
             self.assertIn("not trusted", out(ccbar.cmd_project))
             self.assertIn("$ echo hi", out(ccbar.cmd_project))
@@ -117,7 +118,7 @@ class Trust(unittest.TestCase):
     def test_a_preset_cannot_be_a_file(self):
         # a file named as a preset would bring commands in without asking
         with project({"preset": "../evil.json"}) as (root, _folder), \
-                mock.patch.object(ccbar.subprocess, "run", side_effect=AssertionError("ran a command")):
+                mock.patch.object(subprocess, "run", side_effect=AssertionError("ran a command")):
             ccbar.write_json(os.path.join(os.path.dirname(root), "evil.json"), {"lines": [CMD_LINE]})
             self.assertEqual(rendered(root), "$1.84")
 

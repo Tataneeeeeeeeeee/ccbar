@@ -15,6 +15,7 @@ import io
 import json
 import os
 import re
+import subprocess
 import sys
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
@@ -161,6 +162,7 @@ def doctor_finds_much(module, folder):
 COMMANDS = {
     "install": (["install"],),
     "doctor": (["doctor"],),
+    "doctor --time": (["doctor", "--time"],),
     "doctor, NO_COLOR and ASCII": (["doctor"], env(NO_COLOR="1", CCBAR_ASCII="1")),
     "doctor, not UTF-8": (["doctor"], lambda module, folder: mock.patch("locale.getpreferredencoding",
                                                                          return_value="cp1252")),
@@ -302,7 +304,7 @@ def run(module, args):
 def render_here(module):
     """subprocess.run, but the status line's command, which the doctor runs, renders in this process: a copy of
     ccbar run as a script would write its launcher next to itself."""
-    real = module.subprocess.run
+    real = subprocess.run
 
     def fake_run(command, *args, **kw):
         if not (kw.get("shell") and str(command).endswith(" render")):
@@ -310,8 +312,8 @@ def render_here(module):
         out = io.StringIO()
         with redirect_stdout(out), mock.patch("sys.stdin", io.StringIO(kw.get("input") or "")):
             module.cmd_render()
-        return module.subprocess.CompletedProcess(command, 0, out.getvalue(), "")
-    return mock.patch.object(module.subprocess, "run", fake_run)
+        return subprocess.CompletedProcess(command, 0, out.getvalue(), "")
+    return mock.patch.object(subprocess, "run", fake_run)
 
 
 def outputs(module, code):

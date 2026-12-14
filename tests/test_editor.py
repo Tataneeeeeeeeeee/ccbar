@@ -2,6 +2,7 @@
 import contextlib
 import json
 import os
+import subprocess
 import sys
 import unittest
 from unittest import mock
@@ -408,7 +409,7 @@ class GalleryInTheBrowser(EditorTest):
             f"{ccbar.GALLERY}/risky.json": json.dumps(self.RISKY),
         }
         self.http = self.enter(serve(self.pages))
-        self.enter(mock.patch.object(ccbar.subprocess, "run", side_effect=AssertionError("ran a command")))
+        self.enter(mock.patch.object(subprocess, "run", side_effect=AssertionError("ran a command")))
 
     def enter(self, cm):
         value = cm.__enter__()

@@ -1,10 +1,8 @@
 """Sharing to the gallery (ccbar share), and taking a layout from a file or a URL."""
 
-import copy
 import json
 import os
 import re
-import shutil
 import sys
 
 from .config import COMMON, DEFAULT_CONFIG, GLOBAL_DEFAULTS, load_config, normalize_config, pruned, write_json
@@ -28,6 +26,7 @@ SHARE_URL_MAX = 7_500  # GitHub refuses longer links
 
 def share_layout(layout):
     """What a shared layout holds: its lines and the look settings that differ from the defaults."""
+    import copy
     cfg = normalize_config(copy.deepcopy(layout) if isinstance(layout, dict) else {})
     out = {k: cfg[k] for k in SHARED_SETTINGS if k in cfg and cfg[k] != GLOBAL_DEFAULTS.get(k)}
     out["lines"] = pruned(cfg)["lines"]
@@ -36,6 +35,7 @@ def share_layout(layout):
 
 def gallery_problems(layout):
     """Why a layout cannot go into the gallery ([] when it can)."""
+    import copy
     if not isinstance(layout, dict) or not isinstance(layout.get("lines"), list):
         return [_("it is not a ccbar layout (no \"lines\")")]
     out = []
@@ -66,6 +66,7 @@ def gallery_problems(layout):
 
 
 def share_preview(layout, width=90):
+    import copy
     cfg = normalize_config(copy.deepcopy(layout))
     cfg["width"] = width
     return render_text(sample_data(), cfg, "", True)
@@ -73,6 +74,7 @@ def share_preview(layout, width=90):
 
 def theme_preview(theme, width=90):
     """The default layout with sample data in a theme (a palette, or the JSON of a theme file)."""
+    import copy
     palette = check_theme(theme)[0] if isinstance(theme, dict) and "colors" in theme else theme
     cfg = normalize_config({"lines": copy.deepcopy(DEFAULT_CONFIG["lines"])})
     cfg["width"], cfg["theme"] = width, palette
@@ -172,6 +174,7 @@ def paste_file(path, kind="preset"):
 
 def cmd_share(args):
     """ccbar share NAME [PRESET|FILE] [-d DESCRIPTION] [--print] · ccbar share --theme NAME [-d …]"""
+    import shutil
     args, description, open_it = list(args), None, True
     kind = "theme" if "--theme" in args else "preset"
     args = [a for a in args if a != "--theme"]
@@ -229,6 +232,7 @@ class PresetExists(ValueError):
 
 def store_download(name, layout, force=False):
     """Save a downloaded layout as preset `name`; PresetExists if you have a different one by that name."""
+    import copy
     layout = layout_of(normalize_config(copy.deepcopy(layout)))
     if name in saved_presets() and not force and layout_of(normalize_config(read_preset(name))) != layout:
         raise PresetExists(_("you already have a different preset named '{name}': add --force to replace it", name=name))
@@ -259,6 +263,7 @@ def fetch_layout(ref, timeout=20):
 def without_commands(layout, label="‹cmd›"):
     """Copy of a layout whose cmd elements are shown as text instead of being run, in a line of the old format (a
     plain list, its left zone) too."""
+    import copy
     layout = copy.deepcopy(layout)
     lines = layout.get("lines")
     for line in lines if isinstance(lines, list) else []:

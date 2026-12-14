@@ -1,6 +1,5 @@
 """The built-in presets, and saving, loading and listing presets."""
 
-import copy
 import json
 import os
 import re
@@ -87,6 +86,7 @@ def layout_of(cfg):
 
 def apply_layout(cfg, layout, name=None):
     """A new config with the layout of a preset, keeping what is not part of the layout."""
+    import copy
     new = copy.deepcopy(layout)
     for key in LAYOUT_ONLY:
         new.pop(key, None)
@@ -118,6 +118,7 @@ def list_presets():
 
 def read_preset(ref):
     """Layout of a preset name or of a JSON file path. Raises ValueError with a readable message."""
+    import copy
     is_file = os.sep in ref or ref.endswith(".json") or ref.startswith(".")
     path = os.path.expanduser(ref) if is_file else preset_path(ref)
     if os.path.exists(path):

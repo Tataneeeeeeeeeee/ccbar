@@ -14,6 +14,26 @@ When the status line does not show, or shows something old, run `ccbar doctor`. 
 
 Claude Code reads the status line setting when it starts: after `ccbar install`, restart it.
 
+## A slow status line
+
+Claude Code starts the status line command at each refresh and waits for it, so ccbar keeps a render short: a new Python process, ccbar's compiled code, the few files it reads, and only what your layout needs (git only in a repository, your `cmd` elements). With the built-in presets it takes a few milliseconds on top of Python's own start. `ccbar doctor` names an element that takes more than 100 ms on its own, with what to do about it:
+
+- **A `cmd` element** runs its command at each refresh: make the command faster, or have a slower job write its result to a file and the command print that file.
+- **Git status** in a very large repository: `git config core.untrackedCache true` and `git config core.fsmonitor true` speed `git status` up there, or show the branch alone, which needs no `git status`.
+
+`ccbar doctor --time` adds what the time is made of: the command Claude Code runs (the median of 5 runs), split into Python's start, loading ccbar and the rest (the shell, the files, the elements, git), then each element of your layout as a new process renders it, slowest first:
+
+```
+the status line command        36.8 ms  median of 5 runs
+  Python starts                10.2 ms
+  ccbar loads                  13.0 ms
+  the render                   13.5 ms  the rest: files, elements, git
+the render, in this process     3.2 ms  each element as in a new process
+  Git branch                    2.0 ms
+  Git status                    1.9 ms
+  12 other elements             0.3 ms
+```
+
 Python never keeps the compiled code of a script it runs directly, so `python3 ccbar.py render` would compile ccbar's thousands of lines at every render. `ccbar install` therefore writes a two-line launcher, `ccbar_run.py`, next to `ccbar.py` and points Claude Code at it: the launcher imports ccbar, whose compiled code Python keeps, and each render takes about half the time. An install from an earlier version moves onto it at its first render, and `ccbar doctor` warns when Claude Code still runs `ccbar.py` directly. Packages (pipx, AUR, Homebrew) run their `ccbar` command, which works this way too, with the compiled code made when the package is installed.
 
 ## Terminals without Unicode

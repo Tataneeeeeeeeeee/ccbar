@@ -2,7 +2,6 @@
 
 import json
 import os
-import shutil
 import sys
 import time
 
@@ -123,6 +122,7 @@ def watched_files():
 
 
 def watch_state():
+    import shutil
     state = []
     for path in watched_files():
         try:
