@@ -1,17 +1,20 @@
-"""Your own themes: ccbar themes and ccbar theme new|add|use|delete."""
+"""Your own themes: ccbar themes and ccbar theme new|add|import|use|delete."""
 
 import json
 import os
 import re
+import sys
 
+from .commands import preview_text
 from .config import load_config, pruned, write_json
 from .gallery import GALLERY_THEMES, http_get
 from .i18n import _
 from .paths import CONF_PATH
 from .presets import PRESET_NAME, check_preset_name
 from .render import ansi_code
-from .style import (COLORS, THEMEABLE, THEMES, _theme_cache, all_themes, check_theme, hex_rgb, read_theme,
-    theme_label, theme_names, theme_palette, theme_path, typed_theme, xterm_hex)
+from .schemes import FORMATS, SchemeError, read_scheme, scheme_theme, theme_slug
+from .style import (COLORS, THEMEABLE, THEMES, _theme_cache, all_themes, check_theme, color_label, hex_rgb,
+    read_theme, theme_label, theme_names, theme_palette, theme_path, typed_theme, xterm_hex)
 
 
 SWATCH = ["black", "red", "green", "yellow", "blue", "magenta", "cyan", "white", "gray", "claude", "orange",
@@ -83,6 +86,109 @@ def shift_lightness(hexa, step, hls=None):
     return "#" + "".join(f"{round(v * 255):02x}" for v in rgb), (h, light, sat)
 
 
+def import_usage():
+    return _("usage: ccbar theme import FILE [--name NAME] [--format FORMAT] [--scheme NAME] [--use] [--exact] "
+             "[--force]")
+
+
+def import_options(args):
+    """(options, the file) of ccbar theme import."""
+    opts, files, it = {"name": None, "format": None, "scheme": None, "use": False, "exact": False}, [], iter(args)
+    for a in it:
+        key, eq, value = a.partition("=")
+        if key in ("--name", "--format", "--scheme"):
+            value = value if eq else next(it, None)
+            if not value:
+                raise ValueError(import_usage())
+            opts[key[2:]] = value
+        elif a in ("--use", "--exact"):
+            opts[a[2:]] = True
+        elif a.startswith("-") and a != "-":
+            raise ValueError(_("unknown option '{option}'", option=a) + "\n" + import_usage())
+        else:
+            files.append(a)
+    if len(files) != 1:
+        raise ValueError(import_usage())
+    return opts, files[0]
+
+
+def import_name(opts, scheme_name, path):
+    """The name of an imported theme: --name, else the scheme's (--scheme, or the one its file gives), else its
+    file's; my-NAME when that is a built-in theme's (dracula)."""
+    if opts["name"] is not None:
+        return opts["name"]
+    name = theme_slug(opts["scheme"] or scheme_name or os.path.splitext(os.path.basename(path or ""))[0])
+    if not name:
+        raise ValueError(_("name the theme: --name NAME"))
+    return "my-" + name if name in THEMES else name
+
+
+def tenths(ratio):
+    """A contrast ratio as shown: cut, not rounded, so that 2.96 is not 3.0, short of 3."""
+    return format(int(ratio * 10) / 10, ".1f")
+
+
+def import_theme(args, force=False):
+    """ccbar theme import FILE: a theme of yours made of a terminal's color scheme (schemes.py), its colors made
+    readable on its background unless --exact. Prints its colors, a preview and what was changed. The theme's name,
+    or None."""
+    opts, src = import_options(args)
+    path = "" if src == "-" else os.path.expanduser(src)
+    try:
+        if src == "-":
+            data = sys.stdin.buffer.read() if hasattr(sys.stdin, "buffer") else sys.stdin.read()
+        else:
+            with open(path, "rb") as f:
+                data = f.read()
+    except OSError as e:
+        raise ValueError(_("cannot read {path}: {error}", path=src, error=e.strerror or e))
+    try:
+        colors, scheme_name, fmt = read_scheme(data, path, opts["format"], opts["scheme"])
+    except SchemeError as e:
+        raise ValueError(f"{src}: {e}")
+    name = import_name(opts, scheme_name, path)
+    check_theme_name(name, force)
+    base, theme, changes = scheme_theme(colors, exact=opts["exact"])
+    write_theme(name, base, theme)
+    kind = _("a light scheme") if base == "light" else _("a dark scheme")
+    print("✓ " + _("theme '{name}' imported: {format}, {kind}", name=name, format=FORMATS[fmt], kind=kind)
+          + f"  {swatch(name)}")
+    print()
+    print(preview_text(["-s", "--theme", name]), end="")
+    if changes:
+        bg = colors["background"]
+        print()
+        if opts["exact"]:
+            print("\033[33m⚠ " + _("hard to read on its background ({color}), kept as they are:", color=bg) + "\033[0m")
+        else:
+            print("\033[33m⚠ " + _("made easier to read on its background ({color}):", color=bg) + "\033[0m")
+        labels = [", ".join(color_label(c) for c in change[0]) for change in changes]
+        width = max(len(label) for label in labels)
+        for label, (_names, before, after, was, now, wanted) in zip(labels, changes):
+            label = label.ljust(width)
+            if opts["exact"]:
+                print(f"    {ansi_code(before, 30, name)}■\033[0m {label}  {before}  "
+                      + _("contrast {was}, {wanted} wanted", was=tenths(was), wanted=tenths(wanted)))
+            else:
+                print(f"    {ansi_code(after, 30, name)}■\033[0m {label}  {before} → {after}  "
+                      + _("contrast {was} → {now}", was=tenths(was), now=tenths(now)))
+        if not opts["exact"]:
+            print("\033[2m  " + _("--exact keeps the scheme's colors as they are") + "\033[0m")
+    print()
+    if opts["use"]:
+        use_theme(name)
+    else:
+        print(_("use it: ccbar theme use {name}", name=name))
+    return name
+
+
+def use_theme(name):
+    cfg = load_config()
+    cfg["theme"] = name
+    write_json(CONF_PATH, pruned(cfg))
+    print("✓ " + _("theme: {name}", name=theme_label(name)) + f"  {swatch(name)}")
+
+
 def cmd_theme(args):
     args = list(args)
     force = "--force" in args
@@ -126,14 +232,14 @@ def cmd_theme(args):
         print("✓ " + _("theme '{name}' added: ccbar theme use {name}", name=name))
         print(f"  {swatch(name)}")
         return
+    if sub == "import":
+        import_theme(rest, force)
+        return
     if sub == "use" and len(rest) == 1:
         name = typed_theme(rest[0])  # none or aucun
         if name not in all_themes():
             raise ValueError(_("no theme named '{name}' (themes: {themes})", name=name, themes=theme_names()))
-        cfg = load_config()
-        cfg["theme"] = name
-        write_json(CONF_PATH, pruned(cfg))
-        print("✓ " + _("theme: {name}", name=theme_label(name)) + f"  {swatch(name)}")
+        use_theme(name)
         return
     if sub == "delete" and len(rest) == 1:
         name = rest[0]
@@ -144,4 +250,5 @@ def cmd_theme(args):
         if load_config().get("theme") == name:
             print(_("  your config still names it: its colors are your terminal's until you pick another"))
         return
-    raise ValueError(_("usage: ccbar theme [list | new NAME [BASE] | add FILE|URL|gallery/NAME [NAME] | use NAME | delete NAME]"))
+    raise ValueError(_("usage: ccbar theme [list | new NAME [BASE] | add FILE|URL|gallery/NAME [NAME] | import FILE | "
+                       "use NAME | delete NAME]"))

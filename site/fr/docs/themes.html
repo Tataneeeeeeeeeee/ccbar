@@ -82,8 +82,46 @@ ccbar demo --themes                # chaque thème tour à tour, ceux de la gale
 ccbar theme new sunset nord        # part de nord : écrit chaque couleur, à modifier
 ccbar theme use sunset             # l&#x27;utiliser (ou le choisir dans les réglages, g)
 ccbar theme add gallery/ember     # en installer un de la galerie (un fichier ou une URL marche aussi)
+ccbar theme import kitty.conf      # les couleurs de ton terminal (plus bas)
 ccbar theme delete sunset</code></pre><button type="button" class="copy" aria-label="Copier le code" lang="fr" hidden>copier</button></div>
 <p>La <a href="../gallery.html#themes">galerie de thèmes</a> rassemble des thèmes faits avec ccbar : <code>ccbar gallery</code> les liste après les presets, et <code>ccbar theme add gallery/NOM</code> en installe un. Propose le tien avec <code>ccbar share --theme NOM</code>, qui marche comme le partage d&#x27;une disposition (ou <code>P</code> dessus dans la vue Thèmes de l&#x27;éditeur), ou publie son fichier (le lien « Raw » d&#x27;un gist marche avec <code>theme add</code>). Tes thèmes marchent partout où un thème marche : les réglages, <code>--theme</code>, le <code>.ccbar.json</code> d&#x27;un projet. <code>ccbar doctor</code> prévient quand le thème utilisé est introuvable ou a une couleur qu&#x27;il ne sait pas lire.</p>
+<h2 id="les-couleurs-de-ton-terminal">Les couleurs de ton terminal<a class="hash" href="#les-couleurs-de-ton-terminal" aria-label="Lien vers cette section">#</a></h2>
+<p><code>ccbar theme import FICHIER</code> fait un thème du schéma de couleurs de ton terminal, pour que la status line ait exactement les couleurs du reste de ton terminal : le rouge du schéma pour ce qui est rouge, son propre bleu, son texte et ses gris.</p>
+<div class="copyable"><pre tabindex="0"><code class="language-sh">ccbar theme import ~/.config/alacritty/themes/tokyo-night.toml
+ccbar theme import ~/.config/kitty/current-theme.conf --use   # et l&#x27;utiliser tout de suite
+ccbar theme import Dracula.itermcolors --name dracula-iterm
+ccbar theme import settings.json --scheme &quot;One Half Dark&quot;     # Windows Terminal : l&#x27;un de ses schémas
+cat scheme.yaml | ccbar theme import - --name mine            # - lit l&#x27;entrée standard</code></pre><button type="button" class="copy" aria-label="Copier le code" lang="fr" hidden>copier</button></div>
+<div class="table" role="region" tabindex="0" aria-label="Tableau : Terminal, Fichier, Ce que ccbar lit"><table>
+<thead><tr><th>Terminal</th><th>Fichier</th><th>Ce que ccbar lit</th></tr></thead>
+<tbody>
+<tr><td>Alacritty</td><td><code>.toml</code> (ou l&#x27;ancien <code>.yml</code>)</td><td><code>[colors.primary]</code>, <code>[colors.normal]</code> et <code>[colors.bright]</code></td></tr>
+<tr><td>Kitty</td><td><code>.conf</code></td><td><code>background</code>, <code>foreground</code>, <code>color0</code> à <code>color15</code>, et le nom de sa ligne <code>## name:</code></td></tr>
+<tr><td>iTerm2</td><td><code>.itermcolors</code></td><td>le fond, le texte et les 16 couleurs ANSI (XML ou binaire)</td></tr>
+<tr><td>base16, base24</td><td><code>.yaml</code></td><td><code>base00</code> à <code>base0F</code> (et les couleurs vives de base24), avec <code>scheme:</code> ou <code>name:</code></td></tr>
+<tr><td>Windows Terminal</td><td><code>.json</code></td><td>un schéma, ou <code>settings.json</code> (commentaires permis) : <code>--scheme NOM</code> choisit l&#x27;un de ses <code>schemes</code></td></tr>
+<tr><td>Xresources</td><td><code>.Xresources</code></td><td><code>*.background</code>, <code>*.foreground</code>, <code>*.color0</code> à <code>*.color15</code>, les <code>#define</code>, <code>rgb:rr/gg/bb</code></td></tr>
+<tr><td>Ghostty</td><td>son fichier de thème</td><td><code>background</code>, <code>foreground</code> et <code>palette = 0=#…</code></td></tr>
+</tbody>
+</table></div>
+<p>ccbar reconnaît le format à l&#x27;extension du fichier, sinon à son contenu ; <code>--format alacritty|kitty|iterm|base16|windows-terminal|xresources|ghostty</code> l&#x27;impose. Un schéma doit avoir son fond, son texte et les six couleurs ANSI 1 à 6 ; ccbar fait le reste à partir de celles-ci s&#x27;il manque. Python 3.11 et plus lisent eux-mêmes le TOML d&#x27;Alacritty ; sur Python 3.8 à 3.10, qui ne le peuvent pas, ccbar utilise un petit lecteur à lui pour ce qu&#x27;utilisent les fichiers de couleurs (tables, clés à points, chaînes, tables en ligne), et dit à quelle ligne un fichier va au-delà.</p>
+<p>Le thème prend le nom du schéma (<code>--scheme</code>, ou le nom que donne son fichier) ou de son fichier (<code>tokyo-night.toml</code> donne <code>tokyo-night</code>), <code>my-dracula</code> quand c&#x27;est le nom d&#x27;un thème fourni ; <code>--name NOM</code> le nomme. ccbar ne remplace pas un thème à toi sans <code>--force</code>. Il affiche les couleurs du thème, ta disposition avec, sur les données d&#x27;exemple, et comment l&#x27;utiliser ; <code>--use</code> l&#x27;utilise tout de suite. Ce qu&#x27;il écrit est un thème à toi comme un autre (sa base est <code>light</code> pour un schéma clair, <code>none</code> pour un sombre), à modifier dans l&#x27;éditeur (<code>e</code>) ou à la main.</p>
+<p><strong>Comment les couleurs correspondent.</strong> Les 19 noms de couleurs de ccbar viennent du fond, du texte et des 16 couleurs ANSI du schéma :</p>
+<div class="table" role="region" tabindex="0" aria-label="Tableau : ccbar, Du schéma"><table>
+<thead><tr><th>ccbar</th><th>Du schéma</th></tr></thead>
+<tbody>
+<tr><td><code>white</code></td><td>le texte (foreground)</td></tr>
+<tr><td><code>red</code> <code>green</code> <code>yellow</code> <code>blue</code> <code>magenta</code> <code>cyan</code></td><td>ANSI 1 à 6</td></tr>
+<tr><td><code>gray</code></td><td>ANSI 8 (noir vif), le texte estompé ; le texte fondu vers le fond quand ANSI 8 ressort plus que le texte</td></tr>
+<tr><td><code>lime</code> <code>gold</code> <code>sky</code> <code>purple</code> <code>teal</code></td><td>ANSI 10 à 14 : vert, jaune, bleu, magenta et cyan vifs. Une couleur vive qui est un gris (comme dans Solarized) cède la place à sa couleur normale</td></tr>
+<tr><td><code>orange</code> <code>claude</code></td><td>le <code>base09</code> de base16, sinon ANSI 1 et 3 mélangés</td></tr>
+<tr><td><code>pink</code></td><td>ANSI 5 avec un tiers d&#x27;ANSI 9</td></tr>
+<tr><td><code>black</code></td><td>ANSI 0 sur un schéma sombre, ANSI 7 sur un clair : la couleur du côté du fond, pour le texte sur les fonds colorés (comme dans le thème <code>light</code>) ; <code>darkgray</code> quand c&#x27;est le fond lui-même</td></tr>
+<tr><td><code>darkgray</code></td><td>une surface, pour la piste d&#x27;une barre, un trait ou un fond : le <code>base01</code> de base16, sinon le fond poussé de 15 % vers le texte</td></tr>
+<tr><td><code>navy</code></td><td>un fond : le fond avec un quart d&#x27;ANSI 4</td></tr>
+</tbody>
+</table></div>
+<p><strong>Contraste.</strong> Chaque couleur est vérifiée sur le fond avec le rapport de contraste du WCAG : au moins 4,5 pour le texte (<code>white</code>), et 3 pour les autres couleurs (le minimum du WCAG pour le grand texte et les éléments d&#x27;une interface). Une couleur en dessous est éclaircie sur un fond sombre, ou assombrie sur un fond clair, sa teinte gardée, juste autant qu&#x27;il faut ; <code>darkgray</code> et <code>navy</code> sont choisis pour que le texte reste lisible dessus, et <code>darkgray</code> pour qu&#x27;il se détache du fond. ccbar liste ce qu&#x27;il a changé, de la couleur du schéma à la sienne, avec le contraste avant et après. <code>--exact</code> garde les couleurs du schéma telles quelles, et liste seulement celles qui sont difficiles à lire.</p>
 <h2 id="la-vue-thèmes">La vue Thèmes<a class="hash" href="#la-vue-thèmes" aria-label="Lien vers cette section">#</a></h2>
 <p class="shot"><img src="../../docs/screenshots/editor-themes.png" alt="La vue Thèmes" width="2068" height="1228" loading="lazy"></p>
 <p>Dans l&#x27;éditeur, <code>t</code> liste les thèmes fournis, les tiens et ceux de la galerie, chacun avec une rangée de ses couleurs, et <code>actuel</code> sur celui que tu utilises. Le canevas au-dessus montre le thème en surbrillance sur ta disposition (« Aperçu de dracula sur ta disposition — rien ne change tant que tu ne l&#x27;appliques pas »), et le panneau de droite sa palette (claude, rouge, vert, jaune, bleu, magenta, cyan et gris, avec leurs codes hex) et le nombre de couleurs qu&#x27;il nomme.</p>
@@ -93,6 +131,7 @@ ccbar theme delete sunset</code></pre><button type="button" class="copy" aria-la
 <tr><td><code>↑</code> <code>↓</code></td><td>Aperçu du thème précédent / suivant (Page préc. / suiv., Début et Fin aussi : le premier / le dernier thème)</td></tr>
 <tr><td><code>⏎</code></td><td>L&#x27;appliquer : un pas à annuler avec <code>u</code>. Un thème de la galerie est d&#x27;abord installé, comme le fait <code>ccbar theme add gallery/NOM</code></td></tr>
 <tr><td><code>n</code></td><td>Un nouveau thème à toi, à partir de celui en surbrillance : il demande un nom, puis écrit chaque couleur comme <code>ccbar theme new NOM BASE</code>, pour que tu les modifies</td></tr>
+<tr><td><code>i</code></td><td>Importer les couleurs de ton terminal : il demande le fichier d&#x27;un schéma de couleurs, puis un nom, et fait un thème à toi comme <code>ccbar theme import FICHIER</code> (<a href="#les-couleurs-de-ton-terminal">plus haut</a>)</td></tr>
 <tr><td><code>e</code></td><td>Modifier ses couleurs (plus bas). Sur un thème fourni ou de la galerie, il demande un nom et fait d&#x27;abord une copie à toi, comme <code>n</code></td></tr>
 <tr><td><code>/</code></td><td>Chercher les thèmes par nom : échap efface la recherche, puis la ferme</td></tr>
 <tr><td><code>d</code></td><td>Supprimer un des tiens (il demande d&#x27;abord)</td></tr>
@@ -127,6 +166,7 @@ ccbar theme delete sunset</code></pre><button type="button" class="copy" aria-la
 <p class="label" id="toc-title">sur cette page</p>
 <ul>
 <li class="l1"><a href="#couleurs-et-thèmes">Couleurs et thèmes</a></li>
+<li class="l2"><a href="#les-couleurs-de-ton-terminal">Les couleurs de ton terminal</a></li>
 <li class="l2"><a href="#la-vue-thèmes">La vue Thèmes</a></li>
 <li class="l2"><a href="#modifier-les-couleurs-dun-thème">Modifier les couleurs d&#x27;un thème</a></li>
 </ul>

@@ -89,7 +89,7 @@ class ChromeMixin:
                           ("↑↓", _("pick a model")), ("g", _("budgets")),
                           (ESC, _("back"))], [TAB, ALL_KEYS]),
         "themes": ([("↑↓", _("preview")), ("⏎", _("apply")), ("n", _("new from this")),
-                    ("e", _("edit")), ("/", _("search")),
+                    ("e", _("edit")), ("/", _("search")), ("i", _("import")),
                     (ESC, _("back"))], [TAB, ALL_KEYS]),
         "themes-yours": ([("↑↓", _("preview")), ("⏎", _("apply")),
                           ("e", _("edit")), ("n", _("new from this")),
