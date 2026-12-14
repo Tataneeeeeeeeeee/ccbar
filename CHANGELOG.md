@@ -6,6 +6,15 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 ## [Unreleased]
 
 ### Added
+- **More of what Claude Code sends, shown.** A new element, **Added folders** (`added_dirs`): the folders added
+  with `/add-dir` or `--add-dir`, counted (`+2 folders`) or named (`+shared-lib +docs`, option `names`), hidden
+  when there are none. The folder element can show its path from the project folder Claude Code started in
+  (`my-app/src/api`, option `from_project`). The worktree element also shows the git worktree the folder is in,
+  outside a worktree session (option `linked`, on). The prompt cache can show how many requests missed it
+  (`2 misses`, option `misses`), and the spend limit its dollars (`$60/$500`, option `amount`). The repository
+  element links to the repository's page. New options are off but `linked`; existing layouts render as before
+  but in a linked git worktree. The Claude Code check prints the keys of the JSON it gets (not their values), from
+  a linked worktree with an added folder.
 - **`ccbar doctor --time`: what a render's time is made of.** After the usual checks, the command Claude Code
   runs (the median of 5 runs), split into Python's start, loading ccbar and the render, then each element of your
   layout as a new process renders it, slowest first. The checks now name an element that takes more than 100 ms
@@ -16,7 +25,7 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 ### Changed
 - **A faster status line.** Claude Code starts the status line at each refresh, so each render is a new process;
   it now takes 4 to 8 ms less with the built-in presets (25 ms instead of 33 on a laptop with Python 3.14, 21
-  instead of 27 with Python 3.8), and up to 11 ms less in a git repository, with the same output. A render no
+  instead of 27 with Python 3.8), and up to 12 ms less in a git repository, with the same output. A render no
   longer loads the standard modules only commands and the editor use (`subprocess`, `shutil`, `copy`…); the git
   status element runs one `git status` instead of two (git 2.35 or later counts the stash in it); the branch element
   alone keeps the branch git gave until the repository's `HEAD` changes, in `~/.config/ccbar/git-branches.json`,

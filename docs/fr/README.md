@@ -1,4 +1,4 @@
-<!-- translated from docs/README.md: source 8864e2c5670d -->
+<!-- translated from docs/README.md: source d13ea5269611 -->
 [ccbar](../../README.fr.md) · [English](../README.md)
 
 # Documentation de ccbar
@@ -6,7 +6,7 @@
 | Page | Ce qu'elle contient |
 | --- | --- |
 | [L'éditeur](editor.md) | Touches et souris, options des éléments, affichage à partir d'une valeur, affichage seulement si, seuils de couleur, terminaux étroits |
-| [Éléments](elements.md) | Les 38 éléments, ce que chacun affiche et toutes ses options |
+| [Éléments](elements.md) | Les 39 éléments, ce que chacun affiche et toutes ses options |
 | [Couleurs et thèmes](themes.md) | Noms de couleurs et couleurs hex, thèmes fournis, tes propres thèmes, la galerie de thèmes |
 | [Usage, budgets et alertes](usage.md) | Ce que tu as dépensé sur toutes tes sessions, par projet et par modèle, budgets, alertes bureau, tendances, prévision du contexte |
 | [Presets et projets](presets.md) | Sauver et charger des dispositions, la galerie et le partage, un `.ccbar.json` par projet |

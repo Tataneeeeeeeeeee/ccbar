@@ -319,6 +319,11 @@ class German(English):
             "Ahead ↑ / behind ↓": "Voraus ↑ / zurück ↓",
             "Stash ⚑": "Stash ⚑",
             "Full path": "Ganzer Pfad",
+            "Path from the project folder": "Pfad ab dem Projektordner",
+            "Folder names": "Ordnernamen",
+            "Any git worktree": "Jeder Git-Worktree",
+            "Cache misses": "Cache-Fehlgriffe",
+            "Amount in dollars": "Betrag in Dollar",
             "Date format (strftime, empty = auto)": "Datumsformat (strftime, leer = auto)",
             "Text": "Text",
             "Shell command": "Shell-Befehl",
@@ -813,6 +818,8 @@ class German(English):
             "Title": "Titel",
             "Symbol": "Symbol",
             "Ahead / behind": "Voraus / zurück",
+            "From the project": "Ab dem Projekt",
+            "Amount": "Betrag",
             "The text's color; auto follows the level: green, then yellow, then red.":
                 "Die Textfarbe; auto folgt dem Pegel: grün, dann gelb, dann rot.",
             "A background behind the element; none keeps the terminal's.":
@@ -850,6 +857,14 @@ class German(English):
             "Show the commits ahead ↑ and behind ↓ the remote.": "Die Commits voraus ↑ und zurück ↓ zum Remote zeigen.",
             "Show the stashes ⚑.": "Die Stashes zeigen ⚑.",
             "The whole path instead of the folder's name.": "Der ganze Pfad statt des Ordnernamens.",
+            "The path from the folder Claude Code started in: my-app/src.":
+                "Der Pfad ab dem Ordner, in dem Claude Code gestartet wurde: my-app/src.",
+            "The names of the folders instead of how many there are.": "Die Namen der Ordner statt ihrer Anzahl.",
+            "Also a worktree made with git worktree add, outside a worktree session.":
+                "Auch ein mit git worktree add angelegter Worktree, außerhalb einer Worktree-Sitzung.",
+            "Show how many requests missed the cache.": "Zeigen, wie viele Anfragen den Cache verfehlt haben.",
+            "Show the amount spent and the limit, in dollars: $60/$500.":
+                "Ausgegebenen Betrag und Limit in Dollar zeigen: $60/$500.",
             "A strftime format like %H:%M or %a %d; empty picks one.":
                 "Ein strftime-Format wie %H:%M oder %a %d; leer wählt eins.",
             "The text it shows.": "Der Text, den es zeigt.",
@@ -1243,6 +1258,10 @@ class German(English):
             ("xhi", "effort, short"): "hoch+",
             "cache": "Cache",
             "warm": "warm",
+            "{n} miss": "{n} Fehlgriff",
+            "{n} misses": "{n} Fehlgriffe",
+            "+{n} folder": "+{n} Ordner",
+            "+{n} folders": "+{n} Ordner",
             "cold": "kalt",
             "draft": "Entwurf",
             "in": "in",
@@ -1302,7 +1321,9 @@ class German(English):
             "Repository": "Repository",
             "owner/name of the origin remote": "owner/name des Remotes origin",
             "Worktree": "Worktree",
-            "Session worktree": "Worktree der Sitzung",
+            "Worktree of the session or the folder": "Worktree der Sitzung oder des Ordners",
+            "Added folders": "Hinzugefügte Ordner",
+            "Folders added with /add-dir": "Mit /add-dir hinzugefügte Ordner",
             "PR": "PR",
             "Open PR + review state (clickable)": "Offener PR + Review-Status (klickbar)",
             "5-hour window usage + reset": "Nutzung des 5h-Fensters + Reset",
@@ -1344,8 +1365,10 @@ class German(English):
             "a context over 200k tokens": "einen Kontext über 200k Tokens",
             "a few refreshes of the session": "ein paar Refreshes der Sitzung",
             "a git repository with a remote": "ein Git-Repository mit einem Remote",
-            "a session in a worktree": "eine Sitzung in einem Worktree",
             "an open pull request for the branch": "einen offenen Pull Request für den Branch",
+            "a git worktree (a worktree session, git worktree add)":
+                "einen Git-Worktree (Worktree-Sitzung, git worktree add)",
+            "folders added with /add-dir or --add-dir": "mit /add-dir oder --add-dir hinzugefügte Ordner",
             "a claude.ai subscription, from the first response": "ein claude.ai-Abo, ab der ersten Antwort",
             "a gateway with a spend limit": "ein Gateway mit Ausgabenlimit",
             "k tokens": "k Tokens",
@@ -1853,6 +1876,11 @@ class Spanish(English):
             "Ahead ↑ / behind ↓": "Adelante ↑ / atrás ↓",
             "Stash ⚑": "Stash ⚑",
             "Full path": "Ruta completa",
+            "Path from the project folder": "Ruta desde la carpeta del proyecto",
+            "Folder names": "Nombres de las carpetas",
+            "Any git worktree": "Cualquier worktree de git",
+            "Cache misses": "Fallos de caché",
+            "Amount in dollars": "Importe en dólares",
             "Date format (strftime, empty = auto)": "Formato de fecha (strftime, vacío = auto)",
             "Text": "Texto",
             "Shell command": "Comando de shell",
@@ -2347,6 +2375,8 @@ class Spanish(English):
             "Title": "Título",
             "Symbol": "Símbolo",
             "Ahead / behind": "Adelante / atrás",
+            "From the project": "Desde el proyecto",
+            "Amount": "Importe",
             "The text's color; auto follows the level: green, then yellow, then red.":
                 "El color del texto; auto sigue el nivel: verde, luego amarillo, luego rojo.",
             "A background behind the element; none keeps the terminal's.":
@@ -2387,6 +2417,15 @@ class Spanish(English):
                 "Mostrar los commits por delante ↑ y por detrás ↓ del remoto.",
             "Show the stashes ⚑.": "Mostrar los stashes ⚑.",
             "The whole path instead of the folder's name.": "La ruta completa en lugar del nombre de la carpeta.",
+            "The path from the folder Claude Code started in: my-app/src.":
+                "La ruta desde la carpeta donde arrancó Claude Code: my-app/src.",
+            "The names of the folders instead of how many there are.":
+                "Los nombres de las carpetas en vez de cuántas hay.",
+            "Also a worktree made with git worktree add, outside a worktree session.":
+                "También un worktree creado con git worktree add, fuera de una sesión worktree.",
+            "Show how many requests missed the cache.": "Mostrar cuántas peticiones fallaron la caché.",
+            "Show the amount spent and the limit, in dollars: $60/$500.":
+                "Mostrar lo gastado y el límite, en dólares: $60/$500.",
             "A strftime format like %H:%M or %a %d; empty picks one.":
                 "Un formato strftime como %H:%M o %a %d; vacío elige uno.",
             "The text it shows.": "El texto que muestra.",
@@ -2774,6 +2813,10 @@ class Spanish(English):
             ("xhi", "effort, short"): "alto+",
             "cache": "caché",
             "warm": "caliente",
+            "{n} miss": "{n} fallo",
+            "{n} misses": "{n} fallos",
+            "+{n} folder": "+{n} carpeta",
+            "+{n} folders": "+{n} carpetas",
             "cold": "fría",
             "draft": "borrador",
             "in": "en",
@@ -2833,7 +2876,9 @@ class Spanish(English):
             "Repository": "Repositorio",
             "owner/name of the origin remote": "owner/nombre del remoto origin",
             "Worktree": "Worktree",
-            "Session worktree": "Worktree de la sesión",
+            "Worktree of the session or the folder": "Worktree de la sesión o de la carpeta",
+            "Added folders": "Carpetas añadidas",
+            "Folders added with /add-dir": "Carpetas añadidas con /add-dir",
             "PR": "PR",
             "Open PR + review state (clickable)": "PR abierta + estado de la review (clicable)",
             "5-hour window usage + reset": "Uso de la ventana de 5h + reinicio",
@@ -2874,8 +2919,10 @@ class Spanish(English):
             "a context over 200k tokens": "un contexto de más de 200k tokens",
             "a few refreshes of the session": "unos cuantos refrescos de la sesión",
             "a git repository with a remote": "un repositorio git con un remoto",
-            "a session in a worktree": "una sesión en un worktree",
             "an open pull request for the branch": "una pull request abierta para la rama",
+            "a git worktree (a worktree session, git worktree add)":
+                "un worktree de git (sesión worktree, git worktree add)",
+            "folders added with /add-dir or --add-dir": "carpetas añadidas con /add-dir o --add-dir",
             "a claude.ai subscription, from the first response":
                 "una suscripción a claude.ai, desde la primera respuesta",
             "a gateway with a spend limit": "una gateway con límite de gasto",
@@ -3387,6 +3434,11 @@ class French(English):
             "Ahead ↑ / behind ↓": "Avance ↑ / retard ↓",
             "Stash ⚑": "Stash ⚑",
             "Full path": "Chemin complet",
+            "Path from the project folder": "Chemin depuis le dossier du projet",
+            "Folder names": "Noms des dossiers",
+            "Any git worktree": "Tout worktree git",
+            "Cache misses": "Ratés du cache",
+            "Amount in dollars": "Montant en dollars",
             "Date format (strftime, empty = auto)": "Format de date (strftime, vide = auto)",
             "Text": "Texte",
             "Shell command": "Commande shell",
@@ -3880,6 +3932,8 @@ class French(English):
             "Title": "Titre",
             "Symbol": "Symbole",
             "Ahead / behind": "Avance / retard",
+            "From the project": "Depuis le projet",
+            "Amount": "Montant",
             "The text's color; auto follows the level: green, then yellow, then red.":
                 "La couleur du texte ; auto suit le niveau : vert, puis jaune, puis rouge.",
             "A background behind the element; none keeps the terminal's.":
@@ -3919,6 +3973,14 @@ class French(English):
             "Show the commits ahead ↑ and behind ↓ the remote.": "Afficher les commits d'avance ↑ et de retard ↓.",
             "Show the stashes ⚑.": "Afficher les stashs ⚑.",
             "The whole path instead of the folder's name.": "Le chemin entier au lieu du nom du dossier.",
+            "The path from the folder Claude Code started in: my-app/src.":
+                "Le chemin depuis le dossier où Claude Code a démarré : my-app/src.",
+            "The names of the folders instead of how many there are.": "Le nom des dossiers au lieu de leur nombre.",
+            "Also a worktree made with git worktree add, outside a worktree session.":
+                "Aussi un worktree créé par git worktree add, hors d'une session worktree.",
+            "Show how many requests missed the cache.": "Afficher combien de requêtes ont raté le cache.",
+            "Show the amount spent and the limit, in dollars: $60/$500.":
+                "Afficher le montant dépensé et la limite, en dollars : $60/$500.",
             "A strftime format like %H:%M or %a %d; empty picks one.":
                 "Un format strftime comme %H:%M ou %a %d ; vide en choisit un.",
             "The text it shows.": "Le texte qu'il affiche.",
@@ -4316,6 +4378,10 @@ class French(English):
             ("xhi", "effort, short"): "élev+",
             "cache": "cache",
             "warm": "chaud",
+            "{n} miss": "{n} raté",
+            "{n} misses": "{n} ratés",
+            "+{n} folder": "+{n} dossier",
+            "+{n} folders": "+{n} dossiers",
             "cold": "froid",
             "draft": "brouillon",
             "in": "dans",
@@ -4375,7 +4441,9 @@ class French(English):
             "Repository": "Dépôt",
             "owner/name of the origin remote": "owner/nom du dépôt (remote origin)",
             "Worktree": "Worktree",
-            "Session worktree": "Worktree de la session",
+            "Worktree of the session or the folder": "Worktree de la session ou du dossier",
+            "Added folders": "Dossiers ajoutés",
+            "Folders added with /add-dir": "Dossiers ajoutés par /add-dir",
             "PR": "PR",
             "Open PR + review state (clickable)": "PR ouverte + état de review (cliquable)",
             "5-hour window usage + reset": "Usage de la fenêtre de 5h + reset",
@@ -4416,8 +4484,10 @@ class French(English):
             "a context over 200k tokens": "un contexte de plus de 200k tokens",
             "a few refreshes of the session": "quelques rafraîchissements de la session",
             "a git repository with a remote": "un dépôt git avec un remote",
-            "a session in a worktree": "une session dans un worktree",
             "an open pull request for the branch": "une pull request ouverte pour la branche",
+            "a git worktree (a worktree session, git worktree add)":
+                "un worktree git (session worktree, git worktree add)",
+            "folders added with /add-dir or --add-dir": "des dossiers ajoutés par /add-dir ou --add-dir",
             "a claude.ai subscription, from the first response": "un abonnement claude.ai, dès la 1re réponse",
             "a gateway with a spend limit": "une gateway avec une limite de dépense",
             "k tokens": "k tokens",
@@ -6462,7 +6532,12 @@ def m_cache(c, o):
     if warm and pc.get("expires_at") and not compact(o):
         txt += f" ({fmt_remaining(pc['expires_at'], c.now)})"
     col = o["color"] if o["color"] != "auto" else ("green" if warm else "gray")
-    return [seg(txt, col, o["style"])]
+    out = [seg(txt, col, o["style"])]
+    misses = pc.get("misses")
+    if o.get("misses") and isinstance(misses, (int, float)) and misses > 0:  # ✗2 when narrow
+        text = f"✗{int(misses)}" if compact(o) else _n("{n} miss", "{n} misses", int(misses))
+        out += [seg(" "), seg(text, "yellow" if o["color"] == "auto" else col, o["style"])]
+    return out
 
 
 def m_cost(c, o):
@@ -6515,13 +6590,49 @@ def m_version(c, o):
     return None if v in (None, "") else (str(v) if compact(o) else f"v{v}")
 
 
+def from_project(d, project):
+    """The path of folder d from the project folder, the project's name first (my-app/src/api); None when d is
+    not inside it."""
+    if not project:
+        return None
+    try:
+        rel = os.path.relpath(d, project)
+    except ValueError:  # another drive, on Windows
+        return None
+    if rel == os.pardir or rel.startswith(os.pardir + os.sep) or os.path.isabs(rel):
+        return None
+    name = os.path.basename(project.rstrip("/\\")) or project
+    return name if rel == os.curdir else os.path.join(name, rel)
+
+
 def m_dir(c, o):
     d = _current_dir(c)
     if not d:
         return None
+    if o.get("from_project") and not compact(o):
+        path = from_project(d, get(c.d, "workspace.project_dir"))
+        if path:
+            return path
     if o.get("full") and not compact(o):
         return "~" + d[len(HOME):] if d == HOME or d.startswith(HOME + "/") else d
     return os.path.basename(d.rstrip("/")) or d
+
+
+def m_added_dirs(c, o):
+    dirs = get(c.d, "workspace.added_dirs")
+    dirs = [d for d in dirs if isinstance(d, str) and d] if isinstance(dirs, list) else []
+    if not dirs:
+        return None
+    if compact(o) or not o.get("names"):
+        return f"+{len(dirs)}" if compact(o) else _n("+{n} folder", "+{n} folders", len(dirs))
+    return " ".join("+" + (os.path.basename(d.rstrip("/\\")) or d) for d in dirs)
+
+
+def m_worktree(c, o):
+    name = get(c.d, "worktree.name")
+    if name in (None, "") and o.get("linked"):
+        name = get(c.d, "workspace.git_worktree")
+    return None if name in (None, "") else f"⎇ {name}"
 
 
 def uses(cfg, kind):
@@ -6582,7 +6693,12 @@ def m_repo(c, o):
     owner, name = get(c.d, "workspace.repo.owner"), get(c.d, "workspace.repo.name")
     if not (owner and name):
         return None
-    return str(name) if compact(o) else f"{owner}/{name}"
+    host = get(c.d, "workspace.repo.host")
+    link = f"https://{host}/{owner}/{name}" if isinstance(host, str) and REPO_HOST.fullmatch(host) else None
+    return [seg(str(name) if compact(o) else f"{owner}/{name}", c.color(o["color"]), o["style"], link)]
+
+
+REPO_HOST = re.compile(r"[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+")  # github.com, gitlab.example.org: the repository's page
 
 
 def m_pr(c, o):
@@ -6614,6 +6730,13 @@ def quota(path, datefmt, key=None):
         if o.get("pct"):
             # padded to 3 digits after a bar, so stacked bars stay aligned
             parts.append([seg(f"{float(p):3.0f}%" if parts else f"{float(p):.0f}%", col, o["style"])])
+        used_usd = get(c.d, path + ".used_usd")
+        if o.get("amount") and isinstance(used_usd, (int, float)):
+            limit = get(c.d, path + ".limit_usd")
+            txt = dollars(used_usd)
+            if isinstance(limit, (int, float)) and not compact(o):
+                txt += "/" + dollars(limit)
+            parts.append([seg(txt, col, o["style"])])
         resets = get(c.d, path + ".resets_at")
         if resets and o.get("reset"):
             fmt = o.get("format") or datefmt
@@ -6636,6 +6759,12 @@ def quota(path, datefmt, key=None):
             parts.append([seg(f"→ {f[1]:.0f}%", end_color, "" if end_color else "dim")])
         return join_spaced(parts)
     return fn
+
+
+def dollars(v):
+    """$314, $4.20: cents only under $10, where they count."""
+    v = float(v)
+    return f"${v:.0f}" if v >= 10 or v == int(v) else f"${v:.2f}"
 
 
 def short_date_format(fmt):
@@ -6775,6 +6904,13 @@ def trend_compact(o):
     return ([{"points": max(4, points // 2)}] if points > 4 else []) + [{"show_name": False}]
 
 
+def spend_shorter(o):
+    """The spend limit without its amount in dollars (when the percentage or the bar says how much), then as a
+    quota."""
+    shows = o.get("pct") or int(o.get("width") or 0) > 0
+    return ([{"amount": False}] if o.get("amount") and shows else []) + quota_shorter(o)
+
+
 QUOTA_OPTS = ["width", "bar", "pct", "reset", "remaining", "format"]
 WINDOW_OPTS = QUOTA_OPTS[:5] + ["forecast", "pace"] + QUOTA_OPTS[5:]
 
@@ -6812,7 +6948,7 @@ MODULES = {
     "tokens": module(_("Tokens in/out"), _("Session token totals"),
                      m_tokens, compact=levels(2), color="blue"),
     "cache": module(_("Prompt cache"), _("Warm/cold, hit ratio, expiry"),
-                    m_cache, compact=levels(2), color="auto"),
+                    m_cache, ["misses"], compact=levels(2), color="auto", misses=False),
     "cost": module(_("Cost"), _("Estimated session cost"), m_cost,
                    compact=levels(1), color="yellow"),
     "burn": module(_("Cost rate"), _("Session cost per hour ($/h)"),
@@ -6831,8 +6967,9 @@ MODULES = {
                            m_api_duration, compact=levels(1), style="dim"),
     "lines": module(_("Lines +/-"), _("Lines added / removed"), m_lines, compact=levels(1)),
     # workspace
-    "dir": module(_("Folder"), _("Current folder"), m_dir, ["full"],
-                  compact=lambda o: [{"_compact": 1}] if o.get("full") else [], color="magenta"),
+    "dir": module(_("Folder"), _("Current folder"), m_dir, ["full", "from_project"],
+                  compact=lambda o: [{"_compact": 1}] if o.get("full") or o.get("from_project") else [],
+                  color="magenta", full=False, from_project=False),
     "branch": module(_("Git branch"), _("Current git branch"), m_branch,
                      compact=levels(1), color="green", join="space"),
     "git_status": module(_("Git status"),
@@ -6841,8 +6978,10 @@ MODULES = {
                          sync=True, stash=True),
     "repo": module(_("Repository"), _("owner/name of the origin remote"),
                    m_repo, compact=levels(1), style="dim"),
-    "worktree": module(_("Worktree"), _("Session worktree"), field("worktree.name", "⎇ {}"),
-                       color="teal"),
+    "worktree": module(_("Worktree"), _("Worktree of the session or the folder"), m_worktree,
+                       ["linked"], color="teal", linked=True),
+    "added_dirs": module(_("Added folders"), _("Folders added with /add-dir"),
+                         m_added_dirs, ["names"], compact=levels(1), style="dim", names=False),
     "pr": module(_("PR"), _("Open PR + review state (clickable)"), m_pr,
                  compact=levels(1), color="blue"),
     # limits
@@ -6855,9 +6994,9 @@ MODULES = {
                        compact=levels(1), color="auto", label=_("7d"), width=20, bar="blocks", pct=True, reset=True,
                        remaining=True, forecast=False, pace="window", format=""),
     "spend": module(_("Spend"), _("Spend vs limit (Claude apps gateway)"),
-                    quota("rate_limits.spend_limit", "%d/%m"), QUOTA_OPTS, quota_shorter, compact=levels(1),
-                    color="auto", label=_("spend"), width=20, bar="blocks", pct=True, reset=True, remaining=False,
-                    format=""),
+                    quota("rate_limits.spend_limit", "%d/%m"), QUOTA_OPTS[:3] + ["amount"] + QUOTA_OPTS[3:],
+                    spend_shorter, compact=levels(1), color="auto", label=_("spend"), width=20, bar="blocks",
+                    pct=True, amount=False, reset=True, remaining=False, format=""),
     # misc
     "clock": module(_("Clock"), _("Current time"), m_clock, ["format"], compact=levels(1), style="dim",
                     format="%H:%M"),
@@ -6885,7 +7024,7 @@ MODULES = {
 # How the last resort cuts an element with "…" (see _cut_to_fit): a name in its middle (feat…forms: its start and
 # its end tell it from the others), a value only once the names and words of its row are cut (a cut number reads
 # as another: 5h 6…), the others at their end (auth refac…).
-for _key in ("dir", "branch", "repo", "worktree", "agent"):
+for _key in ("dir", "added_dirs", "branch", "repo", "worktree", "agent"):
     MODULES[_key]["cut"] = "middle"
 for _key in ("context", "over200k", "tokens", "cache", "cost", "burn", "spent", "trend", "duration", "api_duration",
              "lines", "git_status", "pr", "quota_5h", "quota_7d", "spend", "clock", "version"):
@@ -6897,7 +7036,7 @@ CATEGORIES = [
      ["model", "effort", "thinking", "fast", "output_style", "session", "agent", "vim", "version", "update"]),
     (_("Context & tokens"), ["context", "over200k", "tokens", "cache"]),
     (_("Cost & time"), ["cost", "burn", "spent", "trend", "duration", "api_duration", "clock"]),
-    (_("Project & git"), ["dir", "branch", "git_status", "repo", "worktree", "pr", "lines"]),
+    (_("Project & git"), ["dir", "branch", "git_status", "repo", "worktree", "added_dirs", "pr", "lines"]),
     (_("Limits"), ["quota_5h", "quota_7d", "spend"]),
     (_("Text & layout"), ["text", "cmd", "spacer", "newline", "rule", "sep", "deco"]),
 ]
@@ -6914,7 +7053,8 @@ NEEDS = {
     "trend": _("a few refreshes of the session"),
     "branch": _GIT, "git_status": _GIT,
     "repo": _("a git repository with a remote"),
-    "worktree": _("a session in a worktree"),
+    "worktree": _("a git worktree (a worktree session, git worktree add)"),
+    "added_dirs": _("folders added with /add-dir or --add-dir"),
     "pr": _("an open pull request for the branch"),
     "quota_5h": _("a claude.ai subscription, from the first response"),
     "quota_7d": _("a claude.ai subscription, from the first response"),
@@ -7118,6 +7258,11 @@ OPTS = {
     "sync": (_("Ahead ↑ / behind ↓"), "bool", None),
     "stash": (_("Stash ⚑"), "bool", None),
     "full": (_("Full path"), "bool", None),
+    "from_project": (_("Path from the project folder"), "bool", None),
+    "names": (_("Folder names"), "bool", None),
+    "linked": (_("Any git worktree"), "bool", None),
+    "misses": (_("Cache misses"), "bool", None),
+    "amount": (_("Amount in dollars"), "bool", None),
     "format": (_("Date format (strftime, empty = auto)"), "text", None),
     "text": (_("Text"), "text", None),
     "command": (_("Shell command"), "text", None),
@@ -8048,6 +8193,7 @@ def sample_data():
         "session_id": "sample", "session_name": "auth refactor", "version": "2.1.300",
         "cwd": proj, "model": {"id": "claude-opus-5-5", "display_name": "Opus 5.5"},
         "workspace": {"current_dir": proj, "project_dir": proj,
+                      "added_dirs": [os.path.join(HOME, "code", "shared-lib")],
                       "repo": {"host": "github.com", "owner": "acme", "name": "my-app"}},
         "output_style": {"name": "Explanatory"},
         "cost": {"total_cost_usd": 1.84, "total_duration_ms": 1_520_000, "total_api_duration_ms": 610_000,
@@ -8057,11 +8203,13 @@ def sample_data():
                            "current_usage": {"input_tokens": 1200, "output_tokens": 800,
                                              "cache_creation_input_tokens": 3000, "cache_read_input_tokens": 79_800}},
         "exceeds_200k_tokens": False,
-        "prompt_cache": {"warm": True, "ttl": "1h", "expires_at": n + 2400, "hit_ratio": 0.91},
+        "prompt_cache": {"warm": True, "ttl": "1h", "expires_at": n + 2400, "hit_ratio": 0.91, "requests": 14,
+                         "misses": 2},
         "fast_mode": True, "effort": {"level": "high"}, "thinking": {"enabled": True},
         "rate_limits": {"five_hour": {"used_percentage": 63, "resets_at": n + 7140},
                         "seven_day": {"used_percentage": 27, "resets_at": n + 300_000},
-                        "spend_limit": {"used_percentage": 12, "resets_at": n + 1_500_000}},
+                        "spend_limit": {"used_percentage": 12, "resets_at": n + 1_500_000, "used_usd": 60,
+                                        "limit_usd": 500, "period": "monthly"}},
         "vim": {"mode": "INSERT"}, "agent": {"name": "reviewer"},
         "pr": {"number": 42, "url": "https://github.com/acme/my-app/pull/42", "review_state": "approved"},
         "worktree": {"name": "feature-auth"},
@@ -10649,6 +10797,7 @@ OPT_SHORT = {
     "command": _("Command"), "char": _("Pattern"), "title": _("Title"),
     "title_pos": _("Title position"), "title_color": _("Title color"),
     "symbol": _("Symbol"), "sync": _("Ahead / behind"),
+    "from_project": _("From the project"), "amount": _("Amount"),
     "warn_at": _("Yellow from", context="short"), "crit_at": _("Red from", context="short"),
 }
 
@@ -10682,6 +10831,11 @@ OPT_HELP = {
     "sync": _("Show the commits ahead ↑ and behind ↓ the remote."),
     "stash": _("Show the stashes ⚑."),
     "full": _("The whole path instead of the folder's name."),
+    "from_project": _("The path from the folder Claude Code started in: my-app/src."),
+    "names": _("The names of the folders instead of how many there are."),
+    "linked": _("Also a worktree made with git worktree add, outside a worktree session."),
+    "misses": _("Show how many requests missed the cache."),
+    "amount": _("Show the amount spent and the limit, in dollars: $60/$500."),
     "format": _("A strftime format like %H:%M or %a %d; empty picks one."),
     "text": _("The text it shows."),
     "command": _("A shell command; it gets the session's JSON on stdin, its first line shows."),

@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Elements · ccbar docs</title>
-<meta name="description" content="Elements, in the ccbar docs: the 38 elements, what each shows and all its options.">
+<meta name="description" content="Elements, in the ccbar docs: the 39 elements, what each shows and all its options.">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#101113">
 <link rel="canonical" href="https://ethanvertforest.fr/ccbar/docs/elements.html">
@@ -17,7 +17,7 @@
 <meta property="og:locale" content="en_US">
 <meta property="og:locale:alternate" content="fr_FR">
 <meta property="og:title" content="Elements · ccbar docs">
-<meta property="og:description" content="Elements, in the ccbar docs: the 38 elements, what each shows and all its options.">
+<meta property="og:description" content="Elements, in the ccbar docs: the 39 elements, what each shows and all its options.">
 <meta property="og:url" content="https://ethanvertforest.fr/ccbar/docs/elements.html">
 <meta property="og:image" content="https://ethanvertforest.fr/ccbar/assets/og.png">
 <meta property="og:image:width" content="1200">
@@ -25,7 +25,7 @@
 <meta property="og:image:alt" content="ccbar&#x27;s framed status line, under the title: Build your own Claude Code status line.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Elements · ccbar docs">
-<meta name="twitter:description" content="Elements, in the ccbar docs: the 38 elements, what each shows and all its options.">
+<meta name="twitter:description" content="Elements, in the ccbar docs: the 39 elements, what each shows and all its options.">
 <meta name="twitter:image" content="https://ethanvertforest.fr/ccbar/assets/og.png">
 <meta name="twitter:image:alt" content="ccbar&#x27;s framed status line, under the title: Build your own Claude Code status line.">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
@@ -77,6 +77,7 @@
 <p>The 5-hour and weekly quotas can show a <strong>forecast</strong> at the current pace (usage so far ÷ time elapsed in the window): <code>⚠ full 16:40</code> in red when that pace hits the limit before the reset, otherwise <code>→ 54%</code>, the usage expected at the reset. There is no forecast in the first 10% of a window, where the pace means little.</p>
 <p>That pace is the whole window&#x27;s, so after a quiet start a sudden burst shows late. The <strong>Pace</strong> option (<code>pace</code>) chooses it: <code>window</code> (the default, as above), <code>recent</code> (the pace of the last 30 minutes for the 5-hour quota, the last 3 hours for the weekly one, from the points the <a href="usage.html#trends">usage history</a> keeps for the session, as if it kept going), or <code>sooner</code> (whichever of the two is full first; neither full, the higher at the reset). The recent pace needs 3 points over 10 minutes (5 hours) or an hour (weekly) of the current window, and says nothing while the quota is not growing: <code>recent</code> then shows no forecast, <code>sooner</code> the window&#x27;s. The <a href="usage.html#desktop-alerts">desktop alerts</a> that warn ahead have the same choice.</p>
 <p>The git status element shows <code>●3 ↑1 ↓2 ⚑1</code>: files changed (staged, unstaged or untracked), commits ahead of and behind the upstream branch, and stash entries. Each part can be turned off, and nothing is shown when the tree is clean and in sync. It runs one <code>git status</code> per refresh (and a second command to count the stash, when there is one, with a git older than 2.35), without taking git&#x27;s index lock, and none outside a git repository; when it is shown, the branch element reads the branch from that same command. The branch element alone starts git only when the branch may have changed: ccbar keeps the branch git gave for each folder in <code>~/.config/ccbar/git-branches.json</code>, with the date of the repository&#x27;s <code>HEAD</code> file, and asks again once a checkout changes it (a detached <code>HEAD</code> is asked each time).</p>
+<p>Some of what Claude Code sends shows only when you ask for it. The folder element can show its path from the project folder, the one Claude Code started in, with <strong>Path from the project folder</strong> (<code>from_project</code>): <code>my-app/src/api</code> once a command has moved into <code>src/api</code>, and the folder as usual outside the project. The added folders element counts the folders added with <code>/add-dir</code> or <code>--add-dir</code> (<code>+2 folders</code>), or names them (<code>+shared-lib +docs</code>), and shows nothing when there are none. The worktree element shows the worktree of a worktree session, and otherwise the git worktree the folder is in, made with <code>git worktree add</code>: turn off <strong>Any git worktree</strong> (<code>linked</code>) for the session&#x27;s alone. The prompt cache can add how many requests missed it (<code>2 misses</code>, <code>✗2</code> when the row is narrow): requests that processed again what the cache already held, which costs more. Behind a gateway with a spend limit, the spend element can show the dollars (<code>$60/$500</code>) with <strong>Amount in dollars</strong> (<code>amount</code>); Claude Code sends them about every five minutes, after the percentage, so they can show a little later. The repository element links to the repository&#x27;s page, in terminals that open links.</p>
 <p>Quotas and spend only appear for claude.ai subscribers (or behind a gateway with a spend limit), after the first response of a session. The <code>cmd</code> element runs its command with the session JSON on stdin and shows the first line it prints, so you can display anything.</p>
 <p>The tables below are written from ccbar&#x27;s code by <code>python3 tools/docs.py</code>: option names are the keys of the <a href="commands.html#configuration">config file</a>, and the editor shows the label next to them. An element&#x27;s config only needs the options that differ from the defaults.</p>
 <div class="table" role="region" tabindex="0" aria-label="Table: Element, Name, Shows"><table>
@@ -107,7 +108,8 @@
 <tr><td><a href="#branch"><code>branch</code></a></td><td>Git branch</td><td>Current git branch</td></tr>
 <tr><td><a href="#git_status"><code>git_status</code></a></td><td>Git status</td><td>Changed files ●, ahead ↑ / behind ↓, stash ⚑</td></tr>
 <tr><td><a href="#repo"><code>repo</code></a></td><td>Repository</td><td>owner/name of the origin remote</td></tr>
-<tr><td><a href="#worktree"><code>worktree</code></a></td><td>Worktree</td><td>Session worktree</td></tr>
+<tr><td><a href="#worktree"><code>worktree</code></a></td><td>Worktree</td><td>Worktree of the session or the folder</td></tr>
+<tr><td><a href="#added_dirs"><code>added_dirs</code></a></td><td>Added folders</td><td>Folders added with /add-dir</td></tr>
 <tr><td><a href="#pr"><code>pr</code></a></td><td>PR</td><td>Open PR + review state (clickable)</td></tr>
 <tr><td><a href="#quota_5h"><code>quota_5h</code></a></td><td>5h quota</td><td>5-hour window usage + reset</td></tr>
 <tr><td><a href="#quota_7d"><code>quota_7d</code></a></td><td>Weekly quota</td><td>Weekly usage + reset</td></tr>
@@ -209,6 +211,7 @@
 <div class="table" role="region" tabindex="0" aria-label="Table: Option, In the editor, Value, Default"><table>
 <thead><tr><th>Option</th><th>In the editor</th><th>Value</th><th>Default</th></tr></thead>
 <tbody>
+<tr><td><code>misses</code></td><td>Cache misses</td><td>on / off</td><td>off</td></tr>
 <tr><td><code>show_from</code></td><td>Show from (0 = always)</td><td>a number</td><td><code>0</code></td></tr>
 </tbody>
 </table></div>
@@ -300,7 +303,8 @@
 <div class="table" role="region" tabindex="0" aria-label="Table: Option, In the editor, Value, Default"><table>
 <thead><tr><th>Option</th><th>In the editor</th><th>Value</th><th>Default</th></tr></thead>
 <tbody>
-<tr><td><code>full</code></td><td>Full path</td><td>on / off</td><td>empty</td></tr>
+<tr><td><code>full</code></td><td>Full path</td><td>on / off</td><td>off</td></tr>
+<tr><td><code>from_project</code></td><td>Path from the project folder</td><td>on / off</td><td>off</td></tr>
 </tbody>
 </table></div>
 <p>Its own defaults: <code>color</code> <code>magenta</code>.</p>
@@ -322,8 +326,23 @@
 <p><strong>Repository</strong>: owner/name of the origin remote.</p>
 <p>Its own defaults: <code>style</code> <code>dim</code>.</p>
 <h3 id="worktree">worktree<a class="hash" href="#worktree" aria-label="Link to this section">#</a></h3>
-<p><strong>Worktree</strong>: Session worktree.</p>
+<p><strong>Worktree</strong>: Worktree of the session or the folder.</p>
+<div class="table" role="region" tabindex="0" aria-label="Table: Option, In the editor, Value, Default"><table>
+<thead><tr><th>Option</th><th>In the editor</th><th>Value</th><th>Default</th></tr></thead>
+<tbody>
+<tr><td><code>linked</code></td><td>Any git worktree</td><td>on / off</td><td>on</td></tr>
+</tbody>
+</table></div>
 <p>Its own defaults: <code>color</code> <code>teal</code>.</p>
+<h3 id="added_dirs">added_dirs<a class="hash" href="#added_dirs" aria-label="Link to this section">#</a></h3>
+<p><strong>Added folders</strong>: Folders added with /add-dir.</p>
+<div class="table" role="region" tabindex="0" aria-label="Table: Option, In the editor, Value, Default"><table>
+<thead><tr><th>Option</th><th>In the editor</th><th>Value</th><th>Default</th></tr></thead>
+<tbody>
+<tr><td><code>names</code></td><td>Folder names</td><td>on / off</td><td>off</td></tr>
+</tbody>
+</table></div>
+<p>Its own defaults: <code>style</code> <code>dim</code>.</p>
 <h3 id="pr">pr<a class="hash" href="#pr" aria-label="Link to this section">#</a></h3>
 <p><strong>PR</strong>: Open PR + review state (clickable).</p>
 <p>Its own defaults: <code>color</code> <code>blue</code>.</p>
@@ -373,6 +392,7 @@
 <tr><td><code>width</code></td><td>Width (0 = none / full line)</td><td>a whole number</td><td><code>20</code></td></tr>
 <tr><td><code>bar</code></td><td>Bar style</td><td>one of: <code>blocks</code>, <code>pills</code>, <code>squares</code>, <code>line</code>, <code>dots</code>, <code>braille</code>, <code>ascii</code></td><td><code>blocks</code></td></tr>
 <tr><td><code>pct</code></td><td>Show %</td><td>on / off</td><td>on</td></tr>
+<tr><td><code>amount</code></td><td>Amount in dollars</td><td>on / off</td><td>off</td></tr>
 <tr><td><code>reset</code></td><td>Reset time</td><td>on / off</td><td>on</td></tr>
 <tr><td><code>remaining</code></td><td>Time left</td><td>on / off</td><td>off</td></tr>
 <tr><td><code>format</code></td><td>Date format (strftime, empty = auto)</td><td>text</td><td>empty</td></tr>

@@ -7,7 +7,7 @@ import re
 from . import __version__
 from .helpers import (bar, fmt_duration, fmt_duration_short, fmt_remaining, fmt_tokens, fmt_tokens_short, get,
                       git_branch, git_status, join_spaced, model_forms, text_width)
-from .i18n import _, fmt_date
+from .i18n import _, _n, fmt_date
 from .paths import HOME, REPO, SELF
 from .settings import managed_by
 from .style import RULE_CHARS, SEP_CHARS, seg
@@ -135,7 +135,12 @@ def m_cache(c, o):
     if warm and pc.get("expires_at") and not compact(o):
         txt += f" ({fmt_remaining(pc['expires_at'], c.now)})"
     col = o["color"] if o["color"] != "auto" else ("green" if warm else "gray")
-    return [seg(txt, col, o["style"])]
+    out = [seg(txt, col, o["style"])]
+    misses = pc.get("misses")
+    if o.get("misses") and isinstance(misses, (int, float)) and misses > 0:  # ✗2 when narrow
+        text = f"✗{int(misses)}" if compact(o) else _n("{n} miss", "{n} misses", int(misses))
+        out += [seg(" "), seg(text, "yellow" if o["color"] == "auto" else col, o["style"])]
+    return out
 
 
 def m_cost(c, o):
@@ -188,13 +193,49 @@ def m_version(c, o):
     return None if v in (None, "") else (str(v) if compact(o) else f"v{v}")
 
 
+def from_project(d, project):
+    """The path of folder d from the project folder, the project's name first (my-app/src/api); None when d is
+    not inside it."""
+    if not project:
+        return None
+    try:
+        rel = os.path.relpath(d, project)
+    except ValueError:  # another drive, on Windows
+        return None
+    if rel == os.pardir or rel.startswith(os.pardir + os.sep) or os.path.isabs(rel):
+        return None
+    name = os.path.basename(project.rstrip("/\\")) or project
+    return name if rel == os.curdir else os.path.join(name, rel)
+
+
 def m_dir(c, o):
     d = _current_dir(c)
     if not d:
         return None
+    if o.get("from_project") and not compact(o):
+        path = from_project(d, get(c.d, "workspace.project_dir"))
+        if path:
+            return path
     if o.get("full") and not compact(o):
         return "~" + d[len(HOME):] if d == HOME or d.startswith(HOME + "/") else d
     return os.path.basename(d.rstrip("/")) or d
+
+
+def m_added_dirs(c, o):
+    dirs = get(c.d, "workspace.added_dirs")
+    dirs = [d for d in dirs if isinstance(d, str) and d] if isinstance(dirs, list) else []
+    if not dirs:
+        return None
+    if compact(o) or not o.get("names"):
+        return f"+{len(dirs)}" if compact(o) else _n("+{n} folder", "+{n} folders", len(dirs))
+    return " ".join("+" + (os.path.basename(d.rstrip("/\\")) or d) for d in dirs)
+
+
+def m_worktree(c, o):
+    name = get(c.d, "worktree.name")
+    if name in (None, "") and o.get("linked"):
+        name = get(c.d, "workspace.git_worktree")
+    return None if name in (None, "") else f"⎇ {name}"
 
 
 def uses(cfg, kind):
@@ -255,7 +296,12 @@ def m_repo(c, o):
     owner, name = get(c.d, "workspace.repo.owner"), get(c.d, "workspace.repo.name")
     if not (owner and name):
         return None
-    return str(name) if compact(o) else f"{owner}/{name}"
+    host = get(c.d, "workspace.repo.host")
+    link = f"https://{host}/{owner}/{name}" if isinstance(host, str) and REPO_HOST.fullmatch(host) else None
+    return [seg(str(name) if compact(o) else f"{owner}/{name}", c.color(o["color"]), o["style"], link)]
+
+
+REPO_HOST = re.compile(r"[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+")  # github.com, gitlab.example.org: the repository's page
 
 
 def m_pr(c, o):
@@ -287,6 +333,13 @@ def quota(path, datefmt, key=None):
         if o.get("pct"):
             # padded to 3 digits after a bar, so stacked bars stay aligned
             parts.append([seg(f"{float(p):3.0f}%" if parts else f"{float(p):.0f}%", col, o["style"])])
+        used_usd = get(c.d, path + ".used_usd")
+        if o.get("amount") and isinstance(used_usd, (int, float)):
+            limit = get(c.d, path + ".limit_usd")
+            txt = dollars(used_usd)
+            if isinstance(limit, (int, float)) and not compact(o):
+                txt += "/" + dollars(limit)
+            parts.append([seg(txt, col, o["style"])])
         resets = get(c.d, path + ".resets_at")
         if resets and o.get("reset"):
             fmt = o.get("format") or datefmt
@@ -309,6 +362,12 @@ def quota(path, datefmt, key=None):
             parts.append([seg(f"→ {f[1]:.0f}%", end_color, "" if end_color else "dim")])
         return join_spaced(parts)
     return fn
+
+
+def dollars(v):
+    """$314, $4.20: cents only under $10, where they count."""
+    v = float(v)
+    return f"${v:.0f}" if v >= 10 or v == int(v) else f"${v:.2f}"
 
 
 def short_date_format(fmt):
@@ -448,6 +507,13 @@ def trend_compact(o):
     return ([{"points": max(4, points // 2)}] if points > 4 else []) + [{"show_name": False}]
 
 
+def spend_shorter(o):
+    """The spend limit without its amount in dollars (when the percentage or the bar says how much), then as a
+    quota."""
+    shows = o.get("pct") or int(o.get("width") or 0) > 0
+    return ([{"amount": False}] if o.get("amount") and shows else []) + quota_shorter(o)
+
+
 QUOTA_OPTS = ["width", "bar", "pct", "reset", "remaining", "format"]
 WINDOW_OPTS = QUOTA_OPTS[:5] + ["forecast", "pace"] + QUOTA_OPTS[5:]
 
@@ -485,7 +551,7 @@ MODULES = {
     "tokens": module(_("Tokens in/out"), _("Session token totals"),
                      m_tokens, compact=levels(2), color="blue"),
     "cache": module(_("Prompt cache"), _("Warm/cold, hit ratio, expiry"),
-                    m_cache, compact=levels(2), color="auto"),
+                    m_cache, ["misses"], compact=levels(2), color="auto", misses=False),
     "cost": module(_("Cost"), _("Estimated session cost"), m_cost,
                    compact=levels(1), color="yellow"),
     "burn": module(_("Cost rate"), _("Session cost per hour ($/h)"),
@@ -504,8 +570,9 @@ MODULES = {
                            m_api_duration, compact=levels(1), style="dim"),
     "lines": module(_("Lines +/-"), _("Lines added / removed"), m_lines, compact=levels(1)),
     # workspace
-    "dir": module(_("Folder"), _("Current folder"), m_dir, ["full"],
-                  compact=lambda o: [{"_compact": 1}] if o.get("full") else [], color="magenta"),
+    "dir": module(_("Folder"), _("Current folder"), m_dir, ["full", "from_project"],
+                  compact=lambda o: [{"_compact": 1}] if o.get("full") or o.get("from_project") else [],
+                  color="magenta", full=False, from_project=False),
     "branch": module(_("Git branch"), _("Current git branch"), m_branch,
                      compact=levels(1), color="green", join="space"),
     "git_status": module(_("Git status"),
@@ -514,8 +581,10 @@ MODULES = {
                          sync=True, stash=True),
     "repo": module(_("Repository"), _("owner/name of the origin remote"),
                    m_repo, compact=levels(1), style="dim"),
-    "worktree": module(_("Worktree"), _("Session worktree"), field("worktree.name", "⎇ {}"),
-                       color="teal"),
+    "worktree": module(_("Worktree"), _("Worktree of the session or the folder"), m_worktree,
+                       ["linked"], color="teal", linked=True),
+    "added_dirs": module(_("Added folders"), _("Folders added with /add-dir"),
+                         m_added_dirs, ["names"], compact=levels(1), style="dim", names=False),
     "pr": module(_("PR"), _("Open PR + review state (clickable)"), m_pr,
                  compact=levels(1), color="blue"),
     # limits
@@ -528,9 +597,9 @@ MODULES = {
                        compact=levels(1), color="auto", label=_("7d"), width=20, bar="blocks", pct=True, reset=True,
                        remaining=True, forecast=False, pace="window", format=""),
     "spend": module(_("Spend"), _("Spend vs limit (Claude apps gateway)"),
-                    quota("rate_limits.spend_limit", "%d/%m"), QUOTA_OPTS, quota_shorter, compact=levels(1),
-                    color="auto", label=_("spend"), width=20, bar="blocks", pct=True, reset=True, remaining=False,
-                    format=""),
+                    quota("rate_limits.spend_limit", "%d/%m"), QUOTA_OPTS[:3] + ["amount"] + QUOTA_OPTS[3:],
+                    spend_shorter, compact=levels(1), color="auto", label=_("spend"), width=20, bar="blocks",
+                    pct=True, amount=False, reset=True, remaining=False, format=""),
     # misc
     "clock": module(_("Clock"), _("Current time"), m_clock, ["format"], compact=levels(1), style="dim",
                     format="%H:%M"),
@@ -558,7 +627,7 @@ MODULES = {
 # How the last resort cuts an element with "…" (see _cut_to_fit): a name in its middle (feat…forms: its start and
 # its end tell it from the others), a value only once the names and words of its row are cut (a cut number reads
 # as another: 5h 6…), the others at their end (auth refac…).
-for _key in ("dir", "branch", "repo", "worktree", "agent"):
+for _key in ("dir", "added_dirs", "branch", "repo", "worktree", "agent"):
     MODULES[_key]["cut"] = "middle"
 for _key in ("context", "over200k", "tokens", "cache", "cost", "burn", "spent", "trend", "duration", "api_duration",
              "lines", "git_status", "pr", "quota_5h", "quota_7d", "spend", "clock", "version"):
@@ -570,7 +639,7 @@ CATEGORIES = [
      ["model", "effort", "thinking", "fast", "output_style", "session", "agent", "vim", "version", "update"]),
     (_("Context & tokens"), ["context", "over200k", "tokens", "cache"]),
     (_("Cost & time"), ["cost", "burn", "spent", "trend", "duration", "api_duration", "clock"]),
-    (_("Project & git"), ["dir", "branch", "git_status", "repo", "worktree", "pr", "lines"]),
+    (_("Project & git"), ["dir", "branch", "git_status", "repo", "worktree", "added_dirs", "pr", "lines"]),
     (_("Limits"), ["quota_5h", "quota_7d", "spend"]),
     (_("Text & layout"), ["text", "cmd", "spacer", "newline", "rule", "sep", "deco"]),
 ]
@@ -587,7 +656,8 @@ NEEDS = {
     "trend": _("a few refreshes of the session"),
     "branch": _GIT, "git_status": _GIT,
     "repo": _("a git repository with a remote"),
-    "worktree": _("a session in a worktree"),
+    "worktree": _("a git worktree (a worktree session, git worktree add)"),
+    "added_dirs": _("folders added with /add-dir or --add-dir"),
     "pr": _("an open pull request for the branch"),
     "quota_5h": _("a claude.ai subscription, from the first response"),
     "quota_7d": _("a claude.ai subscription, from the first response"),

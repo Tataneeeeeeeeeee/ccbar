@@ -59,6 +59,13 @@ class Checks(unittest.TestCase):
     def test_no_status_line(self):
         self.assertEqual(e2e.check(["", "❯", ""], self.raw, self.ccbar), ["ccbar's status line is not on the screen"])
 
+    def test_key_tree_leaves_the_values_out(self):
+        data = {"cwd": "/home/someone", "cost": {"total_cost_usd": 1.5}, "workspace": {"added_dirs": ["/x"]},
+                "fast_mode": False, "context_window": {"current_usage": None}, "effort": {}}
+        self.assertEqual(e2e.key_tree(data), ["context_window.current_usage: null", "cost.total_cost_usd: number",
+                                              "cwd: string", "effort: {}", "fast_mode: bool",
+                                              "workspace.added_dirs: list of 1"])
+
     def test_claude_code_starts_clean(self):
         env, work, _ccbar = e2e.setup(os.path.join(self.tmp, "again"))
         self.assertEqual(env["ANTHROPIC_BASE_URL"], "http://127.0.0.1:9")  # nothing leaves the machine
