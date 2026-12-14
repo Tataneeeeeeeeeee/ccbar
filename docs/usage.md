@@ -2,7 +2,7 @@
 
 # Usage, budgets and alerts
 
-ccbar keeps a small history of what your sessions cost (`~/.config/ccbar/history.json`): the elements below read it, and so does `ccbar usage`.
+ccbar keeps a small history of what your sessions cost (`~/.config/ccbar/history.json`): the elements below read it, and so do `ccbar usage` and [`ccbar stats`](#the-last-days-ccbar-stats).
 
 ## In the editor
 
@@ -25,6 +25,29 @@ The mouse works too: a click picks a tab or a row, the wheel moves, a click on `
 ## Per project, per model, and the history
 
 With **Sessions: this project**, Spent counts only the sessions started in the same folder as the current one (Claude Code's project folder): `project today $3.20`. `ccbar usage --projects` lists today, this week and this month per project, the most expensive first. **This model** counts what went to the model the session runs (`Opus 5.5 today $8.20`; a session that switches model sends what follows to the new one), and `ccbar usage --models` lists them the same way. `ccbar usage --csv > usage.csv` exports every day the history keeps (`date,scope,name,cost`: the day's total as `all`, then each `project` and `model`) for a spreadsheet or a chart.
+
+## The last days: ccbar stats
+
+`ccbar stats` sums up the last 7 days in the terminal, in 80 columns: what each day cost, with a bar, the highest 5-hour and weekly quota of the day, and how long your sessions were active; then the total and the averages, the quota peaks and how many times the 5-hour limit was reached, the number of sessions, and the 24 hours of the day in one row, darker where you work most.
+
+![ccbar stats](screenshots/stats.png)
+
+```sh
+ccbar stats              # the last 7 days
+ccbar stats --days 30    # the last 30 (up to 90)
+ccbar stats --json       # the same numbers, for a script
+ccbar stats --no-color   # without colors (NO_COLOR too); the ASCII mode applies, as everywhere
+```
+
+`--json` prints `from` and `to`, `days` (for each day: `date`, `cost`, `quota_5h_peak` and `quota_7d_peak` in % or `null`, `limit_5h_reached`, `sessions`, `active_minutes`, and `hours`: the active minutes of each hour from midnight), `hours` (the same over all the days), `total` and `recording_since`.
+
+**What it reads.** The cost of each day is the one Spent and `ccbar usage` show. The rest is noted by the same renders, from ccbar 2.8 on, in the same file (the `stats` part of `history.json`), for the last 90 days. For each day: the highest 5-hour and weekly quota Claude Code sent, each 5-hour window that reached 100% (once, however many renders and sessions saw it), the sessions that spent something that day, and per hour of the day the minutes in which at least one session spent something. A minute counts once, whatever the number of sessions, and a session left open, which Claude Code only refreshes, is not active. It adds no write to the render (ccbar notes it in the history it writes anyway), a few hundred bytes a day, under 60 KB in all; days older than 90 go. Days are your local days, as for Spent, and the hour that comes twice when the clock goes back counts in one hour. Days from before ccbar noted all this show their cost only, and the report says since when the rest is there; with no history at all, it says that recording starts now.
+
+**Accounts.** Claude Code does not tell ccbar which account a session uses, so one history holds them all: with two accounts on one machine, the costs add up and the quota peaks are the higher of the two. To keep them apart, give each account's Claude Code its own `CCBAR_HOME` (a config of its own, too).
+
+**Older days.** ccbar does not fill the stats in from Claude Code's transcripts (`~/.claude/projects/`): they hold the tokens of each message but no cost (it would take a price list, which goes out of date and would not match what Claude Code counted) and no quota, their format is Claude Code's own and changes without notice, and Claude Code deletes them after 30 days by default.
+
+**Backups.** `ccbar backup --history` keeps the cost of each day, not these stats: they tell when you work, and the quotas are this machine's account's.
 
 ## Budgets
 

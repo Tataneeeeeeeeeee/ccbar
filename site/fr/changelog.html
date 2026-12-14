@@ -114,6 +114,13 @@ Settings › Alerts, <code>alert_reset</code>: 90% by default, 0 = off), the des
 that waits for the reset in the background (<code>ccbar reset-wait</code>, on Linux, macOS and Windows), and the first status
 line drawn after the reset sends it if that ccbar could not (a restart): once per window, whatever the number of
 sessions, and never more than 15 minutes late. Only when the desktop alerts are on.</li>
+<li><strong><code>ccbar stats</code>: the last days at a glance.</strong> A report in 80 columns: a bar of what each day cost, the highest
+5-hour and weekly quota of each day, how long sessions were active, then the total and averages, the quota peaks
+and how many times the 5-hour limit was reached, the number of sessions and the 24 hours of the day in one shaded
+row. <code>--days N</code> (up to 90), <code>--json</code> for scripts, <code>--no-color</code>; the ASCII mode and the language apply. The costs
+come from the usage history as before; the rest is noted from now on, by the renders that note the costs, in the
+same file (<code>history.json</code>, its <code>stats</code> part: a few hundred bytes a day, 90 days kept, no extra write at render
+time). Days before show their cost only. It is not part of <code>ccbar backup --history</code>.</li>
 </ul>
 <h2 id="270---2026-12-12"><a href="https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.6.2...v2.7.0" rel="noopener">2.7.0</a> - 2026-12-12<a class="hash" href="#270---2026-12-12" aria-label="Lien vers cette section">#</a></h2>
 <p>The quota forecasts and the alerts that warn ahead can follow your recent pace, so a sudden burst shows early;

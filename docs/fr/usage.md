@@ -1,9 +1,9 @@
-<!-- translated from docs/usage.md: source 4207de2af7ab -->
+<!-- translated from docs/usage.md: source 108e6629199c -->
 [ccbar](../../README.fr.md) · [Docs](README.md) · [English](../usage.md)
 
 # Usage, budgets et alertes
 
-ccbar garde un petit historique de ce que coûtent tes sessions (`~/.config/ccbar/history.json`) : les éléments ci-dessous le lisent, et `ccbar usage` aussi.
+ccbar garde un petit historique de ce que coûtent tes sessions (`~/.config/ccbar/history.json`) : les éléments ci-dessous le lisent, et `ccbar usage` et [`ccbar stats`](#les-derniers-jours--ccbar-stats) aussi.
 
 ## Dans l'éditeur
 
@@ -26,6 +26,29 @@ La souris marche aussi : un clic choisit un onglet ou une rangée, la molette fa
 ## Par projet, par modèle, et l'historique
 
 Avec **Sessions : ce projet**, Dépensé ne compte que les sessions lancées dans le même dossier que celle en cours (le dossier de projet de Claude Code) : `projet aujourd'hui $3.20`. `ccbar usage --projects` liste aujourd'hui, cette semaine et ce mois par projet, le plus cher en premier. **Ce modèle** compte ce qui est allé au modèle qu'utilise la session (`Opus 5.5 aujourd'hui $8.20` ; une session qui change de modèle envoie la suite au nouveau), et `ccbar usage --models` les liste de la même façon. `ccbar usage --csv > usage.csv` exporte chaque jour que garde l'historique (`date,scope,name,cost` : le total du jour en `all`, puis chaque `project` et chaque `model`) pour un tableur ou un graphique.
+
+## Les derniers jours : ccbar stats
+
+`ccbar stats` résume les 7 derniers jours dans le terminal, en 80 colonnes : ce que chaque jour a coûté, avec une barre, le plus haut quota 5h et semaine du jour, et combien de temps tes sessions ont été actives ; puis le total et les moyennes, les pics des quotas et combien de fois la limite de 5 heures a été atteinte, le nombre de sessions, et les 24 heures de la journée sur une rangée, plus sombre là où tu travailles le plus.
+
+![ccbar stats](../screenshots/stats.png)
+
+```sh
+ccbar stats              # les 7 derniers jours
+ccbar stats --days 30    # les 30 derniers (jusqu'à 90)
+ccbar stats --json       # les mêmes chiffres, pour un script
+ccbar stats --no-color   # sans couleurs (NO_COLOR aussi) ; le mode ASCII s'applique, comme partout
+```
+
+`--json` affiche `from` et `to`, `days` (pour chaque jour : `date`, `cost`, `quota_5h_peak` et `quota_7d_peak` en % ou `null`, `limit_5h_reached`, `sessions`, `active_minutes`, et `hours` : les minutes actives de chaque heure depuis minuit), `hours` (la même chose sur tous les jours), `total` et `recording_since`.
+
+**Ce qu'il lit.** Le coût de chaque jour est celui que montrent Dépensé et `ccbar usage`. Le reste est noté par les mêmes rendus, à partir de ccbar 2.8, dans le même fichier (la partie `stats` de `history.json`), pour les 90 derniers jours. Pour chaque jour : le plus haut quota 5h et semaine envoyé par Claude Code, chaque fenêtre de 5 heures qui a atteint 100 % (une fois, quel que soit le nombre de rendus et de sessions qui l'ont vue), les sessions qui ont dépensé quelque chose ce jour-là, et pour chaque heure de la journée les minutes où au moins une session a dépensé quelque chose. Une minute compte une fois, quel que soit le nombre de sessions, et une session laissée ouverte, que Claude Code ne fait que rafraîchir, n'est pas active. Ça n'ajoute aucune écriture au rendu (ccbar le note dans l'historique qu'il écrit de toute façon), quelques centaines d'octets par jour, moins de 60 Ko en tout ; les jours de plus de 90 jours s'en vont. Les jours sont tes jours locaux, comme pour Dépensé, et l'heure qui revient deux fois quand on recule l'horloge compte dans une seule heure. Les jours d'avant que ccbar note tout ça ne montrent que leur coût, et le rapport dit depuis quand le reste est là ; sans aucun historique, il dit que l'enregistrement commence maintenant.
+
+**Comptes.** Claude Code ne dit pas à ccbar quel compte utilise une session, donc un seul historique les contient tous : avec deux comptes sur une même machine, les coûts s'additionnent et les pics des quotas sont le plus haut des deux. Pour les garder à part, donne au Claude Code de chaque compte son propre `CCBAR_HOME` (avec sa propre config, du coup).
+
+**Les jours plus anciens.** ccbar ne remplit pas les stats à partir des transcriptions de Claude Code (`~/.claude/projects/`) : elles contiennent les tokens de chaque message mais pas de coût (il faudrait une liste de prix, qui se périme et ne correspondrait pas à ce que Claude Code a compté) ni de quota, leur format est propre à Claude Code et change sans prévenir, et Claude Code les supprime au bout de 30 jours par défaut.
+
+**Sauvegardes.** `ccbar backup --history` garde le coût de chaque jour, pas ces stats : elles disent quand tu travailles, et les quotas sont ceux du compte de cette machine.
 
 ## Budgets
 

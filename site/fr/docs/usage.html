@@ -73,7 +73,7 @@
 <article class="prose">
 <p class="crumb"><a href="index.html">docs</a> / usage</p>
 <h1 id="usage-budgets-et-alertes">Usage, budgets et alertes<a class="hash" href="#usage-budgets-et-alertes" aria-label="Lien vers cette section">#</a></h1>
-<p>ccbar garde un petit historique de ce que coûtent tes sessions (<code>~/.config/ccbar/history.json</code>) : les éléments ci-dessous le lisent, et <code>ccbar usage</code> aussi.</p>
+<p>ccbar garde un petit historique de ce que coûtent tes sessions (<code>~/.config/ccbar/history.json</code>) : les éléments ci-dessous le lisent, et <code>ccbar usage</code> et <a href="#les-derniers-jours--ccbar-stats"><code>ccbar stats</code></a> aussi.</p>
 <h2 id="dans-léditeur">Dans l&#x27;éditeur<a class="hash" href="#dans-léditeur" aria-label="Lien vers cette section">#</a></h2>
 <p>Appuie sur <code>$</code> dans l&#x27;éditeur pour la vue Usage, un écran à part entière :</p>
 <ul>
@@ -89,6 +89,18 @@
 <p><strong>Dépensé</strong> additionne toutes les sessions, pas seulement celle en cours : chaque fois que Claude Code fait le rendu de la status line, ccbar note ce que la session a dépensé depuis son rendu précédent et l&#x27;ajoute à ce jour-là (sans risque avec des sessions qui tournent côte à côte). Périodes : aujourd&#x27;hui, cette semaine (depuis lundi), les 7 derniers jours, ce mois. Le compte commence le jour où tu utilises un ccbar qui l&#x27;a. <code>ccbar usage</code> affiche les totaux par jour des 4 dernières semaines (<code>ccbar usage 8</code> pour 8).</p>
 <h2 id="par-projet-par-modèle-et-lhistorique">Par projet, par modèle, et l&#x27;historique<a class="hash" href="#par-projet-par-modèle-et-lhistorique" aria-label="Lien vers cette section">#</a></h2>
 <p>Avec <strong>Sessions : ce projet</strong>, Dépensé ne compte que les sessions lancées dans le même dossier que celle en cours (le dossier de projet de Claude Code) : <code>projet aujourd&#x27;hui $3.20</code>. <code>ccbar usage --projects</code> liste aujourd&#x27;hui, cette semaine et ce mois par projet, le plus cher en premier. <strong>Ce modèle</strong> compte ce qui est allé au modèle qu&#x27;utilise la session (<code>Opus 5.5 aujourd&#x27;hui $8.20</code> ; une session qui change de modèle envoie la suite au nouveau), et <code>ccbar usage --models</code> les liste de la même façon. <code>ccbar usage --csv &gt; usage.csv</code> exporte chaque jour que garde l&#x27;historique (<code>date,scope,name,cost</code> : le total du jour en <code>all</code>, puis chaque <code>project</code> et chaque <code>model</code>) pour un tableur ou un graphique.</p>
+<h2 id="les-derniers-jours--ccbar-stats">Les derniers jours : ccbar stats<a class="hash" href="#les-derniers-jours--ccbar-stats" aria-label="Lien vers cette section">#</a></h2>
+<p><code>ccbar stats</code> résume les 7 derniers jours dans le terminal, en 80 colonnes : ce que chaque jour a coûté, avec une barre, le plus haut quota 5h et semaine du jour, et combien de temps tes sessions ont été actives ; puis le total et les moyennes, les pics des quotas et combien de fois la limite de 5 heures a été atteinte, le nombre de sessions, et les 24 heures de la journée sur une rangée, plus sombre là où tu travailles le plus.</p>
+<p class="shot"><img src="../../docs/screenshots/stats.png" alt="ccbar stats" width="1528" height="1048" loading="lazy"></p>
+<div class="copyable"><pre tabindex="0"><code class="language-sh">ccbar stats              # les 7 derniers jours
+ccbar stats --days 30    # les 30 derniers (jusqu&#x27;à 90)
+ccbar stats --json       # les mêmes chiffres, pour un script
+ccbar stats --no-color   # sans couleurs (NO_COLOR aussi) ; le mode ASCII s&#x27;applique, comme partout</code></pre><button type="button" class="copy" aria-label="Copier le code" lang="fr" hidden>copier</button></div>
+<p><code>--json</code> affiche <code>from</code> et <code>to</code>, <code>days</code> (pour chaque jour : <code>date</code>, <code>cost</code>, <code>quota_5h_peak</code> et <code>quota_7d_peak</code> en % ou <code>null</code>, <code>limit_5h_reached</code>, <code>sessions</code>, <code>active_minutes</code>, et <code>hours</code> : les minutes actives de chaque heure depuis minuit), <code>hours</code> (la même chose sur tous les jours), <code>total</code> et <code>recording_since</code>.</p>
+<p><strong>Ce qu&#x27;il lit.</strong> Le coût de chaque jour est celui que montrent Dépensé et <code>ccbar usage</code>. Le reste est noté par les mêmes rendus, à partir de ccbar 2.8, dans le même fichier (la partie <code>stats</code> de <code>history.json</code>), pour les 90 derniers jours. Pour chaque jour : le plus haut quota 5h et semaine envoyé par Claude Code, chaque fenêtre de 5 heures qui a atteint 100 % (une fois, quel que soit le nombre de rendus et de sessions qui l&#x27;ont vue), les sessions qui ont dépensé quelque chose ce jour-là, et pour chaque heure de la journée les minutes où au moins une session a dépensé quelque chose. Une minute compte une fois, quel que soit le nombre de sessions, et une session laissée ouverte, que Claude Code ne fait que rafraîchir, n&#x27;est pas active. Ça n&#x27;ajoute aucune écriture au rendu (ccbar le note dans l&#x27;historique qu&#x27;il écrit de toute façon), quelques centaines d&#x27;octets par jour, moins de 60 Ko en tout ; les jours de plus de 90 jours s&#x27;en vont. Les jours sont tes jours locaux, comme pour Dépensé, et l&#x27;heure qui revient deux fois quand on recule l&#x27;horloge compte dans une seule heure. Les jours d&#x27;avant que ccbar note tout ça ne montrent que leur coût, et le rapport dit depuis quand le reste est là ; sans aucun historique, il dit que l&#x27;enregistrement commence maintenant.</p>
+<p><strong>Comptes.</strong> Claude Code ne dit pas à ccbar quel compte utilise une session, donc un seul historique les contient tous : avec deux comptes sur une même machine, les coûts s&#x27;additionnent et les pics des quotas sont le plus haut des deux. Pour les garder à part, donne au Claude Code de chaque compte son propre <code>CCBAR_HOME</code> (avec sa propre config, du coup).</p>
+<p><strong>Les jours plus anciens.</strong> ccbar ne remplit pas les stats à partir des transcriptions de Claude Code (<code>~/.claude/projects/</code>) : elles contiennent les tokens de chaque message mais pas de coût (il faudrait une liste de prix, qui se périme et ne correspondrait pas à ce que Claude Code a compté) ni de quota, leur format est propre à Claude Code et change sans prévenir, et Claude Code les supprime au bout de 30 jours par défaut.</p>
+<p><strong>Sauvegardes.</strong> <code>ccbar backup --history</code> garde le coût de chaque jour, pas ces stats : elles disent quand tu travailles, et les quotas sont ceux du compte de cette machine.</p>
 <h2 id="budgets">Budgets<a class="hash" href="#budgets" aria-label="Lien vers cette section">#</a></h2>
 <p>Règle un <strong>budget</strong> dans les réglages (<code>g</code>, le groupe Budgets : Jour, Semaine, Mois ; les 7 derniers jours utilisent celui de la semaine) et Dépensé montre combien il en est parti : <code>aujourd&#x27;hui $12.40/$20 ██████░░░░ 62%</code>, en vert, jaune ou rouge comme les quotas. Sa <strong>prévision</strong> marche comme la leur, d&#x27;après ce qui a été dépensé depuis le début de la période : <code>→ $28</code> à la fin de celle-ci, ou <code>⚠ budget 16:40</code> en rouge quand le rythme dépasse le budget avant. Les budgets valent pour toutes les sessions : un Dépensé limité à ce projet n&#x27;affiche pas de barre.</p>
 <h2 id="alertes-bureau">Alertes bureau<a class="hash" href="#alertes-bureau" aria-label="Lien vers cette section">#</a></h2>
@@ -109,6 +121,7 @@
 <li class="l2"><a href="#dans-léditeur">Dans l&#x27;éditeur</a></li>
 <li class="l2"><a href="#ce-que-tu-as-dépensé">Ce que tu as dépensé</a></li>
 <li class="l2"><a href="#par-projet-par-modèle-et-lhistorique">Par projet, par modèle, et l&#x27;historique</a></li>
+<li class="l2"><a href="#les-derniers-jours--ccbar-stats">Les derniers jours : ccbar stats</a></li>
 <li class="l2"><a href="#budgets">Budgets</a></li>
 <li class="l2"><a href="#alertes-bureau">Alertes bureau</a></li>
 <li class="l2"><a href="#tendances">Tendances</a></li>
@@ -117,6 +130,7 @@
 </aside>
 </div>
 </main>
+<p class="sr-only" id="copy-status" role="status" aria-live="polite" data-copied="copié" data-copied-status="Copié dans le presse-papiers" data-copy-failed="sélectionné" data-copy-failed-status="Copie impossible : le texte est sélectionné, copie-le avec le clavier"></p>
 <footer class="foot">
 <div class="wrap foot-in">
 <span>ccbar 2.7.0 · <a href="https://github.com/Tataneeeeeeeeeee/ccbar/blob/main/LICENSE" rel="noopener">MIT</a></span>
