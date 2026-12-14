@@ -30,6 +30,15 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
   come from the usage history as before; the rest is noted from now on, by the renders that note the costs, in the
   same file (`history.json`, its `stats` part: a few hundred bytes a day, 90 days kept, no extra write at render
   time). Days before show their cost only. It is not part of `ccbar backup --history`.
+- **More of what Claude Code sends, shown.** A new element, **Added folders** (`added_dirs`): the folders added
+  with `/add-dir` or `--add-dir`, counted (`+2 folders`) or named (`+shared-lib +docs`, option `names`), hidden
+  when there are none. The folder element can show its path from the project folder Claude Code started in
+  (`my-app/src/api`, option `from_project`). The worktree element also shows the git worktree the folder is in,
+  outside a worktree session (option `linked`, on). The prompt cache can show how many requests missed it
+  (`2 misses`, option `misses`), and the spend limit its dollars (`$60/$500`, option `amount`). The repository
+  element links to the repository's page. New options are off but `linked`; existing layouts render as before
+  but in a linked git worktree. The Claude Code check prints the keys of the JSON it gets (not their values), from
+  a linked worktree with an added folder.
 
 ## [2.7.0] - 2026-12-12
 

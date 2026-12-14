@@ -1,4 +1,4 @@
-<!-- translated from docs/elements.md: source c0480c362a01 -->
+<!-- translated from docs/elements.md: source 9acafe3dc428 -->
 [ccbar](../../README.fr.md) · [Docs](README.md) · [English](../elements.md)
 
 # Éléments
@@ -10,6 +10,8 @@ Les quotas 5h et semaine peuvent afficher une **prévision** au rythme actuel (l
 Ce rythme est celui de toute la fenêtre : après un début calme, un emballement soudain se voit tard. L'option **Rythme** (`pace`) le choisit : `window` (par défaut, comme ci-dessus), `recent` (le rythme des 30 dernières minutes pour le quota 5h, des 3 dernières heures pour celui de la semaine, d'après les points que l'[historique d'usage](usage.md#tendances) garde pour la session, comme s'il continuait), ou `sooner` (celui des deux qui est plein le plus tôt ; si aucun ne l'est, le plus haut au reset). Le rythme récent demande 3 points sur 10 minutes (5h) ou une heure (semaine) de la fenêtre en cours, et ne dit rien tant que le quota ne monte pas : `recent` n'affiche alors pas de prévision, `sooner` celle de la fenêtre. Les [alertes bureau](usage.md#alertes-bureau) qui préviennent à l'avance ont le même choix.
 
 L'élément Statut git affiche `●3 ↑1 ↓2 ⚑1` : les fichiers modifiés (indexés, non indexés ou non suivis), les commits d'avance et de retard sur la branche amont, et les entrées du stash. Chaque partie peut être désactivée, et rien ne s'affiche quand l'arbre est propre et synchronisé. Il lance `git status` au plus toutes les 2 secondes, sans prendre le verrou d'index de git ; quand il est affiché, l'élément Branche git lit la branche dans cette même commande.
+
+Une partie de ce qu'envoie Claude Code ne s'affiche que si tu le demandes. L'élément Dossier peut afficher son chemin depuis le dossier du projet, celui où Claude Code a démarré, avec **Chemin depuis le dossier du projet** (`from_project`) : `my-app/src/api` une fois qu'une commande est allée dans `src/api`, et le dossier comme d'habitude hors du projet. L'élément Dossiers ajoutés compte les dossiers ajoutés par `/add-dir` ou `--add-dir` (`+2 dossiers`), ou les nomme (`+shared-lib +docs`), et n'affiche rien quand il n'y en a pas. L'élément Worktree affiche le worktree d'une session worktree, et sinon le worktree git où est le dossier, créé par `git worktree add` : désactive **Tout worktree git** (`linked`) pour celui de la session seulement. Le cache de prompt peut ajouter combien de requêtes l'ont raté (`2 ratés`, `✗2` quand la ligne est étroite) : des requêtes qui ont retraité ce que le cache avait déjà, ce qui coûte plus. Derrière une gateway avec une limite de dépense, l'élément Budget peut afficher les dollars (`$60/$500`) avec **Montant en dollars** (`amount`) ; Claude Code les envoie environ toutes les cinq minutes, après le pourcentage, donc ils peuvent apparaître un peu plus tard. L'élément Dépôt est un lien vers la page du dépôt, dans les terminaux qui ouvrent les liens.
 
 Les quotas et la dépense n'apparaissent que pour les abonnés claude.ai (ou derrière une gateway avec une limite de dépense), après la première réponse d'une session. L'élément `cmd` lance sa commande avec le JSON de la session sur stdin et affiche la première ligne qu'elle écrit, donc tu peux afficher n'importe quoi.
 
@@ -43,7 +45,8 @@ Les tableaux ci-dessous sont écrits à partir du code de ccbar par `python3 too
 | [`branch`](#branch) | Branche git | Branche git courante |
 | [`git_status`](#git_status) | Statut git | Fichiers modifiés ●, avance ↑ / retard ↓, stash ⚑ |
 | [`repo`](#repo) | Dépôt | owner/nom du dépôt (remote origin) |
-| [`worktree`](#worktree) | Worktree | Worktree de la session |
+| [`worktree`](#worktree) | Worktree | Worktree de la session ou du dossier |
+| [`added_dirs`](#added_dirs) | Dossiers ajoutés | Dossiers ajoutés par /add-dir |
 | [`pr`](#pr) | PR | PR ouverte + état de review (cliquable) |
 | [`quota_5h`](#quota_5h) | Quota 5h | Usage de la fenêtre de 5h + reset |
 | [`quota_7d`](#quota_7d) | Quota semaine | Usage hebdomadaire + reset |
@@ -177,6 +180,7 @@ Ses valeurs par défaut : `color` `blue`.
 
 | Option | Dans l'éditeur | Valeur | Par défaut |
 | --- | --- | --- | --- |
+| `misses` | Ratés du cache | oui / non | non |
 | `show_from` | Afficher à partir de (0 = toujours) | un nombre | `0` |
 
 Ses valeurs par défaut : `color` `auto`.
@@ -275,7 +279,8 @@ Ses valeurs par défaut : `style` `dim`.
 
 | Option | Dans l'éditeur | Valeur | Par défaut |
 | --- | --- | --- | --- |
-| `full` | Chemin complet | oui / non | vide |
+| `full` | Chemin complet | oui / non | non |
+| `from_project` | Chemin depuis le dossier du projet | oui / non | non |
 
 Ses valeurs par défaut : `color` `magenta`.
 
@@ -305,9 +310,23 @@ Ses valeurs par défaut : `style` `dim`.
 
 ### worktree
 
-**Worktree** : Worktree de la session.
+**Worktree** : Worktree de la session ou du dossier.
+
+| Option | Dans l'éditeur | Valeur | Par défaut |
+| --- | --- | --- | --- |
+| `linked` | Tout worktree git | oui / non | oui |
 
 Ses valeurs par défaut : `color` `teal`.
+
+### added_dirs
+
+**Dossiers ajoutés** : Dossiers ajoutés par /add-dir.
+
+| Option | Dans l'éditeur | Valeur | Par défaut |
+| --- | --- | --- | --- |
+| `names` | Noms des dossiers | oui / non | non |
+
+Ses valeurs par défaut : `style` `dim`.
 
 ### pr
 
@@ -364,6 +383,7 @@ Ses valeurs par défaut : `color` `auto`, `label` `7j`.
 | `width` | Largeur (0 = aucune / toute la ligne) | un nombre entier | `20` |
 | `bar` | Style de barre | au choix : `blocks`, `pills`, `squares`, `line`, `dots`, `braille`, `ascii` | `blocks` |
 | `pct` | Afficher le % | oui / non | oui |
+| `amount` | Montant en dollars | oui / non | non |
 | `reset` | Heure de reset | oui / non | oui |
 | `remaining` | Temps restant | oui / non | non |
 | `format` | Format de date (strftime, vide = auto) | du texte | vide |

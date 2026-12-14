@@ -517,7 +517,8 @@ class Checks(unittest.TestCase):
         layouts = dict(ccbar.BUILTIN_PRESETS)
         layouts["every element"] = {"lines": [{"left": [dict(item, type=key)]} for key in ccbar.MODULES if key != "cmd"
                                               for item in ([{"period": p} for p in ccbar.PERIODS] if key == "spent"
-                                                           else [{"show_name": True, "how": True, "forecast": True}])]}
+                                                           else [{"show_name": True, "how": True, "forecast": True,
+                                                                  "misses": True, "amount": True}])]}
         variants = [{"effort": {"level": level}, "pr": {"number": 7, "review_state": state}}
                     for level, state in zip(("low", "medium", "high", "xhigh", "max"),
                                             ("draft", "approved", "changes_requested", "pending", "draft"))]

@@ -1,0 +1,34 @@
+Opus 5.5
+high
+thinking
+fast
+Explanatory
+auth refactor
+@reviewer
+INSERT
+v2.1.300
+▰▰▱▱▱ 42% 84.0k/200.0k → full ~38 min
+in 152.3k out 9.9k
+cache warm 91% (40m) 2 misses
+$1.84
+$4.36/h
+today $12.40 → $21
+ctx ▁▁▂▂▂▂▃▃▃▃▄▄ 42%
+25m20s
+api 10m10s
++156/-23
+my-app
+main
+●3 ↑1 ⚑1
+acme/my-app
+⎇ feature-auth
++shared-lib
+PR #42 ✓
+5h █████████████░░░░░░░  63% ↻ 15:59 (in 1h59) ⚠ full 15:46
+7d █████░░░░░░░░░░░░░░░  27% ↻ Sun 01h (in 3d11h) → 54%
+spend ██░░░░░░░░░░░░░░░░░░  12% $60/$500 ↻ 19/12 (in 17d8h)
+✻
+⠀
+──────────────────────────────────────────────────────────────────────────────────────────
+⠀│ 
+✻

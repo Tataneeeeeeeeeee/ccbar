@@ -119,6 +119,15 @@ row. <code>--days N</code> (up to 90), <code>--json</code> for scripts, <code>--
 come from the usage history as before; the rest is noted from now on, by the renders that note the costs, in the
 same file (<code>history.json</code>, its <code>stats</code> part: a few hundred bytes a day, 90 days kept, no extra write at render
 time). Days before show their cost only. It is not part of <code>ccbar backup --history</code>.</li>
+<li><strong>More of what Claude Code sends, shown.</strong> A new element, <strong>Added folders</strong> (<code>added_dirs</code>): the folders added
+with <code>/add-dir</code> or <code>--add-dir</code>, counted (<code>+2 folders</code>) or named (<code>+shared-lib +docs</code>, option <code>names</code>), hidden
+when there are none. The folder element can show its path from the project folder Claude Code started in
+(<code>my-app/src/api</code>, option <code>from_project</code>). The worktree element also shows the git worktree the folder is in,
+outside a worktree session (option <code>linked</code>, on). The prompt cache can show how many requests missed it
+(<code>2 misses</code>, option <code>misses</code>), and the spend limit its dollars (<code>$60/$500</code>, option <code>amount</code>). The repository
+element links to the repository&#x27;s page. New options are off but <code>linked</code>; existing layouts render as before
+but in a linked git worktree. The Claude Code check prints the keys of the JSON it gets (not their values), from
+a linked worktree with an added folder.</li>
 </ul>
 <h2 id="270---2026-12-12"><a href="https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.6.2...v2.7.0" rel="noopener">2.7.0</a> - 2026-12-12<a class="hash" href="#270---2026-12-12" aria-label="Link to this section">#</a></h2>
 <p>The quota forecasts and the alerts that warn ahead can follow your recent pace, so a sudden burst shows early;
