@@ -27,6 +27,8 @@ Usage:
   ccbar trust [FILE]    let a project's .ccbar.json run its commands
   ccbar edit [FILE]     open the editor on a layout file (default: this project's .ccbar.json)
   ccbar usage           what your sessions cost, day by day (--projects, --models, --csv)
+  ccbar stats           the last 7 days: cost per day, quota peaks, busiest hours
+                        (--days N: the last N days, up to 90 · --json · --no-color)
   ccbar backup [FILE]   save your config, presets and themes in one file, to move them to another machine
                         (--history: your usage too)
   ccbar restore FILE    put a backup back, after showing what it changes (--undo: take the last restore back)
@@ -159,6 +161,7 @@ class German(English):
             "{name} passed: ${value} of {budget}": "{name} überschritten: ${value} von {budget}",
             "Context full in ~{time} at this pace ({pct}% now)":
                 "Kontext voll in ~{time} bei diesem Tempo (jetzt {pct} %)",
+            "{name} available again: it reset at {when}": "{name} wieder verfügbar: Reset um {when}",
 
             # src/ccbar/backup.py
             "preset '{name}'": "Preset „{name}“",
@@ -382,6 +385,8 @@ class German(English):
             "Alert when a quota reaches (%)": "Alarm, wenn ein Limit erreicht (%)",
             "Warn ahead of time (min, 0 = off)": "Vorwarnung (Min., 0 = aus)",
             "Pace for warning ahead": "Tempo der Vorwarnung",
+            "Alert when a quota is back after (%, 0 = off)":
+                "Alarm, wenn ein Limit zurück ist, ab (%, 0 = aus)",
             "ASCII only (terminals without Unicode)": "Nur ASCII (Terminals ohne Unicode)",
             "Language (auto: the system's)": "Sprache (auto: die des Systems)",
             "Separator": "Trenner",
@@ -401,6 +406,7 @@ class German(English):
             "Alert at": "Alarm bei",
             "Warn ahead": "Vorwarnung",
             "Pace": "Tempo",
+            "Back after": "Zurück ab",
             "on": "an",
             "off": "aus",
             "auto": "auto",
@@ -1027,6 +1033,11 @@ class German(English):
                 "Das Tempo der Limits für die Vorwarnung: seit Beginn des Fensters, das der letzten {span_5h} "
                 "(5h-Limit) bzw. {span_7d} (Wochenlimit) oder das frühere der beiden, das früh vor einem Schub warnt. "
                 "Die Option Tempo eines Limits wählt dasselbe für seine Prognose.",
+            "An alert as a quota is available again: when its window resets after reaching this percentage, once per "
+            "window, when the alerts are on; off sends none. A ccbar waits in the background for the reset.":
+                "Ein Alarm, wenn ein Limit wieder verfügbar ist: wenn sein Fenster zurückgesetzt wird, nachdem es "
+                "diesen Prozentsatz erreicht hat, einmal pro Fenster, wenn Alarme an sind; aus sendet keinen. Ein "
+                "ccbar wartet im Hintergrund auf den Reset.",
             "this folder has its own layout: you edit {path}":
                 "dieser Ordner hat ein eigenes Layout: du bearbeitest {path}",
             "{path} applies here, but has commands not trusted or an error: you edit the global layout":
@@ -1478,6 +1489,40 @@ class German(English):
             "load it with --allow-commands if you trust them": "lade es mit --allow-commands, wenn du ihnen vertraust",
             "Load it anyway? [y/N] ": "Trotzdem laden? [j/N] ",
 
+            # src/ccbar/stats.py
+            "last {n} day": "letzter {n} Tag",
+            "last {n} days": "letzte {n} Tage",
+            "cost": "Kosten",
+            "active": "aktiv",
+            "total": "Summe",
+            "activity": "Aktivität",
+            "hours": "Stunden",
+            "{amount} a day": "{amount} pro Tag",
+            "{n} active day": "{n} aktiver Tag",
+            "{n} active days": "{n} aktive Tage",
+            "{amount} an active day": "{amount} pro aktivem Tag",
+            "none recorded (quotas come with a claude.ai subscription)":
+                "keine notiert (Limits gibt es mit einem claude.ai-Abo)",
+            "peak {pct} on {day}": "Spitze {pct} am {day}",
+            "limit reached {n} time": "Limit {n}-mal erreicht",
+            "limit reached {n} times": "Limit {n}-mal erreicht",
+            "limit never reached": "Limit nie erreicht",
+            "{n} session": "{n} Sitzung",
+            "{n} sessions": "{n} Sitzungen",
+            "{time} active": "{time} aktiv",
+            "busiest: {start}–{end}": "meiste Aktivität: {start}–{end}",
+            "Quotas, sessions and hours are recorded from now on.":
+                "Limits, Sitzungen und Stunden werden ab jetzt notiert.",
+            "Quotas, sessions and hours are only recorded since {day}.":
+                "Limits, Sitzungen und Stunden werden erst seit {day} notiert.",
+            "--days takes a number of days, from 1 to {most}": "--days erwartet eine Anzahl Tage, von 1 bis {most}",
+            "usage: ccbar stats [--days N] [--json] [--no-color]":
+                "Aufruf: ccbar stats [--days N] [--json] [--no-color]",
+            "No usage recorded yet: ccbar records it from now on, each time Claude Code renders the status line. "
+            "Come back after a few sessions.":
+                "Noch kein Verbrauch notiert: ccbar notiert ihn ab jetzt, wann immer Claude Code die Statuszeile "
+                "rendert. Schau nach ein paar Sitzungen wieder vorbei.",
+
             # src/ccbar/style.py
             "Your terminal's own colors": "Die Farben deines Terminals",
             "Soft pastels on a dark background (Catppuccin Mocha)":
@@ -1720,6 +1765,7 @@ class Spanish(English):
             "{name} passed: ${value} of {budget}": "{name} superado: ${value} de {budget}",
             "Context full in ~{time} at this pace ({pct}% now)":
                 "Contexto lleno en ~{time} a este ritmo ({pct}% ahora)",
+            "{name} available again: it reset at {when}": "{name} disponible de nuevo: se reinició a las {when}",
 
             # src/ccbar/backup.py
             "preset '{name}'": "preset «{name}»",
@@ -1939,6 +1985,8 @@ class Spanish(English):
             "Alert when a quota reaches (%)": "Alertar cuando una cuota llega a (%)",
             "Warn ahead of time (min, 0 = off)": "Avisar con antelación (min, 0 = no)",
             "Pace for warning ahead": "Ritmo para avisar antes",
+            "Alert when a quota is back after (%, 0 = off)":
+                "Alertar cuando una cuota vuelve, si llegó a (%, 0 = no)",
             "ASCII only (terminals without Unicode)": "Solo ASCII (terminales sin Unicode)",
             "Language (auto: the system's)": "Idioma (auto: el del sistema)",
             "Separator": "Separador",
@@ -1958,6 +2006,7 @@ class Spanish(English):
             "Alert at": "Alertar al",
             "Warn ahead": "Avisar antes",
             "Pace": "Ritmo",
+            "Back after": "Vuelta tras",
             "on": "sí",
             "off": "no",
             "auto": "auto",
@@ -2590,6 +2639,11 @@ class Spanish(English):
                 "El ritmo de las cuotas para avisar antes: desde el inicio de la ventana, el reciente (el último "
                 "tramo de {span_5h} para la de 5h, de {span_7d} para la semanal), o el que llegue antes de los dos, "
                 "que avisa pronto de un uso intenso. La opción Ritmo de una cuota elige lo mismo para su previsión.",
+            "An alert as a quota is available again: when its window resets after reaching this percentage, once per "
+            "window, when the alerts are on; off sends none. A ccbar waits in the background for the reset.":
+                "Una alerta cuando una cuota vuelve a estar disponible: cuando su ventana se reinicia tras llegar a "
+                "este porcentaje, una vez por ventana, cuando las alertas están activadas; con «no», ninguna. Un ccbar "
+                "espera el reinicio en segundo plano.",
             "this folder has its own layout: you edit {path}": "esta carpeta tiene su propio diseño: editas {path}",
             "{path} applies here, but has commands not trusted or an error: you edit the global layout":
                 "{path} se aplica aquí, pero tiene comandos no aprobados o un error: editas el diseño global",
@@ -3033,6 +3087,39 @@ class Spanish(English):
             "load it with --allow-commands if you trust them": "cárgalo con --allow-commands si confías en ellos",
             "Load it anyway? [y/N] ": "¿Cargarlo de todos modos? [s/N] ",
 
+            # src/ccbar/stats.py
+            "last {n} day": "último {n} día",
+            "last {n} days": "últimos {n} días",
+            "cost": "costo",
+            "active": "activo",
+            "total": "total",
+            "activity": "actividad",
+            "hours": "horas",
+            "{amount} a day": "{amount} al día",
+            "{n} active day": "{n} día activo",
+            "{n} active days": "{n} días activos",
+            "{amount} an active day": "{amount} por día activo",
+            "none recorded (quotas come with a claude.ai subscription)":
+                "ninguna anotada (las cuotas vienen con una suscripción a claude.ai)",
+            "peak {pct} on {day}": "pico de {pct} el {day}",
+            "limit reached {n} time": "límite alcanzado {n} vez",
+            "limit reached {n} times": "límite alcanzado {n} veces",
+            "limit never reached": "límite nunca alcanzado",
+            "{n} session": "{n} sesión",
+            "{n} sessions": "{n} sesiones",
+            "{time} active": "{time} de actividad",
+            "busiest: {start}–{end}": "hora más intensa: {start}–{end}",
+            "Quotas, sessions and hours are recorded from now on.":
+                "Las cuotas, sesiones y horas se anotan a partir de ahora.",
+            "Quotas, sessions and hours are only recorded since {day}.":
+                "Las cuotas, sesiones y horas solo se anotan desde el {day}.",
+            "--days takes a number of days, from 1 to {most}": "--days toma un número de días, de 1 a {most}",
+            "usage: ccbar stats [--days N] [--json] [--no-color]": "uso: ccbar stats [--days N] [--json] [--no-color]",
+            "No usage recorded yet: ccbar records it from now on, each time Claude Code renders the status line. "
+            "Come back after a few sessions.":
+                "Aún no hay uso anotado: ccbar lo anota a partir de ahora, cada vez que Claude Code renderiza la "
+                "status line. Vuelve tras unas cuantas sesiones.",
+
             # src/ccbar/style.py
             "Your terminal's own colors": "Los colores de tu terminal",
             "Soft pastels on a dark background (Catppuccin Mocha)":
@@ -3278,6 +3365,7 @@ class French(English):
             "{name} passed: ${value} of {budget}": "{name} dépassé : ${value} sur {budget}",
             "Context full in ~{time} at this pace ({pct}% now)":
                 "Contexte plein dans ~{time} à ce rythme ({pct} % maintenant)",
+            "{name} available again: it reset at {when}": "{name} de nouveau disponible : reset à {when}",
 
             # src/ccbar/backup.py
             "preset '{name}'": "preset « {name} »",
@@ -3497,6 +3585,8 @@ class French(English):
             "Alert when a quota reaches (%)": "Alerte quand un quota atteint (%)",
             "Warn ahead of time (min, 0 = off)": "Prévenir à l'avance (min, 0 = non)",
             "Pace for warning ahead": "Rythme pour prévenir avant",
+            "Alert when a quota is back after (%, 0 = off)":
+                "Alerte au retour d'un quota, s'il a atteint (%, 0 = non)",
             "ASCII only (terminals without Unicode)": "ASCII seulement (terminaux sans Unicode)",
             "Language (auto: the system's)": "Langue (auto : celle du système)",
             "Separator": "Séparateur",
@@ -3516,6 +3606,7 @@ class French(English):
             "Alert at": "Alerte à",
             "Warn ahead": "Prévenir avant",
             "Pace": "Rythme",
+            "Back after": "Retour après",
             "on": "oui",
             "off": "non",
             "auto": "auto",
@@ -4146,6 +4237,11 @@ class French(English):
                 "Le rythme des quotas pour prévenir avant : depuis le début de la fenêtre, le récent (les dernières "
                 "{span_5h} pour le 5h, {span_7d} pour la semaine), ou le plus tôt des deux, qui prévient tôt d'un "
                 "emballement. L'option Rythme d'un quota fait le même choix pour sa prévision.",
+            "An alert as a quota is available again: when its window resets after reaching this percentage, once per "
+            "window, when the alerts are on; off sends none. A ccbar waits in the background for the reset.":
+                "Une alerte quand un quota est de nouveau disponible : quand sa fenêtre repart à zéro après avoir "
+                "atteint ce pourcentage, une fois par fenêtre, quand les alertes sont activées ; avec « non », aucune. "
+                "Un ccbar attend le reset en arrière-plan.",
             "this folder has its own layout: you edit {path}":
                 "ce dossier a sa propre disposition : tu modifies {path}",
             "{path} applies here, but has commands not trusted or an error: you edit the global layout":
@@ -4598,6 +4694,40 @@ class French(English):
             "load it with --allow-commands if you trust them":
                 "charge-le avec --allow-commands si tu leur fais confiance",
             "Load it anyway? [y/N] ": "Le charger quand même ? [o/N] ",
+
+            # src/ccbar/stats.py
+            "last {n} day": "{n} dernier jour",
+            "last {n} days": "{n} derniers jours",
+            "cost": "coût",
+            "active": "actif",
+            "total": "total",
+            "activity": "activité",
+            "hours": "heures",
+            "{amount} a day": "{amount} par jour",
+            "{n} active day": "{n} jour actif",
+            "{n} active days": "{n} jours actifs",
+            "{amount} an active day": "{amount} par jour actif",
+            "none recorded (quotas come with a claude.ai subscription)":
+                "aucun noté (les quotas viennent avec un abonnement claude.ai)",
+            "peak {pct} on {day}": "pic à {pct} le {day}",
+            "limit reached {n} time": "limite atteinte {n} fois",
+            "limit reached {n} times": "limite atteinte {n} fois",
+            "limit never reached": "limite jamais atteinte",
+            "{n} session": "{n} session",
+            "{n} sessions": "{n} sessions",
+            "{time} active": "{time} d'activité",
+            "busiest: {start}–{end}": "heure la plus chargée : {start}–{end}",
+            "Quotas, sessions and hours are recorded from now on.":
+                "Les quotas, les sessions et les heures sont notés à partir de maintenant.",
+            "Quotas, sessions and hours are only recorded since {day}.":
+                "Les quotas, les sessions et les heures ne sont notés que depuis le {day}.",
+            "--days takes a number of days, from 1 to {most}": "--days prend un nombre de jours, de 1 à {most}",
+            "usage: ccbar stats [--days N] [--json] [--no-color]":
+                "usage : ccbar stats [--days N] [--json] [--no-color]",
+            "No usage recorded yet: ccbar records it from now on, each time Claude Code renders the status line. "
+            "Come back after a few sessions.":
+                "Aucun usage noté pour l'instant : ccbar le note à partir de maintenant, à chaque rendu de la status "
+                "line. Reviens après quelques sessions.",
 
             # src/ccbar/style.py
             "Your terminal's own colors": "Les couleurs de ton terminal",
@@ -5216,7 +5346,7 @@ ASCII_MAP = {
     "═": "=", "┄": "-", "╌": "-", "▀": "#", "▌": "|", "▐": "|", "▕": "|", "▏": "|", "⣿": "#", "⣀": ".",
     "▁": "_", "▂": "_", "▃": ".", "▄": "-", "▅": "-", "▆": "=", "▇": "#",
     "●": "*", "○": "o", "◉": "o", "◐": "o", "◦": "o", "◆": "*", "◇": "o", "★": "*", "☆": "+", "✦": "*", "✧": "+",
-    "✻": "*", "❖": "*", "⟡": "*", "∙": ".", "·": ".", "•": "*", "⋮": ":", "⋯": ".", "…": ".", "—": "-",
+    "✻": "*", "❖": "*", "⟡": "*", "∙": ".", "·": ".", "•": "*", "⋮": ":", "⋯": ".", "…": ".", "—": "-", "–": "-",
     "│": "|", "┃": "|", "┆": "|", "┊": "|", "║": "|", "╱": "/", "╲": "\\",
     "╭": "+", "╮": "+", "╯": "+", "╰": "+", "├": "+", "┤": "+",
     "⟨": "<", "⟩": ">", "‹": "<", "›": ">", "«": "<", "»": ">", "⌈": "[", "⌋": "]",
@@ -5635,6 +5765,7 @@ HISTORY_POINTS = 240  # points kept per session (4 hours)
 SESSION_KEEP = 14 * 86400  # a session not seen for that long is forgotten (its spending stays in the days)
 POINTS_KEEP = 2 * 86400  # ...and its trend points sooner
 DAYS_KEEP = 400
+STATS_KEEP = 90  # days of ccbar stats (quota peaks, active hours, sessions) kept in the history
 
 
 def read_history():
@@ -5750,6 +5881,7 @@ def record_usage(data, now=None):
         if new_point:
             points = (points + [_point(data, now)])[-HISTORY_POINTS:]
         h["sessions"][sid] = {"cost": cost, "seen": int(now), "points": points}
+        note_stats(h, data, sid, delta > 0, now)
         # forget what is old
         oldest_day = day_key(now - DAYS_KEEP * 86400)
         h["days"] = {d: v for d, v in h["days"].items() if d >= oldest_day}
@@ -5770,6 +5902,76 @@ def record_usage(data, now=None):
             write_json(HISTORY, h)
         except OSError:
             pass
+
+
+def _pct(data, path):
+    try:
+        v = float(get(data, path + ".used_percentage"))
+    except (TypeError, ValueError):
+        return None
+    return v if 0 <= v <= 1000 else None
+
+
+def _count(v):
+    return v if isinstance(v, int) and not isinstance(v, bool) and v > 0 else 0
+
+
+def stats_of(h):
+    """The history's stats part, made sound whatever a hand edit or an older ccbar left: {"days": {day: record},
+    "minute": the last minute counted active, "today": [day, [the sessions counted active that day]]}."""
+    st = h.get("stats")
+    st = st if isinstance(st, dict) else {}
+    if not isinstance(st.get("days"), dict):
+        st["days"] = {}
+    h["stats"] = st
+    return st
+
+
+def note_stats(h, data, sid, active, now):
+    """Note what ccbar stats shows, in the history `h` that record_usage() is about to write (no write of its own):
+    for the day, the peaks of the 5-hour and weekly quotas, the 5-hour windows that reached 100%, and when the
+    session spent something (active): the minute, once whatever the number of sessions, in its hour of the day,
+    and the session, once a day. Days older than STATS_KEEP go."""
+    st = stats_of(h)
+    today = day_key(now)
+    rec = st["days"].get(today)
+    rec = rec if isinstance(rec, dict) else {}
+    for key, path in (("q5", "rate_limits.five_hour"), ("q7", "rate_limits.seven_day")):
+        v = _pct(data, path)
+        old = rec.get(key)
+        if v is not None and not (isinstance(old, (int, float)) and old >= v):
+            rec[key] = round(v, 1)
+    q5 = _pct(data, "rate_limits.five_hour")
+    if q5 is not None and q5 >= 100:
+        try:
+            window = int(float(get(data, "rate_limits.five_hour.resets_at")))
+        except (TypeError, ValueError):
+            window = 0
+        hits = rec.get("hits")
+        hits = [w for w in hits if isinstance(w, int)] if isinstance(hits, list) else []
+        if not any(abs(w - window) < 3600 for w in hits):  # one 5-hour window, whatever the jitter of its reset
+            rec["hits"] = (hits + [window])[-8:]
+    if active:
+        minute = int(now // 60)
+        last = st.get("minute")
+        # once a minute, however many sessions are active in it (and again after the clock went back a day)
+        if not isinstance(last, int) or minute > last or minute < last - 1440:
+            st["minute"] = minute
+            hours = rec.get("hours") if isinstance(rec.get("hours"), dict) else {}
+            hour = str(time.localtime(now).tm_hour)
+            hours[hour] = _count(hours.get(hour)) + 1
+            rec["hours"] = hours
+        seen = st.get("today") if isinstance(st.get("today"), list) and len(st["today"]) == 2 else [today, []]
+        ids = seen[1] if seen[0] == today and isinstance(seen[1], list) else []
+        if sid[:12] not in ids:  # a session counts once a day; the start of its id is enough to tell it apart
+            ids = (ids + [sid[:12]])[-200:]
+            rec["sessions"] = _count(rec.get("sessions")) + 1
+        st["today"] = [today, ids]
+    if rec:
+        st["days"][today] = rec
+    oldest = day_key(now - STATS_KEEP * 86400)
+    if any(d < oldest for d in st["days"]):
+        st["days"] = {d: r for d, r in st["days"].items() if d >= oldest}
 
 
 PERIODS = ["today", "week", "7d", "month"]
@@ -6242,8 +6444,8 @@ def usage_table(h, now, group, heading, top=20):
 
 
 # --------------------------------------------------------------------------- src/ccbar/alerts.py
-# Desktop notifications when a quota reaches the alert level, a budget is passed, or a quota or the context
-# will run out soon at the current pace.
+# Desktop notifications when a quota reaches the alert level, a budget is passed, a quota or the context will run
+# out soon at the current pace, or a quota that was nearly used up is available again.
 
 
 # One desktop notification when a quota reaches the alert level or a budget is passed, or when a quota or the
@@ -6304,13 +6506,17 @@ def setting_num(cfg, key):
         return 0
 
 
+def quota_names():
+    return (("quota_5h", _("5h quota")), ("quota_7d", _("Weekly quota")))
+
+
 def due_alerts(data, cfg, h, now):
     """[(key, window, message)] of the alerts that apply now, sent or not."""
     out = []
     level, ahead = setting_num(cfg, "alert_at"), setting_num(cfg, "alert_ahead")
     pace = cfg.get("alert_pace") or "sooner"
     points = history_points(h, data.get("session_id"), _point(data, now)) if ahead > 0 and pace != "window" else []
-    for key, name in (("quota_5h", _("5h quota")), ("quota_7d", _("Weekly quota"))):
+    for key, name in quota_names():
         path, span = QUOTA_WINDOWS[key][0], QUOTA_WINDOWS[key][3]
         try:
             pct = float(get(data, path + ".used_percentage"))
@@ -6387,7 +6593,7 @@ def check_alerts(data, cfg, now=None):
     if not cfg.get("alerts") or not isinstance(sid, str) or not sid or sid == "sample":
         return []
     now = time.time() if now is None else now
-    sent = []
+    sent, wait = [], False
     with locked(HISTORY + ".lock"):
         h = read_history()
         state = h.get("alerts") if isinstance(h.get("alerts"), dict) else {}
@@ -6395,7 +6601,14 @@ def check_alerts(data, cfg, now=None):
             if state.get(key) != window:
                 state[key] = window
                 sent.append(message)
-        if sent:
+        changed = bool(sent)
+        if reset_level(cfg) > 0:
+            before = reset_notes(state)
+            sent += due_resets(state, now, lambda _folder: True)
+            note_resets(data, cfg, state, now)
+            wait = should_wait(state, now)
+            changed = changed or wait or reset_notes(state) != before
+        if changed:
             for key in [k for k in state if k.startswith("ahead_context:")]:
                 if key.split(":", 1)[1] not in h["sessions"]:  # a session the history forgot
                     del state[key]
@@ -6406,7 +6619,216 @@ def check_alerts(data, cfg, now=None):
                 return []  # could not note them: better silent than sent at every render
     for message in sent:
         notify(message)
+    if wait:
+        try:
+            wait_in_background()
+        except OSError:
+            pass  # the next render after the reset sends it
     return sent
+
+
+# The reset alert ("5h quota available again"), when a quota's window that reached the alert_reset level resets.
+# ccbar only runs as Claude Code draws the status line, and nothing may draw it at the reset. So a render that sees
+# a quota at that level before its reset notes the reset in the alerts' state ("reset:quota_5h": {"at": resets_at,
+# "folder": the session's}) and starts, when none runs, a ccbar that waits for it in the background
+# (`ccbar reset-wait`, detached: a process of its own, no console, no pipe; it holds RESET_LOCK while it lives, so
+# there is never more than one). It sends the alert at the reset. A render after the reset sends it too, when
+# nothing did (the computer slept or restarted, the waiting ccbar was killed): whichever comes first takes the note
+# out of the state, under the history's lock, so it is sent once whatever the number of sessions. More than LATE
+# after the reset it is dropped: you are back by then, and the status line says it. Nothing runs anything from the
+# config: the waiting ccbar is this ccbar, with no argument but its command.
+LATE = 15 * 60
+TICK = 60  # the waiting ccbar looks at the clock (and the state) this often: a sleep that counts no suspend
+RESPAWN = 10 * 60  # a waiting ccbar is started at most this often (one that cannot start is not retried each render)
+MAX_WAIT = 8 * 86400  # and it never lives longer, whatever the state says
+
+
+def reset_level(cfg):
+    """The quota level from which a window's reset sends an alert; 0 when that alert is off."""
+    return setting_num(cfg, "alert_reset") if cfg.get("alerts") else 0
+
+
+def reset_lock():
+    return os.path.join(os.path.dirname(HISTORY), "reset-wait.lock")
+
+
+def reset_notes(state):
+    return {k: v for k, v in state.items() if k.startswith("reset:")}
+
+
+def note_resets(data, cfg, state, now):
+    """Note in `state` the reset of each quota at the alert_reset level, while it is to come. A note stays as it is
+    while its reset is the same (to the minute)."""
+    level = reset_level(cfg)
+    for key in QUOTA_WINDOWS:
+        path, span = QUOTA_WINDOWS[key][0], QUOTA_WINDOWS[key][1]
+        try:
+            pct, resets = float(get(data, path + ".used_percentage")), float(get(data, path + ".resets_at"))
+        except (TypeError, ValueError):
+            continue
+        if level <= 0 or pct < level or not now < resets <= now + span + 3600:  # passed, or not a reset time
+            continue
+        note = state.get("reset:" + key)
+        if isinstance(note, dict) and note_time(note) is not None and int(note_time(note) // 60) == int(resets // 60):
+            continue
+        folder = session_folder(data)
+        state["reset:" + key] = {"at": resets, "folder": folder if isinstance(folder, str) else None}
+
+
+def note_time(note):
+    try:
+        at = float(note.get("at"))
+    except (AttributeError, TypeError, ValueError):
+        return None
+    return at if at == at else None  # not NaN
+
+
+def due_resets(state, now, enabled):
+    """The messages of the noted resets that came, taken out of `state`: sent when the alert is on for the folder
+    the note came from (`enabled(folder)`) and the reset is at most LATE ago."""
+    out = []
+    for key, name in quota_names():
+        note = state.get("reset:" + key)
+        if note is None:
+            continue
+        at = note_time(note)
+        if at is not None and now < at:
+            continue
+        del state["reset:" + key]
+        if at is None or now - at > LATE or not enabled(note.get("folder")):
+            continue
+        try:
+            when = fmt_date(datetime.datetime.fromtimestamp(at), "%H:%M" if key == "quota_5h" else "%a %H:%M")
+        except (OverflowError, OSError, ValueError):
+            continue
+        out.append(_("{name} available again: it reset at {when}", name=name, when=when))
+    return out
+
+
+def should_wait(state, now):
+    """Whether to start a ccbar that waits for the noted resets: one is to come, none waits, and none was started
+    in the last RESPAWN seconds. Notes the start in `state`."""
+    if not any(note_time(v) for v in reset_notes(state).values()) or not can_wait():
+        return False
+    started = state.get("reset_wait")
+    if isinstance(started, (int, float)) and 0 <= now - started < RESPAWN:
+        return False
+    lock = try_lock(reset_lock())
+    if lock is None:  # one waits
+        return False
+    release(lock)
+    state["reset_wait"] = now
+    return True
+
+
+def can_wait():
+    """Whether ccbar can start a copy of itself to wait in the background: the Python that runs it and its file."""
+    return bool(sys.executable) and os.path.exists(SELF)
+
+
+def wait_in_background():
+    """Start `ccbar reset-wait`, detached: it outlives the render and Claude Code, with no console window and no
+    pipe that Claude Code would wait on."""
+    import subprocess
+    kw = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
+    if WINDOWS:
+        kw["creationflags"] = 0x00000008 | 0x00000200  # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
+    else:
+        kw["start_new_session"] = True  # out of Claude Code's process group and terminal
+    subprocess.Popen([sys.executable, SELF, "reset-wait"], **kw)
+
+
+def try_lock(path, wait=0.0, sleep=None):
+    """An exclusive lock on `path`, tried for `wait` seconds: the open file, or None when another process holds it
+    (or the platform has no lock)."""
+    try:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        f = open(path, "a+")
+    except OSError:
+        return None
+    for i in range(max(1, int(wait * 10) + 1)):
+        try:
+            if WINDOWS:
+                import msvcrt
+                f.seek(0)
+                msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return f
+        except ImportError:
+            break
+        except OSError:
+            if i * 0.1 < wait:
+                (sleep or time.sleep)(0.1)
+    f.close()
+    return None
+
+
+def release(f):
+    if WINDOWS:
+        import msvcrt
+        try:
+            f.seek(0)
+            msvcrt.locking(f.fileno(), msvcrt.LK_UNLCK, 1)
+        except OSError:
+            pass
+    f.close()  # closing releases the lock
+
+
+def cmd_reset_wait(_args):
+    """`ccbar reset-wait`, which a render starts (wait_in_background): wait for the noted resets and send their
+    alerts. Leaves at once when another one waits."""
+    set_time_locale()
+    lock = try_lock(reset_lock(), wait=2)  # the render that started it may still be testing the lock
+    if lock is None:
+        return
+    try:
+        wait_for_resets()
+    finally:
+        release(lock)
+
+
+def wait_for_resets(clock=None, sleep=None):
+    """Send each noted reset's alert as it comes; return once none is left to come (the alert turned off takes
+    them out), the history is gone, or after MAX_WAIT. The clock is read again every TICK seconds, so a computer
+    that slept sends it as it wakes up."""
+    clock, sleep = clock or time.time, sleep or time.sleep
+    start = clock()
+    while clock() - start < MAX_WAIT:
+        now = clock()
+        with locked(HISTORY + ".lock"):
+            if not os.path.isfile(HISTORY):
+                return
+            h = read_history()
+            state = h.get("alerts") if isinstance(h.get("alerts"), dict) else {}
+            notes = reset_notes(state)
+            levels = {}
+
+            def enabled(folder):
+                if folder not in levels:
+                    try:
+                        cfg = effective_config(folder)[0] if folder else load_config()
+                    except Exception:
+                        cfg = {}
+                    levels[folder] = reset_level(cfg) > 0
+                return levels[folder]
+            sent = due_resets(state, now, enabled)
+            for key, note in list(state.items()):
+                if key.startswith("reset:") and not enabled(note.get("folder") if isinstance(note, dict) else None):
+                    del state[key]  # the alert was turned off: never sent
+            pending = [note_time(v) for v in reset_notes(state).values()]
+            if notes != reset_notes(state):
+                h["alerts"] = state
+                try:
+                    write_json(HISTORY, h)
+                except OSError:
+                    return
+        for message in sent:
+            notify(message)
+        if not pending:
+            return
+        sleep(max(1, min(min(pending) - now, TICK)))
 
 
 # --------------------------------------------------------------------------- src/ccbar/elements.py
@@ -7310,6 +7732,7 @@ GLOBAL_FIELDS = [
     ("alert_at", (_("Alert when a quota reaches (%)"), "int", None)),
     ("alert_ahead", (_("Warn ahead of time (min, 0 = off)"), "int", None)),
     ("alert_pace", (_("Pace for warning ahead"), "choice", PACES)),
+    ("alert_reset", (_("Alert when a quota is back after (%, 0 = off)"), "int", None)),
     ("ascii", (_("ASCII only (terminals without Unicode)"), "bool", None)),
     ("language", (_("Language (auto: the system's)"), "choice", ["auto", *LANGUAGES])),
 ]
@@ -7326,6 +7749,7 @@ SETTING_NAMES = {
     "refresh": _("Auto refresh"), "budget_day": _("Day"), "budget_week": _("Week"),
     "budget_month": _("Month"), "alerts": _("Desktop alerts"),
     "alert_at": _("Alert at"), "alert_ahead": _("Warn ahead"), "alert_pace": _("Pace"),
+    "alert_reset": _("Back after"),
 }
 
 
@@ -7334,6 +7758,8 @@ def setting_value(key, value):
     try:
         if key in ("ascii", "alerts"):
             return _("on") if value else _("off")
+        if key == "alert_reset":
+            return _("off") if not value else f"{fmt_num(value)} %"
         if key in ("warn", "crit", "alert_at"):
             return f"{fmt_num(value or 0)} %"
         if key == "width":
@@ -7374,7 +7800,7 @@ DEFAULT_CONFIG = {
     "separator": " | ", "separator_color": "default", "separator_style": "dim",
     "warn": 50, "crit": 80, "width": 0, "refresh": 60, "padding": 0, "theme": "none",
     "budget_day": 0, "budget_week": 0, "budget_month": 0, "alerts": False, "alert_at": 90, "alert_ahead": 30,
-    "alert_pace": "sooner", "ascii": False, "language": "auto",
+    "alert_pace": "sooner", "alert_reset": 90, "ascii": False, "language": "auto",
     "lines": [
         make_line([{"type": "model"}, {"type": "effort", "hide": 3}, {"type": "dir"}, {"type": "branch"},
                    {"type": "git_status", "hide": 2}, {"type": "pr", "hide": 2}]),
@@ -7517,8 +7943,8 @@ PRESET_DESCRIPTIONS = {
     "sections": _("Titled rules split the session from the usage"),
 }
 # yours, whatever the layout
-PERSONAL = ("budget_day", "budget_week", "budget_month", "alerts", "alert_at", "alert_ahead", "alert_pace", "ascii",
-            "language")
+PERSONAL = ("budget_day", "budget_week", "budget_month", "alerts", "alert_at", "alert_ahead", "alert_pace",
+            "alert_reset", "ascii", "language")
 LAYOUT_ONLY = ("previous_statusline", "preset", "theme") + PERSONAL  # config keys that are not part of a layout
 KEPT_ON_LOAD = ("previous_statusline", "theme") + PERSONAL  # ...and those of them that a new layout keeps
 PRESET_NAME = re.compile(r"^[\w][\w.-]{0,63}$")
@@ -10101,6 +10527,258 @@ def cmd_restore(args):
     print("  " + _("to take it back: ccbar restore --undo (how things were is in {path})", path=kept))
 
 
+# --------------------------------------------------------------------------- src/ccbar/stats.py
+# ccbar stats: the last days of the usage history in a terminal: cost per day, quota peaks, busiest hours.
+
+
+# The cost of each day comes from the history's days (kept 400 days, since ccbar 2.0); the rest (quota peaks,
+# 5-hour limits reached, sessions, active minutes per hour) from its stats part, which record_usage() fills as it
+# notes the spending (note_stats()), kept STATS_KEEP days.
+
+STATS_DAYS = 7  # the days ccbar stats shows without --days
+EIGHTHS = "▏▎▍▌▋▊▉█"  # a bar's last cell, by eighths
+HEAT = "·░▒▓█"  # an hour's share of the busiest one: none, then by quarters
+HEAT_ASCII = ".-=+#"
+ANSI = {"bold": "1", "dim": "2", "red": "31", "green": "32", "yellow": "33"}
+
+
+def _peak(v):
+    return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and 0 <= v <= 1000 else None
+
+
+def _same_window(a, b):
+    return abs(a - b) < 3600  # the reset of one 5-hour window, as two renders saw it
+
+
+def is_day(key):
+    try:
+        return datetime.date.fromisoformat(key).isoformat() == key
+    except (TypeError, ValueError):
+        return False
+
+
+def stats_data(h, now, days=STATS_DAYS):
+    """What ccbar stats shows (and --json prints) for the last `days` days to `now`, the oldest first."""
+    today = datetime.date.fromtimestamp(now)
+    dates = [today - datetime.timedelta(days=k) for k in range(days - 1, -1, -1)]
+    recorded = stats_of(h)["days"]
+    rows, hours, windows = [], [0] * 24, []
+    for d in dates:
+        key = d.isoformat()
+        rec = recorded.get(key) if isinstance(recorded.get(key), dict) else {}
+        per_hour = [0] * 24
+        if isinstance(rec.get("hours"), dict):
+            for hour, minutes in rec["hours"].items():
+                if str(hour).isdigit() and int(hour) < 24:
+                    per_hour[int(hour)] += _count(minutes)
+        hits = [w for w in rec.get("hits") if isinstance(w, int)] if isinstance(rec.get("hits"), list) else []
+        windows += [w for w in hits if not any(_same_window(w, x) for x in windows)]
+        rows.append({"date": key, "cost": round(cost_of(h["days"].get(key)), 4),
+                     "quota_5h_peak": _peak(rec.get("q5")), "quota_7d_peak": _peak(rec.get("q7")),
+                     "limit_5h_reached": len(hits), "sessions": _count(rec.get("sessions")),
+                     "active_minutes": sum(per_hour), "hours": per_hour})
+        hours = [a + b for a, b in zip(hours, per_hour)]
+
+    def peak(key):
+        found = [(r[key], r["date"]) for r in rows if r[key] is not None]
+        if not found:
+            return None, None
+        top = max(v for v, _d in found)
+        return top, next(d for v, d in found if v == top)  # the first day it was reached
+    cost = sum(r["cost"] for r in rows)
+    active = [r for r in rows if r["cost"] > 0]
+    q5, q5_day = peak("quota_5h_peak")
+    q7, q7_day = peak("quota_7d_peak")
+    valid = [d for d in recorded if isinstance(recorded[d], dict) and is_day(d)]
+    return {
+        "from": dates[0].isoformat(), "to": today.isoformat(), "days": rows, "hours": hours,
+        "recording_since": min(valid) if valid else None,  # the first day of the stats part
+        "total": {
+            "cost": round(cost, 2), "average": round(cost / days, 2), "active_days": len(active),
+            "average_active_day": round(cost / len(active), 2) if active else 0.0,
+            "quota_5h_peak": q5, "quota_5h_peak_day": q5_day, "quota_7d_peak": q7, "quota_7d_peak_day": q7_day,
+            "limit_5h_reached": len(windows), "sessions": sum(r["sessions"] for r in rows),
+            "active_minutes": sum(hours), "busiest_hour": hours.index(max(hours)) if any(hours) else None,
+        },
+    }
+
+
+def paint(text, *styles):
+    codes = ";".join(ANSI[s] for s in styles if s)
+    return f"\033[{codes}m{text}\033[0m" if codes and text else text
+
+
+def cost_bar(value, top, width, ascii):
+    """A bar of `width` cells at most, for value out of top: by eighths of a cell (whole cells in ASCII). A cost
+    above zero shows at least a sliver."""
+    if value <= 0 or top <= 0:
+        return ""
+    if ascii:
+        return "#" * max(1, round(value / top * width))
+    eighths = max(1, round(value / top * width * 8))
+    return "█" * (eighths // 8) + (EIGHTHS[eighths % 8 - 1] if eighths % 8 else "")
+
+
+def heat_row(hours, ascii, cell):
+    """The 24 hours of the day, each `cell` characters, shaded by its share of the busiest hour."""
+    shades = HEAT_ASCII if ascii else HEAT
+    top = max(hours) or 1
+    return "".join(shades[0 if not v else min(4, 1 + int(v * 4 / (top + 1e-9)))] * cell for v in hours)
+
+
+def stats_lines(s, ascii=False, color=True, columns=80, warn=50, crit=80):
+    """The report of stats_data() as lines of at most `columns` characters (ANSI colors unless color=False)."""
+    rows, total = s["days"], s["total"]
+    date = datetime.date.fromisoformat
+    pad = "  "
+    labels = [fmt_date(date(r["date"]), "%a %d/%m") for r in rows]
+    title = _n("last {n} day", "last {n} days", len(rows))
+    out = [pad + paint(f"ccbar stats · {title} · {labels[0]} – {labels[-1]}", "bold"), ""]
+
+    def money(v):
+        return f"${v:.2f}"
+
+    def active(m):
+        return fmt_minutes(m) if m else "·"
+
+    def quota(v, hit):
+        if v is None:
+            return "·", "dim"
+        return f"{v:.0f}%", "red" if hit else level_color(v, warn, crit)
+    dash = "·"
+    head = {"cost": _("cost"), "q5": "5h", "q7": _("7d"), "active": _("active")}
+    dw = max(text_width(x) for x in labels)
+    cw = max([len(money(r["cost"])) for r in rows] + [5])
+    qw = max(4, text_width(head["q5"]), text_width(head["q7"]))
+    aw = max([len(active(r["active_minutes"])) for r in rows] + [text_width(head["active"])])
+    width = max(6, min(36, columns - (len(pad) + dw + 2 + 1 + cw + 2 + qw + 2 + qw + 2 + aw)))
+    top = max(r["cost"] for r in rows)
+
+    def cell(text, w, right=True):
+        gap = " " * max(0, w - text_width(text))
+        return gap + text if right else text + gap
+    out.append(pad + " " * dw + "  " + paint(cell(head["cost"], width + 1 + cw, right=False) + "  "
+                                              + cell(head["q5"], qw) + "  " + cell(head["q7"], qw) + "  "
+                                              + cell(head["active"], aw), "dim"))
+    for label, r in zip(labels, rows):
+        today = r is rows[-1]
+        bar = cost_bar(r["cost"], top, width, ascii)
+        q5, c5 = quota(r["quota_5h_peak"], r["limit_5h_reached"])
+        q7, c7 = quota(r["quota_7d_peak"], False)
+        out.append(pad + paint(cell(label, dw, right=False), "bold" if today else "") + "  "
+                   + paint(cell(bar, width, right=False), "yellow") + " "
+                   + (paint(cell(money(r["cost"]), cw), "yellow") if r["cost"] else
+                      paint(cell(dash, cw), "dim")) + "  "
+                   + paint(cell(q5, qw), c5, "bold" if r["limit_5h_reached"] else "") + "  "
+                   + paint(cell(q7, qw), c7) + "  "
+                   + paint(cell(active(r["active_minutes"]), aw), "dim"))
+    out.append("")
+
+    # the summary: a label, then what it says, in parts that go on the next row where the row is full
+    names = {"total": _("total"), "q5": lowercase(_("5h quota")), "q7": lowercase(_("Weekly quota")),
+             "activity": _("activity"), "hours": _("hours")}
+    lw = max(text_width(v) for v in names.values())
+    indent = pad + " " * lw + "  "
+    sep = " · "
+
+    def line(key, *parts):
+        row, used = pad + paint(cell(names[key], lw, right=False), "dim") + "  ", 0
+        for k, (text, *styles) in enumerate(p for p in parts if p):
+            plain = SGR.sub("", text)
+            if k and len(indent) + used + len(sep) + text_width(plain) > columns:
+                out.append(row)
+                row, used = indent, 0
+            elif k:
+                row, used = row + paint(sep, "dim"), used + len(sep)
+            row, used = row + paint(text, *styles), used + text_width(plain)
+        out.append(row)
+    line("total", (money(total["cost"]), "yellow", "bold"), (_("{amount} a day", amount=money(total["average"])),),
+         (_n("{n} active day", "{n} active days", total["active_days"]),),
+         (_("{amount} an active day", amount=money(total["average_active_day"])),) if total["active_days"] else None)
+    if total["quota_5h_peak"] is None and total["quota_7d_peak"] is None:
+        line("q5", (_("none recorded (quotas come with a claude.ai subscription)"), "dim"))
+    else:
+        for key, field in (("q5", "quota_5h_peak"), ("q7", "quota_7d_peak")):
+            v, day = total[field], total[field + "_day"]
+            if v is None:
+                line(key, (dash, "dim"))
+                continue
+            peak = (_("peak {pct} on {day}", pct=paint(f"{v:.0f}%", level_color(v, warn, crit)),
+                      day=fmt_date(date(day), "%a %d/%m")),)
+            n = total["limit_5h_reached"]
+            hits = (_n("limit reached {n} time", "limit reached {n} times", n), "red") if n else \
+                (_("limit never reached"),)
+            line(key, peak, hits if key == "q5" else None)
+    if total["sessions"] or total["active_minutes"]:
+        line("activity", (_n("{n} session", "{n} sessions", total["sessions"]),),
+             (_("{time} active", time=active(total["active_minutes"])),))
+    else:
+        line("activity", (dash, "dim"))
+    if total["busiest_hour"] is None:
+        line("hours", (dash, "dim"))
+    else:
+        cell_w = 2 if columns >= len(indent) + 48 else 1
+        ticks = "".join(cell(str(h), 3 * cell_w, right=False) for h in range(0, 24, 3))
+        line("hours", (ticks.rstrip(), "dim"))
+        out.append(indent + paint(heat_row(s["hours"], ascii, cell_w), "yellow"))
+        h = total["busiest_hour"]
+        out.append(indent + paint(_("busiest: {start}–{end}", start=f"{h:02d}:00", end=f"{(h + 1) % 24:02d}:00"), "dim"))
+    since = s["recording_since"]
+    if since is None or since > s["from"]:
+        note = (_("Quotas, sessions and hours are recorded from now on.")
+                if since is None else
+                _("Quotas, sessions and hours are only recorded since {day}.",
+                  day=fmt_date(date(since), "%a %d/%m")))
+        import textwrap
+        out += [""] + [pad + paint(row, "dim") for row in textwrap.wrap(note, columns - len(pad))]
+    text = "\n".join(out)
+    text = ascii_text(text) if ascii else text
+    return (text if color else SGR.sub("", text)).split("\n")
+
+
+def stats_args(args):
+    """(days, --json, colors) from ccbar stats' arguments; ValueError for a wrong one."""
+    days, as_json, color = STATS_DAYS, False, True
+    it = iter(args)
+    for a in it:
+        if a == "--json":
+            as_json = True
+        elif a == "--no-color":
+            color = False
+        elif a == "--days" or a.startswith("--days="):
+            value = a.split("=", 1)[1] if "=" in a else next(it, "")
+            if not (value.isdigit() and 1 <= int(value) <= STATS_KEEP):
+                raise ValueError(_("--days takes a number of days, from 1 to {most}", most=STATS_KEEP))
+            days = int(value)
+        else:
+            raise ValueError(_("usage: ccbar stats [--days N] [--json] [--no-color]"))
+    return days, as_json, color
+
+
+def cmd_stats(args, now=None):
+    import shutil
+    days, as_json, color = stats_args(args)
+    now = time.time() if now is None else now
+    h = read_history()
+    s = stats_data(h, now, days)
+    if as_json:  # the lists of numbers (the hours) on one row each
+        print(re.sub(r"\[[\d\s,]+\]", lambda m: "[" + ", ".join(v.strip() for v in m.group()[1:-1].split(",")) + "]",
+                     json.dumps(s, indent=2)))
+        return
+    set_time_locale()
+    if not h["days"] and s["recording_since"] is None:
+        print(_("No usage recorded yet: ccbar records it from now on, each time Claude Code renders the status line. "
+                "Come back after a few sessions."))
+        return
+    cfg = load_config()
+    try:
+        warn, crit = float(cfg.get("warn", 50)), float(cfg.get("crit", 80))
+    except (TypeError, ValueError):
+        warn, crit = 50.0, 80.0
+    columns = max(40, min(80, shutil.get_terminal_size((80, 24)).columns))
+    sys.stdout.write("\n".join(stats_lines(s, ascii_mode(cfg), color, columns, warn, crit)) + "\n")
+
+
 # --------------------------------------------------------------------------- src/ccbar/demo.py
 # ccbar demo: the presets and the themes, built-in and the gallery's (and yours with --mine), one after the other,
 # with sample data.
@@ -10392,6 +11070,7 @@ COMPLETE = {  # command: (its options, what its arguments are)
     "theme": (["--force"], "theme"), "project": ([], "project"),
     "trust": ([], "files"), "edit": ([], "files"),
     "usage": (["--projects", "--models", "--csv"], None),
+    "stats": (["--days", "--json", "--no-color"], None),
     "backup": (["--history", "--force"], "files"), "restore": (["--yes", "--allow-commands", "--undo"], "files"),
     "update": (["--check", "--ref", "--force"], None),
     "completion": ([], "shells"),
@@ -10408,7 +11087,7 @@ def completions(words):
         return []
     if rest and rest[-1] == "--theme":
         return all_themes()
-    if rest and rest[-1] in ("--ref", "--delay"):
+    if rest and rest[-1] in ("--ref", "--delay", "--days"):
         return []
     options, kind = COMPLETE[cmd]
     args = [w for w in rest if not w.startswith("-")]
@@ -12962,7 +13641,7 @@ class SettingsMixin:
         (_("Thresholds"), ["warn", "crit"]),
         (_("Size"), ["width", "padding", "refresh"]),
         (_("Budgets"), ["budget_day", "budget_week", "budget_month"]),
-        (_("Alerts"), ["alerts", "alert_at", "alert_ahead", "alert_pace"]),
+        (_("Alerts"), ["alerts", "alert_at", "alert_ahead", "alert_pace", "alert_reset"]),
         (_("This folder"), ["folder"]),  # not a setting: an action (folder_action), with two rows under it
     )
     SETTING_COLUMNS = {3: [[0, 1], [2, 3, 4], [5]], 2: [[0, 1, 5], [2, 3, 4]], 1: [[0, 1, 2, 3, 4, 5]]}  # per column
@@ -12997,6 +13676,9 @@ class SettingsMixin:
                         "{span_5h} for 5h, {span_7d} for the week), or the sooner of the two, which warns early of a "
                         "burst. A quota's Pace option chooses the same for its forecast.",
                         span_5h=fmt_span(QUOTA_WINDOWS["quota_5h"][3]), span_7d=fmt_span(QUOTA_WINDOWS["quota_7d"][3])),
+        "alert_reset": _("An alert as a quota is available again: when its window resets after reaching this "
+                         "percentage, once per window, when the alerts are on; off sends none. A ccbar waits in the "
+                         "background for the reset."),
     }
 
     def settings(self):
@@ -13129,7 +13811,7 @@ class SettingsMixin:
             return [(text, self.attr("yellow" if key == "warn" else "red"))]
         if key == "folder":
             return [(text, self.attr("claude") if self.folder_layout()[1] else self.attr(None, "dim"))]
-        off = (key in ("ascii", "alerts", "refresh", "alert_ahead") or key.startswith("budget_")) and not value \
+        off = (key in ("ascii", "alerts", "refresh", "alert_ahead", "alert_reset") or key.startswith("budget_")) and not value \
             or key == "language" and value == "auto"
         return [(text, self.attr(None, "dim") if off else 0)]
 
@@ -16202,15 +16884,16 @@ def main():
             sys.stdout.flush()
             move_to_launcher()
     elif cmd in ("preview", "presets", "save", "load", "delete", "export", "update", "gallery", "project", "trust",
-                 "edit", "doctor", "usage", "share", "theme", "themes", "backup", "restore", "check-update",
-                 "complete", "completion", "whats-new", "demo"):
+                 "edit", "doctor", "usage", "stats", "share", "theme", "themes", "backup", "restore", "check-update",
+                 "complete", "completion", "whats-new", "demo", "reset-wait"):
         commands = {"preview": cmd_preview, "save": cmd_save, "load": cmd_load, "delete": cmd_delete,
                     "export": cmd_export, "update": cmd_update, "presets": lambda _args: cmd_presets(),
                     "gallery": lambda _args: cmd_gallery(), "project": cmd_project, "trust": cmd_trust,
-                    "edit": cmd_edit, "doctor": cmd_doctor, "usage": cmd_usage,
+                    "edit": cmd_edit, "doctor": cmd_doctor, "usage": cmd_usage, "stats": cmd_stats,
                     "share": cmd_share, "theme": cmd_theme, "themes": cmd_themes, "backup": cmd_backup,
                     "restore": cmd_restore, "check-update": cmd_check_update, "complete": cmd_complete,
-                    "completion": cmd_completion, "whats-new": cmd_whats_new, "demo": cmd_demo}
+                    "completion": cmd_completion, "whats-new": cmd_whats_new, "demo": cmd_demo,
+                    "reset-wait": cmd_reset_wait}
         try:
             commands[cmd](args[1:])
         except ValueError as e:

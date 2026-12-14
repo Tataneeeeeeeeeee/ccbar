@@ -100,6 +100,7 @@ GLOBAL_FIELDS = [
     ("alert_at", (_("Alert when a quota reaches (%)"), "int", None)),
     ("alert_ahead", (_("Warn ahead of time (min, 0 = off)"), "int", None)),
     ("alert_pace", (_("Pace for warning ahead"), "choice", PACES)),
+    ("alert_reset", (_("Alert when a quota is back after (%, 0 = off)"), "int", None)),
     ("ascii", (_("ASCII only (terminals without Unicode)"), "bool", None)),
     ("language", (_("Language (auto: the system's)"), "choice", ["auto", *LANGUAGES])),
 ]
@@ -116,6 +117,7 @@ SETTING_NAMES = {
     "refresh": _("Auto refresh"), "budget_day": _("Day"), "budget_week": _("Week"),
     "budget_month": _("Month"), "alerts": _("Desktop alerts"),
     "alert_at": _("Alert at"), "alert_ahead": _("Warn ahead"), "alert_pace": _("Pace"),
+    "alert_reset": _("Back after"),
 }
 
 
@@ -125,6 +127,8 @@ def setting_value(key, value):
     try:
         if key in ("ascii", "alerts"):
             return _("on") if value else _("off")
+        if key == "alert_reset":
+            return _("off") if not value else f"{fmt_num(value)} %"
         if key in ("warn", "crit", "alert_at"):
             return f"{fmt_num(value or 0)} %"
         if key == "width":
@@ -165,7 +169,7 @@ DEFAULT_CONFIG = {
     "separator": " | ", "separator_color": "default", "separator_style": "dim",
     "warn": 50, "crit": 80, "width": 0, "refresh": 60, "padding": 0, "theme": "none",
     "budget_day": 0, "budget_week": 0, "budget_month": 0, "alerts": False, "alert_at": 90, "alert_ahead": 30,
-    "alert_pace": "sooner", "ascii": False, "language": "auto",
+    "alert_pace": "sooner", "alert_reset": 90, "ascii": False, "language": "auto",
     "lines": [
         make_line([{"type": "model"}, {"type": "effort", "hide": 3}, {"type": "dir"}, {"type": "branch"},
                    {"type": "git_status", "hide": 2}, {"type": "pr", "hide": 2}]),

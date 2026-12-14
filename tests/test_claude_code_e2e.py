@@ -24,7 +24,9 @@ class Checks(unittest.TestCase):
 
     @staticmethod
     def data():
-        return dict(ccbar.sample_data(), transcript_path="/tmp/session.jsonl")
+        data = dict(ccbar.sample_data(), transcript_path="/tmp/session.jsonl")
+        data["workspace"] = dict(data["workspace"], git_worktree="e2e")
+        return data
 
     def screen(self, rows=None, indent=e2e.INDENT):
         rows = e2e.ccbar_rows(self.raw, self.ccbar, e2e.COLS) if rows is None else rows
@@ -48,7 +50,16 @@ class Checks(unittest.TestCase):
         del data["model"]["display_name"], data["cost"]
         found = e2e.check(self.screen(), json.dumps(data), self.ccbar)
         self.assertIn("Claude Code's JSON lacks model.display_name, cost.total_cost_usd, cost.total_duration_ms, "
-                      "cost.total_lines_added, cost.total_lines_removed", found)
+                      "cost.total_lines_added, cost.total_lines_removed, cost.total_api_duration_ms", found)
+
+    def test_the_fields_of_a_worktree(self):
+        data = self.data()
+        del data["workspace"]["git_worktree"], data["workspace"]["added_dirs"]
+        found = e2e.check(self.screen(), json.dumps(data), self.ccbar)
+        missing = "Claude Code's JSON lacks workspace.added_dirs"
+        work = os.path.join(self.tmp, "work")
+        self.assertIn(missing + (", workspace.git_worktree" if os.path.exists(os.path.join(work, ".git")) else ""),
+                      found)
 
     def test_the_width(self):
         with open(os.path.join(self.ccbar, "last-columns"), "w") as f:

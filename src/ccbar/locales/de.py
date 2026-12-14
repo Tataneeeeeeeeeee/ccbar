@@ -42,6 +42,7 @@ class German(English):
             "{name} passed: ${value} of {budget}": "{name} überschritten: ${value} von {budget}",
             "Context full in ~{time} at this pace ({pct}% now)":
                 "Kontext voll in ~{time} bei diesem Tempo (jetzt {pct} %)",
+            "{name} available again: it reset at {when}": "{name} wieder verfügbar: Reset um {when}",
 
             # src/ccbar/backup.py
             "preset '{name}'": "Preset „{name}“",
@@ -265,6 +266,8 @@ class German(English):
             "Alert when a quota reaches (%)": "Alarm, wenn ein Limit erreicht (%)",
             "Warn ahead of time (min, 0 = off)": "Vorwarnung (Min., 0 = aus)",
             "Pace for warning ahead": "Tempo der Vorwarnung",
+            "Alert when a quota is back after (%, 0 = off)":
+                "Alarm, wenn ein Limit zurück ist, ab (%, 0 = aus)",
             "ASCII only (terminals without Unicode)": "Nur ASCII (Terminals ohne Unicode)",
             "Language (auto: the system's)": "Sprache (auto: die des Systems)",
             "Separator": "Trenner",
@@ -284,6 +287,7 @@ class German(English):
             "Alert at": "Alarm bei",
             "Warn ahead": "Vorwarnung",
             "Pace": "Tempo",
+            "Back after": "Zurück ab",
             "on": "an",
             "off": "aus",
             "auto": "auto",
@@ -910,6 +914,11 @@ class German(English):
                 "Das Tempo der Limits für die Vorwarnung: seit Beginn des Fensters, das der letzten {span_5h} "
                 "(5h-Limit) bzw. {span_7d} (Wochenlimit) oder das frühere der beiden, das früh vor einem Schub warnt. "
                 "Die Option Tempo eines Limits wählt dasselbe für seine Prognose.",
+            "An alert as a quota is available again: when its window resets after reaching this percentage, once per "
+            "window, when the alerts are on; off sends none. A ccbar waits in the background for the reset.":
+                "Ein Alarm, wenn ein Limit wieder verfügbar ist: wenn sein Fenster zurückgesetzt wird, nachdem es "
+                "diesen Prozentsatz erreicht hat, einmal pro Fenster, wenn Alarme an sind; aus sendet keinen. Ein "
+                "ccbar wartet im Hintergrund auf den Reset.",
             "this folder has its own layout: you edit {path}":
                 "dieser Ordner hat ein eigenes Layout: du bearbeitest {path}",
             "{path} applies here, but has commands not trusted or an error: you edit the global layout":
@@ -1360,6 +1369,40 @@ class German(English):
                 "dieses Preset führt bei jedem Rendern Shell-Befehle aus:\n{listing}",
             "load it with --allow-commands if you trust them": "lade es mit --allow-commands, wenn du ihnen vertraust",
             "Load it anyway? [y/N] ": "Trotzdem laden? [j/N] ",
+
+            # src/ccbar/stats.py
+            "last {n} day": "letzter {n} Tag",
+            "last {n} days": "letzte {n} Tage",
+            "cost": "Kosten",
+            "active": "aktiv",
+            "total": "Summe",
+            "activity": "Aktivität",
+            "hours": "Stunden",
+            "{amount} a day": "{amount} pro Tag",
+            "{n} active day": "{n} aktiver Tag",
+            "{n} active days": "{n} aktive Tage",
+            "{amount} an active day": "{amount} pro aktivem Tag",
+            "none recorded (quotas come with a claude.ai subscription)":
+                "keine notiert (Limits gibt es mit einem claude.ai-Abo)",
+            "peak {pct} on {day}": "Spitze {pct} am {day}",
+            "limit reached {n} time": "Limit {n}-mal erreicht",
+            "limit reached {n} times": "Limit {n}-mal erreicht",
+            "limit never reached": "Limit nie erreicht",
+            "{n} session": "{n} Sitzung",
+            "{n} sessions": "{n} Sitzungen",
+            "{time} active": "{time} aktiv",
+            "busiest: {start}–{end}": "meiste Aktivität: {start}–{end}",
+            "Quotas, sessions and hours are recorded from now on.":
+                "Limits, Sitzungen und Stunden werden ab jetzt notiert.",
+            "Quotas, sessions and hours are only recorded since {day}.":
+                "Limits, Sitzungen und Stunden werden erst seit {day} notiert.",
+            "--days takes a number of days, from 1 to {most}": "--days erwartet eine Anzahl Tage, von 1 bis {most}",
+            "usage: ccbar stats [--days N] [--json] [--no-color]":
+                "Aufruf: ccbar stats [--days N] [--json] [--no-color]",
+            "No usage recorded yet: ccbar records it from now on, each time Claude Code renders the status line. "
+            "Come back after a few sessions.":
+                "Noch kein Verbrauch notiert: ccbar notiert ihn ab jetzt, wann immer Claude Code die Statuszeile "
+                "rendert. Schau nach ein paar Sitzungen wieder vorbei.",
 
             # src/ccbar/style.py
             "Your terminal's own colors": "Die Farben deines Terminals",

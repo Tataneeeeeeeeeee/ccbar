@@ -23,6 +23,7 @@ from unittest import mock
 
 from .helpers import ccbar, frozen_time, isolated, plain
 from .test_languages import COPIES, NAMES, PAGES, Texts, english_strings, leftovers, same_words
+from .test_stats import SAMPLE as STATS
 from .test_usage_view import HISTORY
 
 LAYOUT = {"lines": [{"left": [{"type": "model"}, {"type": "cost"}], "right": [{"type": "cmd", "command": "echo hi"}]}]}
@@ -54,7 +55,7 @@ KEY_LISTS = [", ".join(ccbar.THEMES), ", ".join(ccbar.WHEN_FIELDS)]
 # Names, not words to translate: products, and a key of the keyboard
 NAMES_TOO = {"Claude", "Code", "Python", "PowerShell", "GitHub", "JSON", "Tab", "NO_COLOR", "UTF", "ASCII", "Unicode"}
 SHELLS = {"bash", "zsh", "fish", "powershell", "pwsh"}
-UNCHECKED = {"usage --csv", "completion bash"}  # data and code
+UNCHECKED = {"usage --csv", "stats --json", "completion bash"}  # data and code
 
 
 def command_words():
@@ -180,6 +181,10 @@ COMMANDS = {
     "usage --projects": (["usage", "--projects"],),
     "usage --models": (["usage", "--models"],),
     "usage --csv": (["usage", "--csv"],),
+    "stats, the cost only": (["stats"],),
+    "stats": (["stats", "--days", "14"], write(lambda m: m.HISTORY, dict(HISTORY, stats=STATS["stats"]))),
+    "stats --json": (["stats", "--json"],),
+    "stats, ASCII and no colors": (["stats", "--no-color"], env(CCBAR_ASCII="1")),
     "project": (["project"],),
     "project init": (["project", "init"],),
     "project, its own": (["project"],),
@@ -234,7 +239,10 @@ COMMANDS = {
     "share, no such theme": (["share", "--theme", "nosuch", "-d", "x"],),
     "trust, nothing": (["trust", "nothing.json"],),
     "project init, exists": (["project", "init"],),
+    "stats, bad days": (["stats", "--days", "0"],),
+    "stats, bad argument": (["stats", "--frob"],),
     "usage, nothing yet": (["usage"], write(lambda m: m.HISTORY, {})),
+    "stats, nothing yet": (["stats"],),
 }
 
 
