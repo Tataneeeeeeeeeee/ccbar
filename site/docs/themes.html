@@ -82,8 +82,46 @@ ccbar demo --themes                # every theme in turn, the gallery&#x27;s too
 ccbar theme new sunset nord        # start from nord: writes every color, to edit
 ccbar theme use sunset             # use it (or pick it in the settings, g)
 ccbar theme add gallery/ember     # install one from the gallery (a file or a URL works too)
+ccbar theme import kitty.conf      # your terminal&#x27;s own colors (below)
 ccbar theme delete sunset</code></pre><button type="button" class="copy" aria-label="Copy the code" hidden>copy</button></div>
 <p>The <a href="../gallery.html#themes">theme gallery</a> collects themes made with ccbar: <code>ccbar gallery</code> lists them after the presets, and <code>ccbar theme add gallery/NAME</code> installs one. Propose yours with <code>ccbar share --theme NAME</code>, which works like sharing a layout (or <code>P</code> on it in the editor&#x27;s Themes view), or post its file (a gist&#x27;s &quot;Raw&quot; link works with <code>theme add</code>). Your themes work everywhere a theme does: the settings, <code>--theme</code>, a project&#x27;s <code>.ccbar.json</code>. <code>ccbar doctor</code> tells when the theme in use is missing or has a color it cannot read.</p>
+<h2 id="your-terminals-colors">Your terminal&#x27;s colors<a class="hash" href="#your-terminals-colors" aria-label="Link to this section">#</a></h2>
+<p><code>ccbar theme import FILE</code> makes a theme of your terminal&#x27;s color scheme, so that the status line has exactly the colors of the rest of your terminal: the scheme&#x27;s red for what is red, its own blue, its text and its grays.</p>
+<div class="copyable"><pre tabindex="0"><code class="language-sh">ccbar theme import ~/.config/alacritty/themes/tokyo-night.toml
+ccbar theme import ~/.config/kitty/current-theme.conf --use   # and use it at once
+ccbar theme import Dracula.itermcolors --name dracula-iterm
+ccbar theme import settings.json --scheme &quot;One Half Dark&quot;     # Windows Terminal: one of its schemes
+cat scheme.yaml | ccbar theme import - --name mine            # - reads the standard input</code></pre><button type="button" class="copy" aria-label="Copy the code" hidden>copy</button></div>
+<div class="table" role="region" tabindex="0" aria-label="Table: Terminal, File, What ccbar reads"><table>
+<thead><tr><th>Terminal</th><th>File</th><th>What ccbar reads</th></tr></thead>
+<tbody>
+<tr><td>Alacritty</td><td><code>.toml</code> (or the older <code>.yml</code>)</td><td><code>[colors.primary]</code>, <code>[colors.normal]</code> and <code>[colors.bright]</code></td></tr>
+<tr><td>Kitty</td><td><code>.conf</code></td><td><code>background</code>, <code>foreground</code>, <code>color0</code> to <code>color15</code>, and the name of its <code>## name:</code> line</td></tr>
+<tr><td>iTerm2</td><td><code>.itermcolors</code></td><td>the background, foreground and 16 ANSI colors (XML or binary)</td></tr>
+<tr><td>base16, base24</td><td><code>.yaml</code></td><td><code>base00</code> to <code>base0F</code> (and base24&#x27;s bright colors), with <code>scheme:</code> or <code>name:</code></td></tr>
+<tr><td>Windows Terminal</td><td><code>.json</code></td><td>a scheme, or <code>settings.json</code> (comments allowed): <code>--scheme NAME</code> picks one of its <code>schemes</code></td></tr>
+<tr><td>Xresources</td><td><code>.Xresources</code></td><td><code>*.background</code>, <code>*.foreground</code>, <code>*.color0</code> to <code>*.color15</code>, <code>#define</code>s, <code>rgb:rr/gg/bb</code></td></tr>
+<tr><td>Ghostty</td><td>its theme file</td><td><code>background</code>, <code>foreground</code> and <code>palette = 0=#…</code></td></tr>
+</tbody>
+</table></div>
+<p>ccbar tells the format by the file&#x27;s extension, else by its content; <code>--format alacritty|kitty|iterm|base16|windows-terminal|xresources|ghostty</code> forces it. A scheme needs its background, its foreground and the six colors of ANSI 1 to 6; ccbar makes what else it lacks from these. Python 3.11 and later read Alacritty&#x27;s TOML themselves; on Python 3.8 to 3.10, which cannot, ccbar uses a small reader of its own for what color files use (tables, dotted keys, strings, inline tables), and says on which line a file goes beyond it.</p>
+<p>The theme is named after the scheme (<code>--scheme</code>, or the name its file gives) or its file (<code>tokyo-night.toml</code> gives <code>tokyo-night</code>), <code>my-dracula</code> when that is a built-in theme&#x27;s name; <code>--name NAME</code> names it. ccbar does not replace a theme of yours without <code>--force</code>. It prints the theme&#x27;s colors, your layout in it with the sample data, and how to use it; <code>--use</code> uses it at once. What it writes is a theme of yours like any other (its base is <code>light</code> for a light scheme, <code>none</code> for a dark one), to edit in the editor (<code>e</code>) or by hand.</p>
+<p><strong>How the colors map.</strong> ccbar&#x27;s 19 color names come from the scheme&#x27;s background, foreground and 16 ANSI colors:</p>
+<div class="table" role="region" tabindex="0" aria-label="Table: ccbar, From the scheme"><table>
+<thead><tr><th>ccbar</th><th>From the scheme</th></tr></thead>
+<tbody>
+<tr><td><code>white</code></td><td>the foreground: the text</td></tr>
+<tr><td><code>red</code> <code>green</code> <code>yellow</code> <code>blue</code> <code>magenta</code> <code>cyan</code></td><td>ANSI 1 to 6</td></tr>
+<tr><td><code>gray</code></td><td>ANSI 8 (bright black), the dim text; the foreground faded toward the background when ANSI 8 stands out more than the text does</td></tr>
+<tr><td><code>lime</code> <code>gold</code> <code>sky</code> <code>purple</code> <code>teal</code></td><td>ANSI 10 to 14: bright green, yellow, blue, magenta and cyan. A bright color that is a gray (as in Solarized) gives way to its normal one</td></tr>
+<tr><td><code>orange</code> <code>claude</code></td><td>base16&#x27;s <code>base09</code>, else ANSI 1 and 3 mixed</td></tr>
+<tr><td><code>pink</code></td><td>ANSI 5 with a third of ANSI 9</td></tr>
+<tr><td><code>black</code></td><td>ANSI 0 on a dark scheme, ANSI 7 on a light one: the color on the background&#x27;s side, for text on the colored backgrounds (as in the <code>light</code> theme); <code>darkgray</code> when it is the background itself</td></tr>
+<tr><td><code>darkgray</code></td><td>a surface, for a bar&#x27;s track, a rule or a background: base16&#x27;s <code>base01</code>, else the background moved 15% toward the text</td></tr>
+<tr><td><code>navy</code></td><td>a background: the background with a quarter of ANSI 4</td></tr>
+</tbody>
+</table></div>
+<p><strong>Contrast.</strong> Each color is checked against the background with the WCAG contrast ratio: at least 4.5 for the text (<code>white</code>), and 3 for the other colors (WCAG&#x27;s minimum for large text and the parts of an interface). A color short of it is made lighter on a dark background, or darker on a light one, its hue kept, just as far as needed; <code>darkgray</code> and <code>navy</code> are chosen so that the text stays readable on them, and <code>darkgray</code> so that it stands apart from the background. ccbar lists what it changed, from the scheme&#x27;s color to its own, with the contrast before and after. <code>--exact</code> keeps the scheme&#x27;s colors as they are, and only lists the ones that are hard to read.</p>
 <h2 id="the-themes-view">The Themes view<a class="hash" href="#the-themes-view" aria-label="Link to this section">#</a></h2>
 <p class="shot"><img src="screenshots/editor-themes.png" alt="The Themes view" width="2068" height="1228" loading="lazy"></p>
 <p>In the editor, <code>t</code> lists the built-in themes, yours and the gallery&#x27;s, each with a row of its colors, <code>current</code> on the one you use. The canvas above shows the highlighted theme on your layout (&quot;Previewing dracula on your layout — nothing changes until you apply it&quot;), and the pane on the right its palette (claude, red, green, yellow, blue, magenta, cyan and gray, with their hex codes) and how many colors it names.</p>
@@ -93,6 +131,7 @@ ccbar theme delete sunset</code></pre><button type="button" class="copy" aria-la
 <tr><td><code>↑</code> <code>↓</code></td><td>Preview the previous / next theme (Page Up / Down, Home and End too: the first / last theme)</td></tr>
 <tr><td><code>⏎</code></td><td>Apply it: one step to undo with <code>u</code>. A theme of the gallery is installed first, as <code>ccbar theme add gallery/NAME</code> does</td></tr>
 <tr><td><code>n</code></td><td>A new theme of yours, starting from the highlighted one: it asks for a name, then writes every color like <code>ccbar theme new NAME BASE</code>, for you to edit</td></tr>
+<tr><td><code>i</code></td><td>Import your terminal&#x27;s colors: it asks for the file of a color scheme, then a name, and makes a theme of yours like <code>ccbar theme import FILE</code> (<a href="#your-terminals-colors">above</a>)</td></tr>
 <tr><td><code>e</code></td><td>Edit its colors (below). On a built-in or gallery theme, it asks for a name and makes a copy of yours first, as <code>n</code> does</td></tr>
 <tr><td><code>/</code></td><td>Search the themes by name: esc clears the search, then closes it</td></tr>
 <tr><td><code>d</code></td><td>Delete one of yours (it asks first)</td></tr>
@@ -127,6 +166,7 @@ ccbar theme delete sunset</code></pre><button type="button" class="copy" aria-la
 <p class="label" id="toc-title">on this page</p>
 <ul>
 <li class="l1"><a href="#colors-and-themes">Colors and themes</a></li>
+<li class="l2"><a href="#your-terminals-colors">Your terminal&#x27;s colors</a></li>
 <li class="l2"><a href="#the-themes-view">The Themes view</a></li>
 <li class="l2"><a href="#editing-a-themes-colors">Editing a theme&#x27;s colors</a></li>
 </ul>

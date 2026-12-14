@@ -18,10 +18,53 @@ ccbar demo --themes                # every theme in turn, the gallery's too, on 
 ccbar theme new sunset nord        # start from nord: writes every color, to edit
 ccbar theme use sunset             # use it (or pick it in the settings, g)
 ccbar theme add gallery/ember     # install one from the gallery (a file or a URL works too)
+ccbar theme import kitty.conf      # your terminal's own colors (below)
 ccbar theme delete sunset
 ```
 
 The [theme gallery](../presets/themes/) collects themes made with ccbar: `ccbar gallery` lists them after the presets, and `ccbar theme add gallery/NAME` installs one. Propose yours with `ccbar share --theme NAME`, which works like sharing a layout (or `P` on it in the editor's Themes view), or post its file (a gist's "Raw" link works with `theme add`). Your themes work everywhere a theme does: the settings, `--theme`, a project's `.ccbar.json`. `ccbar doctor` tells when the theme in use is missing or has a color it cannot read.
+
+## Your terminal's colors
+
+`ccbar theme import FILE` makes a theme of your terminal's color scheme, so that the status line has exactly the colors of the rest of your terminal: the scheme's red for what is red, its own blue, its text and its grays.
+
+```sh
+ccbar theme import ~/.config/alacritty/themes/tokyo-night.toml
+ccbar theme import ~/.config/kitty/current-theme.conf --use   # and use it at once
+ccbar theme import Dracula.itermcolors --name dracula-iterm
+ccbar theme import settings.json --scheme "One Half Dark"     # Windows Terminal: one of its schemes
+cat scheme.yaml | ccbar theme import - --name mine            # - reads the standard input
+```
+
+| Terminal | File | What ccbar reads |
+| --- | --- | --- |
+| Alacritty | `.toml` (or the older `.yml`) | `[colors.primary]`, `[colors.normal]` and `[colors.bright]` |
+| Kitty | `.conf` | `background`, `foreground`, `color0` to `color15`, and the name of its `## name:` line |
+| iTerm2 | `.itermcolors` | the background, foreground and 16 ANSI colors (XML or binary) |
+| base16, base24 | `.yaml` | `base00` to `base0F` (and base24's bright colors), with `scheme:` or `name:` |
+| Windows Terminal | `.json` | a scheme, or `settings.json` (comments allowed): `--scheme NAME` picks one of its `schemes` |
+| Xresources | `.Xresources` | `*.background`, `*.foreground`, `*.color0` to `*.color15`, `#define`s, `rgb:rr/gg/bb` |
+| Ghostty | its theme file | `background`, `foreground` and `palette = 0=#…` |
+
+ccbar tells the format by the file's extension, else by its content; `--format alacritty|kitty|iterm|base16|windows-terminal|xresources|ghostty` forces it. A scheme needs its background, its foreground and the six colors of ANSI 1 to 6; ccbar makes what else it lacks from these. Python 3.11 and later read Alacritty's TOML themselves; on Python 3.8 to 3.10, which cannot, ccbar uses a small reader of its own for what color files use (tables, dotted keys, strings, inline tables), and says on which line a file goes beyond it.
+
+The theme is named after the scheme (`--scheme`, or the name its file gives) or its file (`tokyo-night.toml` gives `tokyo-night`), `my-dracula` when that is a built-in theme's name; `--name NAME` names it. ccbar does not replace a theme of yours without `--force`. It prints the theme's colors, your layout in it with the sample data, and how to use it; `--use` uses it at once. What it writes is a theme of yours like any other (its base is `light` for a light scheme, `none` for a dark one), to edit in the editor (`e`) or by hand.
+
+**How the colors map.** ccbar's 19 color names come from the scheme's background, foreground and 16 ANSI colors:
+
+| ccbar | From the scheme |
+| --- | --- |
+| `white` | the foreground: the text |
+| `red` `green` `yellow` `blue` `magenta` `cyan` | ANSI 1 to 6 |
+| `gray` | ANSI 8 (bright black), the dim text; the foreground faded toward the background when ANSI 8 stands out more than the text does |
+| `lime` `gold` `sky` `purple` `teal` | ANSI 10 to 14: bright green, yellow, blue, magenta and cyan. A bright color that is a gray (as in Solarized) gives way to its normal one |
+| `orange` `claude` | base16's `base09`, else ANSI 1 and 3 mixed |
+| `pink` | ANSI 5 with a third of ANSI 9 |
+| `black` | ANSI 0 on a dark scheme, ANSI 7 on a light one: the color on the background's side, for text on the colored backgrounds (as in the `light` theme); `darkgray` when it is the background itself |
+| `darkgray` | a surface, for a bar's track, a rule or a background: base16's `base01`, else the background moved 15% toward the text |
+| `navy` | a background: the background with a quarter of ANSI 4 |
+
+**Contrast.** Each color is checked against the background with the WCAG contrast ratio: at least 4.5 for the text (`white`), and 3 for the other colors (WCAG's minimum for large text and the parts of an interface). A color short of it is made lighter on a dark background, or darker on a light one, its hue kept, just as far as needed; `darkgray` and `navy` are chosen so that the text stays readable on them, and `darkgray` so that it stands apart from the background. ccbar lists what it changed, from the scheme's color to its own, with the contrast before and after. `--exact` keeps the scheme's colors as they are, and only lists the ones that are hard to read.
 
 ## The Themes view
 
@@ -34,6 +77,7 @@ In the editor, `t` lists the built-in themes, yours and the gallery's, each with
 | `↑` `↓` | Preview the previous / next theme (Page Up / Down, Home and End too: the first / last theme) |
 | `⏎` | Apply it: one step to undo with `u`. A theme of the gallery is installed first, as `ccbar theme add gallery/NAME` does |
 | `n` | A new theme of yours, starting from the highlighted one: it asks for a name, then writes every color like `ccbar theme new NAME BASE`, for you to edit |
+| `i` | Import your terminal's colors: it asks for the file of a color scheme, then a name, and makes a theme of yours like `ccbar theme import FILE` ([above](#your-terminals-colors)) |
 | `e` | Edit its colors (below). On a built-in or gallery theme, it asks for a name and makes a copy of yours first, as `n` does |
 | `/` | Search the themes by name: esc clears the search, then closes it |
 | `d` | Delete one of yours (it asks first) |
