@@ -1,4 +1,4 @@
-<!-- translated from docs/troubleshooting.md: source 24e76e27e6de -->
+<!-- translated from docs/troubleshooting.md: source 0974ff8f6065 -->
 [ccbar](../../README.fr.md) · [Docs](README.md) · [English](../troubleshooting.md)
 
 # Dépannage
@@ -14,6 +14,26 @@ Quand la status line ne s'affiche pas, ou affiche quelque chose de vieux, lance 
 ```
 
 Claude Code lit le réglage de la status line à son démarrage : après `ccbar install`, redémarre-le.
+
+## Une status line lente
+
+Claude Code lance la commande de la status line à chaque rafraîchissement et l'attend, alors ccbar garde un rendu court : un nouveau processus Python, le code compilé de ccbar, les quelques fichiers qu'il lit, et seulement ce dont ta disposition a besoin (git seulement dans un dépôt, tes éléments `cmd`). Avec les presets fournis, il prend quelques millisecondes de plus que le démarrage de Python lui-même. `ccbar doctor` nomme un élément qui prend plus de 100 ms à lui seul, avec quoi faire :
+
+- **Un élément `cmd`** lance sa commande à chaque rafraîchissement : rends la commande plus rapide, ou fais écrire son résultat dans un fichier par une tâche plus lente et afficher ce fichier par la commande.
+- **Statut git** dans un très gros dépôt : `git config core.untrackedCache true` et `git config core.fsmonitor true` y accélèrent `git status`, ou affiche la branche seule, qui n'a pas besoin de `git status`.
+
+`ccbar doctor --time` ajoute de quoi le temps est fait : la commande que lance Claude Code (la médiane de 5 essais), répartie entre le démarrage de Python, le chargement de ccbar et le reste (le shell, les fichiers, les éléments, git), puis chaque élément de ta disposition tel qu'un nouveau processus le rend, du plus lent au plus rapide :
+
+```
+la commande de la status line    35.3 ms  médiane de 5 essais
+  démarrage de Python            10.1 ms
+  chargement de ccbar            13.0 ms
+  le rendu                       12.1 ms  le reste : fichiers, éléments, git
+le rendu, dans ce processus       2.4 ms  chaque élément comme dans un nouveau processus
+  Statut git                      1.9 ms
+  Branche git                     1.8 ms
+  12 autres éléments              0.3 ms
+```
 
 Python ne garde jamais le code compilé d'un script qu'il lance directement, si bien que `python3 ccbar.py render` compilerait les milliers de lignes de ccbar à chaque rendu. `ccbar install` écrit donc un lanceur de deux lignes, `ccbar_run.py`, à côté de `ccbar.py`, et y fait pointer Claude Code : le lanceur importe ccbar, dont Python garde le code compilé, et chaque rendu prend environ deux fois moins de temps. Une installation faite par une version plus ancienne passe au lanceur à son premier rendu, et `ccbar doctor` prévient quand Claude Code lance encore `ccbar.py` directement. Les paquets (pipx, AUR, Homebrew) lancent leur commande `ccbar`, qui marche aussi ainsi, avec le code compilé fait à l'installation du paquet.
 

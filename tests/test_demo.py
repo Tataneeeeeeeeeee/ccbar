@@ -3,6 +3,7 @@ import copy
 import io
 import json
 import os
+import subprocess
 import sys
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
@@ -194,7 +195,7 @@ class Demo(unittest.TestCase):
                 return pages[url]
             return gallery_get(url)
         with mock.patch.object(ccbar, "http_get", side_effect=get), \
-                mock.patch.object(ccbar.subprocess, "run", side_effect=AssertionError("a command ran")):
+                mock.patch.object(subprocess, "run", side_effect=AssertionError("a command ran")):
             shown = plain(self.main("--presets"))
         self.assertIn("risky", shown)
         self.assertIn("‹cmd›", shown)
@@ -237,8 +238,8 @@ class Demo(unittest.TestCase):
 
     def test_mine_piped(self):
         self.write_mine()
-        with mock.patch.object(ccbar.subprocess, "run", side_effect=AssertionError("a command ran")), \
-                mock.patch.object(ccbar.subprocess, "Popen", side_effect=AssertionError("a command ran")):
+        with mock.patch.object(subprocess, "run", side_effect=AssertionError("a command ran")), \
+                mock.patch.object(subprocess, "Popen", side_effect=AssertionError("a command ran")):
             out = self.main("--mine", "--no-gallery")
         shown = plain(out)
         rows = shown.splitlines()

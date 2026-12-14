@@ -1,10 +1,8 @@
 """The elements (modules) of a status line, their options, and the conditions to show them."""
 
 import datetime
-import fnmatch
 import os
 import re
-import subprocess
 
 from . import __version__
 from .helpers import (bar, fmt_duration, fmt_duration_short, fmt_remaining, fmt_tokens, fmt_tokens_short, get,
@@ -368,6 +366,7 @@ def m_deco(c, o):
 
 
 def m_cmd(c, o):
+    import subprocess
     cmd = o.get("command")
     if not cmd:
         return None
@@ -722,6 +721,7 @@ def when_met(ctx, text):
         if patterns is None:
             ok = bool(values)
         else:
+            import fnmatch
             pats = [os.path.expanduser(p) if field in ("dir", "project") else p for p in patterns]
             ok = any(fnmatch.fnmatchcase(v.lower(), p.lower()) for v in values for p in pats)
         if ok == negated:

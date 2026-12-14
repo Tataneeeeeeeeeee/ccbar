@@ -47,6 +47,8 @@ jobs:
         env:
           CCBAR_TEST_TARGET: src
         run: python -m unittest
+      - name: Render time (against Python's own start) and the modules a render loads
+        run: python tools/render_time.py --check
 
   install:
     name: curl installer

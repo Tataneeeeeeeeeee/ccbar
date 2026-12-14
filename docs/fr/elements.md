@@ -1,4 +1,4 @@
-<!-- translated from docs/elements.md: source c0480c362a01 -->
+<!-- translated from docs/elements.md: source a3118947d78d -->
 [ccbar](../../README.fr.md) · [Docs](README.md) · [English](../elements.md)
 
 # Éléments
@@ -9,7 +9,7 @@ Les quotas 5h et semaine peuvent afficher une **prévision** au rythme actuel (l
 
 Ce rythme est celui de toute la fenêtre : après un début calme, un emballement soudain se voit tard. L'option **Rythme** (`pace`) le choisit : `window` (par défaut, comme ci-dessus), `recent` (le rythme des 30 dernières minutes pour le quota 5h, des 3 dernières heures pour celui de la semaine, d'après les points que l'[historique d'usage](usage.md#tendances) garde pour la session, comme s'il continuait), ou `sooner` (celui des deux qui est plein le plus tôt ; si aucun ne l'est, le plus haut au reset). Le rythme récent demande 3 points sur 10 minutes (5h) ou une heure (semaine) de la fenêtre en cours, et ne dit rien tant que le quota ne monte pas : `recent` n'affiche alors pas de prévision, `sooner` celle de la fenêtre. Les [alertes bureau](usage.md#alertes-bureau) qui préviennent à l'avance ont le même choix.
 
-L'élément Statut git affiche `●3 ↑1 ↓2 ⚑1` : les fichiers modifiés (indexés, non indexés ou non suivis), les commits d'avance et de retard sur la branche amont, et les entrées du stash. Chaque partie peut être désactivée, et rien ne s'affiche quand l'arbre est propre et synchronisé. Il lance `git status` au plus toutes les 2 secondes, sans prendre le verrou d'index de git ; quand il est affiché, l'élément Branche git lit la branche dans cette même commande.
+L'élément Statut git affiche `●3 ↑1 ↓2 ⚑1` : les fichiers modifiés (indexés, non indexés ou non suivis), les commits d'avance et de retard sur la branche amont, et les entrées du stash. Chaque partie peut être désactivée, et rien ne s'affiche quand l'arbre est propre et synchronisé. Il lance un seul `git status` par rafraîchissement (et une seconde commande pour compter le stash, quand il y en a un, avec un git antérieur à 2.35), sans prendre le verrou d'index de git, et aucun hors d'un dépôt git ; quand il est affiché, l'élément Branche git lit la branche dans cette même commande. Seul, l'élément Branche git ne lance git que quand la branche a pu changer : ccbar garde la branche que git a donnée pour chaque dossier dans `~/.config/ccbar/git-branches.json`, avec la date du fichier `HEAD` du dépôt, et redemande quand un checkout le change (un `HEAD` détaché est redemandé à chaque fois).
 
 Les quotas et la dépense n'apparaissent que pour les abonnés claude.ai (ou derrière une gateway avec une limite de dépense), après la première réponse d'une session. L'élément `cmd` lance sa commande avec le JSON de la session sur stdin et affiche la première ligne qu'elle écrit, donc tu peux afficher n'importe quoi.
 

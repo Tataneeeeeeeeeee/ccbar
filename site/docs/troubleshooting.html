@@ -80,6 +80,21 @@
 ✓ the command works: 7 lines in 62 ms
 ✓ last call from Claude Code 12 s ago</code></pre><button type="button" class="copy" aria-label="Copy the code" hidden>copy</button></div>
 <p>Claude Code reads the status line setting when it starts: after <code>ccbar install</code>, restart it.</p>
+<h2 id="a-slow-status-line">A slow status line<a class="hash" href="#a-slow-status-line" aria-label="Link to this section">#</a></h2>
+<p>Claude Code starts the status line command at each refresh and waits for it, so ccbar keeps a render short: a new Python process, ccbar&#x27;s compiled code, the few files it reads, and only what your layout needs (git only in a repository, your <code>cmd</code> elements). With the built-in presets it takes a few milliseconds on top of Python&#x27;s own start. <code>ccbar doctor</code> names an element that takes more than 100 ms on its own, with what to do about it:</p>
+<ul>
+<li><strong>A <code>cmd</code> element</strong> runs its command at each refresh: make the command faster, or have a slower job write its result to a file and the command print that file.</li>
+<li><strong>Git status</strong> in a very large repository: <code>git config core.untrackedCache true</code> and <code>git config core.fsmonitor true</code> speed <code>git status</code> up there, or show the branch alone, which needs no <code>git status</code>.</li>
+</ul>
+<p><code>ccbar doctor --time</code> adds what the time is made of: the command Claude Code runs (the median of 5 runs), split into Python&#x27;s start, loading ccbar and the rest (the shell, the files, the elements, git), then each element of your layout as a new process renders it, slowest first:</p>
+<div class="copyable"><pre tabindex="0"><code>the status line command        36.8 ms  median of 5 runs
+  Python starts                10.2 ms
+  ccbar loads                  13.0 ms
+  the render                   13.5 ms  the rest: files, elements, git
+the render, in this process     3.2 ms  each element as in a new process
+  Git branch                    2.0 ms
+  Git status                    1.9 ms
+  12 other elements             0.3 ms</code></pre><button type="button" class="copy" aria-label="Copy the code" hidden>copy</button></div>
 <p>Python never keeps the compiled code of a script it runs directly, so <code>python3 ccbar.py render</code> would compile ccbar&#x27;s thousands of lines at every render. <code>ccbar install</code> therefore writes a two-line launcher, <code>ccbar_run.py</code>, next to <code>ccbar.py</code> and points Claude Code at it: the launcher imports ccbar, whose compiled code Python keeps, and each render takes about half the time. An install from an earlier version moves onto it at its first render, and <code>ccbar doctor</code> warns when Claude Code still runs <code>ccbar.py</code> directly. Packages (pipx, AUR, Homebrew) run their <code>ccbar</code> command, which works this way too, with the compiled code made when the package is installed.</p>
 <h2 id="terminals-without-unicode">Terminals without Unicode<a class="hash" href="#terminals-without-unicode" aria-label="Link to this section">#</a></h2>
 <p>When bars, arrows and symbols show as <code>?</code> or boxes (a terminal that is not UTF-8, a font without them), turn on <strong>ASCII only</strong> in the settings (<code>g</code>), or set <code>CCBAR_ASCII=1</code> (<code>0</code> forces it off). Every character of the status line then gets an ASCII stand-in exactly as wide, so the layout does not move: bars become <code>###---</code>, <code>→</code> becomes <code>&gt;</code>, <code>✓</code> becomes <code>v</code>, the git stash <code>s</code>, the reset time <code>@</code>, frames and rules <code>| - + &lt; &gt;</code>, and letters lose their accents (<code>été</code> → <code>ete</code>). It applies to your own text too, since a terminal that cannot show <code>→</code> cannot show <code>é</code> either, and to the editor: its boxes, arrows and marks, with <code>⏎</code> written <code>Enter</code> where it names the key. <code>ccbar doctor</code> suggests it when the locale is not UTF-8. The setting is yours: loading a preset keeps it.</p>
@@ -98,6 +113,7 @@ rm -rf ~/.local/bin/ccbar ~/.local/share/ccbar ~/.config/ccbar   # the launcher 
 <p class="label" id="toc-title">on this page</p>
 <ul>
 <li class="l1"><a href="#troubleshooting">Troubleshooting</a></li>
+<li class="l2"><a href="#a-slow-status-line">A slow status line</a></li>
 <li class="l2"><a href="#terminals-without-unicode">Terminals without Unicode</a></li>
 <li class="l2"><a href="#no-colors">No colors</a></li>
 <li class="l2"><a href="#uninstall">Uninstall</a></li>

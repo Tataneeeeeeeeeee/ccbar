@@ -4,8 +4,6 @@ will run out soon at the current pace."""
 import datetime
 import json
 import os
-import shutil
-import subprocess
 import sys
 import time
 
@@ -38,6 +36,7 @@ $app = '{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\WindowsPowerShell\v1.0\powershell
 
 def notifier(message):
     """The command that shows a desktop notification here, or None. The message is also in CCBAR_MESSAGE."""
+    import shutil
     if WINDOWS:
         powershell = shutil.which("powershell")  # Windows PowerShell: pwsh cannot load the toast classes
         if not powershell:
@@ -54,6 +53,7 @@ def notifier(message):
 
 
 def notify(message):
+    import subprocess
     cmd = notifier(message)
     if cmd:
         # detached, without a console window on Windows: the status line never waits for it

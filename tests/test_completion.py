@@ -57,7 +57,8 @@ class Completions(unittest.TestCase):
         self.assertEqual(self.c("update", "--ref"), [])
         self.assertEqual(self.c("save", "x"), [])  # one name only
         self.assertEqual(self.c("nope"), [])
-        self.assertEqual(self.c("doctor"), [])
+        self.assertEqual(self.c("doctor"), ["--time"])
+        self.assertEqual(self.c("modules"), [])
 
     def test_never_an_error(self):
         with mock.patch.object(ccbar, "completions", side_effect=OSError("boom")), \
@@ -195,7 +196,7 @@ class PowerShellLookup(unittest.TestCase):
 
     def lookup(self, windows, shells, answers=None):
         with mock.patch.object(ccbar, "WINDOWS", windows), \
-                mock.patch.object(ccbar.shutil, "which", side_effect=lambda exe: exe if exe in shells else None), \
+                mock.patch.object(shutil, "which", side_effect=lambda exe: exe if exe in shells else None), \
                 mock.patch.object(ccbar, "ask_powershell", side_effect=lambda exe: (answers or {}).get(exe)):
             return [(p.path, p.shell, p.policy) for p in ccbar.powershell_profiles()]
 
@@ -235,15 +236,15 @@ class PowerShellLookup(unittest.TestCase):
         path = os.path.join(self.tmp, "Dökümanlar", "PowerShell", "profile.ps1")  # any name, whatever the code page
         out = base64.b64encode(path.encode()).decode() + "\r\nRestricted\r\n"
         done = subprocess.CompletedProcess([], 0, out, "")
-        with mock.patch.object(ccbar.subprocess, "run", return_value=done) as run:
+        with mock.patch.object(subprocess, "run", return_value=done) as run:
             self.assertEqual(ccbar.ask_powershell("pwsh"), (path, "Restricted"))
         self.assertEqual(run.call_args[0][0][:3], ["pwsh", "-NoProfile", "-NonInteractive"])
-        with mock.patch.object(ccbar.subprocess, "run", return_value=subprocess.CompletedProcess([], 1, out[:-12], "")):
+        with mock.patch.object(subprocess, "run", return_value=subprocess.CompletedProcess([], 1, out[:-12], "")):
             self.assertEqual(ccbar.ask_powershell("powershell"), (path, ""))  # no policy: the path is enough
         for result in (subprocess.CompletedProcess([], 0, "", ""),
                        subprocess.CompletedProcess([], 0, "not base64!", ""), OSError("gone"),
                        subprocess.TimeoutExpired("pwsh", 60)):
-            with self.subTest(result), mock.patch.object(ccbar.subprocess, "run", **(
+            with self.subTest(result), mock.patch.object(subprocess, "run", **(
                     {"side_effect": result} if isinstance(result, Exception) else {"return_value": result})):
                 self.assertIsNone(ccbar.ask_powershell("pwsh"))
 
@@ -394,7 +395,7 @@ class Shells(unittest.TestCase):
     def test_powershell_lookup(self):  # only reads: where this PowerShell keeps its profile
         for exe in self.POWERSHELLS:
             with self.subTest(exe):
-                with mock.patch.object(ccbar.subprocess, "run", wraps=subprocess.run) as run:
+                with mock.patch.object(subprocess, "run", wraps=subprocess.run) as run:
                     answer = ccbar.ask_powershell(exe)
                 policies = ("Unrestricted", "RemoteSigned", "AllSigned", "Restricted", "Bypass", "Undefined")
                 if not answer or answer[1] not in policies:  # what it said, to see why

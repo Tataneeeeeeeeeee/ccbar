@@ -1,6 +1,7 @@
 """The update element: ⇡ ccbar X when a newer release exists, from a check in the background once a day."""
 import json
 import os
+import subprocess
 import sys
 import unittest
 from unittest import mock
@@ -104,13 +105,13 @@ class Background(unittest.TestCase):
     """The real check_in_background (isolated() replaces it)."""
 
     def test_detached(self):
-        with mock.patch.object(ccbar.subprocess, "Popen") as popen, mock.patch.object(ccbar, "WINDOWS", False):
+        with mock.patch.object(subprocess, "Popen") as popen, mock.patch.object(ccbar, "WINDOWS", False):
             ccbar.check_in_background()
         args, kw = popen.call_args
         self.assertEqual(args[0], [sys.executable, ccbar.SELF, "check-update"])
         self.assertTrue(kw["start_new_session"])
-        self.assertEqual(kw["stdout"], ccbar.subprocess.DEVNULL)
-        with mock.patch.object(ccbar.subprocess, "Popen") as popen, mock.patch.object(ccbar, "WINDOWS", True):
+        self.assertEqual(kw["stdout"], subprocess.DEVNULL)
+        with mock.patch.object(subprocess, "Popen") as popen, mock.patch.object(ccbar, "WINDOWS", True):
             ccbar.check_in_background()
         self.assertEqual(popen.call_args[1]["creationflags"], 0x208)
 

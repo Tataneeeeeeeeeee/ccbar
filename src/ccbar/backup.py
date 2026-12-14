@@ -1,11 +1,9 @@
 """Backup and restore: your config, presets, themes and usage in one file, to move them to another machine; and
 the backup each restore makes first, to take it back."""
 
-import copy
 import datetime
 import json
 import os
-import shutil
 import sys
 
 from . import __version__
@@ -155,6 +153,7 @@ def config_plan(theirs_raw):
     """[(kind, "", action, details)] for each part of the config: the layout as a whole (a backup's layout is
     complete), the other parts setting by setting; a setting the backup does not have (from an older ccbar) stays
     yours. details: the settings that change, as the Settings view shows them."""
+    import copy
     exists = os.path.exists(CONF_PATH)
     mine = pruned(load_config())
     theirs = pruned(normalize_config(copy.deepcopy(theirs_raw)))
@@ -176,6 +175,7 @@ def config_plan(theirs_raw):
 def planned_config(data, plan):
     """The config a restore writes, or None when it keeps yours: your settings, with the parts that change taken
     from the backup. The status line ccbar replaced stays this machine's."""
+    import copy
     changed = {what for what, _name, action, _d in plan if what in CONFIG_KINDS and action != "same"}
     if not changed:
         return None
@@ -220,6 +220,7 @@ def _amount(value):
 def unmerged_history(h, changes):
     """The history with changes (history_changes()) taken back: each day goes back to what it was, unless it has
     changed again since (a session counted after the restore stays)."""
+    import copy
     h = copy.deepcopy(h)
     for key in HISTORY_KEYS:
         part = changes.get(key) if isinstance(changes, dict) else None
@@ -275,6 +276,7 @@ def restore_plan(data):
 
 
 def _keep(path):
+    import shutil
     if os.path.exists(path):
         shutil.copyfile(path, path + ".bak")
 
@@ -282,6 +284,7 @@ def _keep(path):
 def merged_history(h, theirs):
     """The history with a backup's merged in: each day keeps the larger of the two amounts, so restoring the
     same backup twice counts nothing twice."""
+    import copy
     h = copy.deepcopy(h)
     for key in HISTORY_KEYS:
         part = theirs.get(key) or {}

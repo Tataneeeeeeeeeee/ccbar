@@ -1,6 +1,5 @@
 """The Presets view: built-in, saved and gallery presets; save as, search, load."""
 
-import copy
 import os
 import time
 
@@ -246,6 +245,7 @@ class PresetsMixin:
     def keep_preset(self, entry, layout, original):
         """s in the Presets view: a gallery preset or a copy of a built-in one becomes one of yours. The row of the
         new preset, if it is listed apart."""
+        import copy
         kind, name = entry["kind"], entry["name"]
         if kind == "saved":
             self.msg = _("'{name}' is one of yours already", name=name)

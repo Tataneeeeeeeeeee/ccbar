@@ -1,6 +1,5 @@
 """The header (the views' tabs) and the footer (the keys of what you are doing); switching views."""
 
-import contextlib
 import os
 
 from ..elements import MODULES
@@ -8,6 +7,20 @@ from ..helpers import clip, fit, text_width
 from ..i18n import _
 from ..paths import SETTINGS
 from ..settings import is_ours, read_settings
+
+
+class FooterContext:
+    """What ChromeMixin.in_context() returns (a class, not contextlib.contextmanager: the status line, which loads
+    this file, does not need contextlib)."""
+
+    def __init__(self, editor, name):
+        self.editor, self.name = editor, name
+
+    def __enter__(self):
+        self.before, self.editor.context = self.editor.context, self.name
+
+    def __exit__(self, *exc):
+        self.editor.context = self.before
 
 
 class ChromeMixin:
@@ -157,14 +170,9 @@ class ChromeMixin:
         _("t tries the themes on your layout; ⏎ keeps one, u undoes it."),
     )
 
-    @contextlib.contextmanager
     def in_context(self, name):
-        """The footer shows the keys of `name` (FOOTER) until the block ends."""
-        before, self.context = self.context, name
-        try:
-            yield
-        finally:
-            self.context = before
+        """with self.in_context(name): the footer shows the keys of `name` (FOOTER) until the block ends."""
+        return FooterContext(self, name)
 
     def installed(self):
         """Whether Claude Code runs ccbar as its status line; settings.json is read again when it changes."""

@@ -3,7 +3,6 @@ with sample data."""
 
 import json
 import os
-import shutil
 import sys
 import time
 
@@ -200,6 +199,7 @@ def step_text(step, cfg, columns):
 def shown_step(step, base, cache):
     """step_text() at the terminal's width, or None when the step cannot be shown (not downloaded, or a layout of
     the gallery that does not render): the demo goes on with the next one."""
+    import shutil
     try:
         cfg = step_config(step, base, cache)
         return None if cfg is None else step_text(step, cfg, shutil.get_terminal_size((100, 24)).columns)
@@ -221,6 +221,7 @@ def run_demo(opts, out=None, sleep=time.sleep, clock=time.monotonic, tty=None):
     """ccbar demo: in a terminal, a screen per step at opts["delay"] seconds each (again and again with --loop),
     the cursor hidden and the screen given back at the end; elsewhere (a pipe, a file), every step once, at once.
     Ctrl-C stops it; the terminal is restored."""
+    import shutil
     out = out or sys.stdout
     tty = out.isatty() if tty is None else tty
     steps, notes = demo_steps(opts["presets"], opts["themes"], opts["gallery"], mine=opts.get("mine", False),

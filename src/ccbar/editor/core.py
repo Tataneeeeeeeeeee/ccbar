@@ -1,6 +1,5 @@
 """The editor's state, undo, drawing helpers, the layout screen and its keys."""
 
-import copy
 import json
 import os
 import time
@@ -112,10 +111,12 @@ class CoreMixin:
         return self.own if self.previewing and self.own is not None else self.cfg
 
     def checkpoint(self):
+        import copy
         self.history.append((copy.deepcopy(self.cfg), list(self.sel)))
         del self.history[:-100]
 
     def undo(self):
+        import copy
         now = self.snapshot()
         while self.history and json.dumps(pruned(self.history[-1][0]), sort_keys=True) == now:
             self.history.pop()  # a step that changed nothing (options opened and closed)
@@ -129,6 +130,7 @@ class CoreMixin:
         self.msg = "↶ " + _("undone · U to redo")
 
     def redo(self):
+        import copy
         if not self.future or self.snapshot() != self.redo_from:  # changed since: what was undone is gone
             self.future = []
             self.msg = _("nothing to redo")
@@ -477,6 +479,7 @@ class CoreMixin:
         self.msg = MODULES[t]["name"] + _(" added · ⇧+arrows to place it · ⏎ for its options")
 
     def duplicate(self):
+        import copy
         item = self.sel_item()
         if not item:
             return
@@ -538,6 +541,7 @@ class CoreMixin:
         self.msg = "✓ " + _("saved to") + f" {CONF_PATH}"
 
     def handle(self, k):
+        import copy
         c = self.c
         self.msg = ""
         arrows = {c.KEY_LEFT: "L", c.KEY_RIGHT: "R", c.KEY_UP: "U", c.KEY_DOWN: "D",

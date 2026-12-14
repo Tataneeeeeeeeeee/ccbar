@@ -3,6 +3,7 @@ import io
 import json
 import os
 import shutil
+import subprocess
 import tempfile
 import unittest
 from contextlib import redirect_stdout
@@ -169,7 +170,7 @@ class LoadFromTheWeb(unittest.TestCase):
     def test_preview_never_runs_commands(self):
         url = "https://x.example/cmd.json"
         with isolated(), serve({url: json.dumps(WITH_CMD)}), \
-                mock.patch.object(ccbar.subprocess, "run", side_effect=AssertionError("ran a command")):
+                mock.patch.object(subprocess, "run", side_effect=AssertionError("ran a command")):
             out = plain(run(ccbar.cmd_preview, url, "-s"))
         self.assertIn("commands are not run", out)
         self.assertIn("Opus 5.5 | ‹cmd›", out)

@@ -310,6 +310,14 @@ class Spanish(English):
             "{minutes} min ago": "hace {minutes} min",
             "{hours} h ago": "hace {hours} h",
             "{days} days ago": "hace {days} días",
+            "{command}: it runs at each refresh; make it faster, or have it print a result it keeps in a file":
+                "{command}: este comando se ejecuta en cada refresco; hazlo más rápido, o que muestre un "
+                "resultado guardado en un archivo",
+            "git status is slow in this repository: git config core.untrackedCache true and core.fsmonitor true speed "
+            "it up, or show the branch alone":
+                "git status es lento en este repositorio: git config core.untrackedCache true y core.fsmonitor true "
+                "lo aceleran, o muestra solo la rama",
+            "git is slow in this repository": "git es lento en este repositorio",
             "{settings} is not valid JSON": "{settings} no es JSON válido",
             "Claude Code ignores it: fix it ({error})": "Claude Code lo ignora: corrígelo ({error})",
             "ccbar is not installed in Claude Code": "ccbar no está instalado en Claude Code",
@@ -394,6 +402,16 @@ class Spanish(English):
             "{fails} problem(s) to fix": "{fails} problema(s) que corregir",
             "everything looks fine": "todo parece estar bien",
             " ({warns} warning(s))": " ({warns} aviso(s))",
+            "the status line command": "el comando de la status line",
+            "median of {n} runs": "mediana de {n} ejecuciones",
+            "Python starts": "arranque de Python",
+            "ccbar loads": "carga de ccbar",
+            "the render": "el renderizado",
+            "the rest: files, elements, git": "el resto: archivos, elementos, git",
+            "the render, in this process": "el renderizado, en este proceso",
+            "each element as in a new process": "cada elemento como en un proceso nuevo",
+            "{n} other element": "{n} elemento más",
+            "{n} other elements": "{n} elementos más",
 
             # src/ccbar/editor/add_dialog.py
             "it goes at the start of line {line}, {where} zone": "va al principio de la línea {line}, zona {where}",

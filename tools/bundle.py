@@ -44,6 +44,14 @@ ORDER = [
 ]
 
 
+# Standard modules the status line does not need: each render is a new process, which would pay for loading them
+# (shutil and subprocess cost more than the render itself). They are imported in the functions that use them,
+# never at the top of a module (in ccbar.py, every import at the top runs at each render). tests/test_speed.py
+# checks that a render of the built-in presets loads none of them.
+LAZY = {"base64", "contextlib", "copy", "curses", "fnmatch", "hashlib", "shlex", "shutil", "subprocess", "threading",
+        "urllib"}
+
+
 class BundleError(Exception):
     pass
 
@@ -147,6 +155,12 @@ class Module:
                 self.at_load.append((target, node.lineno))
             return
         names = [a.asname or (a.name.split(".")[0] if isinstance(node, ast.Import) else a.name) for a in node.names]
+        lazy = sorted({a.name.split(".")[0] for a in node.names} if isinstance(node, ast.Import)
+                      else {(node.module or "").split(".")[0]}) if top else []
+        for name in lazy:
+            if name in LAZY:
+                raise BundleError(f"{self.rel}:{node.lineno}: import {name} in the function that uses it, not at the "
+                                  "top: each render would load it (LAZY in tools/bundle.py)")
         if isinstance(node, ast.Import) and any(a.name.split(".")[0] == "ccbar" for a in node.names) \
                 or isinstance(node, ast.ImportFrom) and (node.module or "").split(".")[0] == "ccbar":
             raise BundleError(f"{self.rel}:{node.lineno}: import the package's modules relatively (from .x import y)")

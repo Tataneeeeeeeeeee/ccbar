@@ -5,6 +5,7 @@ import contextlib
 import io
 import json
 import os
+import subprocess
 import sys
 import unittest
 from contextlib import redirect_stdout
@@ -26,8 +27,8 @@ URL = "https://x.example/risky.json"
 def no_command():
     """Fails the test if anything tries to start a process (a cmd element would catch the error: the calls are
     counted too)."""
-    with mock.patch.object(ccbar.subprocess, "run", side_effect=AssertionError("a command ran")) as run_, \
-            mock.patch.object(ccbar.subprocess, "Popen", side_effect=AssertionError("a command ran")) as popen:
+    with mock.patch.object(subprocess, "run", side_effect=AssertionError("a command ran")) as run_, \
+            mock.patch.object(subprocess, "Popen", side_effect=AssertionError("a command ran")) as popen:
         yield
     calls = run_.call_args_list + popen.call_args_list
     if calls:

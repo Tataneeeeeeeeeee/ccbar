@@ -1,7 +1,5 @@
 """The add dialog: pick an element to add, with its description and a preview."""
 
-import copy
-
 from ..config import OPTS, VALUE_LABELS
 from ..elements import CATEGORIES, MODULES, NEEDS
 from ..helpers import Ctx, clip, fit, segs_width, text_width
@@ -258,6 +256,7 @@ class AddMixin:
         """The zone the element goes to, with it in place: [(x, segs, whether it is the new element)] from x 0; cut
         on the left (…) when the new element would end past `width`, and on the right (…) when what follows it
         does, at whole elements both ways."""
+        import copy
         li, zone, i = self.insertion()
         line = copy.deepcopy(self.lines()[li])
         for z in ZONES:

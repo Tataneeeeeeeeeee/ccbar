@@ -1,12 +1,13 @@
 """Text width and clipping, number formats, reading Claude Code's JSON, git, and the render context."""
 
+import json
 import os
 import re
-import subprocess
 import time
 import unicodedata
 
 from .i18n import _
+from .paths import GIT_BRANCHES
 from .style import BARS, ascii_mode, seg
 
 
@@ -17,6 +18,8 @@ def char_width(ch):
 
 
 def text_width(s):
+    if s.isascii():  # one column a character: most of what a render measures
+        return len(s)
     return sum(char_width(c) for c in s)
 
 
@@ -143,10 +146,65 @@ def join_spaced(parts):
 _git_cache = {}
 
 
+GIT_ENV = ("GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_CEILING_DIRECTORIES", "GIT_DISCOVERY_ACROSS_FILESYSTEM")
+
+
+def git_head(path):
+    """The HEAD file of the repository git finds from path, looking up from it as git does: in a .git folder, in
+    the folder a .git file names (a worktree, a submodule), or in the folder itself (a bare repository). ""
+    when there is none: git would find none either, so it need not be started. None when the environment
+    changes how git looks (GIT_DIR...): then only git can tell."""
+    if any(os.environ.get(v) for v in GIT_ENV):
+        return None
+    d = os.path.abspath(path)
+    while True:
+        dot = os.path.join(d, ".git")
+        if os.path.isdir(dot):
+            return os.path.join(dot, "HEAD")
+        if os.path.isfile(dot):
+            try:
+                with open(dot, encoding="utf-8") as f:
+                    line = f.readline().strip()
+            except (OSError, ValueError):
+                return None
+            return os.path.join(d, line[len("gitdir:"):].strip(), "HEAD") if line.startswith("gitdir:") else None
+        if os.path.isfile(os.path.join(d, "HEAD")) and os.path.isdir(os.path.join(d, "objects")) \
+                and os.path.isdir(os.path.join(d, "refs")):
+            return os.path.join(d, "HEAD")
+        parent = os.path.dirname(d)
+        if parent == d:
+            return ""
+        d = parent
+
+
+def _head_stamp(head):
+    if not head:
+        return None
+    try:
+        st = os.stat(head)
+    except OSError:
+        return None
+    return [head, st.st_mtime_ns, st.st_size, st.st_ino]
+
+
 def git_branch(path):
+    """The branch checked out at path (or the commit, detached), None outside a repository. The branch git gave
+    is kept in GIT_BRANCHES with the date of HEAD: the next renders, each a new process, show it without
+    starting git until HEAD changes (a checkout). A detached HEAD is asked to git each time."""
     hit = _git_cache.get(path)
     if hit and time.time() - hit[0] < 2:
         return hit[1]
+    head = git_head(path)
+    if head == "":  # not in a repository
+        _git_cache[path] = (time.time(), None)
+        return None
+    stamp = _head_stamp(head)
+    known = _read_branches() if stamp else {}
+    entry = known.get(path)
+    if stamp and isinstance(entry, list) and entry[:-1] == stamp and isinstance(entry[-1], str):
+        _git_cache[path] = (time.time(), entry[-1])
+        return entry[-1]
+    import subprocess  # here, not at the top: a render that runs no command does not load it
     env = dict(os.environ, GIT_OPTIONAL_LOCKS="0")
     branch = None
     for args in (["symbolic-ref", "--short", "-q", "HEAD"], ["rev-parse", "--short", "HEAD"]):
@@ -156,30 +214,91 @@ def git_branch(path):
             break
         if r.returncode == 0 and r.stdout.strip():
             branch = r.stdout.strip()
+            if args[0] == "symbolic-ref" and stamp and stamp == _head_stamp(stamp[0]):
+                _write_branches(known, path, stamp + [branch])
             break
     _git_cache[path] = (time.time(), branch)
     return branch
 
 
+def _read_branches():
+    try:
+        with open(GIT_BRANCHES, encoding="utf-8") as f:
+            known = json.load(f)
+    except (OSError, ValueError):
+        return {}
+    return known if isinstance(known, dict) else {}
+
+
+def _write_branches(known, path, entry):
+    """Keep the branch of path, with the last folders seen (a few: one per project open in Claude Code)."""
+    known = {k: v for k, v in known.items() if k != path}
+    known[path] = entry
+    known = dict(list(known.items())[-20:])
+    tmp = f"{GIT_BRANCHES}.tmp{os.getpid()}"
+    try:
+        os.makedirs(os.path.dirname(GIT_BRANCHES), exist_ok=True)
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(known, f)
+        os.replace(tmp, GIT_BRANCHES)
+    except OSError:  # a folder ccbar cannot write, or another render replacing it at the same time (Windows)
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
+
+
 _status_cache = {}
+_show_stash = [True]  # git status --show-stash: the stash count in the same command, from git 2.35
 
 
 def _git(path, *args, timeout=1.0):
+    import subprocess  # here, not at the top: a render that runs no command does not load it
     env = dict(os.environ, GIT_OPTIONAL_LOCKS="0")  # never take the index lock a running git command needs
     return subprocess.run(["git", "-C", path, *args], capture_output=True, text=True, timeout=timeout, env=env)
 
 
+def may_have_stash(head):
+    """Whether the repository of this HEAD file may have stash entries: the stash's log is there, in its folder or
+    the main one of a worktree. True when it cannot tell (no HEAD file known)."""
+    if not head:
+        return True
+    folders = [os.path.dirname(head)]
+    try:
+        with open(os.path.join(folders[0], "commondir"), encoding="utf-8") as f:  # a worktree's: the main .git
+            folders.append(os.path.join(folders[0], f.read().strip()))
+    except (OSError, ValueError):
+        pass
+    for folder in folders:
+        try:
+            if os.path.getsize(os.path.join(folder, "logs", "refs", "stash")):
+                return True
+        except OSError:
+            pass
+    return False
+
+
 def git_status(path):
-    """{changed, ahead, behind, stash} for the repository at path (cached 2 s), or None outside a repository."""
+    """{changed, ahead, behind, stash} for the repository at path (cached 2 s), or None outside a repository.
+    One git command; a second one to count the stash with a git older than 2.35, when there is a stash."""
     hit = _status_cache.get(path)
     if hit and time.time() - hit[0] < 2:
         return hit[1]
     status = None
+    head_file = git_head(path)
+    if head_file == "":  # not in a repository
+        _status_cache[path] = (time.time(), status)
+        return status
+    import subprocess  # here, not at the top: a render that runs no command does not load it
     try:
-        r = _git(path, "status", "--porcelain=v2", "--branch")
+        show_stash = _show_stash[0]
+        r = _git(path, "status", "--porcelain=v2", "--branch", *(["--show-stash"] if show_stash else []))
+        if r.returncode == 129 and show_stash:  # an option this git does not know
+            _show_stash[0] = show_stash = False
+            r = _git(path, "status", "--porcelain=v2", "--branch")
         if r.returncode == 0:
             status = {"changed": 0, "ahead": 0, "behind": 0, "stash": 0, "branch": None}
-            oid = None
+            oid, counted = None, False
             for line in r.stdout.splitlines():
                 if line.startswith("# branch.head "):
                     head = line[len("# branch.head "):].strip()
@@ -189,13 +308,16 @@ def git_status(path):
                 elif line.startswith("# branch.ab "):
                     ahead, behind = line.split()[2:4]
                     status["ahead"], status["behind"] = int(ahead), -int(behind)
+                elif line.startswith("# stash "):
+                    status["stash"], counted = int(line.split()[2]), True
                 elif line[:1] in ("1", "2", "u", "?"):
                     status["changed"] += 1
             if not status["branch"] and oid and oid != "(initial)":
                 status["branch"] = oid[:7]  # detached: the commit, as git_branch shows it
-            s = _git(path, "rev-list", "--walk-reflogs", "--count", "refs/stash")
-            if s.returncode == 0 and s.stdout.strip().isdigit():
-                status["stash"] = int(s.stdout.strip())
+            if not counted and may_have_stash(head_file):  # a git before 2.35 does not count it in porcelain v2
+                s = _git(path, "rev-list", "--walk-reflogs", "--count", "refs/stash")
+                if s.returncode == 0 and s.stdout.strip().isdigit():
+                    status["stash"] = int(s.stdout.strip())
     except (OSError, subprocess.SubprocessError, ValueError, IndexError):
         status = None
     _status_cache[path] = (time.time(), status)

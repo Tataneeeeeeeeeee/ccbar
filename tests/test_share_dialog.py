@@ -3,6 +3,7 @@ your themes to the gallery, as ccbar share does."""
 import json
 import os
 import re
+import subprocess
 import urllib.parse
 from unittest import mock
 
@@ -44,7 +45,7 @@ class Dialog(EditorTest):
         ccbar.write_theme("dusk", "nord", {"claude": "#c98fd8"})
         self.pages = {f"{ccbar.GALLERY}/index.json": json.dumps([{"name": "zen", "description": "Calm"}]),
                       f"{ccbar.GALLERY_THEMES}/index.json": json.dumps([{"name": "ember", "description": "Warm"}])}
-        for patch in (serve(self.pages), mock.patch.object(ccbar.subprocess, "run", side_effect=AssertionError("ran a command")),
+        for patch in (serve(self.pages), mock.patch.object(subprocess, "run", side_effect=AssertionError("ran a command")),
                       mock.patch.object(ccbar.Editor, "browser_in_terminal", return_value=False),
                       mock.patch("webbrowser.open", return_value=True)):
             got = patch.start()

@@ -5,6 +5,24 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 
 ## [Unreleased]
 
+### Added
+- **`ccbar doctor --time`: what a render's time is made of.** After the usual checks, the command Claude Code
+  runs (the median of 5 runs), split into Python's start, loading ccbar and the render, then each element of your
+  layout as a new process renders it, slowest first. The checks now name an element that takes more than 100 ms
+  (300 ms before) with what to do about it: a `cmd` element runs its command at each refresh, and `git status` in
+  a very large repository is sped up by `core.untrackedCache` and `core.fsmonitor`. See
+  [A slow status line](docs/troubleshooting.md#a-slow-status-line).
+
+### Changed
+- **A faster status line.** Claude Code starts the status line at each refresh, so each render is a new process;
+  it now takes 4 to 8 ms less with the built-in presets (25 ms instead of 33 on a laptop with Python 3.14, 21
+  instead of 27 with Python 3.8), and up to 11 ms less in a git repository, with the same output. A render no
+  longer loads the standard modules only commands and the editor use (`subprocess`, `shutil`, `copy`…); the git
+  status element runs one `git status` instead of two (git 2.35 or later counts the stash in it); the branch element
+  alone keeps the branch git gave until the repository's `HEAD` changes, in `~/.config/ccbar/git-branches.json`,
+  instead of starting git at each refresh; and outside a git repository neither element starts git. CI checks the
+  time of a render against Python's own start on every system, and the modules it loads.
+
 ## [2.7.0] - 2026-12-12
 
 The quota forecasts and the alerts that warn ahead can follow your recent pace, so a sudden burst shows early;
