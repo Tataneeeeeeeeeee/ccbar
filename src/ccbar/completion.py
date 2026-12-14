@@ -8,6 +8,7 @@ import sys
 from .i18n import _
 from .paths import HOME, WINDOWS
 from .presets import list_presets, saved_presets
+from .schemes import FORMATS
 from .style import all_themes, custom_themes
 
 
@@ -16,6 +17,7 @@ from .style import all_themes, custom_themes
 
 FILES = "@files"
 THEME_OPT = ["--theme"]
+IMPORT_OPTIONS = ["--name", "--format", "--scheme", "--use", "--exact", "--force"]
 COMPLETE = {  # command: (its options, what its arguments are)
     "render": ([], None), "install": ([], None), "uninstall": ([], None), "presets": ([], None),
     "gallery": ([], None), "themes": ([], None), "doctor": ([], None), "modules": ([], None), "path": ([], None),
@@ -43,14 +45,20 @@ def completions(words):
         return []
     if rest and rest[-1] == "--theme":
         return all_themes()
-    if rest and rest[-1] in ("--ref", "--delay", "--days"):
+    if rest and rest[-1] in ("--ref", "--delay", "--name", "--scheme", "--days"):
         return []
+    if cmd == "theme" and rest and rest[-1] == "--format":
+        return list(FORMATS)
     options, kind = COMPLETE[cmd]
-    args = [w for w in rest if not w.startswith("-")]
+    args = [w for w in rest if not w.startswith("-") or w == "-"]
     if kind == "theme":
         if not args:
             kind = "subcommands"
-            names = ["new", "add", "use", "delete"]
+            names = ["new", "add", "import", "use", "delete"]
+        elif args[0] == "import":  # one file, then options (the values of --name, --format, --scheme are not files)
+            given = [w for i, w in enumerate(rest) if not w.startswith("-") or w == "-"
+                     if i == 0 or rest[i - 1] not in ("--name", "--format", "--scheme")]
+            return IMPORT_OPTIONS + ([FILES] if len(given) < 2 else [])
         else:
             names = custom_themes() if args[0] == "delete" else ([FILES, "gallery/"] if args[0] == "add" else all_themes())
             if args[0] == "new" and len(args) > 2 or args[0] in ("use", "delete", "add") and len(args) > 1:

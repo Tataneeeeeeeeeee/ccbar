@@ -25,7 +25,7 @@ STATS_DAYS = 7  # the days ccbar stats shows without --days
 EIGHTHS = "▏▎▍▌▋▊▉█"  # a bar's last cell, by eighths
 HEAT = "·░▒▓█"  # an hour's share of the busiest one: none, then by quarters
 HEAT_ASCII = ".-=+#"
-ANSI = {"bold": "1", "dim": "2", "red": "31", "green": "32", "yellow": "33"}
+STATS_SGR = {"bold": "1", "dim": "2", "red": "31", "green": "32", "yellow": "33"}
 
 
 def _peak(v):
@@ -90,7 +90,7 @@ def stats_data(h, now, days=STATS_DAYS):
 
 
 def paint(text, *styles):
-    codes = ";".join(ANSI[s] for s in styles if s)
+    codes = ";".join(STATS_SGR[s] for s in styles if s)
     return f"\033[{codes}m{text}\033[0m" if codes and text else text
 
 

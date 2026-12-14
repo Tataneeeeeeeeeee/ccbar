@@ -1,4 +1,4 @@
-<!-- translated from docs/themes.md: source c98e8483c3d2 -->
+<!-- translated from docs/themes.md: source a2d94dbd6b5c -->
 [ccbar](../../README.fr.md) · [Docs](README.md) · [English](../themes.md)
 
 # Couleurs et thèmes
@@ -19,10 +19,53 @@ ccbar demo --themes                # chaque thème tour à tour, ceux de la gale
 ccbar theme new sunset nord        # part de nord : écrit chaque couleur, à modifier
 ccbar theme use sunset             # l'utiliser (ou le choisir dans les réglages, g)
 ccbar theme add gallery/ember     # en installer un de la galerie (un fichier ou une URL marche aussi)
+ccbar theme import kitty.conf      # les couleurs de ton terminal (plus bas)
 ccbar theme delete sunset
 ```
 
 La [galerie de thèmes](../../presets/themes/) rassemble des thèmes faits avec ccbar : `ccbar gallery` les liste après les presets, et `ccbar theme add gallery/NOM` en installe un. Propose le tien avec `ccbar share --theme NOM`, qui marche comme le partage d'une disposition (ou `P` dessus dans la vue Thèmes de l'éditeur), ou publie son fichier (le lien « Raw » d'un gist marche avec `theme add`). Tes thèmes marchent partout où un thème marche : les réglages, `--theme`, le `.ccbar.json` d'un projet. `ccbar doctor` prévient quand le thème utilisé est introuvable ou a une couleur qu'il ne sait pas lire.
+
+## Les couleurs de ton terminal
+
+`ccbar theme import FICHIER` fait un thème du schéma de couleurs de ton terminal, pour que la status line ait exactement les couleurs du reste de ton terminal : le rouge du schéma pour ce qui est rouge, son propre bleu, son texte et ses gris.
+
+```sh
+ccbar theme import ~/.config/alacritty/themes/tokyo-night.toml
+ccbar theme import ~/.config/kitty/current-theme.conf --use   # et l'utiliser tout de suite
+ccbar theme import Dracula.itermcolors --name dracula-iterm
+ccbar theme import settings.json --scheme "One Half Dark"     # Windows Terminal : l'un de ses schémas
+cat scheme.yaml | ccbar theme import - --name mine            # - lit l'entrée standard
+```
+
+| Terminal | Fichier | Ce que ccbar lit |
+| --- | --- | --- |
+| Alacritty | `.toml` (ou l'ancien `.yml`) | `[colors.primary]`, `[colors.normal]` et `[colors.bright]` |
+| Kitty | `.conf` | `background`, `foreground`, `color0` à `color15`, et le nom de sa ligne `## name:` |
+| iTerm2 | `.itermcolors` | le fond, le texte et les 16 couleurs ANSI (XML ou binaire) |
+| base16, base24 | `.yaml` | `base00` à `base0F` (et les couleurs vives de base24), avec `scheme:` ou `name:` |
+| Windows Terminal | `.json` | un schéma, ou `settings.json` (commentaires permis) : `--scheme NOM` choisit l'un de ses `schemes` |
+| Xresources | `.Xresources` | `*.background`, `*.foreground`, `*.color0` à `*.color15`, les `#define`, `rgb:rr/gg/bb` |
+| Ghostty | son fichier de thème | `background`, `foreground` et `palette = 0=#…` |
+
+ccbar reconnaît le format à l'extension du fichier, sinon à son contenu ; `--format alacritty|kitty|iterm|base16|windows-terminal|xresources|ghostty` l'impose. Un schéma doit avoir son fond, son texte et les six couleurs ANSI 1 à 6 ; ccbar fait le reste à partir de celles-ci s'il manque. Python 3.11 et plus lisent eux-mêmes le TOML d'Alacritty ; sur Python 3.8 à 3.10, qui ne le peuvent pas, ccbar utilise un petit lecteur à lui pour ce qu'utilisent les fichiers de couleurs (tables, clés à points, chaînes, tables en ligne), et dit à quelle ligne un fichier va au-delà.
+
+Le thème prend le nom du schéma (`--scheme`, ou le nom que donne son fichier) ou de son fichier (`tokyo-night.toml` donne `tokyo-night`), `my-dracula` quand c'est le nom d'un thème fourni ; `--name NOM` le nomme. ccbar ne remplace pas un thème à toi sans `--force`. Il affiche les couleurs du thème, ta disposition avec, sur les données d'exemple, et comment l'utiliser ; `--use` l'utilise tout de suite. Ce qu'il écrit est un thème à toi comme un autre (sa base est `light` pour un schéma clair, `none` pour un sombre), à modifier dans l'éditeur (`e`) ou à la main.
+
+**Comment les couleurs correspondent.** Les 19 noms de couleurs de ccbar viennent du fond, du texte et des 16 couleurs ANSI du schéma :
+
+| ccbar | Du schéma |
+| --- | --- |
+| `white` | le texte (foreground) |
+| `red` `green` `yellow` `blue` `magenta` `cyan` | ANSI 1 à 6 |
+| `gray` | ANSI 8 (noir vif), le texte estompé ; le texte fondu vers le fond quand ANSI 8 ressort plus que le texte |
+| `lime` `gold` `sky` `purple` `teal` | ANSI 10 à 14 : vert, jaune, bleu, magenta et cyan vifs. Une couleur vive qui est un gris (comme dans Solarized) cède la place à sa couleur normale |
+| `orange` `claude` | le `base09` de base16, sinon ANSI 1 et 3 mélangés |
+| `pink` | ANSI 5 avec un tiers d'ANSI 9 |
+| `black` | ANSI 0 sur un schéma sombre, ANSI 7 sur un clair : la couleur du côté du fond, pour le texte sur les fonds colorés (comme dans le thème `light`) ; `darkgray` quand c'est le fond lui-même |
+| `darkgray` | une surface, pour la piste d'une barre, un trait ou un fond : le `base01` de base16, sinon le fond poussé de 15 % vers le texte |
+| `navy` | un fond : le fond avec un quart d'ANSI 4 |
+
+**Contraste.** Chaque couleur est vérifiée sur le fond avec le rapport de contraste du WCAG : au moins 4,5 pour le texte (`white`), et 3 pour les autres couleurs (le minimum du WCAG pour le grand texte et les éléments d'une interface). Une couleur en dessous est éclaircie sur un fond sombre, ou assombrie sur un fond clair, sa teinte gardée, juste autant qu'il faut ; `darkgray` et `navy` sont choisis pour que le texte reste lisible dessus, et `darkgray` pour qu'il se détache du fond. ccbar liste ce qu'il a changé, de la couleur du schéma à la sienne, avec le contraste avant et après. `--exact` garde les couleurs du schéma telles quelles, et liste seulement celles qui sont difficiles à lire.
 
 ## La vue Thèmes
 
@@ -35,6 +78,7 @@ Dans l'éditeur, `t` liste les thèmes fournis, les tiens et ceux de la galerie,
 | `↑` `↓` | Aperçu du thème précédent / suivant (Page préc. / suiv., Début et Fin aussi : le premier / le dernier thème) |
 | `⏎` | L'appliquer : un pas à annuler avec `u`. Un thème de la galerie est d'abord installé, comme le fait `ccbar theme add gallery/NOM` |
 | `n` | Un nouveau thème à toi, à partir de celui en surbrillance : il demande un nom, puis écrit chaque couleur comme `ccbar theme new NOM BASE`, pour que tu les modifies |
+| `i` | Importer les couleurs de ton terminal : il demande le fichier d'un schéma de couleurs, puis un nom, et fait un thème à toi comme `ccbar theme import FICHIER` ([plus haut](#les-couleurs-de-ton-terminal)) |
 | `e` | Modifier ses couleurs (plus bas). Sur un thème fourni ou de la galerie, il demande un nom et fait d'abord une copie à toi, comme `n` |
 | `/` | Chercher les thèmes par nom : échap efface la recherche, puis la ferme |
 | `d` | Supprimer un des tiens (il demande d'abord) |

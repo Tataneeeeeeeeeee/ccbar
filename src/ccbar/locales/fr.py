@@ -477,6 +477,7 @@ class French(English):
             "apply": "appliquer",
             "new from this": "nouveau depuis",
             "edit": "modifier",
+            "import": "importer",
             "install and apply": "installer et appliquer",
             "color": "couleur",
             "darker · lighter": "plus sombre · plus clair",
@@ -1047,6 +1048,11 @@ class French(English):
             "edit its colors": "modifier ses couleurs",
             "edit its colors in a copy of yours": "modifier ses couleurs dans une copie à toi",
             "delete (yours only)": "supprimer (les tiens seulement)",
+            "Import a scheme, file:": "Importer un schéma, fichier :",
+            "Name of the theme:": "Nom du thème :",
+            "theme '{name}' imported · ⏎ applies it": "thème « {name} » importé · ⏎ l'applique",
+            "{n} color made easier to read": "{n} couleur rendue plus lisible",
+            "{n} colors made easier to read": "{n} couleurs rendues plus lisibles",
 
             # src/ccbar/editor/usage_view.py
             "Today": "Aujourd'hui",
@@ -1287,6 +1293,24 @@ class French(English):
             # src/ccbar/render.py
             "if": "si",
 
+            # src/ccbar/schemes.py
+            "line {n}: an inline table ends on its line": "ligne {n} : une table en ligne se termine sur sa ligne",
+            "line {n}: a string is not closed": "ligne {n} : une chaîne n'est pas fermée",
+            "line {n}: empty key": "ligne {n} : clé vide",
+            "line {n}: '{key}' is not a table": "ligne {n} : « {key} » n'est pas une table",
+            "line {n}: expected key = value": "ligne {n} : clé = valeur attendu",
+            "line {n}: a table header ends with ]": "ligne {n} : un en-tête de table se termine par ]",
+            "no scheme named '{name}' (schemes: {names})": "aucun schéma nommé « {name} » (schémas : {names})",
+            "{n} schemes: pick one with --scheme NAME ({names})":
+                "{n} schémas : choisis-en un avec --scheme NOM ({names})",
+            "unknown format '{format}' (formats: {formats})": "format inconnu « {format} » (formats : {formats})",
+            "it is not text (UTF-8)": "ce n'est pas du texte (UTF-8)",
+            "cannot tell which terminal it is for: add --format ({formats})":
+                "impossible de savoir pour quel terminal il est : ajoute --format ({formats})",
+            "not a color: {colors}": "pas une couleur : {colors}",
+            "not a {format} color scheme: it has no {names}":
+                "pas un schéma de couleurs {format} : il n'a pas de {names}",
+
             # src/ccbar/settings.py
             "your AUR helper, e.g. yay -Syu ccbar": "ton assistant AUR, par ex. yay -Syu ccbar",
 
@@ -1426,9 +1450,26 @@ class French(English):
             "  your config still names it: its colors are your terminal's until you pick another":
                 "  ta config le nomme encore : ses couleurs sont celles du terminal tant que tu n'en choisis pas un "
                 "autre",
-            "usage: ccbar theme [list | new NAME [BASE] | add FILE|URL|gallery/NAME [NAME] | use NAME | delete NAME]":
-                "usage : ccbar theme [list | new NOM [BASE] | add FICHIER|URL|gallery/NOM [NOM] | use NOM | delete "
-                "NOM]",
+            "usage: ccbar theme [list | new NAME [BASE] | add FILE|URL|gallery/NAME [NAME] | import FILE | use NAME | "
+            "delete NAME]":
+                "usage : ccbar theme [list | new NOM [BASE] | add FICHIER|URL|gallery/NOM [NOM] | import FICHIER | "
+                "use NOM | delete NOM]",
+            "usage: ccbar theme import FILE [--name NAME] [--format FORMAT] [--scheme NAME] [--use] [--exact] "
+            "[--force]":
+                "usage : ccbar theme import FICHIER [--name NOM] [--format FORMAT] [--scheme NOM] [--use] [--exact] "
+                "[--force]",
+            "unknown option '{option}'": "option inconnue « {option} »",
+            "name the theme: --name NAME": "nomme le thème : --name NOM",
+            "a light scheme": "un schéma clair",
+            "a dark scheme": "un schéma sombre",
+            "theme '{name}' imported: {format}, {kind}": "thème « {name} » importé : {format}, {kind}",
+            "hard to read on its background ({color}), kept as they are:":
+                "difficiles à lire sur son fond ({color}), gardées telles quelles :",
+            "made easier to read on its background ({color}):": "rendues plus lisibles sur son fond ({color}) :",
+            "contrast {was}, {wanted} wanted": "contraste {was}, {wanted} voulu",
+            "contrast {was} → {now}": "contraste {was} → {now}",
+            "--exact keeps the scheme's colors as they are": "--exact garde les couleurs du schéma telles quelles",
+            "use it: ccbar theme use {name}": "pour l'utiliser : ccbar theme use {name}",
 
             # src/ccbar/update.py
             "no version in the latest release": "pas de version dans la dernière release",
