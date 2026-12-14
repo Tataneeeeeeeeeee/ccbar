@@ -39,6 +39,7 @@ class Spanish(English):
             "{name} passed: ${value} of {budget}": "{name} superado: ${value} de {budget}",
             "Context full in ~{time} at this pace ({pct}% now)":
                 "Contexto lleno en ~{time} a este ritmo ({pct}% ahora)",
+            "{name} available again: it reset at {when}": "{name} disponible de nuevo: se reinició a las {when}",
 
             # src/ccbar/backup.py
             "preset '{name}'": "preset «{name}»",
@@ -258,6 +259,8 @@ class Spanish(English):
             "Alert when a quota reaches (%)": "Alertar cuando una cuota llega a (%)",
             "Warn ahead of time (min, 0 = off)": "Avisar con antelación (min, 0 = no)",
             "Pace for warning ahead": "Ritmo para avisar antes",
+            "Alert when a quota is back after (%, 0 = off)":
+                "Alertar cuando una cuota vuelve, si llegó a (%, 0 = no)",
             "ASCII only (terminals without Unicode)": "Solo ASCII (terminales sin Unicode)",
             "Language (auto: the system's)": "Idioma (auto: el del sistema)",
             "Separator": "Separador",
@@ -277,6 +280,7 @@ class Spanish(English):
             "Alert at": "Alertar al",
             "Warn ahead": "Avisar antes",
             "Pace": "Ritmo",
+            "Back after": "Vuelta tras",
             "on": "sí",
             "off": "no",
             "auto": "auto",
@@ -891,6 +895,11 @@ class Spanish(English):
                 "El ritmo de las cuotas para avisar antes: desde el inicio de la ventana, el reciente (el último "
                 "tramo de {span_5h} para la de 5h, de {span_7d} para la semanal), o el que llegue antes de los dos, "
                 "que avisa pronto de un uso intenso. La opción Ritmo de una cuota elige lo mismo para su previsión.",
+            "An alert as a quota is available again: when its window resets after reaching this percentage, once per "
+            "window, when the alerts are on; off sends none. A ccbar waits in the background for the reset.":
+                "Una alerta cuando una cuota vuelve a estar disponible: cuando su ventana se reinicia tras llegar a "
+                "este porcentaje, una vez por ventana, cuando las alertas están activadas; con «no», ninguna. Un ccbar "
+                "espera el reinicio en segundo plano.",
             "this folder has its own layout: you edit {path}": "esta carpeta tiene su propio diseño: editas {path}",
             "{path} applies here, but has commands not trusted or an error: you edit the global layout":
                 "{path} se aplica aquí, pero tiene comandos no aprobados o un error: editas el diseño global",

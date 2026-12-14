@@ -122,9 +122,11 @@ def isolated(module=None):
         "SETTINGS": os.path.join(tmp, "claude", "settings.json"),
     }
     try:
-        # no launcher written next to the ccbar.py under test (tests/test_speed.py covers it), no update check
+        # no launcher written next to the ccbar.py under test (tests/test_speed.py covers it), no update check,
+        # no ccbar left waiting for a quota's reset
         with mock.patch.multiple(module, **paths), mock.patch.object(module, "launcher", return_value=None), \
                 mock.patch.object(module, "check_in_background"), \
+                mock.patch.object(module, "wait_in_background"), \
                 mock.patch.object(module, "powershell_profiles", return_value=[]):  # never the real profile
             yield tmp
     finally:
