@@ -199,7 +199,7 @@ def check_alerts(data, cfg, now=None):
 # ccbar only runs as Claude Code draws the status line, and nothing may draw it at the reset. So a render that sees
 # a quota at that level before its reset notes the reset in the alerts' state ("reset:quota_5h": {"at": resets_at,
 # "folder": the session's}) and starts, when none runs, a ccbar that waits for it in the background
-# (`ccbar reset-wait`, detached: a process of its own, no console, no pipe; it holds RESET_LOCK while it lives, so
+# (`ccbar reset-wait`, detached: a process of its own, no console, no pipe; it holds reset_lock() while it lives, so
 # there is never more than one). It sends the alert at the reset. A render after the reset sends it too, when
 # nothing did (the computer slept or restarted, the waiting ccbar was killed): whichever comes first takes the note
 # out of the state, under the history's lock, so it is sent once whatever the number of sessions. More than LATE
