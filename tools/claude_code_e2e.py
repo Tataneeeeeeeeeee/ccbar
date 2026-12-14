@@ -42,7 +42,10 @@ LAYOUT = {"lines": [
 FIELDS = ["session_id", "transcript_path", "cwd", "model.id", "model.display_name", "workspace.current_dir",
           "workspace.project_dir", "version", "cost.total_cost_usd", "cost.total_duration_ms",
           "cost.total_lines_added", "cost.total_lines_removed", "context_window.context_window_size",
-          "context_window.total_input_tokens", "context_window.total_output_tokens", "exceeds_200k_tokens"]
+          "context_window.total_input_tokens", "context_window.total_output_tokens", "exceeds_200k_tokens",
+          "cost.total_api_duration_ms", "output_style.name", "workspace.added_dirs"]
+# ...and from a linked worktree of a repository with an origin remote (when git made one: see setup())
+GIT_FIELDS = ["workspace.repo.host", "workspace.repo.owner", "workspace.repo.name", "workspace.git_worktree"]
 ANSI = re.compile(r"\x1b\[[0-9;]*m|\x1b\]8;;[^\x07]*\x07")
 
 
@@ -168,7 +171,8 @@ def ccbar_rows(raw, ccbar, columns):
 def check(screen, raw, ccbar):
     problems = []
     data = json.loads(raw)
-    missing = [f for f in FIELDS if not field(data, f)]
+    in_git = os.path.exists(os.path.join(os.path.dirname(ccbar), "work", ".git"))
+    missing = [f for f in FIELDS + (GIT_FIELDS if in_git else []) if not field(data, f)]
     if missing:
         problems.append("Claude Code's JSON lacks " + ", ".join(missing))
     try:
