@@ -131,15 +131,23 @@ class Changes(View):
         self.assertIn("Desktop alerts: back to its default", scr.text())
 
     def test_the_alerts_pace(self):
-        _ed, scr = self.run_editor("g", UP, UP)  # Alerts' last: Pace
+        _ed, scr = self.run_editor("g", UP, UP, UP)  # Alerts' last but one: Pace
         self.assertIn("❯ Pace", scr.text())
         self.assertIn("sooner of the two", scr.text())  # the default
         self.assertIn("The quotas' pace for warning ahead", scr.text())
-        ed, scr = self.run_editor("g", UP, UP, LEFT)
+        ed, scr = self.run_editor("g", UP, UP, UP, LEFT)
         self.assertEqual(ed.cfg["alert_pace"], "recent")
-        ed, scr = self.run_editor("g", UP, UP, LEFT, LEFT)
+        ed, scr = self.run_editor("g", UP, UP, UP, LEFT, LEFT)
         self.assertEqual(ed.cfg["alert_pace"], "window")
         self.assertIn("whole window", scr.text())
+
+    def test_the_reset_alert(self):
+        _ed, scr = self.run_editor("g", UP, UP)  # Alerts' last: Back after
+        self.assertIn("❯ Back after       90 %", scr.text())  # the default: the alert level's
+        self.assertIn("An alert as a quota is available again", scr.text())
+        ed, scr = self.run_editor("g", UP, UP, ENTER, "\x15", "0", ENTER)
+        self.assertEqual(ed.cfg["alert_reset"], 0)
+        self.assertIn("Back after       off", scr.text())
 
     def test_ascii_only_shows_at_once(self):
         _ed, scr = self.run_editor("g", DOWN, DOWN, DOWN, DOWN, RIGHT)  # Look's last: ASCII only
@@ -158,7 +166,7 @@ class Keys(View):
         for keys, label in (([], "Theme"), ([TAB], "Yellow from"), ([TAB, TAB], "Total width"),
                             ([TAB] * 3, "Day"), ([TAB] * 4, "Desktop alerts"), ([TAB] * 5, "Layout"),
                             ([TAB] * 6, "Theme"), ([BTAB], "Layout"), ([BTAB] * 2, "Desktop alerts"), ([UP], "Layout"),
-                            ([UP] * 2, "Pace"), ([UP] * 3, "Warn ahead"), ([DOWN] * 5, "Language"),
+                            ([UP] * 2, "Back after"), ([UP] * 3, "Pace"), ([DOWN] * 5, "Language"),
                             ([DOWN] * 6, "Yellow from")):
             with self.subTest(keys):
                 _ed, scr = self.run_editor("g", *keys)
@@ -201,7 +209,7 @@ class Mouse(View):
         """A click on "w what's new" in About is w; the rest of About is text (ccbar doctor is a command to run
         in a terminal). In three columns, or in one row under the help when the terminal is narrower."""
         version = f"ccbar {ccbar.__version__}"
-        for cols, rows in ((110, 32), (80, 31), (60, 48)):
+        for cols, rows in ((110, 32), (80, 31), (60, 49)):
             with self.subTest(size=f"{cols}×{rows}"):
                 _ed, first = self.run_editor("g", rows=rows, cols=cols)
                 x, y = find(first, version + "  w what's new")
