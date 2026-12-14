@@ -6524,6 +6524,8 @@ def try_lock(path, wait=0.0, sleep=None):
 
 
 def release(f):
+    if f.closed:  # already released (Windows cannot seek a closed file)
+        return
     if WINDOWS:
         import msvcrt
         try:
