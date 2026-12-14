@@ -14,8 +14,10 @@ Usage:
   ccbar gallery         list the presets of the online gallery (ccbar load gallery/NAME)
   ccbar export FILE     write the current layout to a file, to share it
   ccbar share NAME [PRESET]  propose your layout (or a preset) for the gallery (--theme NAME: a theme)
-  ccbar themes          list the themes, yours too (ccbar theme new|add|use|delete)
+  ccbar themes          list the themes, yours too (ccbar theme new|add|import|use|delete)
   ccbar theme new|add|use|delete NAME  make, install, use or delete a theme of yours
+  ccbar theme import FILE  make a theme of your terminal's colors: an Alacritty, Kitty, iTerm2, base16,
+                        Windows Terminal, Xresources or Ghostty scheme (--use: use it, --name NAME)
   ccbar preview NAME    preview a preset without loading it (--theme NAME to try a theme)
   ccbar demo            show every preset and theme in turn, the gallery's too, with sample data
                         (--presets or --themes only, --delay SECONDS, --loop, --no-gallery,

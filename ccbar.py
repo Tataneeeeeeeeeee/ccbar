@@ -16,8 +16,10 @@ Usage:
   ccbar gallery         list the presets of the online gallery (ccbar load gallery/NAME)
   ccbar export FILE     write the current layout to a file, to share it
   ccbar share NAME [PRESET]  propose your layout (or a preset) for the gallery (--theme NAME: a theme)
-  ccbar themes          list the themes, yours too (ccbar theme new|add|use|delete)
+  ccbar themes          list the themes, yours too (ccbar theme new|add|import|use|delete)
   ccbar theme new|add|use|delete NAME  make, install, use or delete a theme of yours
+  ccbar theme import FILE  make a theme of your terminal's colors: an Alacritty, Kitty, iTerm2, base16,
+                        Windows Terminal, Xresources or Ghostty scheme (--use: use it, --name NAME)
   ccbar preview NAME    preview a preset without loading it (--theme NAME to try a theme)
   ccbar demo            show every preset and theme in turn, the gallery's too, with sample data
                         (--presets or --themes only, --delay SECONDS, --loop, --no-gallery,
@@ -596,6 +598,7 @@ class German(English):
             "apply": "anwenden",
             "new from this": "neu daraus",
             "edit": "bearbeiten",
+            "import": "importieren",
             "install and apply": "installieren und anwenden",
             "color": "Farbe",
             "darker · lighter": "dunkler · heller",
@@ -1154,6 +1157,11 @@ class German(English):
             "edit its colors": "seine Farben bearbeiten",
             "edit its colors in a copy of yours": "seine Farben in einer eigenen Kopie bearbeiten",
             "delete (yours only)": "löschen (nur deine)",
+            "Import a scheme, file:": "Schema importieren, Datei:",
+            "Name of the theme:": "Name des Themes:",
+            "theme '{name}' imported · ⏎ applies it": "Theme „{name}“ importiert · ⏎ wendet es an",
+            "{n} color made easier to read": "{n} Farbe besser lesbar gemacht",
+            "{n} colors made easier to read": "{n} Farben besser lesbar gemacht",
 
             # src/ccbar/editor/usage_view.py
             "Today": "Heute",
@@ -1397,6 +1405,23 @@ class German(English):
             # src/ccbar/render.py
             "if": "wenn",
 
+            # src/ccbar/schemes.py
+            "line {n}: an inline table ends on its line": "Zeile {n}: eine Inline-Tabelle endet in ihrer Zeile",
+            "line {n}: a string is not closed": "Zeile {n}: ein String ist nicht geschlossen",
+            "line {n}: empty key": "Zeile {n}: leerer Schlüssel",
+            "line {n}: '{key}' is not a table": "Zeile {n}: „{key}“ ist keine Tabelle",
+            "line {n}: expected key = value": "Zeile {n}: Schlüssel = Wert erwartet",
+            "line {n}: a table header ends with ]": "Zeile {n}: ein Tabellenkopf endet mit ]",
+            "no scheme named '{name}' (schemes: {names})": "kein Schema namens „{name}“ (Schemata: {names})",
+            "{n} schemes: pick one with --scheme NAME ({names})":
+                "{n} Schemata: wähle eins mit --scheme NAME ({names})",
+            "unknown format '{format}' (formats: {formats})": "unbekanntes Format „{format}“ (Formate: {formats})",
+            "it is not text (UTF-8)": "das ist kein Text (UTF-8)",
+            "cannot tell which terminal it is for: add --format ({formats})":
+                "unklar, für welches Terminal es ist: füge --format hinzu ({formats})",
+            "not a color: {colors}": "keine Farbe: {colors}",
+            "not a {format} color scheme: it has no {names}": "kein {format}-Farbschema: es fehlt {names}",
+
             # src/ccbar/settings.py
             "your AUR helper, e.g. yay -Syu ccbar": "dein AUR-Helper, z. B. yay -Syu ccbar",
 
@@ -1500,9 +1525,27 @@ class German(English):
             "you have no theme named '{name}'": "du hast kein Theme namens „{name}“",
             "  your config still names it: its colors are your terminal's until you pick another":
                 "  deine Config nennt es noch: es gelten die Farben deines Terminals, bis du ein anderes wählst",
-            "usage: ccbar theme [list | new NAME [BASE] | add FILE|URL|gallery/NAME [NAME] | use NAME | delete NAME]":
-                "Aufruf: ccbar theme [list | new NAME [BASIS] | add DATEI|URL|gallery/NAME [NAME] | use NAME | delete "
-                "NAME]",
+            "usage: ccbar theme [list | new NAME [BASE] | add FILE|URL|gallery/NAME [NAME] | import FILE | use NAME | "
+            "delete NAME]":
+                "Aufruf: ccbar theme [list | new NAME [BASIS] | add DATEI|URL|gallery/NAME [NAME] | import DATEI | "
+                "use NAME | delete NAME]",
+            "usage: ccbar theme import FILE [--name NAME] [--format FORMAT] [--scheme NAME] [--use] [--exact] "
+            "[--force]":
+                "Aufruf: ccbar theme import DATEI [--name NAME] [--format FORMAT] [--scheme NAME] [--use] [--exact] "
+                "[--force]",
+            "unknown option '{option}'": "unbekannte Option „{option}“",
+            "name the theme: --name NAME": "gib dem Theme einen Namen: --name NAME",
+            "a light scheme": "ein helles Schema",
+            "a dark scheme": "ein dunkles Schema",
+            "theme '{name}' imported: {format}, {kind}": "Theme „{name}“ importiert: {format}, {kind}",
+            "hard to read on its background ({color}), kept as they are:":
+                "auf seinem Hintergrund ({color}) schwer lesbar, unverändert gelassen:",
+            "made easier to read on its background ({color}):":
+                "auf seinem Hintergrund ({color}) besser lesbar gemacht:",
+            "contrast {was}, {wanted} wanted": "Kontrast {was}, {wanted} gewünscht",
+            "contrast {was} → {now}": "Kontrast {was} → {now}",
+            "--exact keeps the scheme's colors as they are": "--exact lässt die Farben des Schemas, wie sie sind",
+            "use it: ccbar theme use {name}": "zum Verwenden: ccbar theme use {name}",
 
             # src/ccbar/update.py
             "no version in the latest release": "keine Version im neuesten Release",
@@ -2112,6 +2155,7 @@ class Spanish(English):
             "apply": "aplicar",
             "new from this": "nuevo a partir de este",
             "edit": "editar",
+            "import": "importar",
             "install and apply": "instalar y aplicar",
             "color": "color",
             "darker · lighter": "más oscuro · más claro",
@@ -2667,6 +2711,11 @@ class Spanish(English):
             "edit its colors": "editar sus colores",
             "edit its colors in a copy of yours": "editar sus colores en tu copia",
             "delete (yours only)": "borrar (los tuyos)",
+            "Import a scheme, file:": "Importar un esquema, archivo:",
+            "Name of the theme:": "Nombre del tema:",
+            "theme '{name}' imported · ⏎ applies it": "tema «{name}» importado · ⏎ lo aplica",
+            "{n} color made easier to read": "{n} color más legible",
+            "{n} colors made easier to read": "{n} colores más legibles",
 
             # src/ccbar/editor/usage_view.py
             "Today": "Hoy",
@@ -2909,6 +2958,24 @@ class Spanish(English):
             # src/ccbar/render.py
             "if": "si",
 
+            # src/ccbar/schemes.py
+            "line {n}: an inline table ends on its line": "línea {n}: una tabla en línea termina en su línea",
+            "line {n}: a string is not closed": "línea {n}: una cadena no está cerrada",
+            "line {n}: empty key": "línea {n}: clave vacía",
+            "line {n}: '{key}' is not a table": "línea {n}: «{key}» no es una tabla",
+            "line {n}: expected key = value": "línea {n}: se esperaba clave = valor",
+            "line {n}: a table header ends with ]": "línea {n}: un encabezado de tabla termina con ]",
+            "no scheme named '{name}' (schemes: {names})": "no hay ningún esquema llamado «{name}» (esquemas: {names})",
+            "{n} schemes: pick one with --scheme NAME ({names})":
+                "{n} esquemas: elige uno con --scheme NOMBRE ({names})",
+            "unknown format '{format}' (formats: {formats})": "formato desconocido «{format}» (formatos: {formats})",
+            "it is not text (UTF-8)": "no es texto (UTF-8)",
+            "cannot tell which terminal it is for: add --format ({formats})":
+                "no se sabe para qué terminal es: añade --format ({formats})",
+            "not a color: {colors}": "no es un color: {colors}",
+            "not a {format} color scheme: it has no {names}":
+                "no es un esquema de colores de {format}: le falta {names}",
+
             # src/ccbar/settings.py
             "your AUR helper, e.g. yay -Syu ccbar": "tu helper de AUR, p. ej. yay -Syu ccbar",
 
@@ -3011,9 +3078,26 @@ class Spanish(English):
             "you have no theme named '{name}'": "no tienes ningún tema llamado «{name}»",
             "  your config still names it: its colors are your terminal's until you pick another":
                 "  tu config aún lo nombra: sus colores son los de tu terminal hasta que elijas otro",
-            "usage: ccbar theme [list | new NAME [BASE] | add FILE|URL|gallery/NAME [NAME] | use NAME | delete NAME]":
-                "uso: ccbar theme [list | new NOMBRE [BASE] | add ARCHIVO|URL|gallery/NOMBRE [NOMBRE] | use NOMBRE | "
-                "delete NOMBRE]",
+            "usage: ccbar theme [list | new NAME [BASE] | add FILE|URL|gallery/NAME [NAME] | import FILE | use NAME | "
+            "delete NAME]":
+                "uso: ccbar theme [list | new NOMBRE [BASE] | add ARCHIVO|URL|gallery/NOMBRE [NOMBRE] | import "
+                "ARCHIVO | use NOMBRE | delete NOMBRE]",
+            "usage: ccbar theme import FILE [--name NAME] [--format FORMAT] [--scheme NAME] [--use] [--exact] "
+            "[--force]":
+                "uso: ccbar theme import ARCHIVO [--name NOMBRE] [--format FORMATO] [--scheme NOMBRE] [--use] "
+                "[--exact] [--force]",
+            "unknown option '{option}'": "opción desconocida «{option}»",
+            "name the theme: --name NAME": "ponle nombre al tema: --name NOMBRE",
+            "a light scheme": "un esquema claro",
+            "a dark scheme": "un esquema oscuro",
+            "theme '{name}' imported: {format}, {kind}": "tema «{name}» importado: {format}, {kind}",
+            "hard to read on its background ({color}), kept as they are:":
+                "difíciles de leer sobre su fondo ({color}), se quedan como están:",
+            "made easier to read on its background ({color}):": "más legibles sobre su fondo ({color}):",
+            "contrast {was}, {wanted} wanted": "contraste {was}, se quiere {wanted}",
+            "contrast {was} → {now}": "contraste {was} → {now}",
+            "--exact keeps the scheme's colors as they are": "--exact deja los colores del esquema como están",
+            "use it: ccbar theme use {name}": "para usarlo: ccbar theme use {name}",
 
             # src/ccbar/update.py
             "no version in the latest release": "no hay versión en la última release",
@@ -3628,6 +3712,7 @@ class French(English):
             "apply": "appliquer",
             "new from this": "nouveau depuis",
             "edit": "modifier",
+            "import": "importer",
             "install and apply": "installer et appliquer",
             "color": "couleur",
             "darker · lighter": "plus sombre · plus clair",
@@ -4193,6 +4278,11 @@ class French(English):
             "edit its colors": "modifier ses couleurs",
             "edit its colors in a copy of yours": "modifier ses couleurs dans une copie à toi",
             "delete (yours only)": "supprimer (les tiens seulement)",
+            "Import a scheme, file:": "Importer un schéma, fichier :",
+            "Name of the theme:": "Nom du thème :",
+            "theme '{name}' imported · ⏎ applies it": "thème « {name} » importé · ⏎ l'applique",
+            "{n} color made easier to read": "{n} couleur rendue plus lisible",
+            "{n} colors made easier to read": "{n} couleurs rendues plus lisibles",
 
             # src/ccbar/editor/usage_view.py
             "Today": "Aujourd'hui",
@@ -4433,6 +4523,24 @@ class French(English):
             # src/ccbar/render.py
             "if": "si",
 
+            # src/ccbar/schemes.py
+            "line {n}: an inline table ends on its line": "ligne {n} : une table en ligne se termine sur sa ligne",
+            "line {n}: a string is not closed": "ligne {n} : une chaîne n'est pas fermée",
+            "line {n}: empty key": "ligne {n} : clé vide",
+            "line {n}: '{key}' is not a table": "ligne {n} : « {key} » n'est pas une table",
+            "line {n}: expected key = value": "ligne {n} : clé = valeur attendu",
+            "line {n}: a table header ends with ]": "ligne {n} : un en-tête de table se termine par ]",
+            "no scheme named '{name}' (schemes: {names})": "aucun schéma nommé « {name} » (schémas : {names})",
+            "{n} schemes: pick one with --scheme NAME ({names})":
+                "{n} schémas : choisis-en un avec --scheme NOM ({names})",
+            "unknown format '{format}' (formats: {formats})": "format inconnu « {format} » (formats : {formats})",
+            "it is not text (UTF-8)": "ce n'est pas du texte (UTF-8)",
+            "cannot tell which terminal it is for: add --format ({formats})":
+                "impossible de savoir pour quel terminal il est : ajoute --format ({formats})",
+            "not a color: {colors}": "pas une couleur : {colors}",
+            "not a {format} color scheme: it has no {names}":
+                "pas un schéma de couleurs {format} : il n'a pas de {names}",
+
             # src/ccbar/settings.py
             "your AUR helper, e.g. yay -Syu ccbar": "ton assistant AUR, par ex. yay -Syu ccbar",
 
@@ -4538,9 +4646,26 @@ class French(English):
             "  your config still names it: its colors are your terminal's until you pick another":
                 "  ta config le nomme encore : ses couleurs sont celles du terminal tant que tu n'en choisis pas un "
                 "autre",
-            "usage: ccbar theme [list | new NAME [BASE] | add FILE|URL|gallery/NAME [NAME] | use NAME | delete NAME]":
-                "usage : ccbar theme [list | new NOM [BASE] | add FICHIER|URL|gallery/NOM [NOM] | use NOM | delete "
-                "NOM]",
+            "usage: ccbar theme [list | new NAME [BASE] | add FILE|URL|gallery/NAME [NAME] | import FILE | use NAME | "
+            "delete NAME]":
+                "usage : ccbar theme [list | new NOM [BASE] | add FICHIER|URL|gallery/NOM [NOM] | import FICHIER | "
+                "use NOM | delete NOM]",
+            "usage: ccbar theme import FILE [--name NAME] [--format FORMAT] [--scheme NAME] [--use] [--exact] "
+            "[--force]":
+                "usage : ccbar theme import FICHIER [--name NOM] [--format FORMAT] [--scheme NOM] [--use] [--exact] "
+                "[--force]",
+            "unknown option '{option}'": "option inconnue « {option} »",
+            "name the theme: --name NAME": "nomme le thème : --name NOM",
+            "a light scheme": "un schéma clair",
+            "a dark scheme": "un schéma sombre",
+            "theme '{name}' imported: {format}, {kind}": "thème « {name} » importé : {format}, {kind}",
+            "hard to read on its background ({color}), kept as they are:":
+                "difficiles à lire sur son fond ({color}), gardées telles quelles :",
+            "made easier to read on its background ({color}):": "rendues plus lisibles sur son fond ({color}) :",
+            "contrast {was}, {wanted} wanted": "contraste {was}, {wanted} voulu",
+            "contrast {was} → {now}": "contraste {was} → {now}",
+            "--exact keeps the scheme's colors as they are": "--exact garde les couleurs du schéma telles quelles",
+            "use it: ccbar theme use {name}": "pour l'utiliser : ccbar theme use {name}",
 
             # src/ccbar/update.py
             "no version in the latest release": "pas de version dans la dernière release",
@@ -8833,8 +8958,588 @@ def cmd_gallery():
         print(f"  https://github.com/{REPO}/tree/main/presets/themes\033[0m")
 
 
+# --------------------------------------------------------------------------- src/ccbar/schemes.py
+# Terminal color schemes, for ccbar theme import: read one (Alacritty, Kitty, iTerm2, base16, Windows Terminal,
+# Xresources, Ghostty) and turn its palette into the 19 colors of a ccbar theme, readable on its background.
+#
+# A scheme is read as a dict: "background", "foreground", "color0" to "color15" (#rrggbb), and what some formats add:
+# "orange" and "surface" (base16's base09 and base01). Nothing here runs when the status line renders: the parsers
+# import what they need (plistlib, tomllib) when they are called.
+
+
+FORMATS = {  # --format NAME: what it reads
+    "alacritty": "Alacritty", "kitty": "Kitty", "iterm": "iTerm2", "base16": "base16",
+    "windows-terminal": "Windows Terminal", "xresources": "Xresources", "ghostty": "Ghostty",
+}
+ANSI = ["black", "red", "green", "yellow", "blue", "magenta", "cyan", "white"]
+SCHEME_KEYS = ["background", "foreground"] + [f"color{i}" for i in range(16)]
+NEEDED = ["background", "foreground"] + [f"color{i}" for i in range(1, 7)]  # the rest can be made from these
+
+
+class SchemeError(ValueError):
+    """A file that cannot be read as the scheme it should be: the caller says which file."""
+
+
+# Colors as the formats write them
+
+def scheme_color(value):
+    """A color as a scheme writes it (#rrggbb, #rgb, 0xrrggbb, rrggbb, rgb:rr/gg/bb) as #rrggbb; None if not one."""
+    if not isinstance(value, str):
+        return None
+    v = value.strip().strip("'\"").strip().lower()
+    m = re.fullmatch(r"rgb:([0-9a-f]{1,4})/([0-9a-f]{1,4})/([0-9a-f]{1,4})", v)
+    if m:
+        return "#" + "".join("%02x" % round(int(p, 16) * 255 / (16 ** len(p) - 1)) for p in m.groups())
+    if v.startswith("0x"):
+        v = v[2:]
+    elif v.startswith("#"):
+        v = v[1:]
+    if len(v) == 8 and re.fullmatch(r"[0-9a-f]{8}", v):  # #rrggbbaa: the alpha goes
+        v = v[:6]
+    rgb = hex_rgb("#" + v) if re.fullmatch(r"[0-9a-f]{6}|[0-9a-f]{3}", v) else None
+    return "#%02x%02x%02x" % rgb if rgb else None
+
+
+def luminance(hexa):
+    """The relative luminance of a color (WCAG 2): 0 for black, 1 for white."""
+    def channel(v):
+        v /= 255
+        return v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
+    r, g, b = hex_rgb(hexa)
+    return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b)
+
+
+def contrast(a, b):
+    """The WCAG contrast ratio of two colors: 1 (the same) to 21 (black on white)."""
+    la, lb = sorted((luminance(a), luminance(b)), reverse=True)
+    return (la + 0.05) / (lb + 0.05)
+
+
+def mix(a, b, t):
+    """a moved a fraction t of the way to b, in RGB."""
+    return "#" + "".join("%02x" % round(x + (y - x) * t) for x, y in zip(hex_rgb(a), hex_rgb(b)))
+
+
+# Small readers for the text formats: only what color files use
+
+def unquote(text):
+    text = text.strip()
+    if len(text) >= 2 and text[0] == text[-1] and text[0] in "'\"":
+        return text[1:-1]
+    return text
+
+
+def read_yaml(text):
+    """The mappings of a YAML file, as nested dicts of strings: the subset color schemes use (key: value, nested by
+    indentation, quoted or plain values, comments). Lists, anchors and the rest are skipped."""
+    root = {}
+    stack = [(-1, root)]
+    for line in text.splitlines():
+        if not line.strip() or line.lstrip().startswith(("#", "-", "---", "...", "%")):
+            continue
+        m = re.match(r"(\s*)(\"[^\"]*\"|'[^']*'|[^\s:#][^:]*?)\s*:(?:\s+(.*))?$", line.rstrip())
+        if not m:
+            continue
+        indent, key, rest = len(m.group(1).expandtabs()), unquote(m.group(2)), (m.group(3) or "").strip()
+        if rest[:1] in ("'", '"'):
+            end = rest.find(rest[0], 1)
+            value = rest[1:end] if end > 0 else rest[1:]
+        elif re.match(r"#[0-9a-fA-F]{3,8}(\s|$)", rest):  # an unquoted #rrggbb: a comment for YAML, a color here
+            value = rest.split()[0]
+        else:
+            value = re.split(r"(?:^|\s)#", rest, maxsplit=1)[0].strip()
+        while stack[-1][0] >= indent:
+            stack.pop()
+        parent = stack[-1][1]
+        if value:
+            parent[key] = value
+        else:
+            parent[key] = {}
+            stack.append((indent, parent[key]))
+    return root
+
+
+def toml_split(text, sep):
+    """text split at each sep outside quotes, brackets and braces."""
+    parts, depth, quote, start = [], 0, None, 0
+    i = 0
+    while i < len(text):
+        c = text[i]
+        if quote:
+            if c == "\\" and quote == '"':
+                i += 1
+            elif c == quote:
+                quote = None
+        elif c in "'\"":
+            quote = c
+        elif c in "[{":
+            depth += 1
+        elif c in "]}":
+            depth -= 1
+        elif c == sep and depth == 0:
+            parts.append(text[start:i])
+            start = i + 1
+        i += 1
+    parts.append(text[start:])
+    return parts
+
+
+def toml_value(text, n):
+    text = text.strip()
+    if text.startswith("{"):
+        if not text.endswith("}"):
+            raise SchemeError(_("line {n}: an inline table ends on its line", n=n))
+        table = {}
+        for part in toml_split(text[1:-1], ","):
+            if part.strip():
+                toml_set(table, part, n)
+        return table
+    if text[:1] in ("'", '"'):
+        end = text.find(text[0], 1)
+        while text[0] == '"' and end > 0 and text[end - 1] == "\\":
+            end = text.find('"', end + 1)
+        if end < 0 or text[end + 1:].strip():
+            raise SchemeError(_("line {n}: a string is not closed", n=n))
+        return text[1:end]
+    return text  # a number, a date, a boolean, an array: kept as text, a color file has no use for them
+
+
+def toml_key(text, n):
+    keys = [unquote(k) for k in toml_split(text.strip(), ".")]
+    if not all(keys):
+        raise SchemeError(_("line {n}: empty key", n=n))
+    return keys
+
+
+def toml_table(root, keys, n):
+    table = root
+    for key in keys:
+        table = table.setdefault(key, {})
+        if not isinstance(table, dict):
+            raise SchemeError(_("line {n}: '{key}' is not a table", n=n, key=key))
+    return table
+
+
+def toml_set(table, line, n):
+    parts = toml_split(line, "=")
+    if len(parts) < 2:
+        raise SchemeError(_("line {n}: expected key = value", n=n))
+    *path, key = toml_key(parts[0], n)
+    toml_table(table, path, n)[key] = toml_value("=".join(parts[1:]), n)
+
+
+def toml_comment(line):
+    """line without its comment (a # outside quotes)."""
+    quote = None
+    for i, c in enumerate(line):
+        if quote:
+            if c == quote:
+                quote = None
+        elif c in "'\"":
+            quote = c
+        elif c == "#":
+            return line[:i]
+    return line
+
+
+def read_toml(text):
+    """A TOML file as nested dicts: tomllib where Python has it (3.11 and later), else a small reader of what color
+    files use (tables, dotted keys, strings, inline tables; arrays and multi-line values are skipped)."""
+    try:
+        import tomllib
+    except ImportError:
+        return read_toml_subset(text)
+    try:
+        return tomllib.loads(text)
+    except tomllib.TOMLDecodeError as e:
+        raise SchemeError(str(e))
+
+
+def read_toml_subset(text):
+    root, table, skip = {}, None, None
+    table = root
+    for n, raw in enumerate(text.splitlines(), 1):
+        line = toml_comment(raw).strip() if skip is None else raw
+        if skip is not None:  # inside a multi-line string or array: skipped
+            if skip in line:
+                skip = None
+            continue
+        if not line:
+            continue
+        if line.startswith("[["):  # an array of tables (indexed colors…): not a color of the palette
+            table = {}
+        elif line.startswith("["):
+            if not line.endswith("]"):
+                raise SchemeError(_("line {n}: a table header ends with ]", n=n))
+            table = toml_table(root, toml_key(line[1:-1], n), n)
+        else:
+            value = line.split("=", 1)[1].strip() if "=" in line else ""
+            if value.startswith(('"""', "'''")) and value.count(value[:3]) < 2:
+                skip = value[:3]
+                continue
+            if value.startswith("[") and value.count("[") > value.count("]"):
+                skip = "]"
+                continue
+            toml_set(table, line, n)
+    return root
+
+
+def strip_jsonc(text):
+    """JSON with comments (// and /* */) and trailing commas, as Windows Terminal's settings allow, as JSON."""
+    out, i, quote = [], 0, False
+    while i < len(text):
+        c = text[i]
+        if quote:
+            out.append(c)
+            if c == "\\":
+                out.append(text[i + 1:i + 2])
+                i += 1
+            elif c == '"':
+                quote = False
+        elif c == '"':
+            quote = True
+            out.append(c)
+        elif text.startswith("//", i):
+            i = text.find("\n", i)
+            if i < 0:
+                break
+            continue
+        elif text.startswith("/*", i):
+            end = text.find("*/", i + 2)
+            i = len(text) if end < 0 else end + 2
+            continue
+        else:
+            out.append(c)
+        i += 1
+    return re.sub(r",(\s*[}\]])", r"\1", "".join(out))
+
+
+# One reader per format: (the scheme's colors as written, its name or None)
+
+def keyed(table, names, prefix=""):
+    """{prefix + i: table[name]} for the names found, in order (color0 for black…)."""
+    if not isinstance(table, dict):
+        return {}
+    return {f"{prefix}{i}": table[n] for i, n in enumerate(names) if isinstance(table.get(n), str)}
+
+
+def from_alacritty(text):
+    data = read_yaml(text) if re.search(r"^colors\s*:", text, re.M) else read_toml(text)
+    colors = data.get("colors") if isinstance(data, dict) else None
+    if not isinstance(colors, dict):
+        return {}, None
+    primary = colors.get("primary") if isinstance(colors.get("primary"), dict) else {}
+    found = {k: primary[k] for k in ("background", "foreground") if isinstance(primary.get(k), str)}
+    found.update(keyed(colors.get("normal"), ANSI, "color"))
+    bright = keyed(colors.get("bright"), ANSI, "color")
+    found.update({f"color{int(k[5:]) + 8}": v for k, v in bright.items()})
+    return found, None
+
+
+def from_kitty(text):
+    found = {}
+    for line in text.splitlines():
+        parts = line.split(None, 1)
+        if len(parts) == 2 and parts[0] in SCHEME_KEYS:
+            found[parts[0]] = parts[1].strip()
+    m = re.search(r"^##\s*name\s*:\s*(.+?)\s*$", text, re.M | re.I)
+    return found, m.group(1) if m else None
+
+
+def from_ghostty(text):
+    found = {}
+    for line in text.splitlines():
+        key, sep, value = line.partition("=")
+        key, value = key.strip(), value.strip()
+        if not sep or key.startswith("#"):
+            continue
+        if key == "palette":
+            index, sep, value = value.partition("=")
+            if sep and index.strip().isdigit() and int(index) < 16:
+                found[f"color{int(index)}"] = value.strip()
+        elif key in ("background", "foreground"):
+            found[key] = value
+    return found, None
+
+
+def from_xresources(text):
+    found, defines = {}, {}
+    for line in text.splitlines():
+        line = line.strip()
+        m = re.match(r"#define\s+(\w+)\s+(\S+)", line)
+        if m:
+            defines[m.group(1)] = m.group(2)
+            continue
+        if line.startswith(("!", "#")) or ":" not in line:
+            continue
+        key, value = line.split(":", 1)
+        key = re.split(r"[.*]", key.strip())[-1]
+        if key in SCHEME_KEYS:
+            value = value.strip()
+            found[key] = defines.get(value, value)
+    return found, None
+
+
+def from_iterm(data):
+    import plistlib
+    try:
+        plist = plistlib.loads(data if isinstance(data, bytes) else data.encode("utf-8"))
+    except Exception as e:  # plistlib raises several kinds (expat's, ValueError, InvalidFileException…)
+        raise SchemeError(str(e) or type(e).__name__)
+    if not isinstance(plist, dict):
+        return {}, None
+    names = {"background": "Background Color", "foreground": "Foreground Color"}
+    names.update({f"color{i}": f"Ansi {i} Color" for i in range(16)})
+    found = {}
+    for key, name in names.items():
+        color = plist.get(name, plist.get(name + " (Dark)"))
+        if isinstance(color, dict):
+            try:
+                rgb = [float(color[f"{c} Component"]) for c in ("Red", "Green", "Blue")]
+            except (KeyError, TypeError, ValueError):
+                continue
+            found[key] = "#" + "".join("%02x" % round(max(0.0, min(1.0, v)) * 255) for v in rgb)
+    return found, None
+
+
+WT_NAMES = ["black", "red", "green", "yellow", "blue", "purple", "cyan", "white"]
+
+
+def from_windows_terminal(text, scheme=None):
+    try:
+        data = json.loads(strip_jsonc(text))
+    except ValueError as e:
+        raise SchemeError(str(e))
+    schemes = data.get("schemes") if isinstance(data, dict) and "schemes" in data else data
+    if isinstance(schemes, dict):
+        schemes = [schemes]
+    schemes = [s for s in schemes if isinstance(s, dict)] if isinstance(schemes, list) else []
+    if scheme is not None:
+        picked = [s for s in schemes if str(s.get("name", "")).casefold() == scheme.casefold()]
+        if not picked:
+            raise SchemeError(_("no scheme named '{name}' (schemes: {names})", name=scheme,
+                                names=", ".join(str(s.get("name", "?")) for s in schemes) or "-"))
+        schemes = picked[:1]
+    elif len(schemes) > 1:
+        raise SchemeError(_("{n} schemes: pick one with --scheme NAME ({names})", n=len(schemes),
+                            names=", ".join(str(s.get("name", "?")) for s in schemes)))
+    if not schemes:
+        return {}, None
+    s = schemes[0]
+    found = {k: s[k] for k in ("background", "foreground") if isinstance(s.get(k), str)}
+    found.update(keyed(s, WT_NAMES, "color"))
+    bright = keyed(s, ["bright" + n[0].upper() + n[1:] for n in WT_NAMES], "color")
+    found.update({f"color{int(k[5:]) + 8}": v for k, v in bright.items()})
+    name = s.get("name")
+    return found, name if isinstance(name, str) else None
+
+
+BASE16_ANSI = {  # the usual base16-shell mapping; base24's own bright colors when it has them
+    "background": "00", "foreground": "05", "color0": "00", "color1": "08", "color2": "0b", "color3": "0a",
+    "color4": "0d", "color5": "0e", "color6": "0c", "color7": "05", "color8": "03", "color9": "08", "color10": "0b",
+    "color11": "0a", "color12": "0d", "color13": "0e", "color14": "0c", "color15": "07", "orange": "09",
+    "surface": "01",
+}
+BASE24_BRIGHT = {"color9": "12", "color10": "14", "color11": "13", "color12": "16", "color13": "17", "color14": "15"}
+
+
+def from_base16(text):
+    data = read_yaml(text)
+    palette = data.get("palette") if isinstance(data.get("palette"), dict) else data  # tinted-theming's newer files
+    bases = {k.lower()[4:]: v for k, v in palette.items() if re.fullmatch(r"base[0-9a-fA-F]{2}", k)
+             and isinstance(v, str)}
+    mapping = dict(BASE16_ANSI)
+    if all(b in bases for b in BASE24_BRIGHT.values()):
+        mapping.update(BASE24_BRIGHT)
+    found = {k: bases[b] for k, b in mapping.items() if b in bases}
+    name = data.get("scheme", data.get("name"))
+    return found, name if isinstance(name, str) else None
+
+
+READERS = {"alacritty": from_alacritty, "kitty": from_kitty, "iterm": from_iterm, "base16": from_base16,
+           "windows-terminal": from_windows_terminal, "xresources": from_xresources, "ghostty": from_ghostty}
+
+
+def detect_format(text, filename=""):
+    """The format of a scheme, from its file's extension, else its content; None when it cannot tell."""
+    base = os.path.basename(filename.lower())
+    ext = os.path.splitext(base)[1]
+    head = text.lstrip()
+    if ext == ".itermcolors" or head.startswith(("<?xml", "<!DOCTYPE plist", "<plist", "bplist")):
+        return "iterm"
+    if ext == ".json" or re.match(r"(?:\s|//[^\n]*\n|/\*.*?\*/)*(?:\{|\[\s*\{)", text, re.S):  # comments: WT's
+        return "windows-terminal"
+    if ext in (".xresources", ".xdefaults") or base in (".xresources", ".xdefaults", "xresources", "xdefaults"):
+        return "xresources"
+    if ext == ".toml":
+        return "alacritty"
+    if re.search(r"^\s*base0[0-9a-fA-F]\s*:", text, re.M):
+        return "base16"
+    if ext in (".yml", ".yaml") or re.search(r"^colors\s*:|^\s*\[colors[.\]]|^\s*colors\.\w+", text, re.M):
+        return "alacritty"
+    if re.search(r"^\s*palette\s*=", text, re.M):
+        return "ghostty"
+    if re.search(r"^\s*#define\s|^[\w.*-]*[.*](color\d+|background|foreground)\s*:", text, re.M):
+        return "xresources"
+    if re.search(r"^\s*(color\d+|background|foreground)\s+[^=\s]", text, re.M):
+        return "kitty"
+    if re.search(r"^\s*(background|foreground)\s*=", text, re.M):
+        return "ghostty"
+    return None
+
+
+def read_scheme(data, filename="", fmt=None, scheme=None):
+    """(the scheme as a dict of #rrggbb, its name or None, its format) of a file's bytes. fmt forces the format.
+    Raises SchemeError when it cannot be read, or lacks what a theme needs."""
+    if fmt is not None and fmt not in FORMATS:
+        raise SchemeError(_("unknown format '{format}' (formats: {formats})", format=fmt, formats=", ".join(FORMATS)))
+    try:
+        text = data.decode("utf-8-sig") if isinstance(data, bytes) else data
+    except UnicodeDecodeError:
+        text = None
+    if text is None and (fmt not in (None, "iterm") or data[:6] != b"bplist"):  # a binary plist, else text
+        raise SchemeError(_("it is not text (UTF-8)"))
+    if fmt is None:
+        fmt = "iterm" if text is None else detect_format(text, filename)
+        if fmt is None:
+            raise SchemeError(_("cannot tell which terminal it is for: add --format ({formats})",
+                                formats=", ".join(FORMATS)))
+    if fmt == "iterm":
+        found, name = from_iterm(data)
+    elif fmt == "windows-terminal":
+        found, name = from_windows_terminal(text, scheme)
+    else:
+        found, name = READERS[fmt](text)
+    colors, bad = {}, []
+    for key, value in found.items():
+        color = scheme_color(value)
+        if color:
+            colors[key] = color
+        else:
+            bad.append(f"{key} ({value})")
+    if bad:
+        raise SchemeError(_("not a color: {colors}", colors=", ".join(bad)))
+    missing = [k for k in NEEDED if k not in colors]
+    if missing:
+        raise SchemeError(_("not a {format} color scheme: it has no {names}", format=FORMATS[fmt],
+                            names=", ".join(missing)))
+    return colors, name, fmt
+
+
+# From a scheme to a theme
+
+TEXT_CONTRAST = 4.5  # the text (white) on the background: WCAG AA for text
+COLOR_CONTRAST = 3.0  # each color on the background: WCAG AA for large text and the parts of an interface
+SURFACE_CONTRAST = 1.15  # darkgray (a bar's track, a rule) apart from the background
+SURFACE_KEEP = 0.75  # text on darkgray and navy keeps this much of its contrast on the background (or 4.5)
+GRAY_CHROMA = 0.12  # a bright color this close to a gray (Solarized's) gives way to its normal one
+
+# The colors the scheme gives: (ccbar's color, the scheme's key). orange is base16's base09, else ANSI 1 and 3
+# mixed; pink is ANSI 5 and 9 mixed. darkgray, navy and black follow from these (scheme_theme()).
+SOURCES = [
+    ("gray", "color8"), ("red", "color1"), ("green", "color2"), ("yellow", "color3"), ("blue", "color4"),
+    ("magenta", "color5"), ("cyan", "color6"), ("lime", "color10"), ("gold", "color11"), ("sky", "color12"),
+    ("purple", "color13"), ("teal", "color14"), ("orange", "orange"), ("claude", "orange"), ("pink", "pink"),
+]
+
+
+def is_light(scheme):
+    return luminance(scheme["background"]) > luminance(scheme["foreground"])
+
+
+def chroma(hexa):
+    rgb = hex_rgb(hexa)
+    return (max(rgb) - min(rgb)) / 255
+
+
+def full_scheme(colors):
+    """The scheme with every key: the colors it lacks made from the others (a bright color from its normal one…),
+    and orange and pink."""
+    s = dict(colors)
+    bg, fg = s["background"], s["foreground"]
+    s.setdefault("color0", mix(bg, fg, 0.12))
+    s.setdefault("color7", fg)
+    s.setdefault("color8", mix(bg, fg, 0.45))
+    s.setdefault("color15", fg)
+    for i in range(1, 7):
+        bright = s.get(f"color{i + 8}")
+        if bright is None or chroma(bright) < GRAY_CHROMA <= chroma(s[f"color{i}"]):
+            s[f"color{i + 8}"] = s[f"color{i}"]
+    if contrast(s["color8"], bg) > contrast(fg, bg):  # gray is dim text: not more than the text (Solarized light)
+        s["color8"] = next((mix(fg, bg, t / 100) for t in range(40, 0, -5)
+                            if contrast(mix(fg, bg, t / 100), bg) >= COLOR_CONTRAST), fg)
+    s.setdefault("orange", mix(s["color1"], s["color3"], 0.5))
+    s["pink"] = mix(s["color5"], s["color9"], 0.35)
+    return s
+
+
+def readable(hexa, bg, ratio):
+    """hexa made lighter or darker (its hue kept), a step at a time, until it has `ratio` against bg, or as far as
+    it can go: toward white on a dark background, toward black on a light one."""
+    import colorsys
+    step = 0.01 if contrast("#ffffff", bg) >= contrast("#000000", bg) else -0.01
+    h, light, sat = colorsys.rgb_to_hls(*(v / 255 for v in hex_rgb(hexa)))
+    best = hexa
+    for _i in range(100):
+        if contrast(best, bg) >= ratio:
+            break
+        light = max(0.0, min(1.0, light + step))
+        best = "#" + "".join("%02x" % round(v * 255) for v in colorsys.hls_to_rgb(h, light, sat))
+    return best
+
+
+def scheme_theme(colors, exact=False):
+    """(base, the 19 colors, the changes made for contrast) of a scheme read by read_scheme(). Each change is
+    ([colors], from, to, contrast before, contrast after, contrast wanted), against the background. exact: keep the
+    scheme's colors, only list the changes it would take to read them."""
+    s = full_scheme(colors)
+    bg, light = s["background"], is_light(s)
+    theme, changes = {}, []
+
+    def text_color(name, value, ratio):
+        if contrast(value, bg) >= ratio:
+            return value
+        after = readable(value, bg, ratio)
+        same = [c for c in changes if c[1:3] == (value, after)]  # green and lime from one color: one line
+        if same:
+            same[0][0].append(name)
+        else:
+            changes.append(([name], value, after, contrast(value, bg), contrast(after, bg), ratio))
+        return value if exact else after
+
+    theme["white"] = text_color("white", s["foreground"], TEXT_CONTRAST)
+    for name, key in SOURCES:
+        theme[name] = text_color(name, s[key], COLOR_CONTRAST)
+    text = theme["white"]
+    keep = min(TEXT_CONTRAST, SURFACE_KEEP * contrast(text, bg))
+
+    def surface(candidates, distinct):
+        """The first color the text reads well on that stands apart from the background."""
+        good = [c for c in candidates if contrast(text, c) >= keep and contrast(c, bg) >= distinct]
+        return (good or candidates)[0]
+
+    # darkgray: base16's base01, else the background moved 15% toward the text (less or more when needed)
+    steps = list(range(15, 4, -1)) + list(range(16, 41))
+    theme["darkgray"] = surface(([s["surface"]] if "surface" in s else []) + [mix(bg, text, t / 100) for t in steps],
+                                SURFACE_CONTRAST)
+    # navy: the background with 25% of the blue (less when the text needs it)
+    theme["navy"] = surface([mix(bg, s["color4"], t / 100) for t in range(25, 4, -1)], 1.0)
+    # black: the palette's color on the background's side, ANSI 0 on a dark scheme, ANSI 7 on a light one (as
+    # ccbar's light theme has it: text on the colors), else darkgray
+    side = s["color7"] if light else s["color0"]
+    near = contrast(side, bg) < contrast(side, text) and contrast(side, bg) >= 1.05
+    theme["black"] = side if near else theme["darkgray"]
+    return ("light" if light else "none"), {c: theme[c] for c in THEMEABLE}, changes
+
+
+def theme_slug(text):
+    """A theme's name made of a scheme's or a file's name: Tokyo Night Storm → tokyo-night-storm."""
+    slug = re.sub(r"[^\w.-]+", "-", str(text).strip().lower())
+    return re.sub(r"^[.-]+|[.-]+$", "", slug)[:64].rstrip(".-")
+
+
 # --------------------------------------------------------------------------- src/ccbar/themes.py
-# Your own themes: ccbar themes and ccbar theme new|add|use|delete.
+# Your own themes: ccbar themes and ccbar theme new|add|import|use|delete.
 
 
 SWATCH = ["black", "red", "green", "yellow", "blue", "magenta", "cyan", "white", "gray", "claude", "orange",
@@ -8906,6 +9611,109 @@ def shift_lightness(hexa, step, hls=None):
     return "#" + "".join(f"{round(v * 255):02x}" for v in rgb), (h, light, sat)
 
 
+def import_usage():
+    return _("usage: ccbar theme import FILE [--name NAME] [--format FORMAT] [--scheme NAME] [--use] [--exact] "
+             "[--force]")
+
+
+def import_options(args):
+    """(options, the file) of ccbar theme import."""
+    opts, files, it = {"name": None, "format": None, "scheme": None, "use": False, "exact": False}, [], iter(args)
+    for a in it:
+        key, eq, value = a.partition("=")
+        if key in ("--name", "--format", "--scheme"):
+            value = value if eq else next(it, None)
+            if not value:
+                raise ValueError(import_usage())
+            opts[key[2:]] = value
+        elif a in ("--use", "--exact"):
+            opts[a[2:]] = True
+        elif a.startswith("-") and a != "-":
+            raise ValueError(_("unknown option '{option}'", option=a) + "\n" + import_usage())
+        else:
+            files.append(a)
+    if len(files) != 1:
+        raise ValueError(import_usage())
+    return opts, files[0]
+
+
+def import_name(opts, scheme_name, path):
+    """The name of an imported theme: --name, else the scheme's (--scheme, or the one its file gives), else its
+    file's; my-NAME when that is a built-in theme's (dracula)."""
+    if opts["name"] is not None:
+        return opts["name"]
+    name = theme_slug(opts["scheme"] or scheme_name or os.path.splitext(os.path.basename(path or ""))[0])
+    if not name:
+        raise ValueError(_("name the theme: --name NAME"))
+    return "my-" + name if name in THEMES else name
+
+
+def tenths(ratio):
+    """A contrast ratio as shown: cut, not rounded, so that 2.96 is not 3.0, short of 3."""
+    return format(int(ratio * 10) / 10, ".1f")
+
+
+def import_theme(args, force=False):
+    """ccbar theme import FILE: a theme of yours made of a terminal's color scheme (schemes.py), its colors made
+    readable on its background unless --exact. Prints its colors, a preview and what was changed. The theme's name,
+    or None."""
+    opts, src = import_options(args)
+    path = "" if src == "-" else os.path.expanduser(src)
+    try:
+        if src == "-":
+            data = sys.stdin.buffer.read() if hasattr(sys.stdin, "buffer") else sys.stdin.read()
+        else:
+            with open(path, "rb") as f:
+                data = f.read()
+    except OSError as e:
+        raise ValueError(_("cannot read {path}: {error}", path=src, error=e.strerror or e))
+    try:
+        colors, scheme_name, fmt = read_scheme(data, path, opts["format"], opts["scheme"])
+    except SchemeError as e:
+        raise ValueError(f"{src}: {e}")
+    name = import_name(opts, scheme_name, path)
+    check_theme_name(name, force)
+    base, theme, changes = scheme_theme(colors, exact=opts["exact"])
+    write_theme(name, base, theme)
+    kind = _("a light scheme") if base == "light" else _("a dark scheme")
+    print("✓ " + _("theme '{name}' imported: {format}, {kind}", name=name, format=FORMATS[fmt], kind=kind)
+          + f"  {swatch(name)}")
+    print()
+    print(preview_text(["-s", "--theme", name]), end="")
+    if changes:
+        bg = colors["background"]
+        print()
+        if opts["exact"]:
+            print("\033[33m⚠ " + _("hard to read on its background ({color}), kept as they are:", color=bg) + "\033[0m")
+        else:
+            print("\033[33m⚠ " + _("made easier to read on its background ({color}):", color=bg) + "\033[0m")
+        labels = [", ".join(color_label(c) for c in change[0]) for change in changes]
+        width = max(len(label) for label in labels)
+        for label, (_names, before, after, was, now, wanted) in zip(labels, changes):
+            label = label.ljust(width)
+            if opts["exact"]:
+                print(f"    {ansi_code(before, 30, name)}■\033[0m {label}  {before}  "
+                      + _("contrast {was}, {wanted} wanted", was=tenths(was), wanted=tenths(wanted)))
+            else:
+                print(f"    {ansi_code(after, 30, name)}■\033[0m {label}  {before} → {after}  "
+                      + _("contrast {was} → {now}", was=tenths(was), now=tenths(now)))
+        if not opts["exact"]:
+            print("\033[2m  " + _("--exact keeps the scheme's colors as they are") + "\033[0m")
+    print()
+    if opts["use"]:
+        use_theme(name)
+    else:
+        print(_("use it: ccbar theme use {name}", name=name))
+    return name
+
+
+def use_theme(name):
+    cfg = load_config()
+    cfg["theme"] = name
+    write_json(CONF_PATH, pruned(cfg))
+    print("✓ " + _("theme: {name}", name=theme_label(name)) + f"  {swatch(name)}")
+
+
 def cmd_theme(args):
     args = list(args)
     force = "--force" in args
@@ -8949,14 +9757,14 @@ def cmd_theme(args):
         print("✓ " + _("theme '{name}' added: ccbar theme use {name}", name=name))
         print(f"  {swatch(name)}")
         return
+    if sub == "import":
+        import_theme(rest, force)
+        return
     if sub == "use" and len(rest) == 1:
         name = typed_theme(rest[0])  # none or aucun
         if name not in all_themes():
             raise ValueError(_("no theme named '{name}' (themes: {themes})", name=name, themes=theme_names()))
-        cfg = load_config()
-        cfg["theme"] = name
-        write_json(CONF_PATH, pruned(cfg))
-        print("✓ " + _("theme: {name}", name=theme_label(name)) + f"  {swatch(name)}")
+        use_theme(name)
         return
     if sub == "delete" and len(rest) == 1:
         name = rest[0]
@@ -8967,7 +9775,8 @@ def cmd_theme(args):
         if load_config().get("theme") == name:
             print(_("  your config still names it: its colors are your terminal's until you pick another"))
         return
-    raise ValueError(_("usage: ccbar theme [list | new NAME [BASE] | add FILE|URL|gallery/NAME [NAME] | use NAME | delete NAME]"))
+    raise ValueError(_("usage: ccbar theme [list | new NAME [BASE] | add FILE|URL|gallery/NAME [NAME] | import FILE | "
+                       "use NAME | delete NAME]"))
 
 
 # --------------------------------------------------------------------------- src/ccbar/share.py
@@ -10032,6 +10841,7 @@ def cmd_demo(args):
 
 FILES = "@files"
 THEME_OPT = ["--theme"]
+IMPORT_OPTIONS = ["--name", "--format", "--scheme", "--use", "--exact", "--force"]
 COMPLETE = {  # command: (its options, what its arguments are)
     "render": ([], None), "install": ([], None), "uninstall": ([], None), "presets": ([], None),
     "gallery": ([], None), "themes": ([], None), "doctor": ([], None), "modules": ([], None), "path": ([], None),
@@ -10058,14 +10868,20 @@ def completions(words):
         return []
     if rest and rest[-1] == "--theme":
         return all_themes()
-    if rest and rest[-1] in ("--ref", "--delay"):
+    if rest and rest[-1] in ("--ref", "--delay", "--name", "--scheme"):
         return []
+    if cmd == "theme" and rest and rest[-1] == "--format":
+        return list(FORMATS)
     options, kind = COMPLETE[cmd]
-    args = [w for w in rest if not w.startswith("-")]
+    args = [w for w in rest if not w.startswith("-") or w == "-"]
     if kind == "theme":
         if not args:
             kind = "subcommands"
-            names = ["new", "add", "use", "delete"]
+            names = ["new", "add", "import", "use", "delete"]
+        elif args[0] == "import":  # one file, then options (the values of --name, --format, --scheme are not files)
+            given = [w for i, w in enumerate(rest) if not w.startswith("-") or w == "-"
+                     if i == 0 or rest[i - 1] not in ("--name", "--format", "--scheme")]
+            return IMPORT_OPTIONS + ([FILES] if len(given) < 2 else [])
         else:
             names = custom_themes() if args[0] == "delete" else ([FILES, "gallery/"] if args[0] == "add" else all_themes())
             if args[0] == "new" and len(args) > 2 or args[0] in ("use", "delete", "add") and len(args) > 1:
@@ -11499,7 +12315,7 @@ class ChromeMixin:
                           ("↑↓", _("pick a model")), ("g", _("budgets")),
                           (ESC, _("back"))], [TAB, ALL_KEYS]),
         "themes": ([("↑↓", _("preview")), ("⏎", _("apply")), ("n", _("new from this")),
-                    ("e", _("edit")), ("/", _("search")),
+                    ("e", _("edit")), ("/", _("search")), ("i", _("import")),
                     (ESC, _("back"))], [TAB, ALL_KEYS]),
         "themes-yours": ([("↑↓", _("preview")), ("⏎", _("apply")),
                           ("e", _("edit")), ("n", _("new from this")),
@@ -12870,7 +13686,7 @@ class SettingsMixin:
 
 
 # --------------------------------------------------------------------------- src/ccbar/editor/themes_view.py
-# The Themes view: built-in themes, yours and the gallery's; new and delete.
+# The Themes view: built-in themes, yours and the gallery's; new, import and delete.
 
 
 class ThemesMixin:
@@ -13006,6 +13822,44 @@ class ThemesMixin:
         self.msg = "✓ " + _("theme '{name}' made from {base} · e edits its colors · ⏎ applies it", name=name, base=base)
         return "yours", name
 
+    def import_scheme(self):
+        """i in the Themes view: a theme of yours made of a terminal's color scheme, as ccbar theme import FILE does
+        (its colors made readable on its background). The row of the new theme, or None."""
+        path = self.prompt(_("Import a scheme, file:"))
+        if not path or not path.strip():
+            return None
+        path = os.path.expanduser(path.strip())
+        try:
+            with open(path, "rb") as f:
+                colors, scheme_name, _fmt = read_scheme(f.read(), path)
+        except OSError as e:
+            self.msg = "✗ " + _("cannot read {path}: {error}", path=short_home(path), error=e.strerror or e)
+            return None
+        except SchemeError as e:
+            self.msg = "✗ " + f"{os.path.basename(path)}: {e}"
+            return None
+        try:
+            suggested = import_name({"name": None, "scheme": None}, scheme_name, path)
+        except ValueError:
+            suggested = ""
+        name = self.prompt(_("Name of the theme:"), suggested)
+        if not name:
+            return None
+        try:
+            check_theme_name(name, force=True)
+        except ValueError as e:
+            self.msg = "✗ " + str(e)
+            return None
+        if name in custom_themes() and not self.confirm(_("Replace your theme '{name}'?", name=name)):
+            return None
+        base, theme, changes = scheme_theme(colors)
+        write_theme(name, base, theme)
+        self.msg = "✓ " + _("theme '{name}' imported · ⏎ applies it", name=name)
+        if changes:
+            count = sum(len(c[0]) for c in changes)
+            self.msg += " · " + _n("{n} color made easier to read", "{n} colors made easier to read", count)
+        return "yours", name
+
     def delete_theme(self, entry, current):
         if entry["kind"] != "yours":
             self.msg = _("d deletes your own themes only")
@@ -13088,6 +13942,8 @@ class ThemesMixin:
                 sel, want = max(0, sel), None
             elif k in (self.c.KEY_HOME, self.c.KEY_END):  # the first row, the last
                 sel, want = (0 if k == self.c.KEY_HOME else len(entries) - 1), None
+            elif k == "i":
+                want = self.import_scheme() or want
             elif not entry:
                 continue
             elif self.is_enter(k):
