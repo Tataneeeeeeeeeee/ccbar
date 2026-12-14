@@ -45,6 +45,7 @@ class French(English):
             "{name} passed: ${value} of {budget}": "{name} dépassé : ${value} sur {budget}",
             "Context full in ~{time} at this pace ({pct}% now)":
                 "Contexte plein dans ~{time} à ce rythme ({pct} % maintenant)",
+            "{name} available again: it reset at {when}": "{name} de nouveau disponible : reset à {when}",
 
             # src/ccbar/backup.py
             "preset '{name}'": "preset « {name} »",
@@ -259,6 +260,8 @@ class French(English):
             "Alert when a quota reaches (%)": "Alerte quand un quota atteint (%)",
             "Warn ahead of time (min, 0 = off)": "Prévenir à l'avance (min, 0 = non)",
             "Pace for warning ahead": "Rythme pour prévenir avant",
+            "Alert when a quota is back after (%, 0 = off)":
+                "Alerte au retour d'un quota, s'il a atteint (%, 0 = non)",
             "ASCII only (terminals without Unicode)": "ASCII seulement (terminaux sans Unicode)",
             "Language (auto: the system's)": "Langue (auto : celle du système)",
             "Separator": "Séparateur",
@@ -278,6 +281,7 @@ class French(English):
             "Alert at": "Alerte à",
             "Warn ahead": "Prévenir avant",
             "Pace": "Rythme",
+            "Back after": "Retour après",
             "on": "oui",
             "off": "non",
             "auto": "auto",
@@ -881,6 +885,11 @@ class French(English):
                 "Le rythme des quotas pour prévenir avant : depuis le début de la fenêtre, le récent (les dernières "
                 "{span_5h} pour le 5h, {span_7d} pour la semaine), ou le plus tôt des deux, qui prévient tôt d'un "
                 "emballement. L'option Rythme d'un quota fait le même choix pour sa prévision.",
+            "An alert as a quota is available again: when its window resets after reaching this percentage, once per "
+            "window, when the alerts are on; off sends none. A ccbar waits in the background for the reset.":
+                "Une alerte quand un quota est de nouveau disponible : quand sa fenêtre repart à zéro après avoir "
+                "atteint ce pourcentage, une fois par fenêtre, quand les alertes sont activées ; avec « non », aucune. "
+                "Un ccbar attend le reset en arrière-plan.",
             "this folder has its own layout: you edit {path}":
                 "ce dossier a sa propre disposition : tu modifies {path}",
             "{path} applies here, but has commands not trusted or an error: you edit the global layout":

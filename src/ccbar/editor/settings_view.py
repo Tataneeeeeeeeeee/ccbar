@@ -22,7 +22,7 @@ class SettingsMixin:
         (_("Thresholds"), ["warn", "crit"]),
         (_("Size"), ["width", "padding", "refresh"]),
         (_("Budgets"), ["budget_day", "budget_week", "budget_month"]),
-        (_("Alerts"), ["alerts", "alert_at", "alert_ahead", "alert_pace"]),
+        (_("Alerts"), ["alerts", "alert_at", "alert_ahead", "alert_pace", "alert_reset"]),
         (_("This folder"), ["folder"]),  # not a setting: an action (folder_action), with two rows under it
     )
     SETTING_COLUMNS = {3: [[0, 1], [2, 3, 4], [5]], 2: [[0, 1, 5], [2, 3, 4]], 1: [[0, 1, 2, 3, 4, 5]]}  # per column
@@ -57,6 +57,9 @@ class SettingsMixin:
                         "{span_5h} for 5h, {span_7d} for the week), or the sooner of the two, which warns early of a "
                         "burst. A quota's Pace option chooses the same for its forecast.",
                         span_5h=fmt_span(QUOTA_WINDOWS["quota_5h"][3]), span_7d=fmt_span(QUOTA_WINDOWS["quota_7d"][3])),
+        "alert_reset": _("An alert as a quota is available again: when its window resets after reaching this "
+                         "percentage, once per window, when the alerts are on; off sends none. A ccbar waits in the "
+                         "background for the reset."),
     }
 
     def settings(self):
@@ -190,7 +193,7 @@ class SettingsMixin:
             return [(text, self.attr("yellow" if key == "warn" else "red"))]
         if key == "folder":
             return [(text, self.attr("claude") if self.folder_layout()[1] else self.attr(None, "dim"))]
-        off = (key in ("ascii", "alerts", "refresh", "alert_ahead") or key.startswith("budget_")) and not value \
+        off = (key in ("ascii", "alerts", "refresh", "alert_ahead", "alert_reset") or key.startswith("budget_")) and not value \
             or key == "language" and value == "auto"
         return [(text, self.attr(None, "dim") if off else 0)]
 

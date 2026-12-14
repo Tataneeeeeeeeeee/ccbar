@@ -106,6 +106,12 @@ base and a light <code>black</code>. It shows the theme on your layout with the 
 names it (else the scheme&#x27;s or the file&#x27;s name), and it replaces a theme of yours only with <code>--force</code>. Standard
 library only: on Python 3.8 to 3.10, which have no <code>tomllib</code>, a small reader of its own reads Alacritty&#x27;s TOML.
 In the editor&#x27;s Themes view, <code>i</code> does the same: it asks for the file, then a name.</li>
+<li><strong>An alert when a quota is available again.</strong> Once the 5-hour or weekly quota reached a level (<strong>Back after</strong> in
+Settings › Alerts, <code>alert_reset</code>: 90% by default, 0 = off), the desktop alerts say so as its window resets:
+<code>5h quota available again: it reset at 15:00</code>. The status line that sees the quota at that level starts one ccbar
+that waits for the reset in the background (<code>ccbar reset-wait</code>, on Linux, macOS and Windows), and the first status
+line drawn after the reset sends it if that ccbar could not (a restart): once per window, whatever the number of
+sessions, and never more than 15 minutes late. Only when the desktop alerts are on.</li>
 </ul>
 <h2 id="270---2026-12-12"><a href="https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.6.2...v2.7.0" rel="noopener">2.7.0</a> - 2026-12-12<a class="hash" href="#270---2026-12-12" aria-label="Link to this section">#</a></h2>
 <p>The quota forecasts and the alerts that warn ahead can follow your recent pace, so a sudden burst shows early;

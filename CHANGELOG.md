@@ -17,6 +17,12 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
   names it (else the scheme's or the file's name), and it replaces a theme of yours only with `--force`. Standard
   library only: on Python 3.8 to 3.10, which have no `tomllib`, a small reader of its own reads Alacritty's TOML.
   In the editor's Themes view, `i` does the same: it asks for the file, then a name.
+- **An alert when a quota is available again.** Once the 5-hour or weekly quota reached a level (**Back after** in
+  Settings › Alerts, `alert_reset`: 90% by default, 0 = off), the desktop alerts say so as its window resets:
+  `5h quota available again: it reset at 15:00`. The status line that sees the quota at that level starts one ccbar
+  that waits for the reset in the background (`ccbar reset-wait`, on Linux, macOS and Windows), and the first status
+  line drawn after the reset sends it if that ccbar could not (a restart): once per window, whatever the number of
+  sessions, and never more than 15 minutes late. Only when the desktop alerts are on.
 
 ## [2.7.0] - 2026-12-12
 
