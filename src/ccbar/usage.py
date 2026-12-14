@@ -20,6 +20,7 @@ HISTORY_POINTS = 240  # points kept per session (4 hours)
 SESSION_KEEP = 14 * 86400  # a session not seen for that long is forgotten (its spending stays in the days)
 POINTS_KEEP = 2 * 86400  # ...and its trend points sooner
 DAYS_KEEP = 400
+STATS_KEEP = 90  # days of ccbar stats (quota peaks, active hours, sessions) kept in the history
 
 
 def read_history():
@@ -137,6 +138,7 @@ def record_usage(data, now=None):
         if new_point:
             points = (points + [_point(data, now)])[-HISTORY_POINTS:]
         h["sessions"][sid] = {"cost": cost, "seen": int(now), "points": points}
+        note_stats(h, data, sid, delta > 0, now)
         # forget what is old
         oldest_day = day_key(now - DAYS_KEEP * 86400)
         h["days"] = {d: v for d, v in h["days"].items() if d >= oldest_day}
@@ -157,6 +159,76 @@ def record_usage(data, now=None):
             write_json(HISTORY, h)
         except OSError:
             pass
+
+
+def _pct(data, path):
+    try:
+        v = float(get(data, path + ".used_percentage"))
+    except (TypeError, ValueError):
+        return None
+    return v if 0 <= v <= 1000 else None
+
+
+def _count(v):
+    return v if isinstance(v, int) and not isinstance(v, bool) and v > 0 else 0
+
+
+def stats_of(h):
+    """The history's stats part, made sound whatever a hand edit or an older ccbar left: {"days": {day: record},
+    "minute": the last minute counted active, "today": [day, [the sessions counted active that day]]}."""
+    st = h.get("stats")
+    st = st if isinstance(st, dict) else {}
+    if not isinstance(st.get("days"), dict):
+        st["days"] = {}
+    h["stats"] = st
+    return st
+
+
+def note_stats(h, data, sid, active, now):
+    """Note what ccbar stats shows, in the history `h` that record_usage() is about to write (no write of its own):
+    for the day, the peaks of the 5-hour and weekly quotas, the 5-hour windows that reached 100%, and when the
+    session spent something (active): the minute, once whatever the number of sessions, in its hour of the day,
+    and the session, once a day. Days older than STATS_KEEP go."""
+    st = stats_of(h)
+    today = day_key(now)
+    rec = st["days"].get(today)
+    rec = rec if isinstance(rec, dict) else {}
+    for key, path in (("q5", "rate_limits.five_hour"), ("q7", "rate_limits.seven_day")):
+        v = _pct(data, path)
+        old = rec.get(key)
+        if v is not None and not (isinstance(old, (int, float)) and old >= v):
+            rec[key] = round(v, 1)
+    q5 = _pct(data, "rate_limits.five_hour")
+    if q5 is not None and q5 >= 100:
+        try:
+            window = int(float(get(data, "rate_limits.five_hour.resets_at")))
+        except (TypeError, ValueError):
+            window = 0
+        hits = rec.get("hits")
+        hits = [w for w in hits if isinstance(w, int)] if isinstance(hits, list) else []
+        if not any(abs(w - window) < 3600 for w in hits):  # one 5-hour window, whatever the jitter of its reset
+            rec["hits"] = (hits + [window])[-8:]
+    if active:
+        minute = int(now // 60)
+        last = st.get("minute")
+        # once a minute, however many sessions are active in it (and again after the clock went back a day)
+        if not isinstance(last, int) or minute > last or minute < last - 1440:
+            st["minute"] = minute
+            hours = rec.get("hours") if isinstance(rec.get("hours"), dict) else {}
+            hour = str(time.localtime(now).tm_hour)
+            hours[hour] = _count(hours.get(hour)) + 1
+            rec["hours"] = hours
+        seen = st.get("today") if isinstance(st.get("today"), list) and len(st["today"]) == 2 else [today, []]
+        ids = seen[1] if seen[0] == today and isinstance(seen[1], list) else []
+        if sid[:12] not in ids:  # a session counts once a day; the start of its id is enough to tell it apart
+            ids = (ids + [sid[:12]])[-200:]
+            rec["sessions"] = _count(rec.get("sessions")) + 1
+        st["today"] = [today, ids]
+    if rec:
+        st["days"][today] = rec
+    oldest = day_key(now - STATS_KEEP * 86400)
+    if any(d < oldest for d in st["days"]):
+        st["days"] = {d: r for d, r in st["days"].items() if d >= oldest}
 
 
 PERIODS = ["today", "week", "7d", "month"]
