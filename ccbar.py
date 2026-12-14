@@ -6473,6 +6473,8 @@ def try_lock(path, wait=0.0, sleep=None):
 
 
 def release(f):
+    if f.closed:
+        return
     if WINDOWS:
         import msvcrt
         try:
