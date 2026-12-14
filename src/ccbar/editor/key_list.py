@@ -17,6 +17,7 @@ class KeysMixin:
          (_("In the views"), [("n", _("Themes: new from it")),
                                                ("e", _("Themes: edit colors")),
                                                ("d", _("Themes: delete yours")),
+                                               ("i", _("Themes: import colors")),
                                                ("P", _("share to the gallery")),
                                                ("g", _("Usage: budgets")),
                                                ("f", _("Settings: this folder")),
@@ -40,8 +41,8 @@ class KeysMixin:
             ("i", _("show it in Claude Code")),
             ("R", _("back to the default")), ("q", _("quit"))])),
     )
-    NEW_IN = (_("New in 2.7:"),
-              _("g, then Pace: alerts follow your recent pace."))
+    NEW_IN = (_("New in 2.8:"),
+              _("t, then i: a theme of your terminal's colors."))
 
     # -- the list of keys
     def key_columns(self, w):

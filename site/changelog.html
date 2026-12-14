@@ -55,7 +55,7 @@
 <aside class="toc" aria-labelledby="toc-title">
 <p class="label" id="toc-title">versions</p>
 <ul>
-<li class="l2"><a href="#unreleased">Unreleased</a></li>
+<li class="l2"><a href="#280---2026-12-14">2.8.0 - 2026-12-14</a></li>
 <li class="l2"><a href="#270---2026-12-12">2.7.0 - 2026-12-12</a></li>
 <li class="l2"><a href="#262---2026-12-12">2.6.2 - 2026-12-12</a></li>
 <li class="l2"><a href="#261---2026-12-11">2.6.1 - 2026-12-11</a></li>
@@ -92,7 +92,16 @@
 <h1 id="changelog">Changelog<a class="hash" href="#changelog" aria-label="Link to this section">#</a></h1>
 <p>All notable changes to ccbar. Versions follow <a href="https://semver.org" rel="noopener">semantic versioning</a>; each one is a
 <a href="https://github.com/Tataneeeeeeeeeee/ccbar/releases" rel="noopener">GitHub release</a> and a git tag (<code>v1.1.0</code>).</p>
-<h2 id="unreleased"><a href="https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.7.0...HEAD" rel="noopener">Unreleased</a><a class="hash" href="#unreleased" aria-label="Link to this section">#</a></h2>
+<h2 id="280---2026-12-14"><a href="https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.7.0...v2.8.0" rel="noopener">2.8.0</a> - 2026-12-14<a class="hash" href="#280---2026-12-14" aria-label="Link to this section">#</a></h2>
+<p><code>ccbar theme import</code> makes a theme of your terminal&#x27;s color scheme (Alacritty, Kitty, iTerm2, base16, Windows
+Terminal, Xresources, Ghostty), from the command line or with <code>i</code> in the editor&#x27;s Themes view; the desktop alerts can
+say when a 5-hour or weekly quota is available again; <code>ccbar stats</code> shows the last days at a glance; more of what
+Claude Code sends is shown (added folders, cache misses, the spend limit in dollars, the folder from the project, the
+linked git worktree); and the status line starts faster, with <code>ccbar doctor --time</code> to see what a render&#x27;s time is
+made of. Nothing to migrate: configs, presets, themes and the usage history are read as before. Two things show
+without being asked: the worktree element now also names the linked git worktree a folder is in (its <strong>Any git
+worktree</strong> option, <code>linked</code>, on by default), and once a quota reached 90% with the desktop alerts on, an alert says
+when it is available again (<strong>Back after</strong> in the settings, <code>alert_reset</code>; 0 turns it off).</p>
 <h3 id="added">Added<a class="hash" href="#added" aria-label="Link to this section">#</a></h3>
 <ul>
 <li><strong><code>ccbar theme import FILE</code>: your terminal&#x27;s colors as a theme.</strong> It reads a color scheme of Alacritty (TOML, or
@@ -925,7 +934,7 @@ separators, ornaments, frames, colors and backgrounds, live preview with sample 
 </main>
 <footer class="foot">
 <div class="wrap foot-in">
-<span>ccbar 2.7.0 · <a href="https://github.com/Tataneeeeeeeeeee/ccbar/blob/main/LICENSE" rel="noopener">MIT</a></span>
+<span>ccbar 2.8.0 · <a href="https://github.com/Tataneeeeeeeeeee/ccbar/blob/main/LICENSE" rel="noopener">MIT</a></span>
 <span>made by Ethan Vert--Forest · <a href="https://ethanvertforest.fr/">ethanvertforest.fr</a></span>
 </div>
 </footer>

@@ -5,6 +5,18 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 
 ## [Unreleased]
 
+## [2.8.0] - 2026-12-14
+
+`ccbar theme import` makes a theme of your terminal's color scheme (Alacritty, Kitty, iTerm2, base16, Windows
+Terminal, Xresources, Ghostty), from the command line or with `i` in the editor's Themes view; the desktop alerts can
+say when a 5-hour or weekly quota is available again; `ccbar stats` shows the last days at a glance; more of what
+Claude Code sends is shown (added folders, cache misses, the spend limit in dollars, the folder from the project, the
+linked git worktree); and the status line starts faster, with `ccbar doctor --time` to see what a render's time is
+made of. Nothing to migrate: configs, presets, themes and the usage history are read as before. Two things show
+without being asked: the worktree element now also names the linked git worktree a folder is in (its **Any git
+worktree** option, `linked`, on by default), and once a quota reached 90% with the desktop alerts on, an alert says
+when it is available again (**Back after** in the settings, `alert_reset`; 0 turns it off).
+
 ### Added
 - **`ccbar theme import FILE`: your terminal's colors as a theme.** It reads a color scheme of Alacritty (TOML, or
   the older YAML), Kitty, iTerm2 (`.itermcolors`), base16 / base24, Windows Terminal (a scheme, or `settings.json`
@@ -836,7 +848,8 @@ First release.
 - English interface, French when the locale is French.
 - One-line curl installer.
 
-[Unreleased]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.7.0...HEAD
+[Unreleased]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.8.0...HEAD
+[2.8.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.7.0...v2.8.0
 [2.7.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.6.2...v2.7.0
 [2.6.2]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.6.1...v2.6.2
 [2.6.1]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.6.0...v2.6.1

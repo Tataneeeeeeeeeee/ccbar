@@ -14,6 +14,15 @@ from .update import parse_version
 # _(line) shows them): the newest first. A test checks that the version being released has its lines: 3 to 6
 # for a minor version, 1 to 6 for a patch (2.5.1).
 WHATS_NEW = {
+    "2.8.0": [
+        "ccbar theme import FILE makes a theme of your terminal's colors (Alacritty, Kitty, iTerm2, Ghostty…); i in "
+        "Themes (t) does the same.",
+        "The desktop alerts can say when a 5-hour or weekly quota is available again: Back after, in Settings (g).",
+        "ccbar stats shows the last days at a glance: cost per day, quota peaks, busiest hours.",
+        "More of what Claude Code sends: Added folders, cache misses, the spend limit in dollars, the folder from the "
+        "project, the linked git worktree.",
+        "The status line starts faster, and ccbar doctor --time says what a render's time is made of.",
+    ],
     "2.7.0": [
         "The quota forecasts can follow your recent pace, so a sudden burst shows early: Pace, in a quota's "
         "options, and in Settings (g) for the alerts.",

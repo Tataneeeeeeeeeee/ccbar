@@ -1,13 +1,13 @@
 pkgbase = ccbar
-	pkgdesc = Build your own Claude Code status line: a visual editor, 38 elements, presets and themes
-	pkgver = 2.7.0
+	pkgdesc = Build your own Claude Code status line: a visual editor, 39 elements, presets and themes
+	pkgver = 2.8.0
 	pkgrel = 1
 	url = https://github.com/Tataneeeeeeeeeee/ccbar
 	arch = any
 	license = MIT
 	checkdepends = git
 	depends = python
-	source = ccbar-2.7.0.tar.gz::https://github.com/Tataneeeeeeeeeee/ccbar/archive/refs/tags/v2.7.0.tar.gz
-	sha256sums = 9577e09f36215c77dc2b41a04fcba7ac6c0f0b2b6f12797a1a47d598a2fa8191
+	source = ccbar-2.8.0.tar.gz::https://github.com/Tataneeeeeeeeeee/ccbar/archive/refs/tags/v2.8.0.tar.gz
+	sha256sums = SKIP
 
 pkgname = ccbar

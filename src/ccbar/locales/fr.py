@@ -640,6 +640,7 @@ class French(English):
             "Themes: new from it": "Thèmes : nouveau depuis",
             "Themes: edit colors": "Thèmes : modif. couleurs",
             "Themes: delete yours": "Thèmes : suppr. les tiens",
+            "Themes: import colors": "Thèmes : importer",
             "share to the gallery": "partager à la galerie",
             "Usage: budgets": "Usage : budgets",
             "Settings: this folder": "Réglages : ce dossier",
@@ -668,9 +669,9 @@ class French(English):
             "save as a preset": "sauver comme preset",
             "show it in Claude Code": "l'afficher dans Claude Code",
             "back to the default": "revenir au défaut",
-            "New in 2.7:": "Nouveau en 2.7 :",
-            "g, then Pace: alerts follow your recent pace.":
-                "g, puis Rythme : les alertes suivent ton rythme récent.",
+            "New in 2.8:": "Nouveau en 2.8 :",
+            "t, then i: a theme of your terminal's colors.":
+                "t, puis i : un thème aux couleurs de ton terminal.",
             "All keys": "Toutes les touches",
             "· the line at the bottom shows the ones for what you are doing":
                 "· la ligne du bas montre celles de ce que tu fais",
@@ -1540,6 +1541,23 @@ class French(English):
             "  … and {below} more": "  … et {below} autres",
 
             # src/ccbar/whats_new.py
+            "ccbar theme import FILE makes a theme of your terminal's colors (Alacritty, Kitty, iTerm2, Ghostty…); i "
+            "in Themes (t) does the same.":
+                "ccbar theme import FICHIER fait un thème des couleurs de ton terminal (Alacritty, Kitty, iTerm2, "
+                "Ghostty…) ; i dans Thèmes (t) fait de même.",
+            "The desktop alerts can say when a 5-hour or weekly quota is available again: Back after, in Settings (g).":
+                "Les alertes bureau peuvent dire quand un quota de 5 h ou de la semaine est de nouveau disponible : "
+                "Retour après, dans les Réglages (g).",
+            "ccbar stats shows the last days at a glance: cost per day, quota peaks, busiest hours.":
+                "ccbar stats montre les derniers jours d'un coup d'œil : coût par jour, pics des quotas, heures les "
+                "plus actives.",
+            "More of what Claude Code sends: Added folders, cache misses, the spend limit in dollars, the folder from "
+            "the project, the linked git worktree.":
+                "Plus de ce qu'envoie Claude Code : Dossiers ajoutés, ratés du cache, la limite de dépense en "
+                "dollars, le dossier depuis le projet, le worktree git lié.",
+            "The status line starts faster, and ccbar doctor --time says what a render's time is made of.":
+                "La ligne de statut démarre plus vite, et ccbar doctor --time dit de quoi est fait le temps d'un "
+                "rendu.",
             "The quota forecasts can follow your recent pace, so a sudden burst shows early: Pace, in a quota's "
             "options, and in Settings (g) for the alerts.":
                 "Les prévisions des quotas peuvent suivre ton rythme récent, pour voir tôt un emballement soudain : "
