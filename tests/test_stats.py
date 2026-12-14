@@ -316,6 +316,15 @@ class Command(unittest.TestCase):
                 ccbar.stats_args(args)
         self.assertEqual(ccbar.stats_args(["--days", "90", "--json", "--no-color"]), (90, True, False))
 
+    def test_backups_leave_it_out_and_restores_keep_it(self):
+        with isolated():
+            ccbar.write_json(ccbar.HISTORY, dict(SAMPLE, sessions={}))
+            self.assertEqual(sorted(ccbar.make_backup(history=True)["history"]), ["days", "models", "projects"])
+            restored = ccbar.restored_history(ccbar.read_history(), {"history": {"days": {"2026-12-03": 1.0}}},
+                                              [("history", "", "merge", [])])
+            self.assertEqual(restored["stats"], SAMPLE["stats"])
+            self.assertEqual(restored["days"]["2026-12-03"], 1.0)
+
     def test_languages(self):
         for code, module in COPIES.items():
             with self.subTest(code=code), isolated(module):

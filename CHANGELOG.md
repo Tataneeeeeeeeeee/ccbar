@@ -6,6 +6,12 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 ## [Unreleased]
 
 ### Added
+- **An alert when a quota is available again.** Once the 5-hour or weekly quota reached a level (**Back after** in
+  Settings › Alerts, `alert_reset`: 90% by default, 0 = off), the desktop alerts say so as its window resets:
+  `5h quota available again: it reset at 15:00`. The status line that sees the quota at that level starts one ccbar
+  that waits for the reset in the background (`ccbar reset-wait`, on Linux, macOS and Windows), and the first status
+  line drawn after the reset sends it if that ccbar could not (a restart): once per window, whatever the number of
+  sessions, and never more than 15 minutes late. Only when the desktop alerts are on.
 - **`ccbar stats`: the last days at a glance.** A report in 80 columns: a bar of what each day cost, the highest
   5-hour and weekly quota of each day, how long sessions were active, then the total and averages, the quota peaks
   and how many times the 5-hour limit was reached, the number of sessions and the 24 hours of the day in one shaded

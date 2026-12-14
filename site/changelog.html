@@ -95,6 +95,12 @@
 <h2 id="unreleased"><a href="https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.7.0...HEAD" rel="noopener">Unreleased</a><a class="hash" href="#unreleased" aria-label="Link to this section">#</a></h2>
 <h3 id="added">Added<a class="hash" href="#added" aria-label="Link to this section">#</a></h3>
 <ul>
+<li><strong>An alert when a quota is available again.</strong> Once the 5-hour or weekly quota reached a level (<strong>Back after</strong> in
+Settings › Alerts, <code>alert_reset</code>: 90% by default, 0 = off), the desktop alerts say so as its window resets:
+<code>5h quota available again: it reset at 15:00</code>. The status line that sees the quota at that level starts one ccbar
+that waits for the reset in the background (<code>ccbar reset-wait</code>, on Linux, macOS and Windows), and the first status
+line drawn after the reset sends it if that ccbar could not (a restart): once per window, whatever the number of
+sessions, and never more than 15 minutes late. Only when the desktop alerts are on.</li>
 <li><strong><code>ccbar stats</code>: the last days at a glance.</strong> A report in 80 columns: a bar of what each day cost, the highest
 5-hour and weekly quota of each day, how long sessions were active, then the total and averages, the quota peaks
 and how many times the 5-hour limit was reached, the number of sessions and the 24 hours of the day in one shaded

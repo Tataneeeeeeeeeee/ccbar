@@ -42,6 +42,7 @@ class German(English):
             "{name} passed: ${value} of {budget}": "{name} überschritten: ${value} von {budget}",
             "Context full in ~{time} at this pace ({pct}% now)":
                 "Kontext voll in ~{time} bei diesem Tempo (jetzt {pct} %)",
+            "{name} available again: it reset at {when}": "{name} wieder verfügbar: Reset um {when}",
 
             # src/ccbar/backup.py
             "preset '{name}'": "Preset „{name}“",
@@ -260,6 +261,8 @@ class German(English):
             "Alert when a quota reaches (%)": "Alarm, wenn ein Limit erreicht (%)",
             "Warn ahead of time (min, 0 = off)": "Vorwarnung (Min., 0 = aus)",
             "Pace for warning ahead": "Tempo der Vorwarnung",
+            "Alert when a quota is back after (%, 0 = off)":
+                "Alarm, wenn ein Limit zurück ist, ab (%, 0 = aus)",
             "ASCII only (terminals without Unicode)": "Nur ASCII (Terminals ohne Unicode)",
             "Language (auto: the system's)": "Sprache (auto: die des Systems)",
             "Separator": "Trenner",
@@ -279,6 +282,7 @@ class German(English):
             "Alert at": "Alarm bei",
             "Warn ahead": "Vorwarnung",
             "Pace": "Tempo",
+            "Back after": "Zurück ab",
             "on": "an",
             "off": "aus",
             "auto": "auto",
@@ -877,6 +881,11 @@ class German(English):
                 "Das Tempo der Limits für die Vorwarnung: seit Beginn des Fensters, das der letzten {span_5h} "
                 "(5h-Limit) bzw. {span_7d} (Wochenlimit) oder das frühere der beiden, das früh vor einem Schub warnt. "
                 "Die Option Tempo eines Limits wählt dasselbe für seine Prognose.",
+            "An alert as a quota is available again: when its window resets after reaching this percentage, once per "
+            "window, when the alerts are on; off sends none. A ccbar waits in the background for the reset.":
+                "Ein Alarm, wenn ein Limit wieder verfügbar ist: wenn sein Fenster zurückgesetzt wird, nachdem es "
+                "diesen Prozentsatz erreicht hat, einmal pro Fenster, wenn Alarme an sind; aus sendet keinen. Ein "
+                "ccbar wartet im Hintergrund auf den Reset.",
             "this folder has its own layout: you edit {path}":
                 "dieser Ordner hat ein eigenes Layout: du bearbeitest {path}",
             "{path} applies here, but has commands not trusted or an error: you edit the global layout":
