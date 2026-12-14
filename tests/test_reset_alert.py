@@ -208,7 +208,9 @@ class OneWaits(Base):
         with mock.patch.object(ccbar, "wait_for_resets") as wait:
             ccbar.cmd_reset_wait([])
         wait.assert_called_once_with()
-        self.assertIsNotNone(ccbar.try_lock(ccbar.reset_lock()))  # it let it go
+        again = ccbar.try_lock(ccbar.reset_lock())  # it let it go
+        self.assertIsNotNone(again)
+        ccbar.release(again)
 
 
 class Waiting(Base):
