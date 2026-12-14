@@ -38,7 +38,7 @@ class Completions(unittest.TestCase):
         self.assertEqual(self.c("save"), ["work"])
         self.assertIn("dusk", self.c("preview", "--theme"))
         self.assertIn("nord", self.c("share", "x", "--theme"))
-        self.assertEqual(self.c("theme"), ["--force", "new", "add", "use", "delete"])
+        self.assertEqual(self.c("theme"), ["--force", "new", "add", "import", "use", "delete"])
         self.assertIn("dusk", self.c("theme", "use"))
         self.assertEqual(self.c("theme", "delete"), ["--force", "dusk"])
         self.assertEqual(self.c("theme", "add"), ["--force", ccbar.FILES, "gallery/"])
@@ -301,7 +301,7 @@ class Shells(unittest.TestCase):
                          '_files(){ print -rn -- "<files> "; }; '
                          't(){ words=("$@"); CURRENT=$#; print -rn -- "$*="; _ccbar; print; }; '
                          't ccbar theme ""; t ccbar load ""')
-        self.assertEqual(out["ccbar theme "].split(), ["--force", "new", "add", "use", "delete"])
+        self.assertEqual(out["ccbar theme "].split(), ["--force", "new", "add", "import", "use", "delete"])
         self.assertTrue(out["ccbar load "].startswith("<files> gallery/ "))
         self.assertIn("framed", out["ccbar load "].split())
 
@@ -339,7 +339,7 @@ class Shells(unittest.TestCase):
                                  " ".join(s + "|ParameterValue" for s in ("bash", "zsh", "fish", "powershell")))
                 self.assertEqual(out["ccbar completion pwsh "], "--install|ParameterName --uninstall|ParameterName")
                 self.assertEqual(out["ccbar theme "], "--force|ParameterName new|ParameterValue add|ParameterValue "
-                                                      "use|ParameterValue delete|ParameterValue")
+                                                      "import|ParameterValue use|ParameterValue delete|ParameterValue")
                 self.assertEqual(out["ccbar restore sp"], "'space it.json'|ProviderItem")
                 self.assertEqual(out["ccbar restore su"], f"'sub dir{sep}'|ProviderContainer")
                 self.assertEqual(out["ccbar load 'my"], "my-layout.json|ProviderItem")

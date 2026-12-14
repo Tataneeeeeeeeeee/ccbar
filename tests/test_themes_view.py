@@ -8,6 +8,7 @@ from unittest import mock
 from .fake_curses import ENTER, ESC, K, click, wheel
 from .helpers import ROOT, ccbar
 from .test_editor import EditorTest, find
+from .test_theme_import import LIGHT, kitty
 
 DOWN, UP = K.KEY_DOWN, K.KEY_UP
 EMBER = os.path.join(ROOT, "presets", "themes", "ember.json")
@@ -174,6 +175,46 @@ class NewAndDelete(View):
         _ed, scr = self.run_editor(*self.to(2), "d")
         self.assertIn("d deletes your own themes only", scr.text())
         self.assertNotIn("d delete", self.footer(scr))
+
+
+class Import(View):
+    """i: a theme of yours from a terminal's color scheme, as ccbar theme import does."""
+
+    def scheme(self, name="paper.conf", text=None):
+        path = os.path.join(ccbar.CONF_DIR, name)
+        os.makedirs(ccbar.CONF_DIR, exist_ok=True)
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(kitty(LIGHT, "Paper Day") if text is None else text)
+        return path
+
+    def test_import(self):
+        path = self.scheme()
+        _ed, scr = self.run_editor("t", "i")
+        self.assertIn("Import a scheme, file:›", scr.text())
+        _ed, scr = self.run_editor("t", "i", *path, ENTER)
+        self.assertIn("Name of the theme:› paper-day", scr.text())  # the scheme's own name
+        ed, scr = self.run_editor("t", "i", *path, ENTER, ENTER)
+        self.assertEqual(ccbar.custom_themes(), ["paper-day"])
+        palette, problems = ccbar.read_theme("paper-day")
+        self.assertEqual(problems, [])
+        self.assertEqual(palette, ccbar.scheme_theme(LIGHT)[1])
+        self.assertIn("theme 'paper-day' imported · ⏎ applies it · 2 colors made easier to read", scr.text())
+        self.assertIn("paper-day", scr.highlighted())  # the new one, highlighted
+        self.assertEqual(ed.cfg.get("theme", "none"), "none")  # made, not applied
+        self.run_editor("t", "i", *path, ENTER, ENTER, "n")  # replace it? no
+        self.run_editor("t", "i", *path, ENTER, "\x15", *"other", ENTER)
+        self.assertEqual(ccbar.custom_themes(), ["other", "paper-day"])
+
+    def test_refused(self):
+        _ed, scr = self.run_editor("t", "i", *os.path.join(ccbar.CONF_DIR, "nope.conf"), ENTER)
+        self.assertIn("✗ cannot read", scr.text())
+        _ed, scr = self.run_editor("t", "i", *self.scheme("notes.txt", "hello\n"), ENTER)
+        self.assertIn("✗ notes.txt: cannot tell which terminal it is for", scr.text())
+        _ed, scr = self.run_editor("t", "i", *self.scheme(), ENTER, "\x15", *"nord", ENTER)
+        self.assertIn("built-in theme", scr.text())
+        self.run_editor("t", "i", ESC)
+        self.run_editor("t", "i", *self.scheme(), ENTER, ESC)
+        self.assertEqual(ccbar.custom_themes(), [])
 
 
 class Gallery(View):

@@ -64,6 +64,7 @@ SCENES = {
     "themes, gallery": (["t", *(DOWN,) * 6, ENTER, DOWN], False),
     "themes, a theme's colors": (["t", DOWN, DOWN, "e", ENTER, "\t", K.KEY_RIGHT], False),
     "themes, colors unsaved": (["t", DOWN, DOWN, "e", ENTER, K.KEY_RIGHT, "\x1b"], False),
+    "themes, import, no such file": (["t", "i", *"nope.conf", ENTER], False),
     "usage": (["$"], False),
     "usage, a day picked": (["$", DOWN], False),
     "usage, projects": (["$", K.KEY_RIGHT], False),

@@ -95,6 +95,17 @@
 <h2 id="unreleased"><a href="https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.7.0...HEAD" rel="noopener">Unreleased</a><a class="hash" href="#unreleased" aria-label="Link to this section">#</a></h2>
 <h3 id="added">Added<a class="hash" href="#added" aria-label="Link to this section">#</a></h3>
 <ul>
+<li><strong><code>ccbar theme import FILE</code>: your terminal&#x27;s colors as a theme.</strong> It reads a color scheme of Alacritty (TOML, or
+the older YAML), Kitty, iTerm2 (<code>.itermcolors</code>), base16 / base24, Windows Terminal (a scheme, or <code>settings.json</code>
+with <code>--scheme NAME</code>), Xresources or Ghostty, by its extension or its content (<code>--format</code> forces it; <code>-</code> reads
+the standard input), and writes a theme of yours with its 19 colors from the scheme&#x27;s background, foreground and
+16 ANSI colors (the mapping is in <a href="docs/themes.html#your-terminals-colors">Colors and themes</a>). Each color is
+checked against the background (WCAG contrast: 4.5 for the text, 3 for the colors), and one too faint is made
+just readable enough, its hue kept, and listed; <code>--exact</code> keeps them as they are. Light schemes get the <code>light</code>
+base and a light <code>black</code>. It shows the theme on your layout with the sample data; <code>--use</code> uses it, <code>--name</code>
+names it (else the scheme&#x27;s or the file&#x27;s name), and it replaces a theme of yours only with <code>--force</code>. Standard
+library only: on Python 3.8 to 3.10, which have no <code>tomllib</code>, a small reader of its own reads Alacritty&#x27;s TOML.
+In the editor&#x27;s Themes view, <code>i</code> does the same: it asks for the file, then a name.</li>
 <li><strong>An alert when a quota is available again.</strong> Once the 5-hour or weekly quota reached a level (<strong>Back after</strong> in
 Settings › Alerts, <code>alert_reset</code>: 90% by default, 0 = off), the desktop alerts say so as its window resets:
 <code>5h quota available again: it reset at 15:00</code>. The status line that sees the quota at that level starts one ccbar
