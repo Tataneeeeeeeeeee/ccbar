@@ -47,12 +47,12 @@ class Add(EditorTest):
         _ed, scr = self.run_editor("a")
         text = scr.text()
         self.assertIn("── Add an element · it goes after Model on line 1, left zone ──", text)
-        self.assertIn("Search ▏ type to search all 38 elements", text)
+        self.assertIn("Search ▏ type to search all 39 elements", text)
         self.assertIn("Opus 5.5", text.splitlines()[3])  # the canvas stays
         self.assertLess(find(scr, "25m20s")[1], find(scr, "Add an element")[1])
         rows = self.below(scr, "Model & session")
         for row, (name, count) in zip(rows, (("Model & session", 10), ("Context & tokens", 4), ("Cost & time", 7),
-                                             ("Project & git", 7), ("Limits", 3), ("Text & layout", 7))):
+                                             ("Project & git", 8), ("Limits", 3), ("Text & layout", 7))):
             self.assertIn(f"{name:<18}{count:>3}", row)
         self.assertIn("❯ Model", rows[0])  # in the category of the selected element, on its first one
         self.assertIn("Model & session", self.hl(scr))
@@ -125,7 +125,7 @@ class Add(EditorTest):
         _ed, scr = self.run_editor("a", *"git", K.KEY_DOWN, *["\x7f"] * 3)
         self.assertIn("Search ▏ type to search", scr.text())
         self.assertIn("❯ Git status", scr.text())
-        self.assertIn(f"{'Project & git':<18}{7:>2}", self.hl(scr))
+        self.assertIn(f"{'Project & git':<18}{8:>2}", self.hl(scr))
 
     def test_no_match(self):
         ed, scr = self.run_editor("a", *"zzz")
@@ -257,7 +257,7 @@ class Add(EditorTest):
         with mock.patch.dict(os.environ, {"NO_COLOR": "1"}):
             _ed, scr = self.run_editor("a", K.KEY_RIGHT, K.KEY_RIGHT, K.KEY_RIGHT, K.KEY_DOWN)
         self.assertEqual([a for row in scr.attrs for a in row if a & _curses.A_COLOR], [])
-        self.assertIn(f"{'Project & git':<18}{7:>2}", self.hl(scr))  # the category, and the new element in place
+        self.assertIn(f"{'Project & git':<18}{8:>2}", self.hl(scr))  # the category, and the new element in place
         self.assertIn("main", self.hl(scr))
         self.assertIn("▌", scr.text())
 

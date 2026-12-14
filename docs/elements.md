@@ -10,6 +10,8 @@ That pace is the whole window's, so after a quiet start a sudden burst shows lat
 
 The git status element shows `●3 ↑1 ↓2 ⚑1`: files changed (staged, unstaged or untracked), commits ahead of and behind the upstream branch, and stash entries. Each part can be turned off, and nothing is shown when the tree is clean and in sync. It runs `git status` at most every 2 seconds, without taking git's index lock; when it is shown, the branch element reads the branch from that same command.
 
+Some of what Claude Code sends shows only when you ask for it. The folder element can show its path from the project folder, the one Claude Code started in, with **Path from the project folder** (`from_project`): `my-app/src/api` once a command has moved into `src/api`, and the folder as usual outside the project. The added folders element counts the folders added with `/add-dir` or `--add-dir` (`+2 folders`), or names them (`+shared-lib +docs`), and shows nothing when there are none. The worktree element shows the worktree of a worktree session, and otherwise the git worktree the folder is in, made with `git worktree add`: turn off **Any git worktree** (`linked`) for the session's alone. The prompt cache can add how many requests missed it (`2 misses`, `✗2` when the row is narrow): requests that processed again what the cache already held, which costs more. Behind a gateway with a spend limit, the spend element can show the dollars (`$60/$500`) with **Amount in dollars** (`amount`); Claude Code sends them about every five minutes, after the percentage, so they can show a little later. The repository element links to the repository's page, in terminals that open links.
+
 Quotas and spend only appear for claude.ai subscribers (or behind a gateway with a spend limit), after the first response of a session. The `cmd` element runs its command with the session JSON on stdin and shows the first line it prints, so you can display anything.
 
 The tables below are written from ccbar's code by `python3 tools/docs.py`: option names are the keys of the [config file](commands.md#configuration), and the editor shows the label next to them. An element's config only needs the options that differ from the defaults.
@@ -42,7 +44,8 @@ The tables below are written from ccbar's code by `python3 tools/docs.py`: optio
 | [`branch`](#branch) | Git branch | Current git branch |
 | [`git_status`](#git_status) | Git status | Changed files ●, ahead ↑ / behind ↓, stash ⚑ |
 | [`repo`](#repo) | Repository | owner/name of the origin remote |
-| [`worktree`](#worktree) | Worktree | Session worktree |
+| [`worktree`](#worktree) | Worktree | Worktree of the session or the folder |
+| [`added_dirs`](#added_dirs) | Added folders | Folders added with /add-dir |
 | [`pr`](#pr) | PR | Open PR + review state (clickable) |
 | [`quota_5h`](#quota_5h) | 5h quota | 5-hour window usage + reset |
 | [`quota_7d`](#quota_7d) | Weekly quota | Weekly usage + reset |
@@ -176,6 +179,7 @@ Its own defaults: `color` `blue`.
 
 | Option | In the editor | Value | Default |
 | --- | --- | --- | --- |
+| `misses` | Cache misses | on / off | off |
 | `show_from` | Show from (0 = always) | a number | `0` |
 
 Its own defaults: `color` `auto`.
@@ -274,7 +278,8 @@ Its own defaults: `style` `dim`.
 
 | Option | In the editor | Value | Default |
 | --- | --- | --- | --- |
-| `full` | Full path | on / off | empty |
+| `full` | Full path | on / off | off |
+| `from_project` | Path from the project folder | on / off | off |
 
 Its own defaults: `color` `magenta`.
 
@@ -304,9 +309,23 @@ Its own defaults: `style` `dim`.
 
 ### worktree
 
-**Worktree**: Session worktree.
+**Worktree**: Worktree of the session or the folder.
+
+| Option | In the editor | Value | Default |
+| --- | --- | --- | --- |
+| `linked` | Any git worktree | on / off | on |
 
 Its own defaults: `color` `teal`.
+
+### added_dirs
+
+**Added folders**: Folders added with /add-dir.
+
+| Option | In the editor | Value | Default |
+| --- | --- | --- | --- |
+| `names` | Folder names | on / off | off |
+
+Its own defaults: `style` `dim`.
 
 ### pr
 
@@ -363,6 +382,7 @@ Its own defaults: `color` `auto`, `label` `7d`.
 | `width` | Width (0 = none / full line) | a whole number | `20` |
 | `bar` | Bar style | one of: `blocks`, `pills`, `squares`, `line`, `dots`, `braille`, `ascii` | `blocks` |
 | `pct` | Show % | on / off | on |
+| `amount` | Amount in dollars | on / off | off |
 | `reset` | Reset time | on / off | on |
 | `remaining` | Time left | on / off | off |
 | `format` | Date format (strftime, empty = auto) | text | empty |

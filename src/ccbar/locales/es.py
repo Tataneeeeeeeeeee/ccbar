@@ -195,6 +195,11 @@ class Spanish(English):
             "Ahead ↑ / behind ↓": "Adelante ↑ / atrás ↓",
             "Stash ⚑": "Stash ⚑",
             "Full path": "Ruta completa",
+            "Path from the project folder": "Ruta desde la carpeta del proyecto",
+            "Folder names": "Nombres de las carpetas",
+            "Any git worktree": "Cualquier worktree de git",
+            "Cache misses": "Fallos de caché",
+            "Amount in dollars": "Importe en dólares",
             "Date format (strftime, empty = auto)": "Formato de fecha (strftime, vacío = auto)",
             "Text": "Texto",
             "Shell command": "Comando de shell",
@@ -671,6 +676,8 @@ class Spanish(English):
             "Title": "Título",
             "Symbol": "Símbolo",
             "Ahead / behind": "Adelante / atrás",
+            "From the project": "Desde el proyecto",
+            "Amount": "Importe",
             "The text's color; auto follows the level: green, then yellow, then red.":
                 "El color del texto; auto sigue el nivel: verde, luego amarillo, luego rojo.",
             "A background behind the element; none keeps the terminal's.":
@@ -711,6 +718,15 @@ class Spanish(English):
                 "Mostrar los commits por delante ↑ y por detrás ↓ del remoto.",
             "Show the stashes ⚑.": "Mostrar los stashes ⚑.",
             "The whole path instead of the folder's name.": "La ruta completa en lugar del nombre de la carpeta.",
+            "The path from the folder Claude Code started in: my-app/src.":
+                "La ruta desde la carpeta donde arrancó Claude Code: my-app/src.",
+            "The names of the folders instead of how many there are.":
+                "Los nombres de las carpetas en vez de cuántas hay.",
+            "Also a worktree made with git worktree add, outside a worktree session.":
+                "También un worktree creado con git worktree add, fuera de una sesión worktree.",
+            "Show how many requests missed the cache.": "Mostrar cuántas peticiones fallaron la caché.",
+            "Show the amount spent and the limit, in dollars: $60/$500.":
+                "Mostrar lo gastado y el límite, en dólares: $60/$500.",
             "A strftime format like %H:%M or %a %d; empty picks one.":
                 "Un formato strftime como %H:%M o %a %d; vacío elige uno.",
             "The text it shows.": "El texto que muestra.",
@@ -1098,6 +1114,10 @@ class Spanish(English):
             ("xhi", "effort, short"): "alto+",
             "cache": "caché",
             "warm": "caliente",
+            "{n} miss": "{n} fallo",
+            "{n} misses": "{n} fallos",
+            "+{n} folder": "+{n} carpeta",
+            "+{n} folders": "+{n} carpetas",
             "cold": "fría",
             "draft": "borrador",
             "in": "en",
@@ -1157,7 +1177,9 @@ class Spanish(English):
             "Repository": "Repositorio",
             "owner/name of the origin remote": "owner/nombre del remoto origin",
             "Worktree": "Worktree",
-            "Session worktree": "Worktree de la sesión",
+            "Worktree of the session or the folder": "Worktree de la sesión o de la carpeta",
+            "Added folders": "Carpetas añadidas",
+            "Folders added with /add-dir": "Carpetas añadidas con /add-dir",
             "PR": "PR",
             "Open PR + review state (clickable)": "PR abierta + estado de la review (clicable)",
             "5-hour window usage + reset": "Uso de la ventana de 5h + reinicio",
@@ -1198,8 +1220,10 @@ class Spanish(English):
             "a context over 200k tokens": "un contexto de más de 200k tokens",
             "a few refreshes of the session": "unos cuantos refrescos de la sesión",
             "a git repository with a remote": "un repositorio git con un remoto",
-            "a session in a worktree": "una sesión en un worktree",
             "an open pull request for the branch": "una pull request abierta para la rama",
+            "a git worktree (a worktree session, git worktree add)":
+                "un worktree de git (sesión worktree, git worktree add)",
+            "folders added with /add-dir or --add-dir": "carpetas añadidas con /add-dir o --add-dir",
             "a claude.ai subscription, from the first response":
                 "una suscripción a claude.ai, desde la primera respuesta",
             "a gateway with a spend limit": "una gateway con límite de gasto",

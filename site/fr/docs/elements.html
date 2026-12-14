@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Éléments · doc de ccbar</title>
-<meta name="description" content="Éléments, dans la doc de ccbar : les 38 éléments, ce que chacun affiche et toutes ses options.">
+<meta name="description" content="Éléments, dans la doc de ccbar : les 39 éléments, ce que chacun affiche et toutes ses options.">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#101113">
 <link rel="canonical" href="https://ethanvertforest.fr/ccbar/fr/docs/elements.html">
@@ -17,7 +17,7 @@
 <meta property="og:locale" content="fr_FR">
 <meta property="og:locale:alternate" content="en_US">
 <meta property="og:title" content="Éléments · doc de ccbar">
-<meta property="og:description" content="Éléments, dans la doc de ccbar : les 38 éléments, ce que chacun affiche et toutes ses options.">
+<meta property="og:description" content="Éléments, dans la doc de ccbar : les 39 éléments, ce que chacun affiche et toutes ses options.">
 <meta property="og:url" content="https://ethanvertforest.fr/ccbar/fr/docs/elements.html">
 <meta property="og:image" content="https://ethanvertforest.fr/ccbar/assets/og.png">
 <meta property="og:image:width" content="1200">
@@ -25,7 +25,7 @@
 <meta property="og:image:alt" content="La status line encadrée de ccbar, sous le titre (en anglais) : Build your own Claude Code status line.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Éléments · doc de ccbar">
-<meta name="twitter:description" content="Éléments, dans la doc de ccbar : les 38 éléments, ce que chacun affiche et toutes ses options.">
+<meta name="twitter:description" content="Éléments, dans la doc de ccbar : les 39 éléments, ce que chacun affiche et toutes ses options.">
 <meta name="twitter:image" content="https://ethanvertforest.fr/ccbar/assets/og.png">
 <meta name="twitter:image:alt" content="La status line encadrée de ccbar, sous le titre (en anglais) : Build your own Claude Code status line.">
 <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
@@ -77,6 +77,7 @@
 <p>Les quotas 5h et semaine peuvent afficher une <strong>prévision</strong> au rythme actuel (l&#x27;usage jusqu&#x27;ici ÷ le temps écoulé dans la fenêtre) : <code>⚠ plein 16:40</code> en rouge quand ce rythme atteint la limite avant le reset, sinon <code>→ 54%</code>, l&#x27;usage attendu au reset. Il n&#x27;y a pas de prévision dans les premiers 10 % d&#x27;une fenêtre, où le rythme ne veut pas dire grand-chose.</p>
 <p>Ce rythme est celui de toute la fenêtre : après un début calme, un emballement soudain se voit tard. L&#x27;option <strong>Rythme</strong> (<code>pace</code>) le choisit : <code>window</code> (par défaut, comme ci-dessus), <code>recent</code> (le rythme des 30 dernières minutes pour le quota 5h, des 3 dernières heures pour celui de la semaine, d&#x27;après les points que l&#x27;<a href="usage.html#tendances">historique d&#x27;usage</a> garde pour la session, comme s&#x27;il continuait), ou <code>sooner</code> (celui des deux qui est plein le plus tôt ; si aucun ne l&#x27;est, le plus haut au reset). Le rythme récent demande 3 points sur 10 minutes (5h) ou une heure (semaine) de la fenêtre en cours, et ne dit rien tant que le quota ne monte pas : <code>recent</code> n&#x27;affiche alors pas de prévision, <code>sooner</code> celle de la fenêtre. Les <a href="usage.html#alertes-bureau">alertes bureau</a> qui préviennent à l&#x27;avance ont le même choix.</p>
 <p>L&#x27;élément Statut git affiche <code>●3 ↑1 ↓2 ⚑1</code> : les fichiers modifiés (indexés, non indexés ou non suivis), les commits d&#x27;avance et de retard sur la branche amont, et les entrées du stash. Chaque partie peut être désactivée, et rien ne s&#x27;affiche quand l&#x27;arbre est propre et synchronisé. Il lance <code>git status</code> au plus toutes les 2 secondes, sans prendre le verrou d&#x27;index de git ; quand il est affiché, l&#x27;élément Branche git lit la branche dans cette même commande.</p>
+<p>Une partie de ce qu&#x27;envoie Claude Code ne s&#x27;affiche que si tu le demandes. L&#x27;élément Dossier peut afficher son chemin depuis le dossier du projet, celui où Claude Code a démarré, avec <strong>Chemin depuis le dossier du projet</strong> (<code>from_project</code>) : <code>my-app/src/api</code> une fois qu&#x27;une commande est allée dans <code>src/api</code>, et le dossier comme d&#x27;habitude hors du projet. L&#x27;élément Dossiers ajoutés compte les dossiers ajoutés par <code>/add-dir</code> ou <code>--add-dir</code> (<code>+2 dossiers</code>), ou les nomme (<code>+shared-lib +docs</code>), et n&#x27;affiche rien quand il n&#x27;y en a pas. L&#x27;élément Worktree affiche le worktree d&#x27;une session worktree, et sinon le worktree git où est le dossier, créé par <code>git worktree add</code> : désactive <strong>Tout worktree git</strong> (<code>linked</code>) pour celui de la session seulement. Le cache de prompt peut ajouter combien de requêtes l&#x27;ont raté (<code>2 ratés</code>, <code>✗2</code> quand la ligne est étroite) : des requêtes qui ont retraité ce que le cache avait déjà, ce qui coûte plus. Derrière une gateway avec une limite de dépense, l&#x27;élément Budget peut afficher les dollars (<code>$60/$500</code>) avec <strong>Montant en dollars</strong> (<code>amount</code>) ; Claude Code les envoie environ toutes les cinq minutes, après le pourcentage, donc ils peuvent apparaître un peu plus tard. L&#x27;élément Dépôt est un lien vers la page du dépôt, dans les terminaux qui ouvrent les liens.</p>
 <p>Les quotas et la dépense n&#x27;apparaissent que pour les abonnés claude.ai (ou derrière une gateway avec une limite de dépense), après la première réponse d&#x27;une session. L&#x27;élément <code>cmd</code> lance sa commande avec le JSON de la session sur stdin et affiche la première ligne qu&#x27;elle écrit, donc tu peux afficher n&#x27;importe quoi.</p>
 <p>Les tableaux ci-dessous sont écrits à partir du code de ccbar par <code>python3 tools/docs.py</code>, avec les noms et les libellés que l&#x27;éditeur affiche en français : les noms d&#x27;options sont les clés du <a href="commands.html#configuration">fichier de config</a>, et l&#x27;éditeur affiche le libellé à côté. La config d&#x27;un élément n&#x27;a besoin que des options qui diffèrent des valeurs par défaut.</p>
 <div class="table" role="region" tabindex="0" aria-label="Tableau : Élément, Nom, Affiche"><table>
@@ -107,7 +108,8 @@
 <tr><td><a href="#branch"><code>branch</code></a></td><td>Branche git</td><td>Branche git courante</td></tr>
 <tr><td><a href="#git_status"><code>git_status</code></a></td><td>Statut git</td><td>Fichiers modifiés ●, avance ↑ / retard ↓, stash ⚑</td></tr>
 <tr><td><a href="#repo"><code>repo</code></a></td><td>Dépôt</td><td>owner/nom du dépôt (remote origin)</td></tr>
-<tr><td><a href="#worktree"><code>worktree</code></a></td><td>Worktree</td><td>Worktree de la session</td></tr>
+<tr><td><a href="#worktree"><code>worktree</code></a></td><td>Worktree</td><td>Worktree de la session ou du dossier</td></tr>
+<tr><td><a href="#added_dirs"><code>added_dirs</code></a></td><td>Dossiers ajoutés</td><td>Dossiers ajoutés par /add-dir</td></tr>
 <tr><td><a href="#pr"><code>pr</code></a></td><td>PR</td><td>PR ouverte + état de review (cliquable)</td></tr>
 <tr><td><a href="#quota_5h"><code>quota_5h</code></a></td><td>Quota 5h</td><td>Usage de la fenêtre de 5h + reset</td></tr>
 <tr><td><a href="#quota_7d"><code>quota_7d</code></a></td><td>Quota semaine</td><td>Usage hebdomadaire + reset</td></tr>
@@ -209,6 +211,7 @@
 <div class="table" role="region" tabindex="0" aria-label="Tableau : Option, Dans l&#x27;éditeur, Valeur, Par défaut"><table>
 <thead><tr><th>Option</th><th>Dans l&#x27;éditeur</th><th>Valeur</th><th>Par défaut</th></tr></thead>
 <tbody>
+<tr><td><code>misses</code></td><td>Ratés du cache</td><td>oui / non</td><td>non</td></tr>
 <tr><td><code>show_from</code></td><td>Afficher à partir de (0 = toujours)</td><td>un nombre</td><td><code>0</code></td></tr>
 </tbody>
 </table></div>
@@ -300,7 +303,8 @@
 <div class="table" role="region" tabindex="0" aria-label="Tableau : Option, Dans l&#x27;éditeur, Valeur, Par défaut"><table>
 <thead><tr><th>Option</th><th>Dans l&#x27;éditeur</th><th>Valeur</th><th>Par défaut</th></tr></thead>
 <tbody>
-<tr><td><code>full</code></td><td>Chemin complet</td><td>oui / non</td><td>vide</td></tr>
+<tr><td><code>full</code></td><td>Chemin complet</td><td>oui / non</td><td>non</td></tr>
+<tr><td><code>from_project</code></td><td>Chemin depuis le dossier du projet</td><td>oui / non</td><td>non</td></tr>
 </tbody>
 </table></div>
 <p>Ses valeurs par défaut : <code>color</code> <code>magenta</code>.</p>
@@ -322,8 +326,23 @@
 <p><strong>Dépôt</strong> : owner/nom du dépôt (remote origin).</p>
 <p>Ses valeurs par défaut : <code>style</code> <code>dim</code>.</p>
 <h3 id="worktree">worktree<a class="hash" href="#worktree" aria-label="Lien vers cette section">#</a></h3>
-<p><strong>Worktree</strong> : Worktree de la session.</p>
+<p><strong>Worktree</strong> : Worktree de la session ou du dossier.</p>
+<div class="table" role="region" tabindex="0" aria-label="Tableau : Option, Dans l&#x27;éditeur, Valeur, Par défaut"><table>
+<thead><tr><th>Option</th><th>Dans l&#x27;éditeur</th><th>Valeur</th><th>Par défaut</th></tr></thead>
+<tbody>
+<tr><td><code>linked</code></td><td>Tout worktree git</td><td>oui / non</td><td>oui</td></tr>
+</tbody>
+</table></div>
 <p>Ses valeurs par défaut : <code>color</code> <code>teal</code>.</p>
+<h3 id="added_dirs">added_dirs<a class="hash" href="#added_dirs" aria-label="Lien vers cette section">#</a></h3>
+<p><strong>Dossiers ajoutés</strong> : Dossiers ajoutés par /add-dir.</p>
+<div class="table" role="region" tabindex="0" aria-label="Tableau : Option, Dans l&#x27;éditeur, Valeur, Par défaut"><table>
+<thead><tr><th>Option</th><th>Dans l&#x27;éditeur</th><th>Valeur</th><th>Par défaut</th></tr></thead>
+<tbody>
+<tr><td><code>names</code></td><td>Noms des dossiers</td><td>oui / non</td><td>non</td></tr>
+</tbody>
+</table></div>
+<p>Ses valeurs par défaut : <code>style</code> <code>dim</code>.</p>
 <h3 id="pr">pr<a class="hash" href="#pr" aria-label="Lien vers cette section">#</a></h3>
 <p><strong>PR</strong> : PR ouverte + état de review (cliquable).</p>
 <p>Ses valeurs par défaut : <code>color</code> <code>blue</code>.</p>
@@ -373,6 +392,7 @@
 <tr><td><code>width</code></td><td>Largeur (0 = aucune / toute la ligne)</td><td>un nombre entier</td><td><code>20</code></td></tr>
 <tr><td><code>bar</code></td><td>Style de barre</td><td>au choix : <code>blocks</code>, <code>pills</code>, <code>squares</code>, <code>line</code>, <code>dots</code>, <code>braille</code>, <code>ascii</code></td><td><code>blocks</code></td></tr>
 <tr><td><code>pct</code></td><td>Afficher le %</td><td>oui / non</td><td>oui</td></tr>
+<tr><td><code>amount</code></td><td>Montant en dollars</td><td>oui / non</td><td>non</td></tr>
 <tr><td><code>reset</code></td><td>Heure de reset</td><td>oui / non</td><td>oui</td></tr>
 <tr><td><code>remaining</code></td><td>Temps restant</td><td>oui / non</td><td>non</td></tr>
 <tr><td><code>format</code></td><td>Format de date (strftime, vide = auto)</td><td>du texte</td><td>vide</td></tr>

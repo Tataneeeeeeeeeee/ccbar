@@ -65,6 +65,7 @@ OPT_SHORT = {
     "command": _("Command"), "char": _("Pattern"), "title": _("Title"),
     "title_pos": _("Title position"), "title_color": _("Title color"),
     "symbol": _("Symbol"), "sync": _("Ahead / behind"),
+    "from_project": _("From the project"), "amount": _("Amount"),
     "warn_at": _("Yellow from", context="short"), "crit_at": _("Red from", context="short"),
 }
 
@@ -98,6 +99,11 @@ OPT_HELP = {
     "sync": _("Show the commits ahead ↑ and behind ↓ the remote."),
     "stash": _("Show the stashes ⚑."),
     "full": _("The whole path instead of the folder's name."),
+    "from_project": _("The path from the folder Claude Code started in: my-app/src."),
+    "names": _("The names of the folders instead of how many there are."),
+    "linked": _("Also a worktree made with git worktree add, outside a worktree session."),
+    "misses": _("Show how many requests missed the cache."),
+    "amount": _("Show the amount spent and the limit, in dollars: $60/$500."),
     "format": _("A strftime format like %H:%M or %a %d; empty picks one."),
     "text": _("The text it shows."),
     "command": _("A shell command; it gets the session's JSON on stdin, its first line shows."),

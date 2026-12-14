@@ -107,7 +107,7 @@ def setup(tmp):
         json.dump({"hasCompletedOnboarding": True, "theme": "dark",
                    "customApiKeyResponses": {"approved": [KEY[-20:]], "rejected": []},
                    "projects": {d: {"hasTrustDialogAccepted": True, "hasCompletedProjectOnboarding": True}
-                                for d in (work, repo)}}, f)
+                                for d in (work, repo, extra_dir(work))}}, f)
     with open(os.path.join(ccbar, "config.json"), "w") as f:
         json.dump(LAYOUT, f)
     env = {k: v for k, v in os.environ.items() if not k.startswith(("CLAUDE", "ANTHROPIC", "CCBAR", "COLUMNS", "LINES"))}
@@ -131,7 +131,7 @@ def run_claude(claude, env, work, timeout=60):
         os.chdir(work)
         os.execve(claude, [claude, "--add-dir", extra_dir(work)], env)
     fcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack("HHHH", ROWS, COLS, 0, 0))
-    end, seen = time.monotonic() + timeout, None
+    end, seen, answered = time.monotonic() + timeout, None, False
     try:
         while time.monotonic() < end:
             if select.select([fd], [], [], 0.1)[0]:
@@ -140,6 +140,12 @@ def run_claude(claude, env, work, timeout=60):
                 except OSError:
                     break
             text = "\n".join(screen.display)
+            if not answered and "Yes, add it" in text:  # trust the folder of --add-dir, if Claude Code asks
+                time.sleep(0.5)
+                os.write(fd, b"\x1b[B")
+                time.sleep(0.3)
+                os.write(fd, b"\r")
+                answered = True
             if all(m in text for m in ("E2E-LEFT", "E2E-RIGHT", "E2E-CENTER")):
                 seen = seen or time.monotonic()
                 if time.monotonic() - seen > 2:  # let it settle

@@ -38,6 +38,17 @@ class Snapshots(unittest.TestCase):
                          if k not in ("newline", "cmd", "clock", "update")]}  # update: its sample follows the version
         self.check("elements-90.txt", plain(render(cfg, 90)))
 
+    def test_every_element_with_its_options_on(self):
+        # each option that turns something on (the cache's misses, the spend in dollars, the added folders' names…)
+        cfg = {"lines": [ccbar.make_line([every_option(k)]) for k in ccbar.MODULES
+                         if k not in ("newline", "cmd", "clock", "update")]}
+        self.check("elements-options-90.txt", plain(render(cfg, 90)))
+
+
+def every_option(key):
+    """An element with each of its yes/no options on."""
+    return dict({o: True for o in ccbar.MODULES[key]["opts"] if ccbar.OPTS[o][1] == "bool"}, type=key)
+
 
 class Narrow(unittest.TestCase):
     """Elements are hidden by their 'hide' level when a row does not fit."""
@@ -423,6 +434,22 @@ class Invariants(unittest.TestCase):
                     if any(ccbar.text_width(row) > ccbar.MIN_WIDTH - 1
                            for row in rows_at(ccbar, ccbar.read_preset(name), ccbar.MIN_WIDTH - 1))]
         self.assertEqual(too_wide, ["sections"])  # its first row: a titled rule, the model at O5, the branch cut
+
+    def test_every_element_fits_every_width(self):
+        """Each element alone, as it comes and with its options on: no row is wider than the width."""
+        for key in ccbar.MODULES:
+            if key in ("cmd", "newline"):
+                continue
+            for item in ({"type": key}, every_option(key)):
+                cfg = ccbar.normalize_config({"lines": [ccbar.make_line([item])]})
+                with frozen_time():
+                    ctx = ccbar.Ctx(ccbar.sample_data(), cfg, "", True)
+                    for width in range(ccbar.MIN_WIDTH, 61):
+                        for rows in ccbar.layout_all(ctx, cfg, width)[0]:
+                            for placed, _cut in rows:
+                                with self.subTest(item=item, width=width):
+                                    self.assertLessEqual(ccbar.text_width(plain(ccbar.placed_to_ansi(placed))),
+                                                         width)
 
     def test_rows_fit_the_width(self):
         """Every preset, built-in or in the gallery, with and without budgets: no row is wider than the width."""
