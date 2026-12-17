@@ -1,4 +1,4 @@
-<!-- translated from docs/elements.md: source 50863d293f97 -->
+<!-- translated from docs/elements.md: source 87c19fc1a0fd -->
 [ccbar](../../README.fr.md) · [Docs](README.md) · [English](../elements.md)
 
 # Éléments
@@ -12,6 +12,8 @@ Ce rythme est celui de toute la fenêtre : après un début calme, un emballemen
 L'élément Statut git affiche `●3 ↑1 ↓2 ⚑1` : les fichiers modifiés (indexés, non indexés ou non suivis), les commits d'avance et de retard sur la branche amont, et les entrées du stash. Chaque partie peut être désactivée, et rien ne s'affiche quand l'arbre est propre et synchronisé. Il lance un seul `git status` par rafraîchissement (et une seconde commande pour compter le stash, quand il y en a un, avec un git antérieur à 2.35), sans prendre le verrou d'index de git, et aucun hors d'un dépôt git ; quand il est affiché, l'élément Branche git lit la branche dans cette même commande. Seul, l'élément Branche git ne lance git que quand la branche a pu changer : ccbar garde la branche que git a donnée pour chaque dossier dans `~/.config/ccbar/git-branches.json`, avec la date du fichier `HEAD` du dépôt, et redemande quand un checkout le change (un `HEAD` détaché est redemandé à chaque fois).
 
 Une partie de ce qu'envoie Claude Code ne s'affiche que si tu le demandes. L'élément Dossier peut afficher son chemin depuis le dossier du projet, celui où Claude Code a démarré, avec **Chemin depuis le dossier du projet** (`from_project`) : `my-app/src/api` une fois qu'une commande est allée dans `src/api`, et le dossier comme d'habitude hors du projet. L'élément Dossiers ajoutés compte les dossiers ajoutés par `/add-dir` ou `--add-dir` (`+2 dossiers`), ou les nomme (`+shared-lib +docs`), et n'affiche rien quand il n'y en a pas. L'élément Worktree affiche le worktree d'une session worktree, et sinon le worktree git où est le dossier, créé par `git worktree add` : désactive **Tout worktree git** (`linked`) pour celui de la session seulement. Le cache de prompt peut ajouter combien de requêtes l'ont raté (`2 ratés`, `✗2` quand la ligne est étroite) : des requêtes qui ont retraité ce que le cache avait déjà, ce qui coûte plus. Derrière une gateway avec une limite de dépense, l'élément Budget peut afficher les dollars (`$60/$500`) avec **Montant en dollars** (`amount`) ; Claude Code les envoie environ toutes les cinq minutes, après le pourcentage, donc ils peuvent apparaître un peu plus tard. L'élément Dépôt est un lien vers la page du dépôt, dans les terminaux qui ouvrent les liens.
+
+**Ce que fait Claude** vient du transcript de la session, le fichier dont Claude Code envoie le chemin (`transcript_path`), que ccbar lit quelques nouvelles lignes à la fois : il garde jusqu'où il a lu chaque transcript dans `~/.config/ccbar/transcripts.json`, si bien qu'un rendu ne lit que ce qui a été écrit depuis le précédent, même quand le transcript pèse des dizaines de mégaoctets. L'élément Tâches affiche la liste de tâches de Claude (celle qu'il tient avec ses outils de todo ou de tâches) : `✓ 3/7 Running the tests`, les tâches faites sur le total, puis celle en cours (**Tâche en cours**, `current`), avec une barre si tu lui donnes une largeur ; il se masque une fois toutes les tâches finies, sauf avec **Garder une fois tout fini** (`done`). L'élément Activité affiche l'outil que Claude utilise, `▸ Edit render.py` (ce sur quoi il travaille : un fichier, la première ligne d'une commande, le motif d'une recherche, un site), le dernier sans `▸` entre deux outils, et rien une fois son tour fini ; **Nombre d'appels** (`calls`) ajoute combien d'outils il a appelés dans la session. L'élément Sous-agents compte les sous-agents au travail (`◇ 2 agents`), ceux qui tournent en arrière-plan aussi, jusqu'à leur avis de fin, ou dit ce que fait chacun (**Ce que fait chacun**, `descriptions`). L'élément Compactions compte les fois où le contexte a été compacté dans la session (`⟲ 1 compaction`), et depuis quand avec **Temps depuis la dernière** (`since`). Chacun se masque quand il n'a rien à dire, et aucun ne lit quoi que ce soit hors d'une session.
 
 Les quotas et la dépense n'apparaissent que pour les abonnés claude.ai (ou derrière une gateway avec une limite de dépense), après la première réponse d'une session. L'élément `cmd` lance sa commande avec le JSON de la session sur stdin et affiche la première ligne qu'elle écrit, donc tu peux afficher n'importe quoi.
 
@@ -41,6 +43,10 @@ Les tableaux ci-dessous sont écrits à partir du code de ccbar par `python3 too
 | [`duration`](#duration) | Durée | Durée de la session |
 | [`api_duration`](#api_duration) | Durée API | Temps passé à attendre l'API |
 | [`lines`](#lines) | Lignes +/- | Lignes ajoutées / supprimées |
+| [`tasks`](#tasks) | Tâches | La liste de tâches de Claude : faites / total, la tâche en cours |
+| [`activity`](#activity) | Activité | L'outil que Claude utilise : ▸ Edit render.py |
+| [`subagents`](#subagents) | Sous-agents | Sous-agents au travail |
+| [`compacts`](#compacts) | Compactions | Combien de fois le contexte a été compacté |
 | [`dir`](#dir) | Dossier | Dossier courant |
 | [`branch`](#branch) | Branche git | Branche git courante |
 | [`git_status`](#git_status) | Statut git | Fichiers modifiés ●, avance ↑ / retard ↓, stash ⚑ |
@@ -273,6 +279,50 @@ Ses valeurs par défaut : `style` `dim`.
 | --- | --- | --- | --- |
 | `show_from` | Afficher à partir de (0 = toujours) | un nombre | `0` |
 
+### tasks
+
+**Tâches** : La liste de tâches de Claude : faites / total, la tâche en cours.
+
+| Option | Dans l'éditeur | Valeur | Par défaut |
+| --- | --- | --- | --- |
+| `width` | Largeur (0 = aucune / toute la ligne) | un nombre entier | `0` |
+| `bar` | Style de barre | au choix : `blocks`, `pills`, `squares`, `line`, `dots`, `braille`, `ascii` | `pills` |
+| `current` | Tâche en cours | oui / non | oui |
+| `done` | Garder une fois tout fini | oui / non | non |
+
+Ses valeurs par défaut : `color` `auto`.
+
+### activity
+
+**Activité** : L'outil que Claude utilise : ▸ Edit render.py.
+
+| Option | Dans l'éditeur | Valeur | Par défaut |
+| --- | --- | --- | --- |
+| `target` | Sur quoi il travaille | oui / non | oui |
+| `calls` | Nombre d'appels | oui / non | non |
+
+Ses valeurs par défaut : `color` `claude`.
+
+### subagents
+
+**Sous-agents** : Sous-agents au travail.
+
+| Option | Dans l'éditeur | Valeur | Par défaut |
+| --- | --- | --- | --- |
+| `descriptions` | Ce que fait chacun | oui / non | non |
+
+Ses valeurs par défaut : `color` `purple`.
+
+### compacts
+
+**Compactions** : Combien de fois le contexte a été compacté.
+
+| Option | Dans l'éditeur | Valeur | Par défaut |
+| --- | --- | --- | --- |
+| `since` | Temps depuis la dernière | oui / non | non |
+
+Ses valeurs par défaut : `style` `dim`.
+
 ### dir
 
 **Dossier** : Dossier courant.
@@ -503,5 +553,9 @@ Quand une rangée est trop large pour le terminal, ccbar rétrécit ses barres, 
 | `pr` | `PR #42 ✓` → `#42 ✓` |
 | `quota_5h`, `quota_7d`, `spend` | sans barre ni pourcentage, le reset reste : `↻ dim. 01h` → `↻ dim.`, `(dans 3j11h)` → `(3j11h)` |
 | `clock` | noms des jours et des mois abrégés, sans les secondes : `samedi 10:09:23` → `sam. 10:09` |
+| `tasks` | `✓ 3/7 Running the tests` → `✓ 3/7` (sa forme plus courte) → `3/7` |
+| `activity` | `▸ Edit render.py 128 appels` → `▸ Edit render.py` → `▸ Edit` (ses formes plus courtes) → `Edit` |
+| `subagents` | `◇ 2 agents` → `◇2` |
+| `compacts` | `⟲ 1 compaction (il y a 25m)` → `⟲1` |
 
 En dernier recours, les éléments sont coupés avec `…`, une colonne à la fois en partant du plus large. Les noms et les mots d'abord : un dossier, une branche, un dépôt, un worktree ou un agent en son milieu (`narr…orms` : son début et sa fin le distinguent des autres), et un préfixe de plus de 3 colonnes avant la valeur qu'il nomme (`ses… $1.84`, pas `session…`). Les nombres (quotas, contexte, coût, durées…) ne sont coupés que si ça ne suffit pas, car un nombre coupé se lit comme un autre (`5h 6…`), les textes fixes après eux, et jamais les séparateurs, les traits ni les ornements.

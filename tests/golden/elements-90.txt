@@ -17,6 +17,10 @@ ctx ▁▁▂▂▂▂▃▃▃▃▄▄
 25m20s
 api 10m10s
 +156/-23
+✓ 3/7 Running the tests
+▸ Edit render.py
+◇ 2 agents
+⟲ 1 compaction
 my-app
 main
 ●3 ↑1 ⚑1

@@ -1,4 +1,4 @@
-<!-- translated from docs/commands.md: source 9fdf45ae8c37 -->
+<!-- translated from docs/commands.md: source 30cfafa9cd78 -->
 [ccbar](../../README.fr.md) · [Docs](README.md) · [English](../commands.md)
 
 # Commandes et configuration
@@ -156,4 +156,5 @@ Claude Code lance la commande `statusLine` de ses réglages et lui passe la sess
 - Claude Code retire les lignes qui ne contiennent que des espaces et les espaces en début de ligne, donc ccbar dessine les lignes vides et le début des rangées alignées à droite avec `U+2800`, un caractère blanc qui n'est pas un espace.
 - Chaque rendu enregistre la dernière entrée dans `~/.config/ccbar/last-input.json`, que l'éditeur utilise pour son aperçu avec les données réelles.
 - Un rendu ne passe jamais par le réseau, sauf pour l'élément `update` quand il est dans ta disposition : une fois par jour, il lance une vérification en arrière-plan (une requête à `api.github.com` pour la dernière release de ccbar, sans rien sur toi) et affiche ce qu'a trouvé la dernière vérification, dans `~/.config/ccbar/update-check.json`. Il n'affiche rien quand ccbar est à jour ou installé par un gestionnaire de paquets.
+- Les éléments sur ce que fait Claude lisent le transcript de la session (`transcript_path`), et gardent jusqu'où ils ont lu chacun dans `~/.config/ccbar/transcripts.json` : les tâches, le dernier outil et son fichier ou sa commande, les sous-agents et les compactions des dernières sessions, rien d'autre.
 - **La langue** de l'interface est l'anglais, le français, l'allemand ou l'espagnol. Par défaut, ccbar suit ta locale (`LC_ALL`, `LC_MESSAGES`, puis `LANG` : l'allemand quand elle est `de_…`, l'espagnol quand elle est `es_…`, le français quand elle est `fr_…`, sinon l'anglais). Le réglage **Langue** (`g`, sous Apparence ; `"language"` dans la config) en choisit une quelle que soit la locale, et `CCBAR_LANG=en`, `de`, `es` ou `fr` passe avant les deux, pour une commande ou un shell. Une langue que ccbar n'a pas (`CCBAR_LANG=ja`) donne l'anglais. Un nouveau réglage s'applique au prochain lancement de ccbar : la status line à son prochain rafraîchissement, l'éditeur quand tu le rouvres.

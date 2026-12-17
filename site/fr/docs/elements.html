@@ -78,6 +78,7 @@
 <p>Ce rythme est celui de toute la fenêtre : après un début calme, un emballement soudain se voit tard. L&#x27;option <strong>Rythme</strong> (<code>pace</code>) le choisit : <code>window</code> (par défaut, comme ci-dessus), <code>recent</code> (le rythme des 30 dernières minutes pour le quota 5h, des 3 dernières heures pour celui de la semaine, d&#x27;après les points que l&#x27;<a href="usage.html#tendances">historique d&#x27;usage</a> garde pour la session, comme s&#x27;il continuait), ou <code>sooner</code> (celui des deux qui est plein le plus tôt ; si aucun ne l&#x27;est, le plus haut au reset). Le rythme récent demande 3 points sur 10 minutes (5h) ou une heure (semaine) de la fenêtre en cours, et ne dit rien tant que le quota ne monte pas : <code>recent</code> n&#x27;affiche alors pas de prévision, <code>sooner</code> celle de la fenêtre. Les <a href="usage.html#alertes-bureau">alertes bureau</a> qui préviennent à l&#x27;avance ont le même choix.</p>
 <p>L&#x27;élément Statut git affiche <code>●3 ↑1 ↓2 ⚑1</code> : les fichiers modifiés (indexés, non indexés ou non suivis), les commits d&#x27;avance et de retard sur la branche amont, et les entrées du stash. Chaque partie peut être désactivée, et rien ne s&#x27;affiche quand l&#x27;arbre est propre et synchronisé. Il lance un seul <code>git status</code> par rafraîchissement (et une seconde commande pour compter le stash, quand il y en a un, avec un git antérieur à 2.35), sans prendre le verrou d&#x27;index de git, et aucun hors d&#x27;un dépôt git ; quand il est affiché, l&#x27;élément Branche git lit la branche dans cette même commande. Seul, l&#x27;élément Branche git ne lance git que quand la branche a pu changer : ccbar garde la branche que git a donnée pour chaque dossier dans <code>~/.config/ccbar/git-branches.json</code>, avec la date du fichier <code>HEAD</code> du dépôt, et redemande quand un checkout le change (un <code>HEAD</code> détaché est redemandé à chaque fois).</p>
 <p>Une partie de ce qu&#x27;envoie Claude Code ne s&#x27;affiche que si tu le demandes. L&#x27;élément Dossier peut afficher son chemin depuis le dossier du projet, celui où Claude Code a démarré, avec <strong>Chemin depuis le dossier du projet</strong> (<code>from_project</code>) : <code>my-app/src/api</code> une fois qu&#x27;une commande est allée dans <code>src/api</code>, et le dossier comme d&#x27;habitude hors du projet. L&#x27;élément Dossiers ajoutés compte les dossiers ajoutés par <code>/add-dir</code> ou <code>--add-dir</code> (<code>+2 dossiers</code>), ou les nomme (<code>+shared-lib +docs</code>), et n&#x27;affiche rien quand il n&#x27;y en a pas. L&#x27;élément Worktree affiche le worktree d&#x27;une session worktree, et sinon le worktree git où est le dossier, créé par <code>git worktree add</code> : désactive <strong>Tout worktree git</strong> (<code>linked</code>) pour celui de la session seulement. Le cache de prompt peut ajouter combien de requêtes l&#x27;ont raté (<code>2 ratés</code>, <code>✗2</code> quand la ligne est étroite) : des requêtes qui ont retraité ce que le cache avait déjà, ce qui coûte plus. Derrière une gateway avec une limite de dépense, l&#x27;élément Budget peut afficher les dollars (<code>$60/$500</code>) avec <strong>Montant en dollars</strong> (<code>amount</code>) ; Claude Code les envoie environ toutes les cinq minutes, après le pourcentage, donc ils peuvent apparaître un peu plus tard. L&#x27;élément Dépôt est un lien vers la page du dépôt, dans les terminaux qui ouvrent les liens.</p>
+<p><strong>Ce que fait Claude</strong> vient du transcript de la session, le fichier dont Claude Code envoie le chemin (<code>transcript_path</code>), que ccbar lit quelques nouvelles lignes à la fois : il garde jusqu&#x27;où il a lu chaque transcript dans <code>~/.config/ccbar/transcripts.json</code>, si bien qu&#x27;un rendu ne lit que ce qui a été écrit depuis le précédent, même quand le transcript pèse des dizaines de mégaoctets. L&#x27;élément Tâches affiche la liste de tâches de Claude (celle qu&#x27;il tient avec ses outils de todo ou de tâches) : <code>✓ 3/7 Running the tests</code>, les tâches faites sur le total, puis celle en cours (<strong>Tâche en cours</strong>, <code>current</code>), avec une barre si tu lui donnes une largeur ; il se masque une fois toutes les tâches finies, sauf avec <strong>Garder une fois tout fini</strong> (<code>done</code>). L&#x27;élément Activité affiche l&#x27;outil que Claude utilise, <code>▸ Edit render.py</code> (ce sur quoi il travaille : un fichier, la première ligne d&#x27;une commande, le motif d&#x27;une recherche, un site), le dernier sans <code>▸</code> entre deux outils, et rien une fois son tour fini ; <strong>Nombre d&#x27;appels</strong> (<code>calls</code>) ajoute combien d&#x27;outils il a appelés dans la session. L&#x27;élément Sous-agents compte les sous-agents au travail (<code>◇ 2 agents</code>), ceux qui tournent en arrière-plan aussi, jusqu&#x27;à leur avis de fin, ou dit ce que fait chacun (<strong>Ce que fait chacun</strong>, <code>descriptions</code>). L&#x27;élément Compactions compte les fois où le contexte a été compacté dans la session (<code>⟲ 1 compaction</code>), et depuis quand avec <strong>Temps depuis la dernière</strong> (<code>since</code>). Chacun se masque quand il n&#x27;a rien à dire, et aucun ne lit quoi que ce soit hors d&#x27;une session.</p>
 <p>Les quotas et la dépense n&#x27;apparaissent que pour les abonnés claude.ai (ou derrière une gateway avec une limite de dépense), après la première réponse d&#x27;une session. L&#x27;élément <code>cmd</code> lance sa commande avec le JSON de la session sur stdin et affiche la première ligne qu&#x27;elle écrit, donc tu peux afficher n&#x27;importe quoi.</p>
 <p>Les tableaux ci-dessous sont écrits à partir du code de ccbar par <code>python3 tools/docs.py</code>, avec les noms et les libellés que l&#x27;éditeur affiche en français : les noms d&#x27;options sont les clés du <a href="commands.html#configuration">fichier de config</a>, et l&#x27;éditeur affiche le libellé à côté. La config d&#x27;un élément n&#x27;a besoin que des options qui diffèrent des valeurs par défaut.</p>
 <div class="table" role="region" tabindex="0" aria-label="Tableau : Élément, Nom, Affiche"><table>
@@ -104,6 +105,10 @@
 <tr><td><a href="#duration"><code>duration</code></a></td><td>Durée</td><td>Durée de la session</td></tr>
 <tr><td><a href="#api_duration"><code>api_duration</code></a></td><td>Durée API</td><td>Temps passé à attendre l&#x27;API</td></tr>
 <tr><td><a href="#lines"><code>lines</code></a></td><td>Lignes +/-</td><td>Lignes ajoutées / supprimées</td></tr>
+<tr><td><a href="#tasks"><code>tasks</code></a></td><td>Tâches</td><td>La liste de tâches de Claude : faites / total, la tâche en cours</td></tr>
+<tr><td><a href="#activity"><code>activity</code></a></td><td>Activité</td><td>L&#x27;outil que Claude utilise : ▸ Edit render.py</td></tr>
+<tr><td><a href="#subagents"><code>subagents</code></a></td><td>Sous-agents</td><td>Sous-agents au travail</td></tr>
+<tr><td><a href="#compacts"><code>compacts</code></a></td><td>Compactions</td><td>Combien de fois le contexte a été compacté</td></tr>
 <tr><td><a href="#dir"><code>dir</code></a></td><td>Dossier</td><td>Dossier courant</td></tr>
 <tr><td><a href="#branch"><code>branch</code></a></td><td>Branche git</td><td>Branche git courante</td></tr>
 <tr><td><a href="#git_status"><code>git_status</code></a></td><td>Statut git</td><td>Fichiers modifiés ●, avance ↑ / retard ↓, stash ⚑</td></tr>
@@ -298,6 +303,46 @@
 <tr><td><code>show_from</code></td><td>Afficher à partir de (0 = toujours)</td><td>un nombre</td><td><code>0</code></td></tr>
 </tbody>
 </table></div>
+<h3 id="tasks">tasks<a class="hash" href="#tasks" aria-label="Lien vers cette section">#</a></h3>
+<p><strong>Tâches</strong> : La liste de tâches de Claude : faites / total, la tâche en cours.</p>
+<div class="table" role="region" tabindex="0" aria-label="Tableau : Option, Dans l&#x27;éditeur, Valeur, Par défaut"><table>
+<thead><tr><th>Option</th><th>Dans l&#x27;éditeur</th><th>Valeur</th><th>Par défaut</th></tr></thead>
+<tbody>
+<tr><td><code>width</code></td><td>Largeur (0 = aucune / toute la ligne)</td><td>un nombre entier</td><td><code>0</code></td></tr>
+<tr><td><code>bar</code></td><td>Style de barre</td><td>au choix : <code>blocks</code>, <code>pills</code>, <code>squares</code>, <code>line</code>, <code>dots</code>, <code>braille</code>, <code>ascii</code></td><td><code>pills</code></td></tr>
+<tr><td><code>current</code></td><td>Tâche en cours</td><td>oui / non</td><td>oui</td></tr>
+<tr><td><code>done</code></td><td>Garder une fois tout fini</td><td>oui / non</td><td>non</td></tr>
+</tbody>
+</table></div>
+<p>Ses valeurs par défaut : <code>color</code> <code>auto</code>.</p>
+<h3 id="activity">activity<a class="hash" href="#activity" aria-label="Lien vers cette section">#</a></h3>
+<p><strong>Activité</strong> : L&#x27;outil que Claude utilise : ▸ Edit render.py.</p>
+<div class="table" role="region" tabindex="0" aria-label="Tableau : Option, Dans l&#x27;éditeur, Valeur, Par défaut"><table>
+<thead><tr><th>Option</th><th>Dans l&#x27;éditeur</th><th>Valeur</th><th>Par défaut</th></tr></thead>
+<tbody>
+<tr><td><code>target</code></td><td>Sur quoi il travaille</td><td>oui / non</td><td>oui</td></tr>
+<tr><td><code>calls</code></td><td>Nombre d&#x27;appels</td><td>oui / non</td><td>non</td></tr>
+</tbody>
+</table></div>
+<p>Ses valeurs par défaut : <code>color</code> <code>claude</code>.</p>
+<h3 id="subagents">subagents<a class="hash" href="#subagents" aria-label="Lien vers cette section">#</a></h3>
+<p><strong>Sous-agents</strong> : Sous-agents au travail.</p>
+<div class="table" role="region" tabindex="0" aria-label="Tableau : Option, Dans l&#x27;éditeur, Valeur, Par défaut"><table>
+<thead><tr><th>Option</th><th>Dans l&#x27;éditeur</th><th>Valeur</th><th>Par défaut</th></tr></thead>
+<tbody>
+<tr><td><code>descriptions</code></td><td>Ce que fait chacun</td><td>oui / non</td><td>non</td></tr>
+</tbody>
+</table></div>
+<p>Ses valeurs par défaut : <code>color</code> <code>purple</code>.</p>
+<h3 id="compacts">compacts<a class="hash" href="#compacts" aria-label="Lien vers cette section">#</a></h3>
+<p><strong>Compactions</strong> : Combien de fois le contexte a été compacté.</p>
+<div class="table" role="region" tabindex="0" aria-label="Tableau : Option, Dans l&#x27;éditeur, Valeur, Par défaut"><table>
+<thead><tr><th>Option</th><th>Dans l&#x27;éditeur</th><th>Valeur</th><th>Par défaut</th></tr></thead>
+<tbody>
+<tr><td><code>since</code></td><td>Temps depuis la dernière</td><td>oui / non</td><td>non</td></tr>
+</tbody>
+</table></div>
+<p>Ses valeurs par défaut : <code>style</code> <code>dim</code>.</p>
 <h3 id="dir">dir<a class="hash" href="#dir" aria-label="Lien vers cette section">#</a></h3>
 <p><strong>Dossier</strong> : Dossier courant.</p>
 <div class="table" role="region" tabindex="0" aria-label="Tableau : Option, Dans l&#x27;éditeur, Valeur, Par défaut"><table>
@@ -501,6 +546,10 @@
 <tr><td><code>pr</code></td><td><code>PR #42 ✓</code> → <code>#42 ✓</code></td></tr>
 <tr><td><code>quota_5h</code>, <code>quota_7d</code>, <code>spend</code></td><td>sans barre ni pourcentage, le reset reste : <code>↻ dim. 01h</code> → <code>↻ dim.</code>, <code>(dans 3j11h)</code> → <code>(3j11h)</code></td></tr>
 <tr><td><code>clock</code></td><td>noms des jours et des mois abrégés, sans les secondes : <code>samedi 10:09:23</code> → <code>sam. 10:09</code></td></tr>
+<tr><td><code>tasks</code></td><td><code>✓ 3/7 Running the tests</code> → <code>✓ 3/7</code> (sa forme plus courte) → <code>3/7</code></td></tr>
+<tr><td><code>activity</code></td><td><code>▸ Edit render.py 128 appels</code> → <code>▸ Edit render.py</code> → <code>▸ Edit</code> (ses formes plus courtes) → <code>Edit</code></td></tr>
+<tr><td><code>subagents</code></td><td><code>◇ 2 agents</code> → <code>◇2</code></td></tr>
+<tr><td><code>compacts</code></td><td><code>⟲ 1 compaction (il y a 25m)</code> → <code>⟲1</code></td></tr>
 </tbody>
 </table></div>
 <p>En dernier recours, les éléments sont coupés avec <code>…</code>, une colonne à la fois en partant du plus large. Les noms et les mots d&#x27;abord : un dossier, une branche, un dépôt, un worktree ou un agent en son milieu (<code>narr…orms</code> : son début et sa fin le distinguent des autres), et un préfixe de plus de 3 colonnes avant la valeur qu&#x27;il nomme (<code>ses… $1.84</code>, pas <code>session…</code>). Les nombres (quotas, contexte, coût, durées…) ne sont coupés que si ça ne suffit pas, car un nombre coupé se lit comme un autre (<code>5h 6…</code>), les textes fixes après eux, et jamais les séparateurs, les traits ni les ornements.</p>

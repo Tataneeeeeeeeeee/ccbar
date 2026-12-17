@@ -5,6 +5,17 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 
 ## [Unreleased]
 
+### Added
+- **What Claude is doing**, from the session's transcript (`transcript_path`): four elements, in a new category of
+  the add dialog, **Claude at work**. **Tasks** (`tasks`): Claude's task list, `✓ 3/7 Running the tests` (TodoWrite's
+  or the task tools'), hidden once all are done unless `done`; a bar with a width. **Activity** (`activity`): the
+  tool Claude is running, `▸ Edit render.py`, with what it works on (`target`) and how many tools it called
+  (`calls`); nothing between two turns. **Subagents** (`subagents`): `◇ 2 agents` at work, those in the background
+  too until their notice, or what each does (`descriptions`). **Compactions** (`compacts`): `⟲ 1 compaction`, and
+  how long ago (`since`). The transcript is read a few new lines at a time: ccbar keeps how far it read each one in
+  `~/.config/ccbar/transcripts.json`, so a render reads only what was written since the last one (0.1 ms, where
+  reading a 70 MB transcript whole takes most of a second).
+
 ## [2.8.0] - 2026-12-14
 
 `ccbar theme import` makes a theme of your terminal's color scheme (Alacritty, Kitty, iTerm2, base16, Windows

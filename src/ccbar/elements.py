@@ -11,6 +11,7 @@ from .i18n import _, _n, fmt_date
 from .paths import HOME, REPO, SELF
 from .settings import managed_by
 from .style import RULE_CHARS, SEP_CHARS, seg
+from .transcript import session_transcript, task_list
 from .update import is_git_checkout, parse_version, update_available
 from .usage import (context_forecast, fmt_minutes, m_spent, m_trend, project_key, quota_forecast, session_points,
                     spent_value)
@@ -236,6 +237,74 @@ def m_worktree(c, o):
     if name in (None, "") and o.get("linked"):
         name = get(c.d, "workspace.git_worktree")
     return None if name in (None, "") else f"⎇ {name}"
+
+
+def m_tasks(c, o):
+    """Claude's task list: ✓ 3/7, a bar, the task in progress."""
+    items = task_list(session_transcript(c))
+    if not items:
+        return None
+    done, total = sum(1 for status, _text in items if status == "completed"), len(items)
+    if done == total and not o.get("done"):
+        return None
+    col = o["color"] if o["color"] != "auto" else ("green" if done == total else None)
+    parts = []
+    if int(o.get("width") or 0) > 0:
+        parts.append([seg(bar(done * 100 / total, o["width"], o["bar"]), col)])
+    parts.append([seg(f"{done}/{total}" if compact(o) else f"✓ {done}/{total}", col, o["style"])])
+    current = next((text for status, text in items if status == "in_progress" and text), None)
+    if o.get("current") and current and done < total:
+        parts.append([seg(current, None, "dim")])
+    return join_spaced(parts)
+
+
+def m_activity(c, o):
+    """What Claude is doing: ▸ Edit render.py while a tool runs, the last one between two; nothing once its turn
+    is over."""
+    st = session_transcript(c)
+    last = st.get("last") if st else None
+    if not (isinstance(last, list) and len(last) == 3):
+        return None
+    name, target, finished = last
+    parts = []
+    if not st.get("idle"):
+        col = None if finished else o["color"]
+        what = [seg(name if finished or compact(o) else f"▸ {name}", col, "dim" if finished else o["style"])]
+        if o.get("target") and target:
+            what += [seg(" "), seg(target, None, "dim")]
+        parts.append(what)
+    calls = st.get("calls") or 0
+    if o.get("calls") and calls:
+        parts.append([seg(_n("{n} call", "{n} calls", int(calls)), None, "dim")])
+    return join_spaced(parts) or None
+
+
+def m_subagents(c, o):
+    """The subagents at work, counted (◇ 2 agents) or named."""
+    st = session_transcript(c)
+    agents = [str(a) for a in (st.get("agents") or {}).values()] if st else []
+    if not agents:
+        return None
+    if compact(o):
+        return f"◇{len(agents)}"
+    if o.get("descriptions"):
+        return "◇ " + ", ".join(agents)
+    return "◇ " + _n("{n} agent", "{n} agents", len(agents))
+
+
+def m_compacts(c, o):
+    """How many times the context was compacted in the session, and how long ago the last time."""
+    st = session_transcript(c)
+    n = int(st.get("compacts") or 0) if st else 0
+    if not n:
+        return None
+    if compact(o):
+        return f"⟲{n}"
+    text = "⟲ " + _n("{n} compaction", "{n} compactions", n)
+    at = st.get("compact_at")
+    if o.get("since") and isinstance(at, (int, float)):
+        text += " (" + _("{time} ago", time=fmt_duration_short(max(0, c.now - at))) + ")"
+    return text
 
 
 def uses(cfg, kind):
@@ -507,6 +576,17 @@ def trend_compact(o):
     return ([{"points": max(4, points // 2)}] if points > 4 else []) + [{"show_name": False}]
 
 
+def tasks_shorter(o):
+    """The task list without the task in progress, then without its bar."""
+    return ([{"current": False}] if o.get("current") else []) + \
+        ([{"width": 0}] if int(o.get("width") or 0) > 0 else [])
+
+
+def activity_shorter(o):
+    """The activity without its count of calls, then without what the tool works on."""
+    return ([{"calls": False}] if o.get("calls") else []) + ([{"target": False}] if o.get("target") else [])
+
+
 def spend_shorter(o):
     """The spend limit without its amount in dollars (when the percentage or the bar says how much), then as a
     quota."""
@@ -569,6 +649,17 @@ MODULES = {
     "api_duration": module(_("API time"), _("Time spent waiting for the API"),
                            m_api_duration, compact=levels(1), style="dim"),
     "lines": module(_("Lines +/-"), _("Lines added / removed"), m_lines, compact=levels(1)),
+    # what Claude is doing, from the session's transcript
+    "tasks": module(_("Tasks"), _("Claude's task list: done / total, the task in progress"),
+                    m_tasks, ["width", "bar", "current", "done"], shorter=tasks_shorter, compact=levels(1),
+                    color="auto", width=0, bar="pills", current=True, done=False),
+    "activity": module(_("Activity"), _("The tool Claude is running: ▸ Edit render.py"),
+                       m_activity, ["target", "calls"], shorter=activity_shorter, compact=levels(1), color="claude",
+                       target=True, calls=False),
+    "subagents": module(_("Subagents"), _("Subagents at work"), m_subagents, ["descriptions"],
+                        compact=levels(1), color="purple", descriptions=False),
+    "compacts": module(_("Compactions"), _("Times the context was compacted"), m_compacts, ["since"],
+                       compact=levels(1), style="dim", since=False),
     # workspace
     "dir": module(_("Folder"), _("Current folder"), m_dir, ["full", "from_project"],
                   compact=lambda o: [{"_compact": 1}] if o.get("full") or o.get("from_project") else [],
@@ -627,10 +718,11 @@ MODULES = {
 # How the last resort cuts an element with "…" (see _cut_to_fit): a name in its middle (feat…forms: its start and
 # its end tell it from the others), a value only once the names and words of its row are cut (a cut number reads
 # as another: 5h 6…), the others at their end (auth refac…).
-for _key in ("dir", "added_dirs", "branch", "repo", "worktree", "agent"):
+for _key in ("dir", "added_dirs", "branch", "repo", "worktree", "agent", "activity", "subagents"):
     MODULES[_key]["cut"] = "middle"
 for _key in ("context", "over200k", "tokens", "cache", "cost", "burn", "spent", "trend", "duration", "api_duration",
-             "lines", "git_status", "pr", "quota_5h", "quota_7d", "spend", "clock", "version"):
+             "lines", "tasks", "compacts", "git_status", "pr", "quota_5h", "quota_7d", "spend", "clock",
+             "version"):
     MODULES[_key]["cut"] = "value"
 
 # The categories of the add dialog (a), in order: every element of MODULES is in exactly one (a test checks it)
@@ -640,6 +732,7 @@ CATEGORIES = [
     (_("Context & tokens"), ["context", "over200k", "tokens", "cache"]),
     (_("Cost & time"), ["cost", "burn", "spent", "trend", "duration", "api_duration", "clock"]),
     (_("Project & git"), ["dir", "branch", "git_status", "repo", "worktree", "added_dirs", "pr", "lines"]),
+    (_("Claude at work"), ["tasks", "activity", "subagents", "compacts"]),
     (_("Limits"), ["quota_5h", "quota_7d", "spend"]),
     (_("Text & layout"), ["text", "cmd", "spacer", "newline", "rule", "sep", "deco"]),
 ]
@@ -662,6 +755,10 @@ NEEDS = {
     "quota_5h": _("a claude.ai subscription, from the first response"),
     "quota_7d": _("a claude.ai subscription, from the first response"),
     "spend": _("a gateway with a spend limit"),
+    "tasks": _("a task list Claude wrote in the session"),
+    "activity": _("a tool Claude runs; hidden between two turns"),
+    "subagents": _("subagents at work"),
+    "compacts": _("a compacted context"),
 }
 
 # The value of an element, for its "show from" condition: (function of the context, unit)

@@ -12,6 +12,8 @@ The git status element shows `●3 ↑1 ↓2 ⚑1`: files changed (staged, unsta
 
 Some of what Claude Code sends shows only when you ask for it. The folder element can show its path from the project folder, the one Claude Code started in, with **Path from the project folder** (`from_project`): `my-app/src/api` once a command has moved into `src/api`, and the folder as usual outside the project. The added folders element counts the folders added with `/add-dir` or `--add-dir` (`+2 folders`), or names them (`+shared-lib +docs`), and shows nothing when there are none. The worktree element shows the worktree of a worktree session, and otherwise the git worktree the folder is in, made with `git worktree add`: turn off **Any git worktree** (`linked`) for the session's alone. The prompt cache can add how many requests missed it (`2 misses`, `✗2` when the row is narrow): requests that processed again what the cache already held, which costs more. Behind a gateway with a spend limit, the spend element can show the dollars (`$60/$500`) with **Amount in dollars** (`amount`); Claude Code sends them about every five minutes, after the percentage, so they can show a little later. The repository element links to the repository's page, in terminals that open links.
 
+**What Claude is doing** comes from the session's transcript, the file whose path Claude Code sends (`transcript_path`), which ccbar reads a few new lines at a time: it keeps how far it read each transcript in `~/.config/ccbar/transcripts.json`, so a render reads only what was written since the last one, even when the transcript weighs tens of megabytes. The tasks element shows Claude's task list (the one it keeps with its todo or task tools): `✓ 3/7 Running the tests`, the tasks done out of all of them, then the one in progress (**Task in progress**, `current`), with a bar if you give it a width; it hides once every task is done, unless **Keep when all done** (`done`) is on. The activity element shows the tool Claude is running, `▸ Edit render.py` (what it works on: a file, the first line of a command, a search's pattern, a site), the last one without `▸` between two tools, and nothing once its turn is over; **Number of calls** (`calls`) adds how many tools it called in the session. The subagents element counts the subagents at work (`◇ 2 agents`), those that run in the background too, until their notice comes, or says what each does (**What each one does**, `descriptions`). The compactions element counts the times the context was compacted in the session (`⟲ 1 compaction`), and how long ago the last one was with **Time since the last one** (`since`). Each hides when it has nothing to say, and none reads anything outside a session.
+
 Quotas and spend only appear for claude.ai subscribers (or behind a gateway with a spend limit), after the first response of a session. The `cmd` element runs its command with the session JSON on stdin and shows the first line it prints, so you can display anything.
 
 The tables below are written from ccbar's code by `python3 tools/docs.py`: option names are the keys of the [config file](commands.md#configuration), and the editor shows the label next to them. An element's config only needs the options that differ from the defaults.
@@ -40,6 +42,10 @@ The tables below are written from ccbar's code by `python3 tools/docs.py`: optio
 | [`duration`](#duration) | Duration | Session duration |
 | [`api_duration`](#api_duration) | API time | Time spent waiting for the API |
 | [`lines`](#lines) | Lines +/- | Lines added / removed |
+| [`tasks`](#tasks) | Tasks | Claude's task list: done / total, the task in progress |
+| [`activity`](#activity) | Activity | The tool Claude is running: ▸ Edit render.py |
+| [`subagents`](#subagents) | Subagents | Subagents at work |
+| [`compacts`](#compacts) | Compactions | Times the context was compacted |
 | [`dir`](#dir) | Folder | Current folder |
 | [`branch`](#branch) | Git branch | Current git branch |
 | [`git_status`](#git_status) | Git status | Changed files ●, ahead ↑ / behind ↓, stash ⚑ |
@@ -272,6 +278,50 @@ Its own defaults: `style` `dim`.
 | --- | --- | --- | --- |
 | `show_from` | Show from (0 = always) | a number | `0` |
 
+### tasks
+
+**Tasks**: Claude's task list: done / total, the task in progress.
+
+| Option | In the editor | Value | Default |
+| --- | --- | --- | --- |
+| `width` | Width (0 = none / full line) | a whole number | `0` |
+| `bar` | Bar style | one of: `blocks`, `pills`, `squares`, `line`, `dots`, `braille`, `ascii` | `pills` |
+| `current` | Task in progress | on / off | on |
+| `done` | Keep when all done | on / off | off |
+
+Its own defaults: `color` `auto`.
+
+### activity
+
+**Activity**: The tool Claude is running: ▸ Edit render.py.
+
+| Option | In the editor | Value | Default |
+| --- | --- | --- | --- |
+| `target` | What it works on | on / off | on |
+| `calls` | Number of calls | on / off | off |
+
+Its own defaults: `color` `claude`.
+
+### subagents
+
+**Subagents**: Subagents at work.
+
+| Option | In the editor | Value | Default |
+| --- | --- | --- | --- |
+| `descriptions` | What each one does | on / off | off |
+
+Its own defaults: `color` `purple`.
+
+### compacts
+
+**Compactions**: Times the context was compacted.
+
+| Option | In the editor | Value | Default |
+| --- | --- | --- | --- |
+| `since` | Time since the last one | on / off | off |
+
+Its own defaults: `style` `dim`.
+
 ### dir
 
 **Folder**: Current folder.
@@ -502,5 +552,9 @@ When a row is too wide for the terminal, ccbar makes its bars narrower, hides el
 | `pr` | `PR #42 ✓` → `#42 ✓` |
 | `quota_5h`, `quota_7d`, `spend` | without a bar or a percentage, the reset stays: `↻ Sun 01h` → `↻ Sun`, `(in 3d11h)` → `(3d11h)` |
 | `clock` | day and month names abbreviated, no seconds: `Saturday 10:09:23` → `Sat 10:09` |
+| `tasks` | `✓ 3/7 Running the tests` → `✓ 3/7` (its shorter form) → `3/7` |
+| `activity` | `▸ Edit render.py 128 calls` → `▸ Edit render.py` → `▸ Edit` (its shorter forms) → `Edit` |
+| `subagents` | `◇ 2 agents` → `◇2` |
+| `compacts` | `⟲ 1 compaction (25m ago)` → `⟲1` |
 
 The last resort then cuts elements with `…`, a column at a time from the widest. Names and words go first: a folder, a branch, a repository, a worktree or an agent in its middle (`narr…orms`: its start and its end tell it from the others), and a prefix longer than 3 columns before the value it names (`ses… $1.84`, not `session…`). Numbers (quotas, context, cost, durations…) are cut only when that is not enough, since a cut number reads as another (`5h 6…`), fixed texts after them, and separators, rules and ornaments never.
