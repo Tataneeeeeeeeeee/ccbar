@@ -37,7 +37,7 @@ Usage:
   ccbar doctor          find out why the status line does not show (or is slow)
                         (--time: what a render's time is made of, element by element)
   ccbar update          update ccbar (--check: only look · --ref TAG: install that version)
-  ccbar modules         list the available elements
+  ccbar modules         list the available elements, and your Python elements (py)
   ccbar completion SHELL  print the Tab completion for bash, zsh, fish or powershell (see docs/commands.md)
                         (powershell --install: add it to your PowerShell profile, --uninstall: take it out)
   ccbar path            print the config file path
@@ -77,7 +77,9 @@ PRESETS_DIR = os.path.join(CONF_DIR, "presets")
 TRUST_PATH = os.path.join(CONF_DIR, "trusted.json")  # project files allowed to run commands: path -> sha256
 HISTORY = os.path.join(CONF_DIR, "history.json")  # cost per day, last cost and trend points per session
 THEMES_DIR = os.path.join(CONF_DIR, "themes")  # your own themes, NAME.json
+PLUGINS_DIR = os.path.join(CONF_DIR, "elements")  # your own elements in Python, NAME.py (the py element)
 UPDATE_CHECK = os.path.join(CONF_DIR, "update-check.json")  # the update element's last check: when, what it found
+CMD_CACHE = os.path.join(CONF_DIR, "commands.json")  # what the cmd elements with a delay (every) printed, and when
 SYSTEM_CACHE = os.path.join(CONF_DIR, "system.json")  # what a command said of the battery or memory (macOS), cpu times
 PR_CHECKS = os.path.join(CONF_DIR, "pr-checks.json")  # the CI checks of the pull requests shown, and when they were read
 TRANSCRIPTS = os.path.join(CONF_DIR, "transcripts.json")  # how far each session's transcript was read, what it said
@@ -273,6 +275,7 @@ class German(English):
             "deleted": "gelöscht",
             "usage: ccbar export FILE": "Aufruf: ccbar export DATEI",
             "exported to": "exportiert nach",
+            "Your Python elements (py, Plugin: the name):": "Deine Python-Elemente (py, Plugin: der Name):",
 
             # src/ccbar/completion.py
             "no PowerShell found (pwsh, or powershell on Windows). Or add this line to your PowerShell profile by "
@@ -344,6 +347,9 @@ class German(English):
             "Date format (strftime, empty = auto)": "Datumsformat (strftime, leer = auto)",
             "Text": "Text",
             "Shell command": "Shell-Befehl",
+            "Run again after (s, 0 = each refresh)": "Erneut nach (s, 0 = bei jeder Aktualisierung)",
+            "Plugin (a file of ~/.config/ccbar/elements)": "Plugin (eine Datei in ~/.config/ccbar/elements)",
+            "Argument": "Argument",
             "Rule pattern": "Linienmuster",
             "Title in the rule": "Titel in der Linie",
             "Title position": "Titelposition",
@@ -456,9 +462,11 @@ class German(English):
             "{minutes} min ago": "vor {minutes} min",
             "{hours} h ago": "vor {hours} h",
             "{days} days ago": "vor {days} Tagen",
-            "{command}: it runs at each refresh; make it faster, or have it print a result it keeps in a file":
-                "{command}: dieser Befehl läuft bei jedem Refresh; mach ihn schneller, oder lass ihn ein in einer "
-                "Datei gespeichertes Ergebnis ausgeben",
+            "{command}: it takes long each time it runs; make it faster":
+                "{command}: braucht bei jedem Lauf lange; mach ihn schneller",
+            "{command}: it runs at each refresh; give it a delay (Run again after, every) or make it faster":
+                "{command}: läuft bei jeder Aktualisierung; gib ihm eine Pause (Erneut nach, every) oder mach ihn "
+                "schneller",
             "git status is slow in this repository: git config core.untrackedCache true and core.fsmonitor true speed "
             "it up, or show the branch alone":
                 "git status ist in diesem Repository langsam: git config core.untrackedCache true und core.fsmonitor "
@@ -517,6 +525,7 @@ class German(English):
             "theme '{theme}': ": "Theme „{theme}“: ",
             "{element}: its condition '{condition}' is ignored":
                 "{element}: seine Bedingung „{condition}“ wird ignoriert",
+            "{element} '{plugin}': it shows nothing": "{element} '{plugin}': zeigt nichts",
             "the layout is empty": "das Layout ist leer",
             "ccbar to add elements": "ccbar, um Elemente hinzuzufügen",
             "with sample data (no call from Claude Code yet)": "mit Beispieldaten (noch kein Aufruf von Claude Code)",
@@ -816,6 +825,7 @@ class German(English):
             # src/ccbar/editor/options.py
             "(empty)": "(leer)",
             "never": "nie",
+            "each refresh": "jede Aktualisierung",
             ("Frame", "short"): "Rahmen",
             "Join previous": "An vorigem",
             "Left margin": "Rand links",
@@ -832,6 +842,8 @@ class German(English):
             "Show from": "Zeigen ab",
             "Date format": "Datumsformat",
             "Command": "Befehl",
+            "Run again after": "Erneut nach",
+            "Plugin": "Plugin",
             "Pattern": "Muster",
             "Title": "Titel",
             "Symbol": "Symbol",
@@ -908,6 +920,13 @@ class German(English):
             "The text it shows.": "Der Text, den es zeigt.",
             "A shell command; it gets the session's JSON on stdin, its first line shows.":
                 "Ein Shell-Befehl; er bekommt das JSON der Sitzung auf stdin, seine erste Zeile wird gezeigt.",
+            "The name of a file of ~/.config/ccbar/elements, without .py; its render() says what shows.":
+                "Der Name einer Datei in ~/.config/ccbar/elements, ohne .py; ihr render() sagt, was erscheint.",
+            'A text given to render() as options["arg"]: one file, several uses.':
+                'Ein Text, den render() als options["arg"] bekommt: eine Datei, mehrere Verwendungen.',
+            "Keep its output this many seconds instead of running it at each refresh; 0: each refresh.":
+                "Seine Ausgabe so viele Sekunden behalten, statt ihn bei jeder Aktualisierung auszuführen; 0: jedes "
+                "Mal.",
             "The pattern the rule repeats.": "Das Muster, das die Linie wiederholt.",
             "A title inside the rule; empty: none.": "Ein Titel in der Linie; leer: keiner.",
             "Where the title sits in the rule.": "Wo der Titel in der Linie sitzt.",
@@ -1410,6 +1429,9 @@ class German(English):
             "Any fixed text": "Ein beliebiger fester Text",
             "Output of a shell command (gets the JSON on stdin)":
                 "Ausgabe eines Shell-Befehls (bekommt das JSON auf stdin)",
+            "Python": "Python",
+            "An element of your own: render() of ~/.config/ccbar/elements/NAME.py":
+                "Ein eigenes Element: render() aus ~/.config/ccbar/elements/NAME.py",
             "Spacer": "Abstand",
             "Blank of a given width": "Leerraum einer festen Breite",
             "Line break": "Zeilenumbruch",
@@ -1451,6 +1473,8 @@ class German(English):
             "subagents at work": "arbeitende Subagenten",
             "a compacted context": "ein verdichteter Kontext",
             "a battery": "ein Akku",
+            "a file of yours in ~/.config/ccbar/elements (Plugin: its name)":
+                "eine eigene Datei in ~/.config/ccbar/elements (Plugin: ihr Name)",
             "k tokens": "k Tokens",
             "lines": "Zeilen",
             "cannot read '{part}'": "„{part}“ nicht lesbar",
@@ -1471,6 +1495,12 @@ class German(English):
 
             # src/ccbar/helpers.py
             "d": "T",
+
+            # src/ccbar/plugins.py
+            "'{name}' is not a plugin name (letters, digits, - and _)":
+                "'{name}' ist kein Plugin-Name (Buchstaben, Ziffern, - und _)",
+            "no file {path}": "keine Datei {path}",
+            "{path} has no function render(session, options)": "{path} hat keine Funktion render(session, options)",
 
             # src/ccbar/presets.py
             "A line each for the session, the context, the spend and the two quotas":
@@ -1992,6 +2022,7 @@ class Spanish(English):
             "deleted": "borrado",
             "usage: ccbar export FILE": "uso: ccbar export ARCHIVO",
             "exported to": "exportado a",
+            "Your Python elements (py, Plugin: the name):": "Tus elementos en Python (py, Plugin: el nombre):",
 
             # src/ccbar/completion.py
             "no PowerShell found (pwsh, or powershell on Windows). Or add this line to your PowerShell profile by "
@@ -2061,6 +2092,9 @@ class Spanish(English):
             "Date format (strftime, empty = auto)": "Formato de fecha (strftime, vacío = auto)",
             "Text": "Texto",
             "Shell command": "Comando de shell",
+            "Run again after (s, 0 = each refresh)": "Volver a ejecutar tras (s, 0 = en cada refresco)",
+            "Plugin (a file of ~/.config/ccbar/elements)": "Plugin (un archivo de ~/.config/ccbar/elements)",
+            "Argument": "Argumento",
             "Rule pattern": "Patrón del divisor",
             "Title in the rule": "Título en el divisor",
             "Title position": "Posición del título",
@@ -2173,9 +2207,11 @@ class Spanish(English):
             "{minutes} min ago": "hace {minutes} min",
             "{hours} h ago": "hace {hours} h",
             "{days} days ago": "hace {days} días",
-            "{command}: it runs at each refresh; make it faster, or have it print a result it keeps in a file":
-                "{command}: este comando se ejecuta en cada refresco; hazlo más rápido, o que muestre un resultado "
-                "guardado en un archivo",
+            "{command}: it takes long each time it runs; make it faster":
+                "{command}: tarda en cada ejecución; hazlo más rápido",
+            "{command}: it runs at each refresh; give it a delay (Run again after, every) or make it faster":
+                "{command}: se ejecuta en cada refresco; dale una espera (Volver a ejecutar tras, every) o hazlo más "
+                "rápido",
             "git status is slow in this repository: git config core.untrackedCache true and core.fsmonitor true speed "
             "it up, or show the branch alone":
                 "git status es lento en este repositorio: git config core.untrackedCache true y core.fsmonitor true "
@@ -2232,6 +2268,7 @@ class Spanish(English):
             "ccbar themes lists them": "ccbar themes los lista",
             "theme '{theme}': ": "tema «{theme}»: ",
             "{element}: its condition '{condition}' is ignored": "{element}: su condición «{condition}» se ignora",
+            "{element} '{plugin}': it shows nothing": "{element} '{plugin}': no muestra nada",
             "the layout is empty": "el diseño está vacío",
             "ccbar to add elements": "ccbar para añadir elementos",
             "with sample data (no call from Claude Code yet)":
@@ -2533,6 +2570,7 @@ class Spanish(English):
             # src/ccbar/editor/options.py
             "(empty)": "(vacío)",
             "never": "nunca",
+            "each refresh": "cada refresco",
             ("Frame", "short"): "Marco",
             "Join previous": "Unir al anterior",
             "Left margin": "Margen izq.",
@@ -2549,6 +2587,8 @@ class Spanish(English):
             "Show from": "Mostrar desde",
             "Date format": "Formato de fecha",
             "Command": "Comando",
+            "Run again after": "Repetir tras",
+            "Plugin": "Plugin",
             "Pattern": "Patrón",
             "Title": "Título",
             "Symbol": "Símbolo",
@@ -2630,6 +2670,12 @@ class Spanish(English):
             "The text it shows.": "El texto que muestra.",
             "A shell command; it gets the session's JSON on stdin, its first line shows.":
                 "Un comando de shell; recibe el JSON de la sesión por stdin, y se muestra su primera línea.",
+            "The name of a file of ~/.config/ccbar/elements, without .py; its render() says what shows.":
+                "El nombre de un archivo de ~/.config/ccbar/elements, sin .py; su render() dice qué se muestra.",
+            'A text given to render() as options["arg"]: one file, several uses.':
+                'Un texto que render() recibe en options["arg"]: un archivo, varios usos.',
+            "Keep its output this many seconds instead of running it at each refresh; 0: each refresh.":
+                "Guardar su salida tantos segundos en lugar de ejecutarlo en cada refresco; 0: cada vez.",
             "The pattern the rule repeats.": "El patrón que repite el divisor.",
             "A title inside the rule; empty: none.": "Un título dentro del divisor; vacío: ninguno.",
             "Where the title sits in the rule.": "Dónde se coloca el título en el divisor.",
@@ -3126,6 +3172,9 @@ class Spanish(English):
             "Any fixed text": "Cualquier texto fijo",
             "Output of a shell command (gets the JSON on stdin)":
                 "Salida de un comando de shell (recibe el JSON por stdin)",
+            "Python": "Python",
+            "An element of your own: render() of ~/.config/ccbar/elements/NAME.py":
+                "Un elemento tuyo: render() de ~/.config/ccbar/elements/NOMBRE.py",
             "Spacer": "Espaciador",
             "Blank of a given width": "Un hueco del ancho que quieras",
             "Line break": "Salto de línea",
@@ -3167,6 +3216,8 @@ class Spanish(English):
             "subagents at work": "subagentes trabajando",
             "a compacted context": "un contexto compactado",
             "a battery": "una batería",
+            "a file of yours in ~/.config/ccbar/elements (Plugin: its name)":
+                "un archivo tuyo en ~/.config/ccbar/elements (Plugin: su nombre)",
             "k tokens": "k tokens",
             "lines": "líneas",
             "cannot read '{part}'": "no se puede leer «{part}»",
@@ -3187,6 +3238,12 @@ class Spanish(English):
 
             # src/ccbar/helpers.py
             "d": "d",
+
+            # src/ccbar/plugins.py
+            "'{name}' is not a plugin name (letters, digits, - and _)":
+                "'{name}' no es un nombre de plugin (letras, dígitos, - y _)",
+            "no file {path}": "no hay archivo {path}",
+            "{path} has no function render(session, options)": "{path} no tiene función render(session, options)",
 
             # src/ccbar/presets.py
             "A line each for the session, the context, the spend and the two quotas":
@@ -3709,6 +3766,7 @@ class French(English):
             "deleted": "supprimé",
             "usage: ccbar export FILE": "usage : ccbar export FICHIER",
             "exported to": "exporté dans",
+            "Your Python elements (py, Plugin: the name):": "Tes éléments en Python (py, Plugin : le nom) :",
 
             # src/ccbar/completion.py
             "no PowerShell found (pwsh, or powershell on Windows). Or add this line to your PowerShell profile by "
@@ -3778,6 +3836,9 @@ class French(English):
             "Date format (strftime, empty = auto)": "Format de date (strftime, vide = auto)",
             "Text": "Texte",
             "Shell command": "Commande shell",
+            "Run again after (s, 0 = each refresh)": "Relancer après (s, 0 = à chaque rafraîchissement)",
+            "Plugin (a file of ~/.config/ccbar/elements)": "Plugin (un fichier de ~/.config/ccbar/elements)",
+            "Argument": "Argument",
             "Rule pattern": "Motif du trait",
             "Title in the rule": "Titre dans le trait",
             "Title position": "Position du titre",
@@ -3892,9 +3953,11 @@ class French(English):
             "{minutes} min ago": "il y a {minutes} min",
             "{hours} h ago": "il y a {hours} h",
             "{days} days ago": "il y a {days} jours",
-            "{command}: it runs at each refresh; make it faster, or have it print a result it keeps in a file":
-                "{command} : cette commande tourne à chaque rafraîchissement ; rends-la plus rapide, ou fais-lui "
-                "afficher un résultat gardé dans un fichier",
+            "{command}: it takes long each time it runs; make it faster":
+                "{command} : il prend du temps à chaque lancement ; rends-le plus rapide",
+            "{command}: it runs at each refresh; give it a delay (Run again after, every) or make it faster":
+                "{command} : il tourne à chaque rafraîchissement ; donne-lui un délai (Relancer après, every) ou "
+                "rends-le plus rapide",
             "git status is slow in this repository: git config core.untrackedCache true and core.fsmonitor true speed "
             "it up, or show the branch alone":
                 "git status est lent dans ce dépôt : git config core.untrackedCache true et core.fsmonitor true "
@@ -3951,6 +4014,7 @@ class French(English):
             "ccbar themes lists them": "ccbar themes les liste",
             "theme '{theme}': ": "thème « {theme} » : ",
             "{element}: its condition '{condition}' is ignored": "{element} : sa condition « {condition} » est ignorée",
+            "{element} '{plugin}': it shows nothing": "{element} '{plugin}' : il n'affiche rien",
             "the layout is empty": "la disposition est vide",
             "ccbar to add elements": "ccbar pour ajouter des éléments",
             "with sample data (no call from Claude Code yet)":
@@ -4249,6 +4313,7 @@ class French(English):
             # src/ccbar/editor/options.py
             "(empty)": "(vide)",
             "never": "jamais",
+            "each refresh": "chaque rafraîchissement",
             ("Frame", "short"): "Cadre",
             "Join previous": "Lien au précédent",
             "Left margin": "Marge gauche",
@@ -4265,6 +4330,8 @@ class French(English):
             "Show from": "Afficher dès",
             "Date format": "Format de date",
             "Command": "Commande",
+            "Run again after": "Relancer après",
+            "Plugin": "Plugin",
             "Pattern": "Motif",
             "Title": "Titre",
             "Symbol": "Symbole",
@@ -4344,6 +4411,13 @@ class French(English):
             "The text it shows.": "Le texte qu'il affiche.",
             "A shell command; it gets the session's JSON on stdin, its first line shows.":
                 "Une commande shell ; elle reçoit le JSON de la session sur stdin, sa première ligne s'affiche.",
+            "The name of a file of ~/.config/ccbar/elements, without .py; its render() says what shows.":
+                "Le nom d'un fichier de ~/.config/ccbar/elements, sans .py ; son render() dit ce qui s'affiche.",
+            'A text given to render() as options["arg"]: one file, several uses.':
+                'Un texte donné à render() dans options["arg"] : un fichier, plusieurs usages.',
+            "Keep its output this many seconds instead of running it at each refresh; 0: each refresh.":
+                "Garder sa sortie autant de secondes au lieu de la lancer à chaque rafraîchissement ; 0 : à chaque "
+                "fois.",
             "The pattern the rule repeats.": "Le motif que le trait répète.",
             "A title inside the rule; empty: none.": "Un titre dans le trait ; vide : aucun.",
             "Where the title sits in the rule.": "Où le titre se place dans le trait.",
@@ -4851,6 +4925,9 @@ class French(English):
             "Any fixed text": "Un texte fixe de ton choix",
             "Output of a shell command (gets the JSON on stdin)":
                 "Sortie d'une commande shell (reçoit le JSON sur stdin)",
+            "Python": "Python",
+            "An element of your own: render() of ~/.config/ccbar/elements/NAME.py":
+                "Un élément à toi : render() de ~/.config/ccbar/elements/NOM.py",
             "Spacer": "Espace",
             "Blank of a given width": "Un blanc de la largeur voulue",
             "Line break": "Saut de ligne",
@@ -4890,6 +4967,8 @@ class French(English):
             "subagents at work": "des sous-agents au travail",
             "a compacted context": "un contexte compacté",
             "a battery": "une batterie",
+            "a file of yours in ~/.config/ccbar/elements (Plugin: its name)":
+                "un fichier à toi dans ~/.config/ccbar/elements (Plugin : son nom)",
             "k tokens": "k tokens",
             "lines": "lignes",
             "cannot read '{part}'": "illisible : « {part} »",
@@ -4910,6 +4989,12 @@ class French(English):
 
             # src/ccbar/helpers.py
             "d": "j",
+
+            # src/ccbar/plugins.py
+            "'{name}' is not a plugin name (letters, digits, - and _)":
+                "'{name}' n'est pas un nom de plugin (lettres, chiffres, - et _)",
+            "no file {path}": "pas de fichier {path}",
+            "{path} has no function render(session, options)": "{path} n'a pas de fonction render(session, options)",
 
             # src/ccbar/presets.py
             "A line each for the session, the context, the spend and the two quotas":
@@ -7398,6 +7483,95 @@ def memory():
     return parse_meminfo(_read_file("/proc/meminfo"))
 
 
+# --------------------------------------------------------------------------- src/ccbar/plugins.py
+# Elements of your own, written in Python: the py element runs ~/.config/ccbar/elements/NAME.py.
+#
+# Such a file defines a function, render(session, options), that returns what the element shows:
+#
+#     def render(session, options):
+#         # session: the JSON Claude Code sent (a dict); options: {"arg": the element's Argument option,
+#         # "compact": 0, then 1 when the row is too narrow, "sample": True in a preview with sample data,
+#         # "now": the time of the render, in seconds}
+#         return "text"                                # or a list of parts: [("text", "green"), (" x", None, "dim")]
+#
+# Its code runs in ccbar's own process, at each render: no shell to start, so it costs less than a cmd element, but
+# it must be quick, and it is yours, as a command is: a layout from elsewhere (a project's .ccbar.json not trusted,
+# the gallery, a preview) never runs it. A file that is missing, cannot be compiled or fails shows nothing; ccbar
+# doctor says why.
+
+
+PLUGIN_NAME = re.compile(r"[A-Za-z0-9_-]{1,64}")
+_plugins = {}  # path -> (mtime, size, render function or the error), in this process
+PLUGIN_TEXT = re.compile(r"[\x00-\x1f\x7f-\x9f]")
+
+
+def plugin_path(name):
+    return os.path.join(PLUGINS_DIR, f"{name}.py")
+
+
+def load_plugin(name):
+    """The render function of plugin `name`. Raises ValueError with what is wrong."""
+    if not isinstance(name, str) or not PLUGIN_NAME.fullmatch(name):
+        raise ValueError(_("'{name}' is not a plugin name (letters, digits, - and _)", name=name))
+    path = plugin_path(name)
+    try:
+        st = os.stat(path)
+    except OSError:
+        raise ValueError(_("no file {path}", path=path))
+    hit = _plugins.get(path)
+    if hit and hit[:2] == (st.st_mtime_ns, st.st_size):
+        if isinstance(hit[2], ValueError):
+            raise hit[2]
+        return hit[2]
+    try:
+        with open(path, encoding="utf-8") as f:
+            code = compile(f.read(), path, "exec")
+        space = {"__name__": f"ccbar_element_{name}", "__file__": path}
+        exec(code, space)
+        fn = space.get("render")
+        if not callable(fn):
+            raise ValueError(_("{path} has no function render(session, options)", path=path))
+    except ValueError as e:
+        _plugins[path] = (st.st_mtime_ns, st.st_size, e)
+        raise
+    except Exception as e:  # a syntax error, an import that fails...
+        err = ValueError(f"{path}: {type(e).__name__}: {e}")
+        _plugins[path] = (st.st_mtime_ns, st.st_size, err)
+        raise err
+    _plugins[path] = (st.st_mtime_ns, st.st_size, fn)
+    return fn
+
+
+def plugin_parts(value):
+    """[(text, color, style)] of what a plugin returned: a text, or a list of (text[, color[, style]]); None for
+    anything else. Control characters are dropped: a part is text, not a way to move the cursor."""
+    if value is None or value == "":
+        return None
+    if isinstance(value, str):
+        value = [(value,)]
+    if not isinstance(value, (list, tuple)):
+        return None
+    out = []
+    for part in value:
+        if isinstance(part, str):
+            part = (part,)
+        if not isinstance(part, (list, tuple)) or not part or not isinstance(part[0], str):
+            return None
+        text = PLUGIN_TEXT.sub("", part[0])
+        color = part[1] if len(part) > 1 and isinstance(part[1], str) else None
+        style = part[2] if len(part) > 2 and part[2] in ("bold", "dim") else ""
+        if text:
+            out.append((text, color, style))
+    return out or None
+
+
+def list_plugins():
+    try:
+        return sorted(f[:-3] for f in os.listdir(PLUGINS_DIR) if f.endswith(".py") and PLUGIN_NAME.fullmatch(f[:-3]))
+    except OSError:
+        return []
+
+
 # --------------------------------------------------------------------------- src/ccbar/alerts.py
 # Desktop notifications when a quota reaches the alert level, a budget is passed, a quota or the context will run
 # out soon at the current pace, or a quota that was nearly used up is available again.
@@ -8332,16 +8506,73 @@ def m_deco(c, o):
 
 
 def m_cmd(c, o):
-    import subprocess
     cmd = o.get("command")
     if not cmd:
         return None
     try:
-        r = subprocess.run(cmd, shell=True, input=c.raw, capture_output=True, text=True, timeout=1.5)
+        every = max(0.0, float(o.get("every") or 0))
+    except (TypeError, ValueError):
+        every = 0.0
+    if not every:
+        return run_command(cmd, c.raw)
+    key = f"{cmd}\0{_current_dir(c) or ''}"  # the same command in another project may say something else
+    known = read_command_cache()
+    hit = known.get(key)
+    if isinstance(hit, list) and len(hit) == 2 and isinstance(hit[0], (int, float)) and 0 <= c.now - hit[0] < every:
+        return hit[1]
+    out = run_command(cmd, c.raw)
+    known.pop(key, None)
+    known[key] = [c.now, out]
+    write_command_cache(dict(list(known.items())[-30:]))
+    return out
+
+
+def m_py(c, o):
+    """An element of your own, in Python: what render(session, options) of its file returns."""
+    try:
+        fn = load_plugin(o.get("plugin"))
+        value = fn(c.d, {"arg": str(o.get("arg") or ""), "compact": compact(o), "sample": c.sample, "now": c.now})
+    except Exception:  # missing, broken or failing: nothing shown, ccbar doctor says why
+        return None
+    parts = plugin_parts(value)
+    if not parts:
+        return None
+    return [seg(text, color or c.color(o["color"]), style or o["style"]) for text, color, style in parts]
+
+
+def run_command(cmd, raw):
+    """The first line a shell command prints, with the session's JSON on its stdin; None if it prints nothing,
+    fails to start or takes more than 1.5 s."""
+    import subprocess
+    try:
+        r = subprocess.run(cmd, shell=True, input=raw, capture_output=True, text=True, timeout=1.5)
     except Exception:
         return None
     lines = (r.stdout or "").strip().splitlines()
     return lines[0] if lines else None
+
+
+def read_command_cache():
+    try:
+        with open(CMD_CACHE, encoding="utf-8") as f:
+            known = json.load(f)
+    except (OSError, ValueError):
+        return {}
+    return known if isinstance(known, dict) else {}
+
+
+def write_command_cache(known):
+    tmp = f"{CMD_CACHE}.tmp{os.getpid()}"
+    try:
+        os.makedirs(os.path.dirname(CMD_CACHE), exist_ok=True)
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(known, f, ensure_ascii=False)
+        os.replace(tmp, CMD_CACHE)
+    except OSError:
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
 
 
 def m_update(c, o):
@@ -8545,7 +8776,9 @@ MODULES = {
                    text="✻", color="claude"),
     "cmd": module(_("Command"),
                   _("Output of a shell command (gets the JSON on stdin)"),
-                  m_cmd, ["command"], command="date +%A"),
+                  m_cmd, ["command", "every"], command="date +%A", every=0),
+    "py": module(_("Python"), _("An element of your own: render() of ~/.config/ccbar/elements/NAME.py"),
+                 m_py, ["plugin", "arg"], compact=levels(1), plugin="", arg=""),
     # layout & decoration
     "spacer": module(_("Spacer"), _("Blank of a given width"), m_spacer,
                      ["width"], width=4, join="none"),
@@ -8582,7 +8815,7 @@ CATEGORIES = [
     (_("Claude at work"), ["tasks", "activity", "subagents", "compacts"]),
     (_("Limits"), ["quota_5h", "quota_7d", "spend"]),
     (_("This machine"), ["battery", "cpu", "memory"]),
-    (_("Text & layout"), ["text", "cmd", "spacer", "newline", "rule", "sep", "deco"]),
+    (_("Text & layout"), ["text", "cmd", "py", "spacer", "newline", "rule", "sep", "deco"]),
 ]
 
 # What an element needs to show anything, for the add dialog (the others always show)
@@ -8608,6 +8841,7 @@ NEEDS = {
     "subagents": _("subagents at work"),
     "compacts": _("a compacted context"),
     "battery": _("a battery"),
+    "py": _("a file of yours in ~/.config/ccbar/elements (Plugin: its name)"),
 }
 
 # The value of an element, for its "show from" condition: (function of the context, unit)
@@ -8826,6 +9060,9 @@ OPTS = {
     "format": (_("Date format (strftime, empty = auto)"), "text", None),
     "text": (_("Text"), "text", None),
     "command": (_("Shell command"), "text", None),
+    "every": (_("Run again after (s, 0 = each refresh)"), "num", None),
+    "plugin": (_("Plugin (a file of ~/.config/ccbar/elements)"), "text", None),
+    "arg": (_("Argument"), "text", None),
     "char": (_("Rule pattern"), "choice", list(RULE_CHARS)),
     "title": (_("Title in the rule"), "text", None),
     "title_pos": (_("Title position"), "choice", ZONES),
@@ -9152,7 +9389,7 @@ def check_layout(layout, source):
 
 
 def layout_commands(layout):
-    """Shell commands a layout would run (cmd elements)."""
+    """Shell commands a layout would run (cmd elements), and the Python elements it would run (py)."""
     out = []
     for line in layout.get("lines", []):
         zones = line if isinstance(line, dict) else {"left": line}
@@ -9160,6 +9397,8 @@ def layout_commands(layout):
             for item in zones.get(zone, []) if isinstance(zones.get(zone), list) else []:
                 if isinstance(item, dict) and item.get("type") == "cmd":
                     out.append(str(item.get("command") or MODULES["cmd"]["defaults"]["command"]))
+                elif isinstance(item, dict) and item.get("type") == "py":  # code of yours, run as a command is
+                    out.append(f"python: {item.get('plugin') or ''}")
     return out
 
 
@@ -10344,6 +10583,11 @@ def cmd_export(args):
 def cmd_modules():
     for key, m in MODULES.items():
         print(f"  \033[1m{key:<13}\033[0m {m['name']:<16} \033[2m{m['desc']}\033[0m")
+    mine = list_plugins()
+    if mine:
+        print("\n" + _("Your Python elements (py, Plugin: the name):"))
+        for name in mine:
+            print(f"  \033[1m{name}\033[0m  \033[2m{plugin_path(name)}\033[0m")
 
 
 # --------------------------------------------------------------------------- src/ccbar/update.py
@@ -11814,8 +12058,8 @@ def fetch_layout(ref, timeout=20):
 
 
 def without_commands(layout, label="‹cmd›"):
-    """Copy of a layout whose cmd elements are shown as text instead of being run, in a line of the old format (a
-    plain list, its left zone) too."""
+    """Copy of a layout whose cmd and py elements are shown as text instead of being run, in a line of the old format
+    (a plain list, its left zone) too."""
     import copy
     layout = copy.deepcopy(layout)
     lines = layout.get("lines")
@@ -11824,8 +12068,9 @@ def without_commands(layout, label="‹cmd›"):
         for zone in ZONES:
             items = zones.get(zone)
             for k, item in enumerate(items if isinstance(items, list) else []):
-                if isinstance(item, dict) and item.get("type") == "cmd":
-                    items[k] = {"type": "text", "text": label, "style": "dim"}
+                if isinstance(item, dict) and item.get("type") in ("cmd", "py"):
+                    shown = label.replace("cmd", "py") if item["type"] == "py" else label
+                    items[k] = {"type": "text", "text": shown, "style": "dim"}
     return layout
 
 
@@ -13274,6 +13519,8 @@ def fmt_value(key, kind, value):
         return _("never")
     if kind == "num" and key in ("warn_at", "crit_at"):
         return _("off") if not value else fmt_num(value)
+    if key == "every":
+        return _("each refresh") if not value else f"{fmt_num(value)} s"
     if kind == "num" and key.startswith("budget_"):
         return _("none") if not value else "$" + fmt_num(value)
     if kind == "num":
@@ -13313,7 +13560,8 @@ OPT_SHORT = {
     "points": _("Points"), "show_value": _("Current value"),
     "how": _("Show the command"), "period_name": _("Period name"),
     "show_from": _("Show from"), "format": _("Date format"),
-    "command": _("Command"), "char": _("Pattern"), "title": _("Title"),
+    "command": _("Command"), "every": _("Run again after"), "plugin": _("Plugin"),
+    "char": _("Pattern"), "title": _("Title"),
     "title_pos": _("Title position"), "title_color": _("Title color"),
     "symbol": _("Symbol"), "sync": _("Ahead / behind"),
     "from_project": _("From the project"), "amount": _("Amount"),
@@ -13370,6 +13618,9 @@ OPT_HELP = {
     "format": _("A strftime format like %H:%M or %a %d; empty picks one."),
     "text": _("The text it shows."),
     "command": _("A shell command; it gets the session's JSON on stdin, its first line shows."),
+    "plugin": _("The name of a file of ~/.config/ccbar/elements, without .py; its render() says what shows."),
+    "arg": _("A text given to render() as options[\"arg\"]: one file, several uses."),
+    "every": _("Keep its output this many seconds instead of running it at each refresh; 0: each refresh."),
     "char": _("The pattern the rule repeats."),
     "title": _("A title inside the rule; empty: none."),
     "title_pos": _("Where the title sits in the rule."),
@@ -18465,8 +18716,10 @@ def slow_hint(item):
     """What to do about an element that slows the status line down."""
     kind = item.get("type")
     if kind == "cmd":
-        return _("{command}: it runs at each refresh; make it faster, or have it print a result it keeps in a "
-                 "file", command=item.get("command", ""))
+        if item.get("every"):
+            return _("{command}: it takes long each time it runs; make it faster", command=item.get("command", ""))
+        return _("{command}: it runs at each refresh; give it a delay (Run again after, every) or make it faster",
+                 command=item.get("command", ""))
     if kind == "git_status":
         return _("git status is slow in this repository: git config core.untrackedCache true and "
                  "core.fsmonitor true speed it up, or show the branch alone")
@@ -18627,6 +18880,12 @@ def doctor_checks(folder=None):
         except ValueError as e:
             add("warn", _("{element}: its condition '{condition}' is ignored",
                           element=item_name(it), condition=it["when"]), str(e))
+    for it in (it for line in cfg["lines"] for z in ZONES for it in line[z] if it.get("type") == "py"):
+        try:
+            load_plugin(it.get("plugin"))
+        except ValueError as e:
+            add("warn", _("{element} '{plugin}': it shows nothing", element=item_name(it),
+                          plugin=it.get("plugin") or ""), str(e))
     if not any(line[z] for line in cfg["lines"] for z in ZONES):
         add("fail", _("the layout is empty"), _("ccbar to add elements"))
 

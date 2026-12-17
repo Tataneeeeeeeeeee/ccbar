@@ -181,6 +181,9 @@ COMMANDS = {
     "load gallery, commands": (["load", "gallery/risky"],),
     "delete": (["delete", "mine"],),
     "export": (["export", "layout.json"],),
+    "modules, a Python element": (["modules"], text_file("x.py", "")),
+    "doctor, a Python element": (["doctor"], write(lambda m: m.CONF_PATH, {"lines": [{"left": [
+        {"type": "py", "plugin": "nowhere"}]}]})),
     "themes": (["themes"],),
     "theme new": (["theme", "new", "brume", "nord"],),
     "theme add": (["theme", "add", "theme.json", "rouille"],),

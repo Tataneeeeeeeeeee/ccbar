@@ -1,6 +1,7 @@
 """The elements (modules) of a status line, their options, and the conditions to show them."""
 
 import datetime
+import json
 import os
 import re
 
@@ -8,7 +9,8 @@ from . import __version__
 from .helpers import (bar, fmt_duration, fmt_duration_short, fmt_remaining, fmt_tokens, fmt_tokens_short, get,
                       git_branch, git_status, join_spaced, model_forms, text_width)
 from .i18n import _, _n, fmt_date
-from .paths import HOME, REPO, SELF
+from .paths import CMD_CACHE, HOME, REPO, SELF
+from .plugins import load_plugin, plugin_parts
 from .settings import managed_by
 from .style import RULE_CHARS, SEP_CHARS, seg
 from .system import battery, cpu, memory
@@ -559,16 +561,73 @@ def m_deco(c, o):
 
 
 def m_cmd(c, o):
-    import subprocess
     cmd = o.get("command")
     if not cmd:
         return None
     try:
-        r = subprocess.run(cmd, shell=True, input=c.raw, capture_output=True, text=True, timeout=1.5)
+        every = max(0.0, float(o.get("every") or 0))
+    except (TypeError, ValueError):
+        every = 0.0
+    if not every:
+        return run_command(cmd, c.raw)
+    key = f"{cmd}\0{_current_dir(c) or ''}"  # the same command in another project may say something else
+    known = read_command_cache()
+    hit = known.get(key)
+    if isinstance(hit, list) and len(hit) == 2 and isinstance(hit[0], (int, float)) and 0 <= c.now - hit[0] < every:
+        return hit[1]
+    out = run_command(cmd, c.raw)
+    known.pop(key, None)
+    known[key] = [c.now, out]
+    write_command_cache(dict(list(known.items())[-30:]))
+    return out
+
+
+def m_py(c, o):
+    """An element of your own, in Python: what render(session, options) of its file returns."""
+    try:
+        fn = load_plugin(o.get("plugin"))
+        value = fn(c.d, {"arg": str(o.get("arg") or ""), "compact": compact(o), "sample": c.sample, "now": c.now})
+    except Exception:  # missing, broken or failing: nothing shown, ccbar doctor says why
+        return None
+    parts = plugin_parts(value)
+    if not parts:
+        return None
+    return [seg(text, color or c.color(o["color"]), style or o["style"]) for text, color, style in parts]
+
+
+def run_command(cmd, raw):
+    """The first line a shell command prints, with the session's JSON on its stdin; None if it prints nothing,
+    fails to start or takes more than 1.5 s."""
+    import subprocess
+    try:
+        r = subprocess.run(cmd, shell=True, input=raw, capture_output=True, text=True, timeout=1.5)
     except Exception:
         return None
     lines = (r.stdout or "").strip().splitlines()
     return lines[0] if lines else None
+
+
+def read_command_cache():
+    try:
+        with open(CMD_CACHE, encoding="utf-8") as f:
+            known = json.load(f)
+    except (OSError, ValueError):
+        return {}
+    return known if isinstance(known, dict) else {}
+
+
+def write_command_cache(known):
+    tmp = f"{CMD_CACHE}.tmp{os.getpid()}"
+    try:
+        os.makedirs(os.path.dirname(CMD_CACHE), exist_ok=True)
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(known, f, ensure_ascii=False)
+        os.replace(tmp, CMD_CACHE)
+    except OSError:
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
 
 
 def m_update(c, o):
@@ -772,7 +831,9 @@ MODULES = {
                    text="✻", color="claude"),
     "cmd": module(_("Command"),
                   _("Output of a shell command (gets the JSON on stdin)"),
-                  m_cmd, ["command"], command="date +%A"),
+                  m_cmd, ["command", "every"], command="date +%A", every=0),
+    "py": module(_("Python"), _("An element of your own: render() of ~/.config/ccbar/elements/NAME.py"),
+                 m_py, ["plugin", "arg"], compact=levels(1), plugin="", arg=""),
     # layout & decoration
     "spacer": module(_("Spacer"), _("Blank of a given width"), m_spacer,
                      ["width"], width=4, join="none"),
@@ -809,7 +870,7 @@ CATEGORIES = [
     (_("Claude at work"), ["tasks", "activity", "subagents", "compacts"]),
     (_("Limits"), ["quota_5h", "quota_7d", "spend"]),
     (_("This machine"), ["battery", "cpu", "memory"]),
-    (_("Text & layout"), ["text", "cmd", "spacer", "newline", "rule", "sep", "deco"]),
+    (_("Text & layout"), ["text", "cmd", "py", "spacer", "newline", "rule", "sep", "deco"]),
 ]
 
 # What an element needs to show anything, for the add dialog (the others always show)
@@ -835,6 +896,7 @@ NEEDS = {
     "subagents": _("subagents at work"),
     "compacts": _("a compacted context"),
     "battery": _("a battery"),
+    "py": _("a file of yours in ~/.config/ccbar/elements (Plugin: its name)"),
 }
 
 # The value of an element, for its "show from" condition: (function of the context, unit)

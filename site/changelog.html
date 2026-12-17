@@ -114,6 +114,14 @@ red under 15% and yellow under 30%), <strong>Processor</strong> (<code>cpu</code
 share of time busy since the last refresh) and <strong>Memory</strong> (<code>memory</code>), in a new category, <strong>This machine</strong>. Read
 without a command on Linux and Windows; on macOS from <code>pmset</code> and <code>vm_stat</code>, kept a minute. The processor and
 the memory are values for <strong>Show from</strong> and the yellow and red thresholds.</li>
+<li><strong>A delay for the <code>cmd</code> element</strong>: <strong>Run again after</strong> (<code>every</code>, in seconds) keeps what the command printed that
+long, per folder (<code>~/.config/ccbar/commands.json</code>), instead of running it at each refresh. <code>ccbar doctor</code>
+suggests it for a slow command.</li>
+<li><strong>Elements of your own in Python</strong>: the <strong>Python</strong> element (<code>py</code>) runs <code>render(session, options)</code> of
+<code>~/.config/ccbar/elements/NAME.py</code> (its <strong>Plugin</strong> option names the file, <strong>Argument</strong> gives it a text) and shows
+the text or the colored parts it returns. It runs in ccbar&#x27;s process, without a shell; a layout you did not
+write never runs it, as it never runs a command (<code>‹py›</code>, <code>ccbar trust</code>); <code>ccbar doctor</code> says why one shows
+nothing, and <code>ccbar modules</code> lists your files.</li>
 </ul>
 <h2 id="280---2026-12-14"><a href="https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.7.0...v2.8.0" rel="noopener">2.8.0</a> - 2026-12-14<a class="hash" href="#280---2026-12-14" aria-label="Link to this section">#</a></h2>
 <p><code>ccbar theme import</code> makes a theme of your terminal&#x27;s color scheme (Alacritty, Kitty, iTerm2, base16, Windows

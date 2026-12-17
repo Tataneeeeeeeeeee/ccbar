@@ -35,7 +35,7 @@ Usage:
   ccbar doctor          find out why the status line does not show (or is slow)
                         (--time: what a render's time is made of, element by element)
   ccbar update          update ccbar (--check: only look · --ref TAG: install that version)
-  ccbar modules         list the available elements
+  ccbar modules         list the available elements, and your Python elements (py)
   ccbar completion SHELL  print the Tab completion for bash, zsh, fish or powershell (see docs/commands.md)
                         (powershell --install: add it to your PowerShell profile, --uninstall: take it out)
   ccbar path            print the config file path

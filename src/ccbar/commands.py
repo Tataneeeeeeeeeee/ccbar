@@ -10,6 +10,7 @@ from .completion import uninstall_powershell_completion
 from .config import load_config, pruned, write_json
 from .elements import MODULES
 from .gallery import is_remote
+from .plugins import list_plugins, plugin_path
 from .i18n import _, set_time_locale
 from .paths import CONF_DIR, CONF_PATH, LAST_COLUMNS, LAST_INPUT, PRESETS_DIR, SETTINGS, THEMES_DIR
 from .presets import (apply_layout, autosave, check_preset_name, delete_preset, layout_commands, layout_of,
@@ -266,3 +267,8 @@ def cmd_export(args):
 def cmd_modules():
     for key, m in MODULES.items():
         print(f"  \033[1m{key:<13}\033[0m {m['name']:<16} \033[2m{m['desc']}\033[0m")
+    mine = list_plugins()
+    if mine:
+        print("\n" + _("Your Python elements (py, Plugin: the name):"))
+        for name in mine:
+            print(f"  \033[1m{name}\033[0m  \033[2m{plugin_path(name)}\033[0m")

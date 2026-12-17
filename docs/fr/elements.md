@@ -1,4 +1,4 @@
-<!-- translated from docs/elements.md: source edd76b51a3da -->
+<!-- translated from docs/elements.md: source 84146e92405c -->
 [ccbar](../../README.fr.md) · [Docs](README.md) · [English](../elements.md)
 
 # Éléments
@@ -19,7 +19,7 @@ Une partie de ce qu'envoie Claude Code ne s'affiche que si tu le demandes. L'él
 
 **La machine** : l'élément Batterie affiche le niveau de la batterie (`bat 76%`, `↑` pendant qu'elle charge ; **Seulement sur batterie**, `unplugged`, le masque quand l'ordinateur est branché), en rouge sous 15 % et en jaune sous 30 %. L'élément Processeur affiche sa charge (`cpu 23%` : le load average de la dernière minute sur le nombre de processeurs sous Linux et macOS, la part de temps occupé depuis le dernier rafraîchissement sous Windows), l'élément Mémoire la mémoire utilisée (`mém 58%`) ; les deux passent au jaune et au rouge aux seuils habituels et peuvent afficher une barre. Ils lisent le système sans commande sous Linux (`/sys`, `/proc`) et Windows ; sous macOS, la batterie et la mémoire viennent de `pmset` et `vm_stat`, gardées une minute. Chacun se masque là où il n'y a rien à lire (pas de batterie sur un ordinateur de bureau).
 
-Les quotas et la dépense n'apparaissent que pour les abonnés claude.ai (ou derrière une gateway avec une limite de dépense), après la première réponse d'une session. L'élément `cmd` lance sa commande avec le JSON de la session sur stdin et affiche la première ligne qu'elle écrit, donc tu peux afficher n'importe quoi.
+Les quotas et la dépense n'apparaissent que pour les abonnés claude.ai (ou derrière une gateway avec une limite de dépense), après la première réponse d'une session. L'élément `cmd` lance sa commande avec le JSON de la session sur stdin et affiche la première ligne qu'elle écrit, donc tu peux afficher n'importe quoi Il la lance à chaque rafraîchissement, sauf si tu lui donnes un délai, **Relancer après** (`every`, en secondes) : il garde alors ce que la commande a écrit aussi longtemps, pour chaque dossier, dans `~/.config/ccbar/commands.json`, et les rafraîchissements entre les deux l'affichent sans rien lancer. Et l'élément `py` affiche un élément à toi écrit en Python, [plus bas](#tes-propres-éléments-en-python).
 
 Les tableaux ci-dessous sont écrits à partir du code de ccbar par `python3 tools/docs.py`, avec les noms et les libellés que l'éditeur affiche en français : les noms d'options sont les clés du [fichier de config](commands.md#configuration), et l'éditeur affiche le libellé à côté. La config d'un élément n'a besoin que des options qui diffèrent des valeurs par défaut.
 
@@ -67,6 +67,7 @@ Les tableaux ci-dessous sont écrits à partir du code de ccbar par `python3 too
 | [`clock`](#clock) | Heure | Heure actuelle |
 | [`text`](#text) | Texte libre | Un texte fixe de ton choix |
 | [`cmd`](#cmd) | Commande | Sortie d'une commande shell (reçoit le JSON sur stdin) |
+| [`py`](#py) | Python | Un élément à toi : render() de ~/.config/ccbar/elements/NOM.py |
 | [`spacer`](#spacer) | Espace | Un blanc de la largeur voulue |
 | [`newline`](#newline) | Saut de ligne | Coupe la ligne ici · seul ou doublé : ligne vide |
 | [`rule`](#rule) | Trait | Ligne horizontale ─── qui remplit la largeur, titre possible |
@@ -525,6 +526,16 @@ Ses valeurs par défaut : `color` `claude`.
 | Option | Dans l'éditeur | Valeur | Par défaut |
 | --- | --- | --- | --- |
 | `command` | Commande shell | du texte | `date +%A` |
+| `every` | Relancer après (s, 0 = à chaque rafraîchissement) | un nombre | `0` |
+
+### py
+
+**Python** : Un élément à toi : render() de ~/.config/ccbar/elements/NOM.py.
+
+| Option | Dans l'éditeur | Valeur | Par défaut |
+| --- | --- | --- | --- |
+| `plugin` | Plugin (un fichier de ~/.config/ccbar/elements) | du texte | vide |
+| `arg` | Argument | du texte | vide |
 
 ### spacer
 
@@ -613,5 +624,35 @@ Quand une rangée est trop large pour le terminal, ccbar rétrécit ses barres, 
 | `subagents` | `◇ 2 agents` → `◇2` |
 | `compacts` | `⟲ 1 compaction (il y a 25m)` → `⟲1` |
 | `battery` | `bat 50% ↑` → `bat 50%↑` |
+| `py` | ce que son `render()` renvoie quand `options["compact"]` vaut 1 |
 
 En dernier recours, les éléments sont coupés avec `…`, une colonne à la fois en partant du plus large. Les noms et les mots d'abord : un dossier, une branche, un dépôt, un worktree ou un agent en son milieu (`narr…orms` : son début et sa fin le distinguent des autres), et un préfixe de plus de 3 colonnes avant la valeur qu'il nomme (`ses… $1.84`, pas `session…`). Les nombres (quotas, contexte, coût, durées…) ne sont coupés que si ça ne suffit pas, car un nombre coupé se lit comme un autre (`5h 6…`), les textes fixes après eux, et jamais les séparateurs, les traits ni les ornements.
+
+## Tes propres éléments en Python
+
+Quand aucun élément n'affiche ce que tu veux, écris-en un : un fichier Python dans `~/.config/ccbar/elements/`, disons `meteo.py`, avec une fonction `render(session, options)`. Ajoute ensuite l'élément **Python** (`py`) dans l'éditeur et donne à son option **Plugin** le nom du fichier sans `.py` (`meteo`) ; `ccbar modules` liste tes fichiers.
+
+```python
+# ~/.config/ccbar/elements/tickets.py
+import os
+
+def render(session, options):
+    # session : le JSON envoyé par Claude Code (un dict : model, workspace, cost...)
+    # options : {"arg": l'option Argument de l'élément, "compact": 0, ou 1 sur une ligne étroite,
+    #            "sample": True dans un aperçu avec les données d'exemple, "now": l'heure, en secondes}
+    folder = session.get("workspace", {}).get("current_dir") or "."
+    try:
+        with open(os.path.join(folder, "TODO")) as f:
+            n = sum(1 for line in f if line.strip())
+    except OSError:
+        return None                          # rien à afficher : l'élément se masque
+    if options["compact"]:
+        return f"☐{n}"
+    return [("todo ", None, "dim"), (str(n), "yellow" if n else "green", "bold")]
+```
+
+Elle renvoie un texte, ou une liste de morceaux, chacun `(texte, couleur, style)` avec la couleur et le style facultatifs : une couleur est un des noms de ccbar (`yellow`, `claude`…) ou `#rrggbb`, le style `bold` ou `dim` ; un morceau sans les siens prend ceux de l'élément. `None` ou un texte vide masque l'élément. L'option **Argument** (`arg`) est un texte que la fonction reçoit dans `options["arg"]`, pour qu'un fichier serve à plusieurs éléments.
+
+- **Il tourne dans le processus de ccbar**, à chaque rendu : aucun shell ne démarre, donc il coûte moins qu'un élément `cmd`, mais il doit être rapide (Claude Code attend la status line), et tout ce qu'il importe est chargé à chaque rafraîchissement. `ccbar doctor --time` montre ce qu'il coûte.
+- **C'est ton code**, comme une commande : une disposition que tu n'as pas écrite (le `.ccbar.json` d'un projet que tu n'as pas approuvé, un preset de la galerie, l'aperçu d'une disposition téléchargée) ne le lance jamais, et affiche `‹py›` à sa place ; `ccbar trust` l'autorise comme il autorise les commandes d'un projet.
+- **Quand ça se passe mal**, un fichier absent, qui ne compile pas, sans `render`, ou un `render` qui lève une exception, l'élément n'affiche rien, et `ccbar doctor` dit pourquoi. Un fichier que tu modifies est relu au rafraîchissement suivant.

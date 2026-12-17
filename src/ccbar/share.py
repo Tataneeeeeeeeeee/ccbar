@@ -261,8 +261,8 @@ def fetch_layout(ref, timeout=20):
 
 
 def without_commands(layout, label="‹cmd›"):
-    """Copy of a layout whose cmd elements are shown as text instead of being run, in a line of the old format (a
-    plain list, its left zone) too."""
+    """Copy of a layout whose cmd and py elements are shown as text instead of being run, in a line of the old format
+    (a plain list, its left zone) too."""
     import copy
     layout = copy.deepcopy(layout)
     lines = layout.get("lines")
@@ -271,8 +271,9 @@ def without_commands(layout, label="‹cmd›"):
         for zone in ZONES:
             items = zones.get(zone)
             for k, item in enumerate(items if isinstance(items, list) else []):
-                if isinstance(item, dict) and item.get("type") == "cmd":
-                    items[k] = {"type": "text", "text": label, "style": "dim"}
+                if isinstance(item, dict) and item.get("type") in ("cmd", "py"):
+                    shown = label.replace("cmd", "py") if item["type"] == "py" else label
+                    items[k] = {"type": "text", "text": shown, "style": "dim"}
     return layout
 
 

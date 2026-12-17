@@ -83,7 +83,8 @@
 <h2 id="a-slow-status-line">A slow status line<a class="hash" href="#a-slow-status-line" aria-label="Link to this section">#</a></h2>
 <p>Claude Code starts the status line command at each refresh and waits for it, so ccbar keeps a render short: a new Python process, ccbar&#x27;s compiled code, the few files it reads, and only what your layout needs (git only in a repository, your <code>cmd</code> elements). With the built-in presets it takes a few milliseconds on top of Python&#x27;s own start. <code>ccbar doctor</code> names an element that takes more than 100 ms on its own, with what to do about it:</p>
 <ul>
-<li><strong>A <code>cmd</code> element</strong> runs its command at each refresh: make the command faster, or have a slower job write its result to a file and the command print that file.</li>
+<li><strong>A <code>cmd</code> element</strong> runs its command at each refresh: give it a delay, <strong>Run again after</strong> (<code>every</code>: 60 runs it once a minute, and the refreshes in between show what it printed), or make the command faster.</li>
+<li><strong>A <code>py</code> element</strong> runs your Python code at each refresh, in ccbar&#x27;s process: keep <code>render()</code> quick, and import what it needs inside it only when it needs it.</li>
 <li><strong>Git status</strong> in a very large repository: <code>git config core.untrackedCache true</code> and <code>git config core.fsmonitor true</code> speed <code>git status</code> up there, or show the branch alone, which needs no <code>git status</code>.</li>
 </ul>
 <p><code>ccbar doctor --time</code> adds what the time is made of: the command Claude Code runs (the median of 5 runs), split into Python&#x27;s start, loading ccbar and the rest (the shell, the files, the elements, git), then each element of your layout as a new process renders it, slowest first:</p>
