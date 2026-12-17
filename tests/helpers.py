@@ -120,6 +120,7 @@ def isolated(module=None):
         "GIT_BRANCHES": os.path.join(conf, "git-branches.json"),
         "TRANSCRIPTS": os.path.join(conf, "transcripts.json"),
         "PR_CHECKS": os.path.join(conf, "pr-checks.json"),
+        "SYSTEM_CACHE": os.path.join(conf, "system.json"),
         "STATE_PATH": os.path.join(conf, "state.json"),
         "BACKUPS_DIR": os.path.join(conf, "backups"),
         "SETTINGS": os.path.join(tmp, "claude", "settings.json"),

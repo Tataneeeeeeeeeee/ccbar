@@ -11,6 +11,7 @@ from .i18n import _, _n, fmt_date
 from .paths import HOME, REPO, SELF
 from .settings import managed_by
 from .style import RULE_CHARS, SEP_CHARS, seg
+from .system import battery, cpu, memory
 from .checks import pr_checks
 from .transcript import session_transcript, task_list
 from .update import is_git_checkout, parse_version, update_available
@@ -463,6 +464,56 @@ def short_date_format(fmt):
     return fmt
 
 
+SYSTEM_SAMPLE = {"battery": {"pct": 76.0, "charging": False, "plugged": False}, "cpu": 23.0, "memory": 58.0}
+
+
+def system_value(c, key, o=None):
+    """The battery, cpu or memory, read once a render (the sample's in a preview with sample data)."""
+    if c.sample:
+        return SYSTEM_SAMPLE[key]
+    values = c.__dict__.setdefault("_system", {})
+    if key not in values:
+        try:
+            values[key] = {"battery": battery, "cpu": cpu, "memory": memory}[key]()
+        except Exception:  # a system ccbar cannot read: the element is hidden
+            values[key] = None
+    return values[key]
+
+
+def gauge(c, o, pct, col):
+    """A bar and a percentage, as the options ask."""
+    parts = []
+    if int(o.get("width") or 0) > 0:
+        parts.append([seg(bar(pct, o["width"], o["bar"]), col)])
+    if o.get("pct") or not parts:
+        parts.append([seg(f"{float(pct):3.0f}%" if parts else f"{float(pct):.0f}%", col, o["style"])])
+    return parts
+
+
+def m_battery(c, o):
+    b = system_value(c, "battery")
+    if not isinstance(b, dict) or b.get("pct") is None or (o.get("unplugged") and b.get("plugged")):
+        return None
+    pct = float(b["pct"])
+    col = o["color"]
+    if col == "auto":  # the lower, the worse
+        col = "red" if pct <= 15 else ("yellow" if pct <= 30 else "green")
+    parts = gauge(c, o, pct, col)
+    if b.get("charging") and o.get("charging"):
+        parts[-1] = parts[-1] + [seg("↑" if compact(o) else " ↑", "green")]
+    return join_spaced(parts)
+
+
+def m_cpu(c, o):
+    v = system_value(c, "cpu")
+    return None if v is None else join_spaced(gauge(c, o, v, c.color(o["color"], v)))
+
+
+def m_memory(c, o):
+    v = system_value(c, "memory")
+    return None if v is None else join_spaced(gauge(c, o, v, c.color(o["color"], v)))
+
+
 def m_clock(c, o):
     fmt = o.get("format") or "%H:%M"
     return fmt_date(datetime.datetime.now(), short_date_format(fmt) if compact(o) else fmt)
@@ -705,6 +756,15 @@ MODULES = {
                     quota("rate_limits.spend_limit", "%d/%m"), QUOTA_OPTS[:3] + ["amount"] + QUOTA_OPTS[3:],
                     spend_shorter, compact=levels(1), color="auto", label=_("spend"), width=20, bar="blocks",
                     pct=True, amount=False, reset=True, remaining=False, format=""),
+    # the machine
+    "battery": module(_("Battery"), _("Battery level, ↑ when charging"), m_battery,
+                      ["width", "bar", "pct", "charging", "unplugged"], shorter=without_bar, compact=levels(1),
+                      color="auto", label=_("bat"), width=0, bar="pills", pct=True, charging=True, unplugged=False),
+    "cpu": module(_("Processor"), _("Processor load (load average on Linux and macOS)"), m_cpu,
+                  ["width", "bar", "pct"], shorter=without_bar, color="auto", label="cpu", width=0, bar="pills",
+                  pct=True),
+    "memory": module(_("Memory"), _("Memory in use"), m_memory, ["width", "bar", "pct"], shorter=without_bar,
+                     color="auto", label=_("mem"), width=0, bar="pills", pct=True),
     # misc
     "clock": module(_("Clock"), _("Current time"), m_clock, ["format"], compact=levels(1), style="dim",
                     format="%H:%M"),
@@ -735,8 +795,8 @@ MODULES = {
 for _key in ("dir", "added_dirs", "branch", "repo", "worktree", "agent", "activity", "subagents"):
     MODULES[_key]["cut"] = "middle"
 for _key in ("context", "over200k", "tokens", "cache", "cost", "burn", "spent", "trend", "duration", "api_duration",
-             "lines", "tasks", "compacts", "git_status", "pr", "quota_5h", "quota_7d", "spend", "clock",
-             "version"):
+             "lines", "tasks", "compacts", "git_status", "pr", "quota_5h", "quota_7d", "spend", "battery", "cpu", "memory",
+             "clock", "version"):
     MODULES[_key]["cut"] = "value"
 
 # The categories of the add dialog (a), in order: every element of MODULES is in exactly one (a test checks it)
@@ -748,6 +808,7 @@ CATEGORIES = [
     (_("Project & git"), ["dir", "branch", "git_status", "repo", "worktree", "added_dirs", "pr", "lines"]),
     (_("Claude at work"), ["tasks", "activity", "subagents", "compacts"]),
     (_("Limits"), ["quota_5h", "quota_7d", "spend"]),
+    (_("This machine"), ["battery", "cpu", "memory"]),
     (_("Text & layout"), ["text", "cmd", "spacer", "newline", "rule", "sep", "deco"]),
 ]
 
@@ -773,6 +834,7 @@ NEEDS = {
     "activity": _("a tool Claude runs; hidden between two turns"),
     "subagents": _("subagents at work"),
     "compacts": _("a compacted context"),
+    "battery": _("a battery"),
 }
 
 # The value of an element, for its "show from" condition: (function of the context, unit)
@@ -808,6 +870,8 @@ METRICS = {
                _("k tokens")),
     "lines": (_num("cost.total_lines_added", "cost.total_lines_removed"), _("lines")),
     "spent": (spent_value, "$"),
+    "cpu": (lambda c, o=None: system_value(c, "cpu"), "%"),
+    "memory": (lambda c, o=None: system_value(c, "memory"), "%"),
 }
 for _key in METRICS:
     MODULES[_key]["opts"].append("show_from")

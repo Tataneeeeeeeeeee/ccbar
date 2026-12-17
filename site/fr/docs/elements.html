@@ -80,6 +80,7 @@
 <p>Une partie de ce qu&#x27;envoie Claude Code ne s&#x27;affiche que si tu le demandes. L&#x27;élément Dossier peut afficher son chemin depuis le dossier du projet, celui où Claude Code a démarré, avec <strong>Chemin depuis le dossier du projet</strong> (<code>from_project</code>) : <code>my-app/src/api</code> une fois qu&#x27;une commande est allée dans <code>src/api</code>, et le dossier comme d&#x27;habitude hors du projet. L&#x27;élément Dossiers ajoutés compte les dossiers ajoutés par <code>/add-dir</code> ou <code>--add-dir</code> (<code>+2 dossiers</code>), ou les nomme (<code>+shared-lib +docs</code>), et n&#x27;affiche rien quand il n&#x27;y en a pas. L&#x27;élément Worktree affiche le worktree d&#x27;une session worktree, et sinon le worktree git où est le dossier, créé par <code>git worktree add</code> : désactive <strong>Tout worktree git</strong> (<code>linked</code>) pour celui de la session seulement. Le cache de prompt peut ajouter combien de requêtes l&#x27;ont raté (<code>2 ratés</code>, <code>✗2</code> quand la ligne est étroite) : des requêtes qui ont retraité ce que le cache avait déjà, ce qui coûte plus. Derrière une gateway avec une limite de dépense, l&#x27;élément Budget peut afficher les dollars (<code>$60/$500</code>) avec <strong>Montant en dollars</strong> (<code>amount</code>) ; Claude Code les envoie environ toutes les cinq minutes, après le pourcentage, donc ils peuvent apparaître un peu plus tard. L&#x27;élément Dépôt est un lien vers la page du dépôt, dans les terminaux qui ouvrent les liens.</p>
 <p><strong>Ce que fait Claude</strong> vient du transcript de la session, le fichier dont Claude Code envoie le chemin (<code>transcript_path</code>), que ccbar lit quelques nouvelles lignes à la fois : il garde jusqu&#x27;où il a lu chaque transcript dans <code>~/.config/ccbar/transcripts.json</code>, si bien qu&#x27;un rendu ne lit que ce qui a été écrit depuis le précédent, même quand le transcript pèse des dizaines de mégaoctets. L&#x27;élément Tâches affiche la liste de tâches de Claude (celle qu&#x27;il tient avec ses outils de todo ou de tâches) : <code>✓ 3/7 Running the tests</code>, les tâches faites sur le total, puis celle en cours (<strong>Tâche en cours</strong>, <code>current</code>), avec une barre si tu lui donnes une largeur ; il se masque une fois toutes les tâches finies, sauf avec <strong>Garder une fois tout fini</strong> (<code>done</code>). L&#x27;élément Activité affiche l&#x27;outil que Claude utilise, <code>▸ Edit render.py</code> (ce sur quoi il travaille : un fichier, la première ligne d&#x27;une commande, le motif d&#x27;une recherche, un site), le dernier sans <code>▸</code> entre deux outils, et rien une fois son tour fini ; <strong>Nombre d&#x27;appels</strong> (<code>calls</code>) ajoute combien d&#x27;outils il a appelés dans la session. L&#x27;élément Sous-agents compte les sous-agents au travail (<code>◇ 2 agents</code>), ceux qui tournent en arrière-plan aussi, jusqu&#x27;à leur avis de fin, ou dit ce que fait chacun (<strong>Ce que fait chacun</strong>, <code>descriptions</code>). L&#x27;élément Compactions compte les fois où le contexte a été compacté dans la session (<code>⟲ 1 compaction</code>), et depuis quand avec <strong>Temps depuis la dernière</strong> (<code>since</code>). Chacun se masque quand il n&#x27;a rien à dire, et aucun ne lit quoi que ce soit hors d&#x27;une session.</p>
 <p><strong>La CI d&#x27;une pull request</strong> : active <strong>Checks de CI (gh)</strong> (<code>checks</code>) de l&#x27;élément PR, et il ajoute les checks de la pull request : <code>CI ✓</code> quand ils sont tous passés, <code>CI ● 3</code> tant que 3 tournent encore, <code>CI ✗ 2</code> quand 2 ont échoué. Ils viennent de <a href="https://cli.github.com" rel="noopener">gh</a>, qui doit être installé et connecté, pour une pull request sur GitHub : un rendu ne l&#x27;attend jamais, il affiche ce que la dernière vérification a trouvé (dans <code>~/.config/ccbar/pr-checks.json</code>) et, quand elle est ancienne, lance <code>gh pr view</code> en arrière-plan : toutes les 20 secondes tant que des checks tournent, toutes les 90 secondes une fois finis, toutes les 10 minutes quand gh ne peut pas répondre.</p>
+<p><strong>La machine</strong> : l&#x27;élément Batterie affiche le niveau de la batterie (<code>bat 76%</code>, <code>↑</code> pendant qu&#x27;elle charge ; <strong>Seulement sur batterie</strong>, <code>unplugged</code>, le masque quand l&#x27;ordinateur est branché), en rouge sous 15 % et en jaune sous 30 %. L&#x27;élément Processeur affiche sa charge (<code>cpu 23%</code> : le load average de la dernière minute sur le nombre de processeurs sous Linux et macOS, la part de temps occupé depuis le dernier rafraîchissement sous Windows), l&#x27;élément Mémoire la mémoire utilisée (<code>mém 58%</code>) ; les deux passent au jaune et au rouge aux seuils habituels et peuvent afficher une barre. Ils lisent le système sans commande sous Linux (<code>/sys</code>, <code>/proc</code>) et Windows ; sous macOS, la batterie et la mémoire viennent de <code>pmset</code> et <code>vm_stat</code>, gardées une minute. Chacun se masque là où il n&#x27;y a rien à lire (pas de batterie sur un ordinateur de bureau).</p>
 <p>Les quotas et la dépense n&#x27;apparaissent que pour les abonnés claude.ai (ou derrière une gateway avec une limite de dépense), après la première réponse d&#x27;une session. L&#x27;élément <code>cmd</code> lance sa commande avec le JSON de la session sur stdin et affiche la première ligne qu&#x27;elle écrit, donc tu peux afficher n&#x27;importe quoi.</p>
 <p>Les tableaux ci-dessous sont écrits à partir du code de ccbar par <code>python3 tools/docs.py</code>, avec les noms et les libellés que l&#x27;éditeur affiche en français : les noms d&#x27;options sont les clés du <a href="commands.html#configuration">fichier de config</a>, et l&#x27;éditeur affiche le libellé à côté. La config d&#x27;un élément n&#x27;a besoin que des options qui diffèrent des valeurs par défaut.</p>
 <div class="table" role="region" tabindex="0" aria-label="Tableau : Élément, Nom, Affiche"><table>
@@ -120,6 +121,9 @@
 <tr><td><a href="#quota_5h"><code>quota_5h</code></a></td><td>Quota 5h</td><td>Usage de la fenêtre de 5h + reset</td></tr>
 <tr><td><a href="#quota_7d"><code>quota_7d</code></a></td><td>Quota semaine</td><td>Usage hebdomadaire + reset</td></tr>
 <tr><td><a href="#spend"><code>spend</code></a></td><td>Budget</td><td>Dépense vs limite (gateway Claude apps)</td></tr>
+<tr><td><a href="#battery"><code>battery</code></a></td><td>Batterie</td><td>Niveau de batterie, ↑ en charge</td></tr>
+<tr><td><a href="#cpu"><code>cpu</code></a></td><td>Processeur</td><td>Charge du processeur (load average sous Linux et macOS)</td></tr>
+<tr><td><a href="#memory"><code>memory</code></a></td><td>Mémoire</td><td>Mémoire utilisée</td></tr>
 <tr><td><a href="#clock"><code>clock</code></a></td><td>Heure</td><td>Heure actuelle</td></tr>
 <tr><td><a href="#text"><code>text</code></a></td><td>Texte libre</td><td>Un texte fixe de ton choix</td></tr>
 <tr><td><a href="#cmd"><code>cmd</code></a></td><td>Commande</td><td>Sortie d&#x27;une commande shell (reçoit le JSON sur stdin)</td></tr>
@@ -454,6 +458,47 @@
 </tbody>
 </table></div>
 <p>Ses valeurs par défaut : <code>color</code> <code>auto</code>, <code>label</code> <code>budget</code>.</p>
+<h3 id="battery">battery<a class="hash" href="#battery" aria-label="Lien vers cette section">#</a></h3>
+<p><strong>Batterie</strong> : Niveau de batterie, ↑ en charge.</p>
+<div class="table" role="region" tabindex="0" aria-label="Tableau : Option, Dans l&#x27;éditeur, Valeur, Par défaut"><table>
+<thead><tr><th>Option</th><th>Dans l&#x27;éditeur</th><th>Valeur</th><th>Par défaut</th></tr></thead>
+<tbody>
+<tr><td><code>width</code></td><td>Largeur (0 = aucune / toute la ligne)</td><td>un nombre entier</td><td><code>0</code></td></tr>
+<tr><td><code>bar</code></td><td>Style de barre</td><td>au choix : <code>blocks</code>, <code>pills</code>, <code>squares</code>, <code>line</code>, <code>dots</code>, <code>braille</code>, <code>ascii</code></td><td><code>pills</code></td></tr>
+<tr><td><code>pct</code></td><td>Afficher le %</td><td>oui / non</td><td>oui</td></tr>
+<tr><td><code>charging</code></td><td>↑ en charge</td><td>oui / non</td><td>oui</td></tr>
+<tr><td><code>unplugged</code></td><td>Seulement sur batterie</td><td>oui / non</td><td>non</td></tr>
+</tbody>
+</table></div>
+<p>Ses valeurs par défaut : <code>color</code> <code>auto</code>, <code>label</code> <code>bat</code>.</p>
+<h3 id="cpu">cpu<a class="hash" href="#cpu" aria-label="Lien vers cette section">#</a></h3>
+<p><strong>Processeur</strong> : Charge du processeur (load average sous Linux et macOS).</p>
+<div class="table" role="region" tabindex="0" aria-label="Tableau : Option, Dans l&#x27;éditeur, Valeur, Par défaut"><table>
+<thead><tr><th>Option</th><th>Dans l&#x27;éditeur</th><th>Valeur</th><th>Par défaut</th></tr></thead>
+<tbody>
+<tr><td><code>width</code></td><td>Largeur (0 = aucune / toute la ligne)</td><td>un nombre entier</td><td><code>0</code></td></tr>
+<tr><td><code>bar</code></td><td>Style de barre</td><td>au choix : <code>blocks</code>, <code>pills</code>, <code>squares</code>, <code>line</code>, <code>dots</code>, <code>braille</code>, <code>ascii</code></td><td><code>pills</code></td></tr>
+<tr><td><code>pct</code></td><td>Afficher le %</td><td>oui / non</td><td>oui</td></tr>
+<tr><td><code>show_from</code></td><td>Afficher à partir de (0 = toujours)</td><td>un nombre</td><td><code>0</code></td></tr>
+<tr><td><code>warn_at</code></td><td>Jaune à partir de</td><td>un nombre</td><td><code>0</code></td></tr>
+<tr><td><code>crit_at</code></td><td>Rouge à partir de</td><td>un nombre</td><td><code>0</code></td></tr>
+</tbody>
+</table></div>
+<p>Ses valeurs par défaut : <code>color</code> <code>auto</code>, <code>label</code> <code>cpu</code>.</p>
+<h3 id="memory">memory<a class="hash" href="#memory" aria-label="Lien vers cette section">#</a></h3>
+<p><strong>Mémoire</strong> : Mémoire utilisée.</p>
+<div class="table" role="region" tabindex="0" aria-label="Tableau : Option, Dans l&#x27;éditeur, Valeur, Par défaut"><table>
+<thead><tr><th>Option</th><th>Dans l&#x27;éditeur</th><th>Valeur</th><th>Par défaut</th></tr></thead>
+<tbody>
+<tr><td><code>width</code></td><td>Largeur (0 = aucune / toute la ligne)</td><td>un nombre entier</td><td><code>0</code></td></tr>
+<tr><td><code>bar</code></td><td>Style de barre</td><td>au choix : <code>blocks</code>, <code>pills</code>, <code>squares</code>, <code>line</code>, <code>dots</code>, <code>braille</code>, <code>ascii</code></td><td><code>pills</code></td></tr>
+<tr><td><code>pct</code></td><td>Afficher le %</td><td>oui / non</td><td>oui</td></tr>
+<tr><td><code>show_from</code></td><td>Afficher à partir de (0 = toujours)</td><td>un nombre</td><td><code>0</code></td></tr>
+<tr><td><code>warn_at</code></td><td>Jaune à partir de</td><td>un nombre</td><td><code>0</code></td></tr>
+<tr><td><code>crit_at</code></td><td>Rouge à partir de</td><td>un nombre</td><td><code>0</code></td></tr>
+</tbody>
+</table></div>
+<p>Ses valeurs par défaut : <code>color</code> <code>auto</code>, <code>label</code> <code>mém</code>.</p>
 <h3 id="clock">clock<a class="hash" href="#clock" aria-label="Lien vers cette section">#</a></h3>
 <p><strong>Heure</strong> : Heure actuelle.</p>
 <div class="table" role="region" tabindex="0" aria-label="Tableau : Option, Dans l&#x27;éditeur, Valeur, Par défaut"><table>
@@ -557,6 +602,7 @@
 <tr><td><code>activity</code></td><td><code>▸ Edit render.py 128 appels</code> → <code>▸ Edit render.py</code> → <code>▸ Edit</code> (ses formes plus courtes) → <code>Edit</code></td></tr>
 <tr><td><code>subagents</code></td><td><code>◇ 2 agents</code> → <code>◇2</code></td></tr>
 <tr><td><code>compacts</code></td><td><code>⟲ 1 compaction (il y a 25m)</code> → <code>⟲1</code></td></tr>
+<tr><td><code>battery</code></td><td><code>bat 50% ↑</code> → <code>bat 50%↑</code></td></tr>
 </tbody>
 </table></div>
 <p>En dernier recours, les éléments sont coupés avec <code>…</code>, une colonne à la fois en partant du plus large. Les noms et les mots d&#x27;abord : un dossier, une branche, un dépôt, un worktree ou un agent en son milieu (<code>narr…orms</code> : son début et sa fin le distinguent des autres), et un préfixe de plus de 3 colonnes avant la valeur qu&#x27;il nomme (<code>ses… $1.84</code>, pas <code>session…</code>). Les nombres (quotas, contexte, coût, durées…) ne sont coupés que si ça ne suffit pas, car un nombre coupé se lit comme un autre (<code>5h 6…</code>), les textes fixes après eux, et jamais les séparateurs, les traits ni les ornements.</p>

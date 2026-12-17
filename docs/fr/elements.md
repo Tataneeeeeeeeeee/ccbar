@@ -1,4 +1,4 @@
-<!-- translated from docs/elements.md: source fb82b88cc310 -->
+<!-- translated from docs/elements.md: source edd76b51a3da -->
 [ccbar](../../README.fr.md) · [Docs](README.md) · [English](../elements.md)
 
 # Éléments
@@ -16,6 +16,8 @@ Une partie de ce qu'envoie Claude Code ne s'affiche que si tu le demandes. L'él
 **Ce que fait Claude** vient du transcript de la session, le fichier dont Claude Code envoie le chemin (`transcript_path`), que ccbar lit quelques nouvelles lignes à la fois : il garde jusqu'où il a lu chaque transcript dans `~/.config/ccbar/transcripts.json`, si bien qu'un rendu ne lit que ce qui a été écrit depuis le précédent, même quand le transcript pèse des dizaines de mégaoctets. L'élément Tâches affiche la liste de tâches de Claude (celle qu'il tient avec ses outils de todo ou de tâches) : `✓ 3/7 Running the tests`, les tâches faites sur le total, puis celle en cours (**Tâche en cours**, `current`), avec une barre si tu lui donnes une largeur ; il se masque une fois toutes les tâches finies, sauf avec **Garder une fois tout fini** (`done`). L'élément Activité affiche l'outil que Claude utilise, `▸ Edit render.py` (ce sur quoi il travaille : un fichier, la première ligne d'une commande, le motif d'une recherche, un site), le dernier sans `▸` entre deux outils, et rien une fois son tour fini ; **Nombre d'appels** (`calls`) ajoute combien d'outils il a appelés dans la session. L'élément Sous-agents compte les sous-agents au travail (`◇ 2 agents`), ceux qui tournent en arrière-plan aussi, jusqu'à leur avis de fin, ou dit ce que fait chacun (**Ce que fait chacun**, `descriptions`). L'élément Compactions compte les fois où le contexte a été compacté dans la session (`⟲ 1 compaction`), et depuis quand avec **Temps depuis la dernière** (`since`). Chacun se masque quand il n'a rien à dire, et aucun ne lit quoi que ce soit hors d'une session.
 
 **La CI d'une pull request** : active **Checks de CI (gh)** (`checks`) de l'élément PR, et il ajoute les checks de la pull request : `CI ✓` quand ils sont tous passés, `CI ● 3` tant que 3 tournent encore, `CI ✗ 2` quand 2 ont échoué. Ils viennent de [gh](https://cli.github.com), qui doit être installé et connecté, pour une pull request sur GitHub : un rendu ne l'attend jamais, il affiche ce que la dernière vérification a trouvé (dans `~/.config/ccbar/pr-checks.json`) et, quand elle est ancienne, lance `gh pr view` en arrière-plan : toutes les 20 secondes tant que des checks tournent, toutes les 90 secondes une fois finis, toutes les 10 minutes quand gh ne peut pas répondre.
+
+**La machine** : l'élément Batterie affiche le niveau de la batterie (`bat 76%`, `↑` pendant qu'elle charge ; **Seulement sur batterie**, `unplugged`, le masque quand l'ordinateur est branché), en rouge sous 15 % et en jaune sous 30 %. L'élément Processeur affiche sa charge (`cpu 23%` : le load average de la dernière minute sur le nombre de processeurs sous Linux et macOS, la part de temps occupé depuis le dernier rafraîchissement sous Windows), l'élément Mémoire la mémoire utilisée (`mém 58%`) ; les deux passent au jaune et au rouge aux seuils habituels et peuvent afficher une barre. Ils lisent le système sans commande sous Linux (`/sys`, `/proc`) et Windows ; sous macOS, la batterie et la mémoire viennent de `pmset` et `vm_stat`, gardées une minute. Chacun se masque là où il n'y a rien à lire (pas de batterie sur un ordinateur de bureau).
 
 Les quotas et la dépense n'apparaissent que pour les abonnés claude.ai (ou derrière une gateway avec une limite de dépense), après la première réponse d'une session. L'élément `cmd` lance sa commande avec le JSON de la session sur stdin et affiche la première ligne qu'elle écrit, donc tu peux afficher n'importe quoi.
 
@@ -59,6 +61,9 @@ Les tableaux ci-dessous sont écrits à partir du code de ccbar par `python3 too
 | [`quota_5h`](#quota_5h) | Quota 5h | Usage de la fenêtre de 5h + reset |
 | [`quota_7d`](#quota_7d) | Quota semaine | Usage hebdomadaire + reset |
 | [`spend`](#spend) | Budget | Dépense vs limite (gateway Claude apps) |
+| [`battery`](#battery) | Batterie | Niveau de batterie, ↑ en charge |
+| [`cpu`](#cpu) | Processeur | Charge du processeur (load average sous Linux et macOS) |
+| [`memory`](#memory) | Mémoire | Mémoire utilisée |
 | [`clock`](#clock) | Heure | Heure actuelle |
 | [`text`](#text) | Texte libre | Un texte fixe de ton choix |
 | [`cmd`](#cmd) | Commande | Sortie d'une commande shell (reçoit le JSON sur stdin) |
@@ -449,6 +454,50 @@ Ses valeurs par défaut : `color` `auto`, `label` `7j`.
 
 Ses valeurs par défaut : `color` `auto`, `label` `budget`.
 
+### battery
+
+**Batterie** : Niveau de batterie, ↑ en charge.
+
+| Option | Dans l'éditeur | Valeur | Par défaut |
+| --- | --- | --- | --- |
+| `width` | Largeur (0 = aucune / toute la ligne) | un nombre entier | `0` |
+| `bar` | Style de barre | au choix : `blocks`, `pills`, `squares`, `line`, `dots`, `braille`, `ascii` | `pills` |
+| `pct` | Afficher le % | oui / non | oui |
+| `charging` | ↑ en charge | oui / non | oui |
+| `unplugged` | Seulement sur batterie | oui / non | non |
+
+Ses valeurs par défaut : `color` `auto`, `label` `bat`.
+
+### cpu
+
+**Processeur** : Charge du processeur (load average sous Linux et macOS).
+
+| Option | Dans l'éditeur | Valeur | Par défaut |
+| --- | --- | --- | --- |
+| `width` | Largeur (0 = aucune / toute la ligne) | un nombre entier | `0` |
+| `bar` | Style de barre | au choix : `blocks`, `pills`, `squares`, `line`, `dots`, `braille`, `ascii` | `pills` |
+| `pct` | Afficher le % | oui / non | oui |
+| `show_from` | Afficher à partir de (0 = toujours) | un nombre | `0` |
+| `warn_at` | Jaune à partir de | un nombre | `0` |
+| `crit_at` | Rouge à partir de | un nombre | `0` |
+
+Ses valeurs par défaut : `color` `auto`, `label` `cpu`.
+
+### memory
+
+**Mémoire** : Mémoire utilisée.
+
+| Option | Dans l'éditeur | Valeur | Par défaut |
+| --- | --- | --- | --- |
+| `width` | Largeur (0 = aucune / toute la ligne) | un nombre entier | `0` |
+| `bar` | Style de barre | au choix : `blocks`, `pills`, `squares`, `line`, `dots`, `braille`, `ascii` | `pills` |
+| `pct` | Afficher le % | oui / non | oui |
+| `show_from` | Afficher à partir de (0 = toujours) | un nombre | `0` |
+| `warn_at` | Jaune à partir de | un nombre | `0` |
+| `crit_at` | Rouge à partir de | un nombre | `0` |
+
+Ses valeurs par défaut : `color` `auto`, `label` `mém`.
+
 ### clock
 
 **Heure** : Heure actuelle.
@@ -563,5 +612,6 @@ Quand une rangée est trop large pour le terminal, ccbar rétrécit ses barres, 
 | `activity` | `▸ Edit render.py 128 appels` → `▸ Edit render.py` → `▸ Edit` (ses formes plus courtes) → `Edit` |
 | `subagents` | `◇ 2 agents` → `◇2` |
 | `compacts` | `⟲ 1 compaction (il y a 25m)` → `⟲1` |
+| `battery` | `bat 50% ↑` → `bat 50%↑` |
 
 En dernier recours, les éléments sont coupés avec `…`, une colonne à la fois en partant du plus large. Les noms et les mots d'abord : un dossier, une branche, un dépôt, un worktree ou un agent en son milieu (`narr…orms` : son début et sa fin le distinguent des autres), et un préfixe de plus de 3 colonnes avant la valeur qu'il nomme (`ses… $1.84`, pas `session…`). Les nombres (quotas, contexte, coût, durées…) ne sont coupés que si ça ne suffit pas, car un nombre coupé se lit comme un autre (`5h 6…`), les textes fixes après eux, et jamais les séparateurs, les traits ni les ornements.

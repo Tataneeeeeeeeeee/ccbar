@@ -109,7 +109,7 @@ VALUES = ("color", "style", "effort", "theme")
 # more), and the words that are never leftovers, in any language: an abbreviation (api, ctx, min), a command (ccbar
 # update), a name (PR)
 WORD = r"[^\W\d_]{2,}"
-ALLOWED = {"api", "ctx", "min", "ccbar", "update", "PR"}
+ALLOWED = {"api", "ctx", "min", "cpu", "ccbar", "update", "PR"}
 
 
 def words(text):

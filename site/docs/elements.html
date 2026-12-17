@@ -80,6 +80,7 @@
 <p>Some of what Claude Code sends shows only when you ask for it. The folder element can show its path from the project folder, the one Claude Code started in, with <strong>Path from the project folder</strong> (<code>from_project</code>): <code>my-app/src/api</code> once a command has moved into <code>src/api</code>, and the folder as usual outside the project. The added folders element counts the folders added with <code>/add-dir</code> or <code>--add-dir</code> (<code>+2 folders</code>), or names them (<code>+shared-lib +docs</code>), and shows nothing when there are none. The worktree element shows the worktree of a worktree session, and otherwise the git worktree the folder is in, made with <code>git worktree add</code>: turn off <strong>Any git worktree</strong> (<code>linked</code>) for the session&#x27;s alone. The prompt cache can add how many requests missed it (<code>2 misses</code>, <code>✗2</code> when the row is narrow): requests that processed again what the cache already held, which costs more. Behind a gateway with a spend limit, the spend element can show the dollars (<code>$60/$500</code>) with <strong>Amount in dollars</strong> (<code>amount</code>); Claude Code sends them about every five minutes, after the percentage, so they can show a little later. The repository element links to the repository&#x27;s page, in terminals that open links.</p>
 <p><strong>What Claude is doing</strong> comes from the session&#x27;s transcript, the file whose path Claude Code sends (<code>transcript_path</code>), which ccbar reads a few new lines at a time: it keeps how far it read each transcript in <code>~/.config/ccbar/transcripts.json</code>, so a render reads only what was written since the last one, even when the transcript weighs tens of megabytes. The tasks element shows Claude&#x27;s task list (the one it keeps with its todo or task tools): <code>✓ 3/7 Running the tests</code>, the tasks done out of all of them, then the one in progress (<strong>Task in progress</strong>, <code>current</code>), with a bar if you give it a width; it hides once every task is done, unless <strong>Keep when all done</strong> (<code>done</code>) is on. The activity element shows the tool Claude is running, <code>▸ Edit render.py</code> (what it works on: a file, the first line of a command, a search&#x27;s pattern, a site), the last one without <code>▸</code> between two tools, and nothing once its turn is over; <strong>Number of calls</strong> (<code>calls</code>) adds how many tools it called in the session. The subagents element counts the subagents at work (<code>◇ 2 agents</code>), those that run in the background too, until their notice comes, or says what each does (<strong>What each one does</strong>, <code>descriptions</code>). The compactions element counts the times the context was compacted in the session (<code>⟲ 1 compaction</code>), and how long ago the last one was with <strong>Time since the last one</strong> (<code>since</code>). Each hides when it has nothing to say, and none reads anything outside a session.</p>
 <p><strong>The CI of a pull request</strong>: turn on <strong>CI checks</strong> (<code>checks</code>) of the PR element, and it adds the checks of the pull request: <code>CI ✓</code> when they all passed, <code>CI ● 3</code> while 3 still run, <code>CI ✗ 2</code> when 2 failed. They come from <a href="https://cli.github.com" rel="noopener">gh</a>, which must be installed and logged in, for a pull request on GitHub: a render never waits for it, it shows what the last check found (in <code>~/.config/ccbar/pr-checks.json</code>) and, when that is old, starts <code>gh pr view</code> in the background: every 20 seconds while checks run, every 90 seconds once they are over, every 10 minutes when gh cannot answer.</p>
+<p><strong>The machine</strong>: the battery element shows the battery&#x27;s level (<code>bat 76%</code>, <code>↑</code> while it charges; <strong>Only on battery</strong>, <code>unplugged</code>, hides it while the computer is plugged in), in red under 15% and yellow under 30%. The processor element shows its load (<code>cpu 23%</code>: the load average of the last minute out of the number of processors on Linux and macOS, the share of time busy since the last refresh on Windows), the memory element the memory in use (<code>mem 58%</code>); both turn yellow and red at the usual thresholds and can show a bar. They read the system without a command on Linux (<code>/sys</code>, <code>/proc</code>) and Windows; on macOS, the battery and the memory come from <code>pmset</code> and <code>vm_stat</code>, kept a minute. Each hides where there is nothing to read (no battery on a desktop).</p>
 <p>Quotas and spend only appear for claude.ai subscribers (or behind a gateway with a spend limit), after the first response of a session. The <code>cmd</code> element runs its command with the session JSON on stdin and shows the first line it prints, so you can display anything.</p>
 <p>The tables below are written from ccbar&#x27;s code by <code>python3 tools/docs.py</code>: option names are the keys of the <a href="commands.html#configuration">config file</a>, and the editor shows the label next to them. An element&#x27;s config only needs the options that differ from the defaults.</p>
 <div class="table" role="region" tabindex="0" aria-label="Table: Element, Name, Shows"><table>
@@ -120,6 +121,9 @@
 <tr><td><a href="#quota_5h"><code>quota_5h</code></a></td><td>5h quota</td><td>5-hour window usage + reset</td></tr>
 <tr><td><a href="#quota_7d"><code>quota_7d</code></a></td><td>Weekly quota</td><td>Weekly usage + reset</td></tr>
 <tr><td><a href="#spend"><code>spend</code></a></td><td>Spend</td><td>Spend vs limit (Claude apps gateway)</td></tr>
+<tr><td><a href="#battery"><code>battery</code></a></td><td>Battery</td><td>Battery level, ↑ when charging</td></tr>
+<tr><td><a href="#cpu"><code>cpu</code></a></td><td>Processor</td><td>Processor load (load average on Linux and macOS)</td></tr>
+<tr><td><a href="#memory"><code>memory</code></a></td><td>Memory</td><td>Memory in use</td></tr>
 <tr><td><a href="#clock"><code>clock</code></a></td><td>Clock</td><td>Current time</td></tr>
 <tr><td><a href="#text"><code>text</code></a></td><td>Text</td><td>Any fixed text</td></tr>
 <tr><td><a href="#cmd"><code>cmd</code></a></td><td>Command</td><td>Output of a shell command (gets the JSON on stdin)</td></tr>
@@ -454,6 +458,47 @@
 </tbody>
 </table></div>
 <p>Its own defaults: <code>color</code> <code>auto</code>, <code>label</code> <code>spend</code>.</p>
+<h3 id="battery">battery<a class="hash" href="#battery" aria-label="Link to this section">#</a></h3>
+<p><strong>Battery</strong>: Battery level, ↑ when charging.</p>
+<div class="table" role="region" tabindex="0" aria-label="Table: Option, In the editor, Value, Default"><table>
+<thead><tr><th>Option</th><th>In the editor</th><th>Value</th><th>Default</th></tr></thead>
+<tbody>
+<tr><td><code>width</code></td><td>Width (0 = none / full line)</td><td>a whole number</td><td><code>0</code></td></tr>
+<tr><td><code>bar</code></td><td>Bar style</td><td>one of: <code>blocks</code>, <code>pills</code>, <code>squares</code>, <code>line</code>, <code>dots</code>, <code>braille</code>, <code>ascii</code></td><td><code>pills</code></td></tr>
+<tr><td><code>pct</code></td><td>Show %</td><td>on / off</td><td>on</td></tr>
+<tr><td><code>charging</code></td><td>↑ when charging</td><td>on / off</td><td>on</td></tr>
+<tr><td><code>unplugged</code></td><td>Only on battery</td><td>on / off</td><td>off</td></tr>
+</tbody>
+</table></div>
+<p>Its own defaults: <code>color</code> <code>auto</code>, <code>label</code> <code>bat</code>.</p>
+<h3 id="cpu">cpu<a class="hash" href="#cpu" aria-label="Link to this section">#</a></h3>
+<p><strong>Processor</strong>: Processor load (load average on Linux and macOS).</p>
+<div class="table" role="region" tabindex="0" aria-label="Table: Option, In the editor, Value, Default"><table>
+<thead><tr><th>Option</th><th>In the editor</th><th>Value</th><th>Default</th></tr></thead>
+<tbody>
+<tr><td><code>width</code></td><td>Width (0 = none / full line)</td><td>a whole number</td><td><code>0</code></td></tr>
+<tr><td><code>bar</code></td><td>Bar style</td><td>one of: <code>blocks</code>, <code>pills</code>, <code>squares</code>, <code>line</code>, <code>dots</code>, <code>braille</code>, <code>ascii</code></td><td><code>pills</code></td></tr>
+<tr><td><code>pct</code></td><td>Show %</td><td>on / off</td><td>on</td></tr>
+<tr><td><code>show_from</code></td><td>Show from (0 = always)</td><td>a number</td><td><code>0</code></td></tr>
+<tr><td><code>warn_at</code></td><td>Yellow from</td><td>a number</td><td><code>0</code></td></tr>
+<tr><td><code>crit_at</code></td><td>Red from</td><td>a number</td><td><code>0</code></td></tr>
+</tbody>
+</table></div>
+<p>Its own defaults: <code>color</code> <code>auto</code>, <code>label</code> <code>cpu</code>.</p>
+<h3 id="memory">memory<a class="hash" href="#memory" aria-label="Link to this section">#</a></h3>
+<p><strong>Memory</strong>: Memory in use.</p>
+<div class="table" role="region" tabindex="0" aria-label="Table: Option, In the editor, Value, Default"><table>
+<thead><tr><th>Option</th><th>In the editor</th><th>Value</th><th>Default</th></tr></thead>
+<tbody>
+<tr><td><code>width</code></td><td>Width (0 = none / full line)</td><td>a whole number</td><td><code>0</code></td></tr>
+<tr><td><code>bar</code></td><td>Bar style</td><td>one of: <code>blocks</code>, <code>pills</code>, <code>squares</code>, <code>line</code>, <code>dots</code>, <code>braille</code>, <code>ascii</code></td><td><code>pills</code></td></tr>
+<tr><td><code>pct</code></td><td>Show %</td><td>on / off</td><td>on</td></tr>
+<tr><td><code>show_from</code></td><td>Show from (0 = always)</td><td>a number</td><td><code>0</code></td></tr>
+<tr><td><code>warn_at</code></td><td>Yellow from</td><td>a number</td><td><code>0</code></td></tr>
+<tr><td><code>crit_at</code></td><td>Red from</td><td>a number</td><td><code>0</code></td></tr>
+</tbody>
+</table></div>
+<p>Its own defaults: <code>color</code> <code>auto</code>, <code>label</code> <code>mem</code>.</p>
 <h3 id="clock">clock<a class="hash" href="#clock" aria-label="Link to this section">#</a></h3>
 <p><strong>Clock</strong>: Current time.</p>
 <div class="table" role="region" tabindex="0" aria-label="Table: Option, In the editor, Value, Default"><table>
@@ -557,6 +602,7 @@
 <tr><td><code>activity</code></td><td><code>▸ Edit render.py 128 calls</code> → <code>▸ Edit render.py</code> → <code>▸ Edit</code> (its shorter forms) → <code>Edit</code></td></tr>
 <tr><td><code>subagents</code></td><td><code>◇ 2 agents</code> → <code>◇2</code></td></tr>
 <tr><td><code>compacts</code></td><td><code>⟲ 1 compaction (25m ago)</code> → <code>⟲1</code></td></tr>
+<tr><td><code>battery</code></td><td><code>bat 50% ↑</code> → <code>bat 50%↑</code></td></tr>
 </tbody>
 </table></div>
 <p>The last resort then cuts elements with <code>…</code>, a column at a time from the widest. Names and words go first: a folder, a branch, a repository, a worktree or an agent in its middle (<code>narr…orms</code>: its start and its end tell it from the others), and a prefix longer than 3 columns before the value it names (<code>ses… $1.84</code>, not <code>session…</code>). Numbers (quotas, context, cost, durations…) are cut only when that is not enough, since a cut number reads as another (<code>5h 6…</code>), fixed texts after them, and separators, rules and ornaments never.</p>

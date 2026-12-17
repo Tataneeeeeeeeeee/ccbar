@@ -111,6 +111,11 @@ reading a 70 MB transcript whole takes most of a second).</li>
 <code>CI ● 3</code> (running) or <code>CI ✗ 2</code> (failed), from <code>gh pr view</code> run in the background (<code>ccbar check-pr</code>), never by a
 render: every 20 s while checks run, 90 s once over, 10 minutes when gh cannot answer
 (<code>~/.config/ccbar/pr-checks.json</code>). GitHub only; needs gh, logged in.</li>
+<li><strong>The machine</strong>: <strong>Battery</strong> (<code>battery</code>, <code>bat 76%</code>, <code>↑</code> while charging, <code>unplugged</code> to show it on battery only,
+red under 15% and yellow under 30%), <strong>Processor</strong> (<code>cpu</code>, the load average out of the processors; on Windows the
+share of time busy since the last refresh) and <strong>Memory</strong> (<code>memory</code>), in a new category, <strong>This machine</strong>. Read
+without a command on Linux and Windows; on macOS from <code>pmset</code> and <code>vm_stat</code>, kept a minute. The processor and
+the memory are values for <strong>Show from</strong> and the yellow and red thresholds.</li>
 </ul>
 <h2 id="280---2026-12-14"><a href="https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.7.0...v2.8.0" rel="noopener">2.8.0</a> - 2026-12-14<a class="hash" href="#280---2026-12-14" aria-label="Lien vers cette section">#</a></h2>
 <p><code>ccbar theme import</code> makes a theme of your terminal&#x27;s color scheme (Alacritty, Kitty, iTerm2, base16, Windows

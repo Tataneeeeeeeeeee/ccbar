@@ -16,6 +16,8 @@ Some of what Claude Code sends shows only when you ask for it. The folder elemen
 
 **The CI of a pull request**: turn on **CI checks** (`checks`) of the PR element, and it adds the checks of the pull request: `CI ✓` when they all passed, `CI ● 3` while 3 still run, `CI ✗ 2` when 2 failed. They come from [gh](https://cli.github.com), which must be installed and logged in, for a pull request on GitHub: a render never waits for it, it shows what the last check found (in `~/.config/ccbar/pr-checks.json`) and, when that is old, starts `gh pr view` in the background: every 20 seconds while checks run, every 90 seconds once they are over, every 10 minutes when gh cannot answer.
 
+**The machine**: the battery element shows the battery's level (`bat 76%`, `↑` while it charges; **Only on battery**, `unplugged`, hides it while the computer is plugged in), in red under 15% and yellow under 30%. The processor element shows its load (`cpu 23%`: the load average of the last minute out of the number of processors on Linux and macOS, the share of time busy since the last refresh on Windows), the memory element the memory in use (`mem 58%`); both turn yellow and red at the usual thresholds and can show a bar. They read the system without a command on Linux (`/sys`, `/proc`) and Windows; on macOS, the battery and the memory come from `pmset` and `vm_stat`, kept a minute. Each hides where there is nothing to read (no battery on a desktop).
+
 Quotas and spend only appear for claude.ai subscribers (or behind a gateway with a spend limit), after the first response of a session. The `cmd` element runs its command with the session JSON on stdin and shows the first line it prints, so you can display anything.
 
 The tables below are written from ccbar's code by `python3 tools/docs.py`: option names are the keys of the [config file](commands.md#configuration), and the editor shows the label next to them. An element's config only needs the options that differ from the defaults.
@@ -58,6 +60,9 @@ The tables below are written from ccbar's code by `python3 tools/docs.py`: optio
 | [`quota_5h`](#quota_5h) | 5h quota | 5-hour window usage + reset |
 | [`quota_7d`](#quota_7d) | Weekly quota | Weekly usage + reset |
 | [`spend`](#spend) | Spend | Spend vs limit (Claude apps gateway) |
+| [`battery`](#battery) | Battery | Battery level, ↑ when charging |
+| [`cpu`](#cpu) | Processor | Processor load (load average on Linux and macOS) |
+| [`memory`](#memory) | Memory | Memory in use |
 | [`clock`](#clock) | Clock | Current time |
 | [`text`](#text) | Text | Any fixed text |
 | [`cmd`](#cmd) | Command | Output of a shell command (gets the JSON on stdin) |
@@ -448,6 +453,50 @@ Its own defaults: `color` `auto`, `label` `7d`.
 
 Its own defaults: `color` `auto`, `label` `spend`.
 
+### battery
+
+**Battery**: Battery level, ↑ when charging.
+
+| Option | In the editor | Value | Default |
+| --- | --- | --- | --- |
+| `width` | Width (0 = none / full line) | a whole number | `0` |
+| `bar` | Bar style | one of: `blocks`, `pills`, `squares`, `line`, `dots`, `braille`, `ascii` | `pills` |
+| `pct` | Show % | on / off | on |
+| `charging` | ↑ when charging | on / off | on |
+| `unplugged` | Only on battery | on / off | off |
+
+Its own defaults: `color` `auto`, `label` `bat`.
+
+### cpu
+
+**Processor**: Processor load (load average on Linux and macOS).
+
+| Option | In the editor | Value | Default |
+| --- | --- | --- | --- |
+| `width` | Width (0 = none / full line) | a whole number | `0` |
+| `bar` | Bar style | one of: `blocks`, `pills`, `squares`, `line`, `dots`, `braille`, `ascii` | `pills` |
+| `pct` | Show % | on / off | on |
+| `show_from` | Show from (0 = always) | a number | `0` |
+| `warn_at` | Yellow from | a number | `0` |
+| `crit_at` | Red from | a number | `0` |
+
+Its own defaults: `color` `auto`, `label` `cpu`.
+
+### memory
+
+**Memory**: Memory in use.
+
+| Option | In the editor | Value | Default |
+| --- | --- | --- | --- |
+| `width` | Width (0 = none / full line) | a whole number | `0` |
+| `bar` | Bar style | one of: `blocks`, `pills`, `squares`, `line`, `dots`, `braille`, `ascii` | `pills` |
+| `pct` | Show % | on / off | on |
+| `show_from` | Show from (0 = always) | a number | `0` |
+| `warn_at` | Yellow from | a number | `0` |
+| `crit_at` | Red from | a number | `0` |
+
+Its own defaults: `color` `auto`, `label` `mem`.
+
 ### clock
 
 **Clock**: Current time.
@@ -562,5 +611,6 @@ When a row is too wide for the terminal, ccbar makes its bars narrower, hides el
 | `activity` | `▸ Edit render.py 128 calls` → `▸ Edit render.py` → `▸ Edit` (its shorter forms) → `Edit` |
 | `subagents` | `◇ 2 agents` → `◇2` |
 | `compacts` | `⟲ 1 compaction (25m ago)` → `⟲1` |
+| `battery` | `bat 50% ↑` → `bat 50%↑` |
 
 The last resort then cuts elements with `…`, a column at a time from the widest. Names and words go first: a folder, a branch, a repository, a worktree or an agent in its middle (`narr…orms`: its start and its end tell it from the others), and a prefix longer than 3 columns before the value it names (`ses… $1.84`, not `session…`). Numbers (quotas, context, cost, durations…) are cut only when that is not enough, since a cut number reads as another (`5h 6…`), fixed texts after them, and separators, rules and ornaments never.

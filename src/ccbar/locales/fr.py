@@ -214,6 +214,8 @@ class French(English):
             "What each one does": "Ce que fait chacun",
             "Time since the last one": "Temps depuis la dernière",
             "CI checks (gh)": "Checks de CI (gh)",
+            "↑ when charging": "↑ en charge",
+            "Only on battery": "Seulement sur batterie",
             "Date format (strftime, empty = auto)": "Format de date (strftime, vide = auto)",
             "Text": "Texte",
             "Shell command": "Commande shell",
@@ -715,6 +717,8 @@ class French(English):
             "Target": "Cible",
             "Descriptions": "Descriptions",
             "Since": "Depuis",
+            "Charging": "En charge",
+            "On battery only": "Sur batterie",
             "The text's color; auto follows the level: green, then yellow, then red.":
                 "La couleur du texte ; auto suit le niveau : vert, puis jaune, puis rouge.",
             "A background behind the element; none keeps the terminal's.":
@@ -772,6 +776,8 @@ class French(English):
             "What each subagent does instead of how many there are.":
                 "Ce que fait chaque sous-agent au lieu de leur nombre.",
             "Show how long ago the context was last compacted.": "Afficher depuis quand le contexte a été compacté.",
+            "Show ↑ while the battery charges.": "Afficher ↑ pendant que la batterie charge.",
+            "Hide it while the computer is plugged in.": "Le masquer quand l'ordinateur est branché.",
             "Show the CI checks of the pull request: ✓ passed, ● running, ✗ failed. Needs gh.":
                 "Afficher les checks de CI de la pull request : ✓ passés, ● en cours, ✗ échoués. Il faut gh.",
             "A strftime format like %H:%M or %a %d; empty picks one.":
@@ -1271,6 +1277,15 @@ class French(English):
             "Spend": "Budget",
             "Spend vs limit (Claude apps gateway)": "Dépense vs limite (gateway Claude apps)",
             "spend": "budget",
+            "Battery": "Batterie",
+            "Battery level, ↑ when charging": "Niveau de batterie, ↑ en charge",
+            "bat": "bat",
+            "Processor": "Processeur",
+            "Processor load (load average on Linux and macOS)":
+                "Charge du processeur (load average sous Linux et macOS)",
+            "Memory": "Mémoire",
+            "Memory in use": "Mémoire utilisée",
+            "mem": "mém",
             "Clock": "Heure",
             "Current time": "Heure actuelle",
             ("Text", "element"): "Texte libre",
@@ -1293,6 +1308,7 @@ class French(English):
             "Project & git": "Projet et git",
             "Claude at work": "Claude au travail",
             "Limits": "Limites",
+            "This machine": "Cette machine",
             "Text & layout": "Texte et décor",
             "a git repository; hidden elsewhere": "un dépôt git ; masqué ailleurs",
             "a session started with --agent": "une session lancée avec --agent",
@@ -1314,6 +1330,7 @@ class French(English):
             "a tool Claude runs; hidden between two turns": "un outil que Claude utilise ; masqué entre deux tours",
             "subagents at work": "des sous-agents au travail",
             "a compacted context": "un contexte compacté",
+            "a battery": "une batterie",
             "k tokens": "k tokens",
             "lines": "lignes",
             "cannot read '{part}'": "illisible : « {part} »",
