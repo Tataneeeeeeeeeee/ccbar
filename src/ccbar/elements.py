@@ -11,6 +11,7 @@ from .i18n import _, _n, fmt_date
 from .paths import HOME, REPO, SELF
 from .settings import managed_by
 from .style import RULE_CHARS, SEP_CHARS, seg
+from .checks import pr_checks
 from .transcript import session_transcript, task_list
 from .update import is_git_checkout, parse_version, update_available
 from .usage import (context_forecast, fmt_minutes, m_spent, m_trend, project_key, quota_forecast, session_points,
@@ -386,6 +387,19 @@ def m_pr(c, o):
     }.get(get(c.d, "pr.review_state"))
     if state:
         out += [seg(" "), seg(*state)]
+    checks = None
+    if o.get("checks") and get(c.d, "pr.kind") != "mr":
+        checks = {"passed": 7, "failed": 0, "pending": 2} if c.sample else pr_checks(get(c.d, "pr.url"), c.now)
+    if checks:
+        if checks.get("failed"):
+            text, col = f"✗{checks['failed']}" if compact(o) else f"✗ {checks['failed']}", "red"
+        elif checks.get("pending"):
+            text, col = f"●{checks['pending']}" if compact(o) else f"● {checks['pending']}", "yellow"
+        elif checks.get("passed"):
+            text, col = "✓", "green"
+        else:  # no CI on this pull request
+            return out
+        out += [seg(" "), seg("CI" if compact(o) else "CI ", None, "dim"), seg(text, col)]
     return out
 
 
@@ -676,8 +690,8 @@ MODULES = {
                        ["linked"], color="teal", linked=True),
     "added_dirs": module(_("Added folders"), _("Folders added with /add-dir"),
                          m_added_dirs, ["names"], compact=levels(1), style="dim", names=False),
-    "pr": module(_("PR"), _("Open PR + review state (clickable)"), m_pr,
-                 compact=levels(1), color="blue"),
+    "pr": module(_("PR"), _("Open PR + review state (clickable)"), m_pr, ["checks"],
+                 compact=levels(1), color="blue", checks=False),
     # limits
     "quota_5h": module(_("5h quota"), _("5-hour window usage + reset"),
                        quota("rate_limits.five_hour", "%H:%M", "quota_5h"), WINDOW_OPTS, quota_shorter,

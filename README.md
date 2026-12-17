@@ -8,7 +8,7 @@ Build your own [Claude Code](https://code.claude.com) status line in a visual te
 
 ![A framed status line made with ccbar](docs/screenshots/statusline-framed.png)
 
-- **43 elements**: model, effort, context window, tokens, cost and cost per hour, what you spent today or this week across sessions, sparklines of the context, cost rate and quotas, git branch and status, PR review state, 5-hour and weekly quotas with a forecast at the current pace, prompt cache, Claude's task list, the tool it is running, its subagents and the compactions, clock, custom text, any shell command, a notice when a newer ccbar is out…
+- **43 elements**: model, effort, context window, tokens, cost and cost per hour, what you spent today or this week across sessions, sparklines of the context, cost rate and quotas, git branch and status, PR review state and CI checks, 5-hour and weekly quotas with a forecast at the current pace, prompt cache, Claude's task list, the tool it is running, its subagents and the compactions, clock, custom text, any shell command, a notice when a newer ccbar is out…
 - **Free layout**: as many lines as you want, each with a left, center and right zone; line breaks, spacers, rules that stretch to fill the width.
 - **Styling**: 20 colors (with automatic green / yellow / red thresholds), backgrounds, margins, bar styles, frames like `[ ]` or `⟨ ⟩`, separators, ornaments.
 - **Visual editor**: your status line drawn live as you edit it, with your real session data or a sample; move elements with the arrow keys or the mouse, change their options in place while the line follows, add them by category or by name, undo and redo. Themes, presets, usage and settings are views one `tab` away, and `?` lists every key.

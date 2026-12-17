@@ -15,6 +15,10 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
   how long ago (`since`). The transcript is read a few new lines at a time: ccbar keeps how far it read each one in
   `~/.config/ccbar/transcripts.json`, so a render reads only what was written since the last one (0.1 ms, where
   reading a 70 MB transcript whole takes most of a second).
+- **The CI checks of a pull request**: the PR element's new option **CI checks** (`checks`) adds `CI ✓`,
+  `CI ● 3` (running) or `CI ✗ 2` (failed), from `gh pr view` run in the background (`ccbar check-pr`), never by a
+  render: every 20 s while checks run, 90 s once over, 10 minutes when gh cannot answer
+  (`~/.config/ccbar/pr-checks.json`). GitHub only; needs gh, logged in.
 
 ## [2.8.0] - 2026-12-14
 

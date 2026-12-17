@@ -57,14 +57,16 @@ def update_available(now):
     return None
 
 
-def check_in_background():
+def check_in_background(*args):
+    """Start ccbar with these arguments (check-update by default) in the background, detached: a render never
+    waits for it."""
     import subprocess
     kw = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
     if WINDOWS:
         kw["creationflags"] = 0x00000008 | 0x00000200  # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
     else:
         kw["start_new_session"] = True
-    subprocess.Popen([sys.executable, SELF, "check-update"], **kw)
+    subprocess.Popen([sys.executable, SELF, *(args or ("check-update",))], **kw)
 
 
 def cmd_check_update(_args):

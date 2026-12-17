@@ -1,4 +1,4 @@
-<!-- translated from README.md: source 9366f1b66f3c -->
+<!-- translated from README.md: source 6f4870a8d6a7 -->
 # ccbar
 
 [![CI](https://github.com/Tataneeeeeeeeeee/ccbar/actions/workflows/ci.yml/badge.svg)](https://github.com/Tataneeeeeeeeeee/ccbar/actions/workflows/ci.yml)
@@ -9,7 +9,7 @@ Construis ta propre status line pour [Claude Code](https://code.claude.com) dans
 
 ![Une status line encadrée faite avec ccbar](docs/screenshots/fr/statusline-framed.png)
 
-- **43 éléments** : modèle, effort, fenêtre de contexte, tokens, coût et coût horaire, ce que tu as dépensé aujourd'hui ou cette semaine sur toutes tes sessions, mini-graphes du contexte, du coût horaire et des quotas, branche et statut git, état de review de la PR, quotas 5h et semaine avec une prévision au rythme actuel, cache de prompt, la liste de tâches de Claude, l'outil qu'il utilise, ses sous-agents et les compactions, heure, texte libre, n'importe quelle commande shell, une alerte quand un ccbar plus récent est sorti…
+- **43 éléments** : modèle, effort, fenêtre de contexte, tokens, coût et coût horaire, ce que tu as dépensé aujourd'hui ou cette semaine sur toutes tes sessions, mini-graphes du contexte, du coût horaire et des quotas, branche et statut git, état de review et checks de CI de la PR, quotas 5h et semaine avec une prévision au rythme actuel, cache de prompt, la liste de tâches de Claude, l'outil qu'il utilise, ses sous-agents et les compactions, heure, texte libre, n'importe quelle commande shell, une alerte quand un ccbar plus récent est sorti…
 - **Disposition libre** : autant de lignes que tu veux, chacune avec une zone gauche, centre et droite ; sauts de ligne, espaces, traits qui s'étirent pour remplir la largeur.
 - **Style** : 20 couleurs (avec des seuils vert / jaune / rouge automatiques), fonds, marges, styles de barre, cadres comme `[ ]` ou `⟨ ⟩`, séparateurs, ornements.
 - **Éditeur visuel** : ta status line dessinée en direct pendant que tu la modifies, avec les données réelles de ta session ou un exemple ; déplace les éléments avec les flèches ou la souris, change leurs options sur place pendant que la ligne suit, ajoute-les par catégorie ou par nom, annule et rétablis. Thèmes, presets, usage et réglages sont des vues à un `tab` de distance, et `?` liste toutes les touches.

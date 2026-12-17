@@ -59,6 +59,7 @@ OPTS = {
     "calls": (_("Number of calls"), "bool", None),
     "descriptions": (_("What each one does"), "bool", None),
     "since": (_("Time since the last one"), "bool", None),
+    "checks": (_("CI checks (gh)"), "bool", None),
     "format": (_("Date format (strftime, empty = auto)"), "text", None),
     "text": (_("Text"), "text", None),
     "command": (_("Shell command"), "text", None),

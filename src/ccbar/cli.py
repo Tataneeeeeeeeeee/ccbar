@@ -7,6 +7,7 @@ from .alerts import cmd_reset_wait
 from .backup import cmd_backup, cmd_restore
 from .commands import (cmd_delete, cmd_export, cmd_install, cmd_load, cmd_modules, cmd_presets, cmd_preview, cmd_render,
     cmd_save, cmd_uninstall)
+from .checks import cmd_check_pr
 from .completion import cmd_complete, cmd_completion
 from .demo import cmd_demo
 from .doctor import cmd_doctor
@@ -45,7 +46,7 @@ def main():
             move_to_launcher()
     elif cmd in ("preview", "presets", "save", "load", "delete", "export", "update", "gallery", "project", "trust",
                  "edit", "doctor", "usage", "stats", "share", "theme", "themes", "backup", "restore", "check-update",
-                 "complete", "completion", "whats-new", "demo", "reset-wait"):
+                 "complete", "completion", "whats-new", "demo", "reset-wait", "check-pr"):
         commands = {"preview": cmd_preview, "save": cmd_save, "load": cmd_load, "delete": cmd_delete,
                     "export": cmd_export, "update": cmd_update, "presets": lambda _args: cmd_presets(),
                     "gallery": lambda _args: cmd_gallery(), "project": cmd_project, "trust": cmd_trust,
@@ -53,7 +54,7 @@ def main():
                     "share": cmd_share, "theme": cmd_theme, "themes": cmd_themes, "backup": cmd_backup,
                     "restore": cmd_restore, "check-update": cmd_check_update, "complete": cmd_complete,
                     "completion": cmd_completion, "whats-new": cmd_whats_new, "demo": cmd_demo,
-                    "reset-wait": cmd_reset_wait}
+                    "reset-wait": cmd_reset_wait, "check-pr": cmd_check_pr}
         try:
             commands[cmd](args[1:])
         except ValueError as e:

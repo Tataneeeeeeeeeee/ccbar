@@ -107,6 +107,10 @@ too until their notice, or what each does (<code>descriptions</code>). <strong>C
 how long ago (<code>since</code>). The transcript is read a few new lines at a time: ccbar keeps how far it read each one in
 <code>~/.config/ccbar/transcripts.json</code>, so a render reads only what was written since the last one (0.1 ms, where
 reading a 70 MB transcript whole takes most of a second).</li>
+<li><strong>The CI checks of a pull request</strong>: the PR element&#x27;s new option <strong>CI checks</strong> (<code>checks</code>) adds <code>CI ✓</code>,
+<code>CI ● 3</code> (running) or <code>CI ✗ 2</code> (failed), from <code>gh pr view</code> run in the background (<code>ccbar check-pr</code>), never by a
+render: every 20 s while checks run, 90 s once over, 10 minutes when gh cannot answer
+(<code>~/.config/ccbar/pr-checks.json</code>). GitHub only; needs gh, logged in.</li>
 </ul>
 <h2 id="280---2026-12-14"><a href="https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.7.0...v2.8.0" rel="noopener">2.8.0</a> - 2026-12-14<a class="hash" href="#280---2026-12-14" aria-label="Lien vers cette section">#</a></h2>
 <p><code>ccbar theme import</code> makes a theme of your terminal&#x27;s color scheme (Alacritty, Kitty, iTerm2, base16, Windows
