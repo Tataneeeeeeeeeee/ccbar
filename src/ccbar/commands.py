@@ -259,6 +259,9 @@ def cmd_delete(args):
 def cmd_export(args):
     if not args:
         raise ValueError(_("usage: ccbar export FILE"))
+    if args[0].lower().endswith(".svg"):  # a picture, not the layout
+        from .formats import export_image  # here, not at the top: formats imports this module's neighbours
+        return export_image(args)
     path = os.path.abspath(os.path.expanduser(args[0]))
     write_json(path, layout_of(load_config()))
     print("✓ " + _("exported to") + f" {path}")

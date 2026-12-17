@@ -1,4 +1,4 @@
-<!-- translated from docs/elements.md: source 84146e92405c -->
+<!-- translated from docs/elements.md: source 70a6800f7370 -->
 [ccbar](../../README.fr.md) · [Docs](README.md) · [English](../elements.md)
 
 # Éléments
@@ -654,5 +654,5 @@ def render(session, options):
 Elle renvoie un texte, ou une liste de morceaux, chacun `(texte, couleur, style)` avec la couleur et le style facultatifs : une couleur est un des noms de ccbar (`yellow`, `claude`…) ou `#rrggbb`, le style `bold` ou `dim` ; un morceau sans les siens prend ceux de l'élément. `None` ou un texte vide masque l'élément. L'option **Argument** (`arg`) est un texte que la fonction reçoit dans `options["arg"]`, pour qu'un fichier serve à plusieurs éléments.
 
 - **Il tourne dans le processus de ccbar**, à chaque rendu : aucun shell ne démarre, donc il coûte moins qu'un élément `cmd`, mais il doit être rapide (Claude Code attend la status line), et tout ce qu'il importe est chargé à chaque rafraîchissement. `ccbar doctor --time` montre ce qu'il coûte.
-- **C'est ton code**, comme une commande : une disposition que tu n'as pas écrite (le `.ccbar.json` d'un projet que tu n'as pas approuvé, un preset de la galerie, l'aperçu d'une disposition téléchargée) ne le lance jamais, et affiche `‹py›` à sa place ; `ccbar trust` l'autorise comme il autorise les commandes d'un projet.
+- **C'est ton code**, comme une commande : une disposition que tu n'as pas écrite (le `.ccbar.json` d'un projet que tu n'as pas approuvé, un preset de la galerie, l'aperçu d'une disposition téléchargée) ne le lance jamais, et affiche `‹py›` à sa place ; `ccbar trust` l'autorise comme il autorise les commandes d'un projet. Une image faite avec `ccbar export FICHIER.svg` l'affiche aussi comme `‹py›`, sauf avec `--live`.
 - **Quand ça se passe mal**, un fichier absent, qui ne compile pas, sans `render`, ou un `render` qui lève une exception, l'élément n'affiche rien, et `ccbar doctor` dit pourquoi. Un fichier que tu modifies est relu au rafraîchissement suivant.

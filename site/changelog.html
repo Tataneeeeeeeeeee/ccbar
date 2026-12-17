@@ -122,6 +122,17 @@ suggests it for a slow command.</li>
 the text or the colored parts it returns. It runs in ccbar&#x27;s process, without a shell; a layout you did not
 write never runs it, as it never runs a command (<code>‹py›</code>, <code>ccbar trust</code>); <code>ccbar doctor</code> says why one shows
 nothing, and <code>ccbar modules</code> lists your files.</li>
+<li><strong><code>ccbar render --format tmux|waybar|polybar|plain</code></strong>: the status line in another bar, from the last input Claude
+Code sent, in the bar&#x27;s markup (waybar: JSON with a tooltip, a <code>class</code> of <code>ok</code>, <code>warn</code> or <code>crit</code> and a
+<code>percentage</code>). A line&#x27;s zones one after the other, <code>--line N</code>, <code>--preset NAME</code>, <code>--width N</code>, <code>--join TEXT</code>, <code>-s</code>.
+It never reads the standard input.</li>
+<li><strong><code>ccbar watch</code></strong>: a dashboard that fills the terminal: your status line, the quotas, the context and the spend
+limit with long bars and forecasts, what you spent, what Claude is doing, the machine, the sessions active in the
+last 10 minutes and the last 7 days&#x27; costs; drawn again every 5 seconds (<code>--interval</code>) and when Claude Code sends
+something. <code>--once</code> and <code>-s</code> too.</li>
+<li><strong><code>ccbar export FILE.svg</code></strong>: a picture of the status line, or of a preset (<code>ccbar export line.svg framed --theme
+nord</code>), as a terminal draws it, on a light background for a light theme. The sample data by default, with your
+commands and Python elements shown as <code>‹cmd›</code> and <code>‹py›</code>; <code>--live</code> for your last session&#x27;s.</li>
 </ul>
 <h2 id="280---2026-12-14"><a href="https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.7.0...v2.8.0" rel="noopener">2.8.0</a> - 2026-12-14<a class="hash" href="#280---2026-12-14" aria-label="Link to this section">#</a></h2>
 <p><code>ccbar theme import</code> makes a theme of your terminal&#x27;s color scheme (Alacritty, Kitty, iTerm2, base16, Windows

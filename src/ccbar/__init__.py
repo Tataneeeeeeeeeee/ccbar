@@ -3,6 +3,10 @@
 Usage:
   ccbar                 open the visual editor
   ccbar render          render the status line (the command Claude Code runs; JSON on stdin)
+  ccbar render --format tmux|waybar|polybar|plain  the status line for another bar, from the last session
+                        (--preset NAME, --line N, --width N, --join TEXT, -s: sample data)
+  ccbar watch           a live dashboard: quotas, spending, what Claude is doing, the last days
+                        (--interval SECONDS, --once, -s: sample data)
   ccbar preview [-s]    print the status line in this terminal (-s: sample data, -w: follow changes)
   ccbar install         hook ccbar into ~/.claude/settings.json
   ccbar uninstall       restore the status line you had before ccbar
@@ -13,6 +17,8 @@ Usage:
   ccbar delete NAME     delete a saved preset
   ccbar gallery         list the presets of the online gallery (ccbar load gallery/NAME)
   ccbar export FILE     write the current layout to a file, to share it
+  ccbar export FILE.svg [PRESET]  a picture of the status line, with the sample data
+                        (--theme NAME, --width N, --live: your last session's data)
   ccbar share NAME [PRESET]  propose your layout (or a preset) for the gallery (--theme NAME: a theme)
   ccbar themes          list the themes, yours too (ccbar theme new|add|import|use|delete)
   ccbar theme new|add|use|delete NAME  make, install, use or delete a theme of yours

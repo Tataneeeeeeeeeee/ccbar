@@ -19,6 +19,7 @@ Build your own [Claude Code](https://code.claude.com) status line in a visual te
 - **What you spend**: across sessions, per project and per model, with budgets, forecasts and desktop alerts.
 - **Presets**: save as many layouts as you want, switch between them, share them as JSON files; four built-in presets and an online [gallery](presets/) to start from, with [themes](presets/themes/) too.
 - **Your own elements**: any shell command, kept as long as you say, or a few lines of Python in `~/.config/ccbar/elements/`.
+- **Beyond Claude Code**: the same status line in tmux, waybar or polybar (`ccbar render --format`), a live dashboard for a second screen (`ccbar watch`), and a picture of it to share (`ccbar export line.svg`).
 - **No dependencies**: a single Python file (3.8+).
 
 ## Install

@@ -76,6 +76,10 @@
 <p><code>ccbar --help</code> affiche cette liste (en anglais, comme les commandes et leurs options) ; la commande que lance Claude Code est <code>ccbar render</code>.</p>
 <div class="copyable"><pre tabindex="0"><code>ccbar                 open the visual editor
 ccbar render          render the status line (the command Claude Code runs; JSON on stdin)
+ccbar render --format tmux|waybar|polybar|plain  the status line for another bar, from the last session
+                      (--preset NAME, --line N, --width N, --join TEXT, -s: sample data)
+ccbar watch           a live dashboard: quotas, spending, what Claude is doing, the last days
+                      (--interval SECONDS, --once, -s: sample data)
 ccbar preview [-s]    print the status line in this terminal (-s: sample data, -w: follow changes)
 ccbar install         hook ccbar into ~/.claude/settings.json
 ccbar uninstall       restore the status line you had before ccbar
@@ -86,6 +90,8 @@ ccbar load NAME|FILE|URL  switch to a preset, a layout file, gallery/NAME or a U
 ccbar delete NAME     delete a saved preset
 ccbar gallery         list the presets of the online gallery (ccbar load gallery/NAME)
 ccbar export FILE     write the current layout to a file, to share it
+ccbar export FILE.svg [PRESET]  a picture of the status line, with the sample data
+                      (--theme NAME, --width N, --live: your last session&#x27;s data)
 ccbar share NAME [PRESET]  propose your layout (or a preset) for the gallery (--theme NAME: a theme)
 ccbar themes          list the themes, yours too (ccbar theme new|add|import|use|delete)
 ccbar theme new|add|use|delete NAME  make, install, use or delete a theme of yours
@@ -122,6 +128,34 @@ ccbar demo --no-gallery     # seulement ceux fournis, sans le réseau
 ccbar demo --mine           # tes presets et thèmes aussi (--only-mine : seulement les tiens)</code></pre><button type="button" class="copy" aria-label="Copier le code" lang="fr" hidden>copier</button></div>
 <p>Dans un terminal, chaque étape prend l&#x27;écran, qui revient tel qu&#x27;il était à la fin ou sur Ctrl-C. Redirigé vers un pipe ou un fichier (<code>ccbar demo | less -R</code>), chaque étape s&#x27;affiche une fois, l&#x27;une après l&#x27;autre, sans attendre. Sans réseau, ou quand la galerie ne peut pas être téléchargée, il montre les presets et thèmes fournis et le dit. Les commandes d&#x27;un preset de la galerie ne sont jamais lancées (les presets de la galerie n&#x27;en ont aucune, et un élément <code>cmd</code> s&#x27;afficherait en <code>‹cmd›</code>). Il suit la largeur du terminal, <code>NO_COLOR</code> et le mode ASCII, comme la status line.</p>
 <p>Tes propres presets et thèmes sont laissés de côté, sauf si tu le demandes : <code>--mine</code> les ajoute, après ceux fournis et ceux de la galerie de leur sorte, avec « ton preset » et « ton thème » ; <code>--only-mine</code> ne montre que les tiens, et ne télécharge rien. Tes presets sont ceux que tu as enregistrés (<code>ccbar presets</code> les liste), sans <code>autosave</code>, la disposition que ccbar garde quand tu en charges une autre, que tu n&#x27;as pas choisi de garder. Ils s&#x27;affichent eux aussi avec les données d&#x27;exemple, jamais tes sessions, et <strong>la démo ne lance jamais de commande</strong> : un élément <code>cmd</code> à toi s&#x27;affiche en <code>‹cmd›</code>, comme celui d&#x27;un preset de la galerie. Un fichier de preset illisible, ou un thème qui a une erreur (<code>ccbar themes</code> la nomme), est laissé de côté avec une courte note ; quand tu n&#x27;en as aucun, la démo le dit et continue avec les autres. Il se combine avec le reste : <code>ccbar demo --only-mine --themes</code> passe en revue tes thèmes seulement.</p>
+<h2 id="une-autre-barre--tmux-waybar-polybar">Une autre barre : tmux, waybar, polybar<a class="hash" href="#une-autre-barre--tmux-waybar-polybar" aria-label="Lien vers cette section">#</a></h2>
+<p>Les quotas, ce que tu as dépensé aujourd&#x27;hui ou le contexte comptent aussi hors de Claude Code. <code>ccbar render --format</code> écrit ta status line pour une autre barre, avec la dernière entrée envoyée par Claude Code (elle suit donc la session qui s&#x27;est rafraîchie en dernier), dans le balisage de cette barre :</p>
+<div class="copyable"><pre tabindex="0"><code class="language-sh">ccbar render --format tmux                  # #[fg=#a6e3a1]… : pour le status-right de tmux
+ccbar render --format waybar                # du JSON pour waybar : text, tooltip, class, percentage
+ccbar render --format polybar               # %{F#a6e3a1}…%{F-} : pour un module polybar
+ccbar render --format plain --line 2        # sans couleurs ; seulement la deuxième ligne de la disposition
+ccbar render --format tmux --preset minimal # une autre disposition que la tienne</code></pre><button type="button" class="copy" aria-label="Copier le code" lang="fr" hidden>copier</button></div>
+<p>Les trois zones d&#x27;une ligne viennent l&#x27;une après l&#x27;autre, et un trait qui remplit la ligne est omis, puisqu&#x27;une barre n&#x27;a pas de largeur de terminal sur laquelle les étaler ; <code>--width N</code> les dispose plutôt sur N colonnes. Les lignes de la disposition sont jointes par deux espaces (<code>--join TEXTE</code> pour un autre séparateur), ou une seule est choisie avec <code>--line N</code>. Il ne lit jamais l&#x27;entrée standard, si bien qu&#x27;une barre peut le lancer seule ; <code>-s</code> utilise les données d&#x27;exemple, pour essayer. Les couleurs sont celles du thème, en couleurs hex ; <code>NO_COLOR</code> ne s&#x27;applique pas, puisque c&#x27;est la barre qui les dessine.</p>
+<div class="copyable"><pre tabindex="0"><code class="language-sh"># ~/.tmux.conf
+set -g status-interval 15
+set -g status-right &#x27;#(ccbar render --format tmux --preset minimal)&#x27;</code></pre><button type="button" class="copy" aria-label="Copier le code" lang="fr" hidden>copier</button></div>
+<div class="copyable"><pre tabindex="0"><code class="language-jsonc">// ~/.config/waybar/config
+&quot;custom/claude&quot;: {&quot;exec&quot;: &quot;ccbar render --format waybar --line 1&quot;, &quot;return-type&quot;: &quot;json&quot;, &quot;interval&quot;: 30}</code></pre><button type="button" class="copy" aria-label="Copier le code" lang="fr" hidden>copier</button></div>
+<p>Pour waybar, <code>class</code> vaut <code>ok</code>, <code>warn</code> ou <code>crit</code>, selon le plus haut du quota 5h, du quota semaine et du contexte face à tes seuils, et <code>percentage</code> est cette valeur, pour ton CSS (<code>#custom-claude.crit { color: red; }</code>) ; l&#x27;infobulle contient toutes les lignes.</p>
+<h2 id="un-tableau-de-bord--ccbar-watch">Un tableau de bord : ccbar watch<a class="hash" href="#un-tableau-de-bord--ccbar-watch" aria-label="Lien vers cette section">#</a></h2>
+<p><code>ccbar watch</code> remplit le terminal d&#x27;un tableau de bord qui suit tes sessions, pour un second écran ou un panneau à lui : ta status line, puis les quotas 5h et semaine, le contexte et la limite de dépense avec de longues barres et leurs prévisions, ce que tu as dépensé aujourd&#x27;hui, cette semaine et ce mois, ce que fait Claude (ses tâches, l&#x27;outil qu&#x27;il utilise, ses sous-agents, les compactions), la machine (batterie, processeur, mémoire), combien de sessions ont été actives ces 10 dernières minutes, et le coût de chacun des 7 derniers jours, comme le dessine <a href="usage.html#les-derniers-jours--ccbar-stats"><code>ccbar stats</code></a>.</p>
+<div class="copyable"><pre tabindex="0"><code class="language-sh">ccbar watch                   # redessiné toutes les 5 secondes, et tout de suite quand Claude Code envoie quelque chose
+ccbar watch --interval 2      # plus souvent
+ccbar watch --once            # une fois, puis retour au prompt (redirigé, il est dessiné une fois aussi)
+ccbar watch -s                # avec les données d&#x27;exemple</code></pre><button type="button" class="copy" aria-label="Copier le code" lang="fr" hidden>copier</button></div>
+<p>Il utilise la dernière entrée envoyée par Claude Code, ton thème, tes seuils, tes budgets et le mode ASCII. Il prend l&#x27;autre écran du terminal et le rend sur Ctrl-C.</p>
+<h2 id="une-image--ccbar-export-fichiersvg">Une image : ccbar export FICHIER.svg<a class="hash" href="#une-image--ccbar-export-fichiersvg" aria-label="Lien vers cette section">#</a></h2>
+<p><code>ccbar export</code> avec un fichier qui finit par <code>.svg</code> écrit une image de ta status line au lieu de la disposition : pour la montrer dans un README, une issue ou une proposition pour la <a href="presets.html#la-galerie-et-le-partage">galerie</a>. C&#x27;est un SVG dessiné comme un terminal le dessine, une case par colonne, sur un fond sombre, ou clair pour un thème fait pour les terminaux clairs.</p>
+<div class="copyable"><pre tabindex="0"><code class="language-sh">ccbar export ligne.svg                     # ta disposition, avec les données d&#x27;exemple
+ccbar export ligne.svg framed --theme nord # un preset (ou un fichier de disposition), dans un thème
+ccbar export ligne.svg --width 120         # 92 colonnes sinon
+ccbar export ligne.svg --live              # avec les données de ta dernière session</code></pre><button type="button" class="copy" aria-label="Copier le code" lang="fr" hidden>copier</button></div>
+<p>Par défaut il utilise les données d&#x27;exemple, si bien que l&#x27;image ne montre rien de toi : ni dossier, ni branche, ni coût, et tes éléments <code>cmd</code> et <code>py</code> s&#x27;affichent en <code>‹cmd›</code> et <code>‹py›</code>, puisque ce qu&#x27;ils écrivent est à toi. <code>--live</code> utilise la dernière entrée envoyée par Claude Code, et les lance.</p>
 <h2 id="complétion-avec-tab">Complétion avec Tab<a class="hash" href="#complétion-avec-tab" aria-label="Lien vers cette section">#</a></h2>
 <p><code>ccbar completion bash|zsh|fish|powershell</code> affiche un script de complétion : les commandes, les options, et les noms de tes presets et thèmes là où une commande en prend un (<code>ccbar load &lt;Tab&gt;</code>, <code>--theme &lt;Tab&gt;</code>), les fichiers aussi là où une commande prend un fichier. Active-la une fois :</p>
 <div class="copyable"><pre tabindex="0"><code class="language-sh">ccbar completion bash &gt; ~/.local/share/bash-completion/completions/ccbar     # bash
@@ -190,6 +224,9 @@ ccbar restore --undo              # tu as changé d&#x27;avis : retour à l&#x27
 <ul>
 <li class="l1"><a href="#commandes-et-configuration">Commandes et configuration</a></li>
 <li class="l2"><a href="#un-tour--ccbar-demo">Un tour : ccbar demo</a></li>
+<li class="l2"><a href="#une-autre-barre--tmux-waybar-polybar">Une autre barre : tmux, waybar, polybar</a></li>
+<li class="l2"><a href="#un-tableau-de-bord--ccbar-watch">Un tableau de bord : ccbar watch</a></li>
+<li class="l2"><a href="#une-image--ccbar-export-fichiersvg">Une image : ccbar export FICHIER.svg</a></li>
 <li class="l2"><a href="#complétion-avec-tab">Complétion avec Tab</a></li>
 <li class="l2"><a href="#passer-à-une-autre-machine">Passer à une autre machine</a></li>
 <li class="l2"><a href="#configuration">Configuration</a></li>

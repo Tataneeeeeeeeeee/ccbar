@@ -32,6 +32,17 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
   the text or the colored parts it returns. It runs in ccbar's process, without a shell; a layout you did not
   write never runs it, as it never runs a command (`‹py›`, `ccbar trust`); `ccbar doctor` says why one shows
   nothing, and `ccbar modules` lists your files.
+- **`ccbar render --format tmux|waybar|polybar|plain`**: the status line in another bar, from the last input Claude
+  Code sent, in the bar's markup (waybar: JSON with a tooltip, a `class` of `ok`, `warn` or `crit` and a
+  `percentage`). A line's zones one after the other, `--line N`, `--preset NAME`, `--width N`, `--join TEXT`, `-s`.
+  It never reads the standard input.
+- **`ccbar watch`**: a dashboard that fills the terminal: your status line, the quotas, the context and the spend
+  limit with long bars and forecasts, what you spent, what Claude is doing, the machine, the sessions active in the
+  last 10 minutes and the last 7 days' costs; drawn again every 5 seconds (`--interval`) and when Claude Code sends
+  something. `--once` and `-s` too.
+- **`ccbar export FILE.svg`**: a picture of the status line, or of a preset (`ccbar export line.svg framed --theme
+  nord`), as a terminal draws it, on a light background for a light theme. The sample data by default, with your
+  commands and Python elements shown as `‹cmd›` and `‹py›`; `--live` for your last session's.
 
 ## [2.8.0] - 2026-12-14
 
