@@ -19,6 +19,11 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
   `CI ● 3` (running) or `CI ✗ 2` (failed), from `gh pr view` run in the background (`ccbar check-pr`), never by a
   render: every 20 s while checks run, 90 s once over, 10 minutes when gh cannot answer
   (`~/.config/ccbar/pr-checks.json`). GitHub only; needs gh, logged in.
+- **The machine**: **Battery** (`battery`, `bat 76%`, `↑` while charging, `unplugged` to show it on battery only,
+  red under 15% and yellow under 30%), **Processor** (`cpu`, the load average out of the processors; on Windows the
+  share of time busy since the last refresh) and **Memory** (`memory`), in a new category, **This machine**. Read
+  without a command on Linux and Windows; on macOS from `pmset` and `vm_stat`, kept a minute. The processor and
+  the memory are values for **Show from** and the yellow and red thresholds.
 
 ## [2.8.0] - 2026-12-14
 

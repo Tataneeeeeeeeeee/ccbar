@@ -17,6 +17,7 @@ TRUST_PATH = os.path.join(CONF_DIR, "trusted.json")  # project files allowed to 
 HISTORY = os.path.join(CONF_DIR, "history.json")  # cost per day, last cost and trend points per session
 THEMES_DIR = os.path.join(CONF_DIR, "themes")  # your own themes, NAME.json
 UPDATE_CHECK = os.path.join(CONF_DIR, "update-check.json")  # the update element's last check: when, what it found
+SYSTEM_CACHE = os.path.join(CONF_DIR, "system.json")  # what a command said of the battery or memory (macOS), cpu times
 PR_CHECKS = os.path.join(CONF_DIR, "pr-checks.json")  # the CI checks of the pull requests shown, and when they were read
 TRANSCRIPTS = os.path.join(CONF_DIR, "transcripts.json")  # how far each session's transcript was read, what it said
 GIT_BRANCHES = os.path.join(CONF_DIR, "git-branches.json")  # the branch of each folder, while its HEAD file is unchanged

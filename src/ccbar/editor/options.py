@@ -68,6 +68,7 @@ OPT_SHORT = {
     "from_project": _("From the project"), "amount": _("Amount"),
     "current": _("In progress"), "done": _("When all done"), "target": _("Target"),
     "descriptions": _("Descriptions"), "since": _("Since"),
+    "charging": _("Charging"), "unplugged": _("On battery only"),
     "warn_at": _("Yellow from", context="short"), "crit_at": _("Red from", context="short"),
 }
 
@@ -112,6 +113,8 @@ OPT_HELP = {
     "calls": _("Show how many tools Claude called in the session."),
     "descriptions": _("What each subagent does instead of how many there are."),
     "since": _("Show how long ago the context was last compacted."),
+    "charging": _("Show ↑ while the battery charges."),
+    "unplugged": _("Hide it while the computer is plugged in."),
     "checks": _("Show the CI checks of the pull request: ✓ passed, ● running, ✗ failed. Needs gh."),
     "format": _("A strftime format like %H:%M or %a %d; empty picks one."),
     "text": _("The text it shows."),

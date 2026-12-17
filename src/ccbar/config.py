@@ -60,6 +60,8 @@ OPTS = {
     "descriptions": (_("What each one does"), "bool", None),
     "since": (_("Time since the last one"), "bool", None),
     "checks": (_("CI checks (gh)"), "bool", None),
+    "charging": (_("↑ when charging"), "bool", None),
+    "unplugged": (_("Only on battery"), "bool", None),
     "format": (_("Date format (strftime, empty = auto)"), "text", None),
     "text": (_("Text"), "text", None),
     "command": (_("Shell command"), "text", None),

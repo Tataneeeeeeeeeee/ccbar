@@ -78,6 +78,7 @@ TRUST_PATH = os.path.join(CONF_DIR, "trusted.json")  # project files allowed to 
 HISTORY = os.path.join(CONF_DIR, "history.json")  # cost per day, last cost and trend points per session
 THEMES_DIR = os.path.join(CONF_DIR, "themes")  # your own themes, NAME.json
 UPDATE_CHECK = os.path.join(CONF_DIR, "update-check.json")  # the update element's last check: when, what it found
+SYSTEM_CACHE = os.path.join(CONF_DIR, "system.json")  # what a command said of the battery or memory (macOS), cpu times
 PR_CHECKS = os.path.join(CONF_DIR, "pr-checks.json")  # the CI checks of the pull requests shown, and when they were read
 TRANSCRIPTS = os.path.join(CONF_DIR, "transcripts.json")  # how far each session's transcript was read, what it said
 GIT_BRANCHES = os.path.join(CONF_DIR, "git-branches.json")  # the branch of each folder, while its HEAD file is unchanged
@@ -338,6 +339,8 @@ class German(English):
             "What each one does": "Was jeder tut",
             "Time since the last one": "Zeit seit der letzten",
             "CI checks (gh)": "CI-Checks (gh)",
+            "↑ when charging": "↑ beim Laden",
+            "Only on battery": "Nur im Akkubetrieb",
             "Date format (strftime, empty = auto)": "Datumsformat (strftime, leer = auto)",
             "Text": "Text",
             "Shell command": "Shell-Befehl",
@@ -840,6 +843,8 @@ class German(English):
             "Target": "Ziel",
             "Descriptions": "Beschreibungen",
             "Since": "Seit",
+            "Charging": "Laden",
+            "On battery only": "Nur Akku",
             "The text's color; auto follows the level: green, then yellow, then red.":
                 "Die Textfarbe; auto folgt dem Pegel: grün, dann gelb, dann rot.",
             "A background behind the element; none keeps the terminal's.":
@@ -894,6 +899,8 @@ class German(English):
                 "Zeigen, wie viele Werkzeuge Claude in der Sitzung aufgerufen hat.",
             "What each subagent does instead of how many there are.": "Was jeder Subagent tut, statt ihrer Anzahl.",
             "Show how long ago the context was last compacted.": "Zeigen, wie lange die letzte Verdichtung her ist.",
+            "Show ↑ while the battery charges.": "↑ zeigen, solange der Akku lädt.",
+            "Hide it while the computer is plugged in.": "Ausblenden, solange der Rechner am Netz hängt.",
             "Show the CI checks of the pull request: ✓ passed, ● running, ✗ failed. Needs gh.":
                 "Die CI-Checks des Pull Requests zeigen: ✓ bestanden, ● laufen, ✗ fehlgeschlagen. Braucht gh.",
             "A strftime format like %H:%M or %a %d; empty picks one.":
@@ -1389,6 +1396,14 @@ class German(English):
             "Spend": "Ausgaben",
             "Spend vs limit (Claude apps gateway)": "Ausgaben vs. Limit (Claude-Apps-Gateway)",
             "spend": "Ausgaben",
+            "Battery": "Akku",
+            "Battery level, ↑ when charging": "Akkustand, ↑ beim Laden",
+            "bat": "Akku",
+            "Processor": "Prozessor",
+            "Processor load (load average on Linux and macOS)": "Prozessorlast (Load Average unter Linux und macOS)",
+            "Memory": "Speicher",
+            "Memory in use": "Belegter Speicher",
+            "mem": "RAM",
             "Clock": "Uhr",
             "Current time": "Aktuelle Uhrzeit",
             ("Text", "element"): "Text",
@@ -1412,6 +1427,7 @@ class German(English):
             "Project & git": "Projekt & Git",
             "Claude at work": "Claude arbeitet",
             "Limits": "Limits",
+            "This machine": "Dieser Rechner",
             "Text & layout": "Text & Layout",
             "a git repository; hidden elsewhere": "ein Git-Repository; sonst verborgen",
             "a session started with --agent": "eine mit --agent gestartete Sitzung",
@@ -1434,6 +1450,7 @@ class German(English):
                 "ein Werkzeug, das Claude ausführt; zwischen zwei Zügen verborgen",
             "subagents at work": "arbeitende Subagenten",
             "a compacted context": "ein verdichteter Kontext",
+            "a battery": "ein Akku",
             "k tokens": "k Tokens",
             "lines": "Zeilen",
             "cannot read '{part}'": "„{part}“ nicht lesbar",
@@ -2039,6 +2056,8 @@ class Spanish(English):
             "What each one does": "Qué hace cada uno",
             "Time since the last one": "Tiempo desde la última",
             "CI checks (gh)": "Checks de CI (gh)",
+            "↑ when charging": "↑ al cargar",
+            "Only on battery": "Solo con batería",
             "Date format (strftime, empty = auto)": "Formato de fecha (strftime, vacío = auto)",
             "Text": "Texto",
             "Shell command": "Comando de shell",
@@ -2541,6 +2560,8 @@ class Spanish(English):
             "Target": "Objetivo",
             "Descriptions": "Descripciones",
             "Since": "Desde",
+            "Charging": "Cargando",
+            "On battery only": "Solo batería",
             "The text's color; auto follows the level: green, then yellow, then red.":
                 "El color del texto; auto sigue el nivel: verde, luego amarillo, luego rojo.",
             "A background behind the element; none keeps the terminal's.":
@@ -2600,6 +2621,8 @@ class Spanish(English):
             "What each subagent does instead of how many there are.":
                 "Qué hace cada subagente en lugar de cuántos hay.",
             "Show how long ago the context was last compacted.": "Mostrar hace cuánto se compactó el contexto.",
+            "Show ↑ while the battery charges.": "Mostrar ↑ mientras la batería carga.",
+            "Hide it while the computer is plugged in.": "Ocultarlo mientras el equipo está enchufado.",
             "Show the CI checks of the pull request: ✓ passed, ● running, ✗ failed. Needs gh.":
                 "Mostrar los checks de CI de la pull request: ✓ pasados, ● en curso, ✗ fallidos. Necesita gh.",
             "A strftime format like %H:%M or %a %d; empty picks one.":
@@ -3089,6 +3112,14 @@ class Spanish(English):
             "Spend": "Gasto",
             "Spend vs limit (Claude apps gateway)": "Gasto frente al límite (gateway de Claude apps)",
             "spend": "gasto",
+            "Battery": "Batería",
+            "Battery level, ↑ when charging": "Nivel de batería, ↑ al cargar",
+            "bat": "bat",
+            "Processor": "Procesador",
+            "Processor load (load average on Linux and macOS)": "Carga del procesador (load average en Linux y macOS)",
+            "Memory": "Memoria",
+            "Memory in use": "Memoria en uso",
+            "mem": "mem",
             "Clock": "Reloj",
             "Current time": "Hora actual",
             ("Text", "element"): "Texto libre",
@@ -3111,6 +3142,7 @@ class Spanish(English):
             "Project & git": "Proyecto y git",
             "Claude at work": "Claude trabajando",
             "Limits": "Límites",
+            "This machine": "Esta máquina",
             "Text & layout": "Texto y diseño",
             "a git repository; hidden elsewhere": "un repositorio git; oculto en otro sitio",
             "a session started with --agent": "una sesión iniciada con --agent",
@@ -3134,6 +3166,7 @@ class Spanish(English):
                 "una herramienta que ejecuta Claude; oculto entre dos turnos",
             "subagents at work": "subagentes trabajando",
             "a compacted context": "un contexto compactado",
+            "a battery": "una batería",
             "k tokens": "k tokens",
             "lines": "líneas",
             "cannot read '{part}'": "no se puede leer «{part}»",
@@ -3740,6 +3773,8 @@ class French(English):
             "What each one does": "Ce que fait chacun",
             "Time since the last one": "Temps depuis la dernière",
             "CI checks (gh)": "Checks de CI (gh)",
+            "↑ when charging": "↑ en charge",
+            "Only on battery": "Seulement sur batterie",
             "Date format (strftime, empty = auto)": "Format de date (strftime, vide = auto)",
             "Text": "Texte",
             "Shell command": "Commande shell",
@@ -4241,6 +4276,8 @@ class French(English):
             "Target": "Cible",
             "Descriptions": "Descriptions",
             "Since": "Depuis",
+            "Charging": "En charge",
+            "On battery only": "Sur batterie",
             "The text's color; auto follows the level: green, then yellow, then red.":
                 "La couleur du texte ; auto suit le niveau : vert, puis jaune, puis rouge.",
             "A background behind the element; none keeps the terminal's.":
@@ -4298,6 +4335,8 @@ class French(English):
             "What each subagent does instead of how many there are.":
                 "Ce que fait chaque sous-agent au lieu de leur nombre.",
             "Show how long ago the context was last compacted.": "Afficher depuis quand le contexte a été compacté.",
+            "Show ↑ while the battery charges.": "Afficher ↑ pendant que la batterie charge.",
+            "Hide it while the computer is plugged in.": "Le masquer quand l'ordinateur est branché.",
             "Show the CI checks of the pull request: ✓ passed, ● running, ✗ failed. Needs gh.":
                 "Afficher les checks de CI de la pull request : ✓ passés, ● en cours, ✗ échoués. Il faut gh.",
             "A strftime format like %H:%M or %a %d; empty picks one.":
@@ -4797,6 +4836,15 @@ class French(English):
             "Spend": "Budget",
             "Spend vs limit (Claude apps gateway)": "Dépense vs limite (gateway Claude apps)",
             "spend": "budget",
+            "Battery": "Batterie",
+            "Battery level, ↑ when charging": "Niveau de batterie, ↑ en charge",
+            "bat": "bat",
+            "Processor": "Processeur",
+            "Processor load (load average on Linux and macOS)":
+                "Charge du processeur (load average sous Linux et macOS)",
+            "Memory": "Mémoire",
+            "Memory in use": "Mémoire utilisée",
+            "mem": "mém",
             "Clock": "Heure",
             "Current time": "Heure actuelle",
             ("Text", "element"): "Texte libre",
@@ -4819,6 +4867,7 @@ class French(English):
             "Project & git": "Projet et git",
             "Claude at work": "Claude au travail",
             "Limits": "Limites",
+            "This machine": "Cette machine",
             "Text & layout": "Texte et décor",
             "a git repository; hidden elsewhere": "un dépôt git ; masqué ailleurs",
             "a session started with --agent": "une session lancée avec --agent",
@@ -4840,6 +4889,7 @@ class French(English):
             "a tool Claude runs; hidden between two turns": "un outil que Claude utilise ; masqué entre deux tours",
             "subagents at work": "des sous-agents au travail",
             "a compacted context": "un contexte compacté",
+            "a battery": "une batterie",
             "k tokens": "k tokens",
             "lines": "lignes",
             "cannot read '{part}'": "illisible : « {part} »",
@@ -7126,6 +7176,228 @@ def cmd_check_pr(args):
     write_checks(known)
 
 
+# --------------------------------------------------------------------------- src/ccbar/system.py
+# The machine's battery, processor load and memory, for the battery, cpu and memory elements.
+#
+# Each is read from what the system offers without a command where it can: /sys and /proc on Linux, the Windows API
+# through ctypes, the load average on macOS. What only a command tells (the battery and the memory on macOS) is kept
+# in SYSTEM_CACHE for a minute, so that a render seldom waits for it. A value the system does not give is None: the
+# element is hidden.
+
+
+CACHE_AGE = 60  # seconds a value read by a command (macOS) is kept
+
+
+def _read_cache():
+    try:
+        with open(SYSTEM_CACHE, encoding="utf-8") as f:
+            cache = json.load(f)
+    except (OSError, ValueError):
+        return {}
+    return cache if isinstance(cache, dict) else {}
+
+
+def _write_cache(cache):
+    tmp = f"{SYSTEM_CACHE}.tmp{os.getpid()}"
+    try:
+        os.makedirs(os.path.dirname(SYSTEM_CACHE), exist_ok=True)
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(cache, f)
+        os.replace(tmp, SYSTEM_CACHE)
+    except OSError:
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
+
+
+def cached(key, read, now=None):
+    """read(), kept CACHE_AGE seconds in SYSTEM_CACHE under key."""
+    now = time.time() if now is None else now
+    cache = _read_cache()
+    hit = cache.get(key)
+    if isinstance(hit, list) and len(hit) == 2 and isinstance(hit[0], (int, float)) and 0 <= now - hit[0] < CACHE_AGE:
+        return hit[1]
+    value = read()
+    cache[key] = [now, value]
+    _write_cache(cache)
+    return value
+
+
+def _run(*cmd):
+    import subprocess  # here, not at the top: a render that runs no command does not load it
+    try:
+        r = subprocess.run(list(cmd), capture_output=True, text=True, timeout=1.0, stdin=subprocess.DEVNULL)
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    return r.stdout if r.returncode == 0 else ""
+
+
+def _read_file(path):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return f.read().strip()
+    except (OSError, ValueError):
+        return ""
+
+
+# ---- battery: {"pct": 0-100, "charging": bool, "plugged": bool}, or None without a battery
+
+def battery_linux(root="/sys/class/power_supply"):
+    try:
+        names = sorted(os.listdir(root))
+    except OSError:
+        return None
+    now = full = 0.0
+    pcts, statuses, plugged = [], [], False
+    for name in names:
+        d = os.path.join(root, name)
+        kind = _read_file(os.path.join(d, "type"))
+        if kind == "Mains" and _read_file(os.path.join(d, "online")) == "1":
+            plugged = True
+        if kind != "Battery" or _read_file(os.path.join(d, "scope")) == "Device":  # not a mouse's battery
+            continue
+        status = _read_file(os.path.join(d, "status"))
+        statuses.append(status)
+        for a, b in (("energy_now", "energy_full"), ("charge_now", "charge_full")):
+            x, y = _read_file(os.path.join(d, a)), _read_file(os.path.join(d, b))
+            if x.isdigit() and y.isdigit() and int(y) > 0:
+                now, full = now + int(x), full + int(y)
+                break
+        else:
+            cap = _read_file(os.path.join(d, "capacity"))
+            if cap.isdigit():
+                pcts.append(int(cap))
+    if not statuses:
+        return None
+    pct = now * 100 / full if full else (sum(pcts) / len(pcts) if pcts else None)
+    if pct is None:
+        return None
+    charging = "Charging" in statuses
+    plugged = plugged or charging or all(s in ("Full", "Not charging") for s in statuses)
+    return {"pct": min(100.0, pct), "charging": charging, "plugged": plugged}
+
+
+def parse_pmset(text):
+    """The battery from `pmset -g batt` (macOS)."""
+    m = re.search(r"(\d+)%;\s*([\w ]+)", text or "")
+    if not m:
+        return None
+    state = m.group(2).strip().lower()
+    plugged = "AC Power" in text or state in ("charging", "charged", "finishing charge")
+    return {"pct": float(m.group(1)), "charging": state == "charging", "plugged": plugged}
+
+
+def battery_windows():
+    import ctypes  # here, not at the top: only Windows and macOS need it
+
+    class PowerStatus(ctypes.Structure):
+        _fields_ = [("ACLineStatus", ctypes.c_ubyte), ("BatteryFlag", ctypes.c_ubyte),
+                    ("BatteryLifePercent", ctypes.c_ubyte), ("SystemStatusFlag", ctypes.c_ubyte),
+                    ("BatteryLifeTime", ctypes.c_ulong), ("BatteryFullLifeTime", ctypes.c_ulong)]
+    st = PowerStatus()
+    if not ctypes.windll.kernel32.GetSystemPowerStatus(ctypes.byref(st)):
+        return None
+    if st.BatteryFlag & 128 or st.BatteryLifePercent > 100:  # no battery, or unknown
+        return None
+    return {"pct": float(st.BatteryLifePercent), "charging": bool(st.BatteryFlag & 8),
+            "plugged": st.ACLineStatus == 1}
+
+
+def battery():
+    if WINDOWS:
+        return battery_windows()
+    if sys.platform == "darwin":
+        return cached("battery", lambda: parse_pmset(_run("pmset", "-g", "batt")))
+    return battery_linux()
+
+
+# ---- processor: the share of the processors at work, 0-100
+
+def cpu_windows(now):
+    """The processors' busy share since the previous render (GetSystemTimes), None at the first."""
+    import ctypes  # here, not at the top: only Windows and macOS need it
+    idle, kernel, user = (ctypes.c_ulonglong(), ctypes.c_ulonglong(), ctypes.c_ulonglong())
+    if not ctypes.windll.kernel32.GetSystemTimes(ctypes.byref(idle), ctypes.byref(kernel), ctypes.byref(user)):
+        return None
+    sample = [idle.value, kernel.value + user.value]  # kernel time includes idle time
+    cache = _read_cache()
+    before = cache.get("cpu_times")
+    cache["cpu_times"] = [now] + sample
+    _write_cache(cache)
+    if not (isinstance(before, list) and len(before) == 3) or now - before[0] > 600:
+        return None
+    total = sample[1] - before[2]
+    return None if total <= 0 else max(0.0, min(100.0, (1 - (sample[0] - before[1]) / total) * 100))
+
+
+def cpu(now=None):
+    if WINDOWS:
+        return cpu_windows(time.time() if now is None else now)
+    try:
+        load = os.getloadavg()[0]
+    except (AttributeError, OSError):
+        return None
+    return min(100.0, load * 100 / (os.cpu_count() or 1))
+
+
+# ---- memory: the share in use, 0-100
+
+def parse_meminfo(text):
+    values = {}
+    for line in (text or "").splitlines():
+        m = re.match(r"(\w+):\s+(\d+)", line)
+        if m:
+            values[m.group(1)] = int(m.group(2))
+    total = values.get("MemTotal")
+    available = values.get("MemAvailable")
+    if available is None and "MemFree" in values:  # a kernel before 3.14
+        available = values["MemFree"] + values.get("Buffers", 0) + values.get("Cached", 0)
+    if not total or available is None:
+        return None
+    return max(0.0, min(100.0, (total - available) * 100 / total))
+
+
+def parse_vm_stat(text, total):
+    """The memory in use from `vm_stat` (macOS): active, wired and compressed pages, out of the total."""
+    size = re.search(r"page size of (\d+) bytes", text or "")
+    if not (size and total):
+        return None
+    pages = {}
+    for line in text.splitlines():
+        m = re.match(r'"?([^:"]+)"?:\s+(\d+)', line.strip())
+        if m:
+            pages[m.group(1).strip()] = int(m.group(2))
+    used = sum(pages.get(k, 0) for k in ("Pages active", "Pages wired down", "Pages occupied by compressor"))
+    return max(0.0, min(100.0, used * int(size.group(1)) * 100 / total))
+
+
+def memory_windows():
+    import ctypes  # here, not at the top: only Windows and macOS need it
+
+    class MemoryStatus(ctypes.Structure):
+        _fields_ = [("dwLength", ctypes.c_ulong), ("dwMemoryLoad", ctypes.c_ulong)] + \
+            [(name, ctypes.c_ulonglong) for name in ("ullTotalPhys", "ullAvailPhys", "ullTotalPageFile",
+                                                     "ullAvailPageFile", "ullTotalVirtual", "ullAvailVirtual",
+                                                     "ullAvailExtendedVirtual")]
+    st = MemoryStatus()
+    st.dwLength = ctypes.sizeof(MemoryStatus)
+    if not ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(st)) or not st.ullTotalPhys:
+        return None
+    return (st.ullTotalPhys - st.ullAvailPhys) * 100 / st.ullTotalPhys
+
+
+def memory():
+    if WINDOWS:
+        return memory_windows()
+    if sys.platform == "darwin":
+        def read():
+            total = _run("sysctl", "-n", "hw.memsize").strip()
+            return parse_vm_stat(_run("vm_stat"), int(total)) if total.isdigit() else None
+        return cached("memory", read)
+    return parse_meminfo(_read_file("/proc/meminfo"))
+
+
 # --------------------------------------------------------------------------- src/ccbar/alerts.py
 # Desktop notifications when a quota reaches the alert level, a budget is passed, a quota or the context will run
 # out soon at the current pace, or a quota that was nearly used up is available again.
@@ -7965,6 +8237,56 @@ def short_date_format(fmt):
     return fmt
 
 
+SYSTEM_SAMPLE = {"battery": {"pct": 76.0, "charging": False, "plugged": False}, "cpu": 23.0, "memory": 58.0}
+
+
+def system_value(c, key, o=None):
+    """The battery, cpu or memory, read once a render (the sample's in a preview with sample data)."""
+    if c.sample:
+        return SYSTEM_SAMPLE[key]
+    values = c.__dict__.setdefault("_system", {})
+    if key not in values:
+        try:
+            values[key] = {"battery": battery, "cpu": cpu, "memory": memory}[key]()
+        except Exception:  # a system ccbar cannot read: the element is hidden
+            values[key] = None
+    return values[key]
+
+
+def gauge(c, o, pct, col):
+    """A bar and a percentage, as the options ask."""
+    parts = []
+    if int(o.get("width") or 0) > 0:
+        parts.append([seg(bar(pct, o["width"], o["bar"]), col)])
+    if o.get("pct") or not parts:
+        parts.append([seg(f"{float(pct):3.0f}%" if parts else f"{float(pct):.0f}%", col, o["style"])])
+    return parts
+
+
+def m_battery(c, o):
+    b = system_value(c, "battery")
+    if not isinstance(b, dict) or b.get("pct") is None or (o.get("unplugged") and b.get("plugged")):
+        return None
+    pct = float(b["pct"])
+    col = o["color"]
+    if col == "auto":  # the lower, the worse
+        col = "red" if pct <= 15 else ("yellow" if pct <= 30 else "green")
+    parts = gauge(c, o, pct, col)
+    if b.get("charging") and o.get("charging"):
+        parts[-1] = parts[-1] + [seg("↑" if compact(o) else " ↑", "green")]
+    return join_spaced(parts)
+
+
+def m_cpu(c, o):
+    v = system_value(c, "cpu")
+    return None if v is None else join_spaced(gauge(c, o, v, c.color(o["color"], v)))
+
+
+def m_memory(c, o):
+    v = system_value(c, "memory")
+    return None if v is None else join_spaced(gauge(c, o, v, c.color(o["color"], v)))
+
+
 def m_clock(c, o):
     fmt = o.get("format") or "%H:%M"
     return fmt_date(datetime.datetime.now(), short_date_format(fmt) if compact(o) else fmt)
@@ -8207,6 +8529,15 @@ MODULES = {
                     quota("rate_limits.spend_limit", "%d/%m"), QUOTA_OPTS[:3] + ["amount"] + QUOTA_OPTS[3:],
                     spend_shorter, compact=levels(1), color="auto", label=_("spend"), width=20, bar="blocks",
                     pct=True, amount=False, reset=True, remaining=False, format=""),
+    # the machine
+    "battery": module(_("Battery"), _("Battery level, ↑ when charging"), m_battery,
+                      ["width", "bar", "pct", "charging", "unplugged"], shorter=without_bar, compact=levels(1),
+                      color="auto", label=_("bat"), width=0, bar="pills", pct=True, charging=True, unplugged=False),
+    "cpu": module(_("Processor"), _("Processor load (load average on Linux and macOS)"), m_cpu,
+                  ["width", "bar", "pct"], shorter=without_bar, color="auto", label="cpu", width=0, bar="pills",
+                  pct=True),
+    "memory": module(_("Memory"), _("Memory in use"), m_memory, ["width", "bar", "pct"], shorter=without_bar,
+                     color="auto", label=_("mem"), width=0, bar="pills", pct=True),
     # misc
     "clock": module(_("Clock"), _("Current time"), m_clock, ["format"], compact=levels(1), style="dim",
                     format="%H:%M"),
@@ -8237,8 +8568,8 @@ MODULES = {
 for _key in ("dir", "added_dirs", "branch", "repo", "worktree", "agent", "activity", "subagents"):
     MODULES[_key]["cut"] = "middle"
 for _key in ("context", "over200k", "tokens", "cache", "cost", "burn", "spent", "trend", "duration", "api_duration",
-             "lines", "tasks", "compacts", "git_status", "pr", "quota_5h", "quota_7d", "spend", "clock",
-             "version"):
+             "lines", "tasks", "compacts", "git_status", "pr", "quota_5h", "quota_7d", "spend", "battery", "cpu", "memory",
+             "clock", "version"):
     MODULES[_key]["cut"] = "value"
 
 # The categories of the add dialog (a), in order: every element of MODULES is in exactly one (a test checks it)
@@ -8250,6 +8581,7 @@ CATEGORIES = [
     (_("Project & git"), ["dir", "branch", "git_status", "repo", "worktree", "added_dirs", "pr", "lines"]),
     (_("Claude at work"), ["tasks", "activity", "subagents", "compacts"]),
     (_("Limits"), ["quota_5h", "quota_7d", "spend"]),
+    (_("This machine"), ["battery", "cpu", "memory"]),
     (_("Text & layout"), ["text", "cmd", "spacer", "newline", "rule", "sep", "deco"]),
 ]
 
@@ -8275,6 +8607,7 @@ NEEDS = {
     "activity": _("a tool Claude runs; hidden between two turns"),
     "subagents": _("subagents at work"),
     "compacts": _("a compacted context"),
+    "battery": _("a battery"),
 }
 
 # The value of an element, for its "show from" condition: (function of the context, unit)
@@ -8310,6 +8643,8 @@ METRICS = {
                _("k tokens")),
     "lines": (_num("cost.total_lines_added", "cost.total_lines_removed"), _("lines")),
     "spent": (spent_value, "$"),
+    "cpu": (lambda c, o=None: system_value(c, "cpu"), "%"),
+    "memory": (lambda c, o=None: system_value(c, "memory"), "%"),
 }
 for _key in METRICS:
     MODULES[_key]["opts"].append("show_from")
@@ -8486,6 +8821,8 @@ OPTS = {
     "descriptions": (_("What each one does"), "bool", None),
     "since": (_("Time since the last one"), "bool", None),
     "checks": (_("CI checks (gh)"), "bool", None),
+    "charging": (_("↑ when charging"), "bool", None),
+    "unplugged": (_("Only on battery"), "bool", None),
     "format": (_("Date format (strftime, empty = auto)"), "text", None),
     "text": (_("Text"), "text", None),
     "command": (_("Shell command"), "text", None),
@@ -12982,6 +13319,7 @@ OPT_SHORT = {
     "from_project": _("From the project"), "amount": _("Amount"),
     "current": _("In progress"), "done": _("When all done"), "target": _("Target"),
     "descriptions": _("Descriptions"), "since": _("Since"),
+    "charging": _("Charging"), "unplugged": _("On battery only"),
     "warn_at": _("Yellow from", context="short"), "crit_at": _("Red from", context="short"),
 }
 
@@ -13026,6 +13364,8 @@ OPT_HELP = {
     "calls": _("Show how many tools Claude called in the session."),
     "descriptions": _("What each subagent does instead of how many there are."),
     "since": _("Show how long ago the context was last compacted."),
+    "charging": _("Show ↑ while the battery charges."),
+    "unplugged": _("Hide it while the computer is plugged in."),
     "checks": _("Show the CI checks of the pull request: ✓ passed, ● running, ✗ failed. Needs gh."),
     "format": _("A strftime format like %H:%M or %a %d; empty picks one."),
     "text": _("The text it shows."),
