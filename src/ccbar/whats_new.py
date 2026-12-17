@@ -14,6 +14,16 @@ from .update import parse_version
 # _(line) shows them): the newest first. A test checks that the version being released has its lines: 3 to 6
 # for a minor version, 1 to 6 for a patch (2.5.1).
 WHATS_NEW = {
+    "2.9.0": [
+        "Claude at work, in the add dialog (a): Claude's task list, the tool it is running, its subagents and the "
+        "compactions.",
+        "The PR element can show the pull request's CI checks (CI checks, with gh), and the battery, processor and "
+        "memory have elements too.",
+        "A cmd element can keep its output a while (Run again after), and the py element shows an element of yours "
+        "written in Python.",
+        "ccbar render --format puts the status line in tmux, waybar or polybar, and ccbar watch is a live dashboard.",
+        "ccbar export line.svg makes a picture of your status line, to share it.",
+    ],
     "2.8.0": [
         "ccbar theme import FILE makes a theme of your terminal's colors (Alacritty, Kitty, iTerm2, Ghostty…); i in "
         "Themes (t) does the same.",

@@ -41,8 +41,8 @@ class KeysMixin:
             ("i", _("show it in Claude Code")),
             ("R", _("back to the default")), ("q", _("quit"))])),
     )
-    NEW_IN = (_("New in 2.8:"),
-              _("t, then i: a theme of your terminal's colors."))
+    NEW_IN = (_("New in 2.9:"),
+              _("a, then Claude at work: what Claude is doing."))
 
     # -- the list of keys
     def key_columns(self, w):

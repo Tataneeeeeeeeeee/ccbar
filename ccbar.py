@@ -62,7 +62,7 @@ import sys
 import time
 import unicodedata
 
-__version__ = "2.8.0"
+__version__ = "2.9.0"
 USAGE = __doc__  # for ccbar --help: in the package, each module has a __doc__ of its own
 
 
@@ -816,8 +816,8 @@ class German(English):
             "save as a preset": "als Preset speichern",
             "show it in Claude Code": "in Claude Code zeigen",
             "back to the default": "zurück zum Standard",
-            "New in 2.8:": "Neu in 2.8:",
-            "t, then i: a theme of your terminal's colors.": "t, dann i: ein Theme aus den Farben deines Terminals.",
+            "New in 2.9:": "Neu in 2.9:",
+            "a, then Claude at work: what Claude is doing.": "a, dann Claude arbeitet: was Claude gerade tut.",
             "All keys": "Alle Tasten",
             "· the line at the bottom shows the ones for what you are doing":
                 "· die Zeile unten zeigt die für das, was du gerade tust",
@@ -1777,6 +1777,24 @@ class German(English):
                 "Aufruf: ccbar watch [--interval SEKUNDEN] [--sample] [--once]",
 
             # src/ccbar/whats_new.py
+            "Claude at work, in the add dialog (a): Claude's task list, the tool it is running, its subagents and the "
+            "compactions.":
+                "Claude arbeitet, im Dialog zum Hinzufügen (a): Claudes Aufgabenliste, das Werkzeug, das es gerade "
+                "nutzt, seine Subagenten und die Komprimierungen.",
+            "The PR element can show the pull request's CI checks (CI checks, with gh), and the battery, processor "
+            "and memory have elements too.":
+                "Das PR-Element kann die CI-Checks des Pull Requests zeigen (CI-Checks, mit gh), und Akku, Prozessor "
+                "und Speicher haben auch Elemente.",
+            "A cmd element can keep its output a while (Run again after), and the py element shows an element of "
+            "yours written in Python.":
+                "Ein cmd-Element kann seine Ausgabe eine Weile behalten (Erneut nach), und das py-Element zeigt ein "
+                "eigenes, in Python geschriebenes Element.",
+            "ccbar render --format puts the status line in tmux, waybar or polybar, and ccbar watch is a live "
+            "dashboard.":
+                "ccbar render --format bringt die Statuszeile in tmux, waybar oder polybar, und ccbar watch ist ein "
+                "Live-Dashboard.",
+            "ccbar export line.svg makes a picture of your status line, to share it.":
+                "ccbar export zeile.svg macht ein Bild deiner Statuszeile, um sie zu teilen.",
             "ccbar theme import FILE makes a theme of your terminal's colors (Alacritty, Kitty, iTerm2, Ghostty…); i "
             "in Themes (t) does the same.":
                 "ccbar theme import DATEI macht ein Theme aus den Farben deines Terminals (Alacritty, Kitty, iTerm2, "
@@ -2585,8 +2603,8 @@ class Spanish(English):
             "save as a preset": "guardar como preset",
             "show it in Claude Code": "mostrarlo en Claude Code",
             "back to the default": "volver al diseño por defecto",
-            "New in 2.8:": "Novedades de 2.8:",
-            "t, then i: a theme of your terminal's colors.": "t, luego i: un tema con los colores de tu terminal.",
+            "New in 2.9:": "Novedades de 2.9:",
+            "a, then Claude at work: what Claude is doing.": "a, luego Claude trabajando: lo que hace Claude.",
             "All keys": "Todas las teclas",
             "· the line at the bottom shows the ones for what you are doing":
                 "· la línea de abajo muestra las de lo que estás haciendo",
@@ -3542,6 +3560,24 @@ class Spanish(English):
                 "uso: ccbar watch [--interval SEGUNDOS] [--sample] [--once]",
 
             # src/ccbar/whats_new.py
+            "Claude at work, in the add dialog (a): Claude's task list, the tool it is running, its subagents and the "
+            "compactions.":
+                "Claude trabajando, en el diálogo para añadir (a): la lista de tareas de Claude, la herramienta que "
+                "usa, sus subagentes y las compactaciones.",
+            "The PR element can show the pull request's CI checks (CI checks, with gh), and the battery, processor "
+            "and memory have elements too.":
+                "El elemento PR puede mostrar los checks de CI de la pull request (Checks de CI, con gh), y la "
+                "batería, el procesador y la memoria también tienen elementos.",
+            "A cmd element can keep its output a while (Run again after), and the py element shows an element of "
+            "yours written in Python.":
+                "Un elemento cmd puede guardar su salida un rato (Volver a ejecutar tras), y el elemento py muestra "
+                "un elemento tuyo escrito en Python.",
+            "ccbar render --format puts the status line in tmux, waybar or polybar, and ccbar watch is a live "
+            "dashboard.":
+                "ccbar render --format pone la línea de estado en tmux, waybar o polybar, y ccbar watch es un panel "
+                "en directo.",
+            "ccbar export line.svg makes a picture of your status line, to share it.":
+                "ccbar export linea.svg hace una imagen de tu línea de estado, para compartirla.",
             "ccbar theme import FILE makes a theme of your terminal's colors (Alacritty, Kitty, iTerm2, Ghostty…); i "
             "in Themes (t) does the same.":
                 "ccbar theme import ARCHIVO hace un tema con los colores de tu terminal (Alacritty, Kitty, iTerm2, "
@@ -4352,8 +4388,8 @@ class French(English):
             "save as a preset": "sauver comme preset",
             "show it in Claude Code": "l'afficher dans Claude Code",
             "back to the default": "revenir au défaut",
-            "New in 2.8:": "Nouveau en 2.8 :",
-            "t, then i: a theme of your terminal's colors.": "t, puis i : un thème aux couleurs de ton terminal.",
+            "New in 2.9:": "Nouveau en 2.9 :",
+            "a, then Claude at work: what Claude is doing.": "a, puis Claude au travail : ce que fait Claude.",
             "All keys": "Toutes les touches",
             "· the line at the bottom shows the ones for what you are doing":
                 "· la ligne du bas montre celles de ce que tu fais",
@@ -5322,6 +5358,24 @@ class French(English):
                 "usage : ccbar watch [--interval SECONDES] [--sample] [--once]",
 
             # src/ccbar/whats_new.py
+            "Claude at work, in the add dialog (a): Claude's task list, the tool it is running, its subagents and the "
+            "compactions.":
+                "Claude au travail, dans l'ajout d'élément (a) : la liste de tâches de Claude, l'outil qu'il utilise, "
+                "ses sous-agents et les compactions.",
+            "The PR element can show the pull request's CI checks (CI checks, with gh), and the battery, processor "
+            "and memory have elements too.":
+                "L'élément PR peut afficher les checks de CI de la pull request (Checks de CI, avec gh), et la "
+                "batterie, le processeur et la mémoire ont aussi leurs éléments.",
+            "A cmd element can keep its output a while (Run again after), and the py element shows an element of "
+            "yours written in Python.":
+                "Un élément cmd peut garder sa sortie un moment (Relancer après), et l'élément py affiche un élément "
+                "à toi écrit en Python.",
+            "ccbar render --format puts the status line in tmux, waybar or polybar, and ccbar watch is a live "
+            "dashboard.":
+                "ccbar render --format met la status line dans tmux, waybar ou polybar, et ccbar watch est un tableau "
+                "de bord en direct.",
+            "ccbar export line.svg makes a picture of your status line, to share it.":
+                "ccbar export ligne.svg fait une image de ta status line, pour la partager.",
             "ccbar theme import FILE makes a theme of your terminal's colors (Alacritty, Kitty, iTerm2, Ghostty…); i "
             "in Themes (t) does the same.":
                 "ccbar theme import FICHIER fait un thème des couleurs de ton terminal (Alacritty, Kitty, iTerm2, "
@@ -11166,6 +11220,16 @@ def refresh_command():
 # _(line) shows them): the newest first. A test checks that the version being released has its lines: 3 to 6
 # for a minor version, 1 to 6 for a patch (2.5.1).
 WHATS_NEW = {
+    "2.9.0": [
+        "Claude at work, in the add dialog (a): Claude's task list, the tool it is running, its subagents and the "
+        "compactions.",
+        "The PR element can show the pull request's CI checks (CI checks, with gh), and the battery, processor and "
+        "memory have elements too.",
+        "A cmd element can keep its output a while (Run again after), and the py element shows an element of yours "
+        "written in Python.",
+        "ccbar render --format puts the status line in tmux, waybar or polybar, and ccbar watch is a live dashboard.",
+        "ccbar export line.svg makes a picture of your status line, to share it.",
+    ],
     "2.8.0": [
         "ccbar theme import FILE makes a theme of your terminal's colors (Alacritty, Kitty, iTerm2, Ghostty…); i in "
         "Themes (t) does the same.",
@@ -17451,8 +17515,8 @@ class KeysMixin:
             ("i", _("show it in Claude Code")),
             ("R", _("back to the default")), ("q", _("quit"))])),
     )
-    NEW_IN = (_("New in 2.8:"),
-              _("t, then i: a theme of your terminal's colors."))
+    NEW_IN = (_("New in 2.9:"),
+              _("a, then Claude at work: what Claude is doing."))
 
     # -- the list of keys
     def key_columns(self, w):

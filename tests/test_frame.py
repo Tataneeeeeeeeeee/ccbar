@@ -292,7 +292,7 @@ class KeyList(Frame):
         _ed, scr = self.run_editor("?")
         text = scr.text()
         for expected in ("All keys", "Select & move", "Lines", "Edit", "Preview", "Views", "Layout",
-                         "double-click  its options", "tab  next view", "t  themes", "New in 2.8:"):
+                         "double-click  its options", "tab  next view", "t  themes", "New in 2.9:"):
             self.assertIn(expected, text)
         self.assertEqual(self.footer(scr).strip(), "w what's new   esc close")
         for close in (ESC, "?", "q"):
@@ -311,7 +311,7 @@ class KeyList(Frame):
     def test_scrolls_when_it_does_not_fit(self):
         _ed, scr = self.run_editor("?", rows=24, cols=80)
         self.assertIn("↑↓ scroll", self.footer(scr))
-        self.assertIn("1-16/", scr.text())  # the "New in 2.8" line takes one row at 80 columns
+        self.assertIn("1-16/", scr.text())  # the "New in 2.9" line takes one row at 80 columns
         _ed, scr = self.run_editor("?", K.KEY_DOWN, rows=24, cols=80)
         self.assertIn("2-17/", scr.text())
 
@@ -324,19 +324,17 @@ class KeyList(Frame):
         for context, key in (("themes", "n"), ("usage", "g"), ("usage-projects", "g"), ("themes-yours", "d")):
             self.assertIn(key, [k for k, _label in ccbar.Editor.FOOTER[context][0]])
 
-    def test_new_in_2_8(self):
+    def test_new_in_2_9(self):
         keys = [k for col in ccbar.Editor.KEY_LIST for _group, pairs in col for k, _label in pairs]
-        self.assertIn("t", keys)  # the themes, where i imports a terminal's colors
-        self.assertIn("i", [k for k, _label in ccbar.Editor.FOOTER["themes"][0]])
-        self.assertIn(("i", "Themes: import colors"), [pair for col in ccbar.Editor.KEY_LIST for _group, pairs in col
-                                                       for pair in pairs])
-        self.assertIn("t, then i", ccbar.Editor.NEW_IN[1])
+        self.assertIn("a", keys)  # the add dialog, where Claude at work is a category
+        self.assertIn("Claude at work", [name for name, _keys in ccbar.CATEGORIES])
+        self.assertIn("a, then Claude at work", ccbar.Editor.NEW_IN[1])
         self.assertTrue(ccbar.Editor.NEW_IN[0].startswith("New in " + ".".join(ccbar.__version__.split(".")[:2])))
         for cols, rows in ((110, 32), (80, 24), (60, 16)):  # whole, on one line or two
             with self.subTest(cols=cols):
                 _ed, scr = self.run_editor("?", cols=cols, rows=rows)
                 bottom = " ".join(line.strip() for line in scr.text().splitlines()[-5:-2])
-                self.assertIn("New in 2.8: t, then i: a theme of your terminal's colors.", bottom)
+                self.assertIn("New in 2.9: a, then Claude at work: what Claude is doing.", bottom)
 
     def test_home_and_end_scroll(self):
         _ed, scr = self.run_editor("?", K.KEY_END, rows=24, cols=80)
@@ -440,7 +438,7 @@ print(json.dumps(out))
     def test_nothing_is_cut(self):
         self.assertIn("aucun        ██████████████  actuel", self.screens["themes"])  # the theme none
         bottom = " ".join(line.strip() for line in self.screens["keys"].splitlines()[-5:-2])
-        self.assertIn("t, puis i : un thème aux couleurs de ton terminal.", bottom)
+        self.assertIn("a, puis Claude au travail : ce que fait Claude.", bottom)
         self.assertIn("+ sauver la disposition actuell…", self.screens["presets"])  # cut, and says so
         self.assertIn("⏎ sauver sous…   P partager   / chercher   échap retour", self.footer("presets"))
 

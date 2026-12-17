@@ -5,6 +5,16 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
 
 ## [Unreleased]
 
+## [2.9.0] - 2026-12-17
+
+What Claude is doing shows in the status line: its task list, the tool it is running, its subagents and the
+compactions, read from the session's transcript a few lines at a time; and so do the CI checks of the pull request,
+the battery, the processor and the memory. A `cmd` element can keep its output instead of running at each refresh,
+and the `py` element shows an element of yours written in Python. Outside Claude Code, `ccbar render --format` puts
+the status line in tmux, waybar or polybar, `ccbar watch` is a live dashboard for a second screen, and
+`ccbar export FILE.svg` makes a picture of it. Nothing to migrate, and nothing shows without being asked: the new
+elements are added like any other, the new options are off, and `ccbar render` without arguments is unchanged.
+
 ### Added
 - **What Claude is doing**, from the session's transcript (`transcript_path`): four elements, in a new category of
   the add dialog, **Claude at work**. **Tasks** (`tasks`): Claude's task list, `✓ 3/7 Running the tests` (TodoWrite's
@@ -887,7 +897,8 @@ First release.
 - English interface, French when the locale is French.
 - One-line curl installer.
 
-[Unreleased]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.8.0...HEAD
+[Unreleased]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.9.0...HEAD
+[2.9.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.8.0...v2.9.0
 [2.8.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.7.0...v2.8.0
 [2.7.0]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.6.2...v2.7.0
 [2.6.2]: https://github.com/Tataneeeeeeeeeee/ccbar/compare/v2.6.1...v2.6.2
