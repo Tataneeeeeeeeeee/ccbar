@@ -150,6 +150,7 @@ class French(English):
             "deleted": "supprimé",
             "usage: ccbar export FILE": "usage : ccbar export FICHIER",
             "exported to": "exporté dans",
+            "Your Python elements (py, Plugin: the name):": "Tes éléments en Python (py, Plugin : le nom) :",
 
             # src/ccbar/completion.py
             "no PowerShell found (pwsh, or powershell on Windows). Or add this line to your PowerShell profile by "
@@ -219,6 +220,9 @@ class French(English):
             "Date format (strftime, empty = auto)": "Format de date (strftime, vide = auto)",
             "Text": "Texte",
             "Shell command": "Commande shell",
+            "Run again after (s, 0 = each refresh)": "Relancer après (s, 0 = à chaque rafraîchissement)",
+            "Plugin (a file of ~/.config/ccbar/elements)": "Plugin (un fichier de ~/.config/ccbar/elements)",
+            "Argument": "Argument",
             "Rule pattern": "Motif du trait",
             "Title in the rule": "Titre dans le trait",
             "Title position": "Position du titre",
@@ -333,9 +337,11 @@ class French(English):
             "{minutes} min ago": "il y a {minutes} min",
             "{hours} h ago": "il y a {hours} h",
             "{days} days ago": "il y a {days} jours",
-            "{command}: it runs at each refresh; make it faster, or have it print a result it keeps in a file":
-                "{command} : cette commande tourne à chaque rafraîchissement ; rends-la plus rapide, ou fais-lui "
-                "afficher un résultat gardé dans un fichier",
+            "{command}: it takes long each time it runs; make it faster":
+                "{command} : il prend du temps à chaque lancement ; rends-le plus rapide",
+            "{command}: it runs at each refresh; give it a delay (Run again after, every) or make it faster":
+                "{command} : il tourne à chaque rafraîchissement ; donne-lui un délai (Relancer après, every) ou "
+                "rends-le plus rapide",
             "git status is slow in this repository: git config core.untrackedCache true and core.fsmonitor true speed "
             "it up, or show the branch alone":
                 "git status est lent dans ce dépôt : git config core.untrackedCache true et core.fsmonitor true "
@@ -392,6 +398,7 @@ class French(English):
             "ccbar themes lists them": "ccbar themes les liste",
             "theme '{theme}': ": "thème « {theme} » : ",
             "{element}: its condition '{condition}' is ignored": "{element} : sa condition « {condition} » est ignorée",
+            "{element} '{plugin}': it shows nothing": "{element} '{plugin}' : il n'affiche rien",
             "the layout is empty": "la disposition est vide",
             "ccbar to add elements": "ccbar pour ajouter des éléments",
             "with sample data (no call from Claude Code yet)":
@@ -690,6 +697,7 @@ class French(English):
             # src/ccbar/editor/options.py
             "(empty)": "(vide)",
             "never": "jamais",
+            "each refresh": "chaque rafraîchissement",
             ("Frame", "short"): "Cadre",
             "Join previous": "Lien au précédent",
             "Left margin": "Marge gauche",
@@ -706,6 +714,8 @@ class French(English):
             "Show from": "Afficher dès",
             "Date format": "Format de date",
             "Command": "Commande",
+            "Run again after": "Relancer après",
+            "Plugin": "Plugin",
             "Pattern": "Motif",
             "Title": "Titre",
             "Symbol": "Symbole",
@@ -785,6 +795,13 @@ class French(English):
             "The text it shows.": "Le texte qu'il affiche.",
             "A shell command; it gets the session's JSON on stdin, its first line shows.":
                 "Une commande shell ; elle reçoit le JSON de la session sur stdin, sa première ligne s'affiche.",
+            "The name of a file of ~/.config/ccbar/elements, without .py; its render() says what shows.":
+                "Le nom d'un fichier de ~/.config/ccbar/elements, sans .py ; son render() dit ce qui s'affiche.",
+            'A text given to render() as options["arg"]: one file, several uses.':
+                'Un texte donné à render() dans options["arg"] : un fichier, plusieurs usages.',
+            "Keep its output this many seconds instead of running it at each refresh; 0: each refresh.":
+                "Garder sa sortie autant de secondes au lieu de la lancer à chaque rafraîchissement ; 0 : à chaque "
+                "fois.",
             "The pattern the rule repeats.": "Le motif que le trait répète.",
             "A title inside the rule; empty: none.": "Un titre dans le trait ; vide : aucun.",
             "Where the title sits in the rule.": "Où le titre se place dans le trait.",
@@ -1292,6 +1309,9 @@ class French(English):
             "Any fixed text": "Un texte fixe de ton choix",
             "Output of a shell command (gets the JSON on stdin)":
                 "Sortie d'une commande shell (reçoit le JSON sur stdin)",
+            "Python": "Python",
+            "An element of your own: render() of ~/.config/ccbar/elements/NAME.py":
+                "Un élément à toi : render() de ~/.config/ccbar/elements/NOM.py",
             "Spacer": "Espace",
             "Blank of a given width": "Un blanc de la largeur voulue",
             "Line break": "Saut de ligne",
@@ -1331,6 +1351,8 @@ class French(English):
             "subagents at work": "des sous-agents au travail",
             "a compacted context": "un contexte compacté",
             "a battery": "une batterie",
+            "a file of yours in ~/.config/ccbar/elements (Plugin: its name)":
+                "un fichier à toi dans ~/.config/ccbar/elements (Plugin : son nom)",
             "k tokens": "k tokens",
             "lines": "lignes",
             "cannot read '{part}'": "illisible : « {part} »",
@@ -1351,6 +1373,12 @@ class French(English):
 
             # src/ccbar/helpers.py
             "d": "j",
+
+            # src/ccbar/plugins.py
+            "'{name}' is not a plugin name (letters, digits, - and _)":
+                "'{name}' n'est pas un nom de plugin (lettres, chiffres, - et _)",
+            "no file {path}": "pas de fichier {path}",
+            "{path} has no function render(session, options)": "{path} n'a pas de fonction render(session, options)",
 
             # src/ccbar/presets.py
             "A line each for the session, the context, the spend and the two quotas":

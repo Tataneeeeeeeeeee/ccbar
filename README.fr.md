@@ -1,4 +1,4 @@
-<!-- translated from README.md: source 8974042110f7 -->
+<!-- translated from README.md: source 27cd788b2fb9 -->
 # ccbar
 
 [![CI](https://github.com/Tataneeeeeeeeeee/ccbar/actions/workflows/ci.yml/badge.svg)](https://github.com/Tataneeeeeeeeeee/ccbar/actions/workflows/ci.yml)
@@ -9,7 +9,7 @@ Construis ta propre status line pour [Claude Code](https://code.claude.com) dans
 
 ![Une status line encadrée faite avec ccbar](docs/screenshots/fr/statusline-framed.png)
 
-- **46 éléments** : modèle, effort, fenêtre de contexte, tokens, coût et coût horaire, ce que tu as dépensé aujourd'hui ou cette semaine sur toutes tes sessions, mini-graphes du contexte, du coût horaire et des quotas, branche et statut git, état de review et checks de CI de la PR, quotas 5h et semaine avec une prévision au rythme actuel, cache de prompt, la liste de tâches de Claude, l'outil qu'il utilise, ses sous-agents et les compactions, batterie, processeur et mémoire, heure, texte libre, n'importe quelle commande shell, une alerte quand un ccbar plus récent est sorti…
+- **47 éléments** : modèle, effort, fenêtre de contexte, tokens, coût et coût horaire, ce que tu as dépensé aujourd'hui ou cette semaine sur toutes tes sessions, mini-graphes du contexte, du coût horaire et des quotas, branche et statut git, état de review et checks de CI de la PR, quotas 5h et semaine avec une prévision au rythme actuel, cache de prompt, la liste de tâches de Claude, l'outil qu'il utilise, ses sous-agents et les compactions, batterie, processeur et mémoire, heure, texte libre, n'importe quelle commande shell, une alerte quand un ccbar plus récent est sorti…
 - **Disposition libre** : autant de lignes que tu veux, chacune avec une zone gauche, centre et droite ; sauts de ligne, espaces, traits qui s'étirent pour remplir la largeur.
 - **Style** : 20 couleurs (avec des seuils vert / jaune / rouge automatiques), fonds, marges, styles de barre, cadres comme `[ ]` ou `⟨ ⟩`, séparateurs, ornements.
 - **Éditeur visuel** : ta status line dessinée en direct pendant que tu la modifies, avec les données réelles de ta session ou un exemple ; déplace les éléments avec les flèches ou la souris, change leurs options sur place pendant que la ligne suit, ajoute-les par catégorie ou par nom, annule et rétablis. Thèmes, presets, usage et réglages sont des vues à un `tab` de distance, et `?` liste toutes les touches.
@@ -19,6 +19,7 @@ Construis ta propre status line pour [Claude Code](https://code.claude.com) dans
 - **Tient dans les panneaux étroits** : les barres rétrécissent, puis les éléments les moins importants (ton ordre de masquage) disparaissent, puis le reste raccourcit, si bien qu'une rangée ne dépasse jamais du bord et qu'un cadre reste fermé.
 - **Ce que tu dépenses** : sur toutes tes sessions, par projet et par modèle, avec des budgets, des prévisions et des alertes bureau.
 - **Presets** : sauve autant de dispositions que tu veux, passe de l'une à l'autre, partage-les en fichiers JSON ; quatre presets fournis et une [galerie](presets/) en ligne pour démarrer, avec des [thèmes](presets/themes/) aussi.
+- **Tes propres éléments** : n'importe quelle commande shell, gardée aussi longtemps que tu veux, ou quelques lignes de Python dans `~/.config/ccbar/elements/`.
 - **Aucune dépendance** : un seul fichier Python (3.8+).
 
 ## Installation
@@ -95,7 +96,7 @@ ccbar parle anglais, français, espagnol et allemand : il suit ta locale, ou le 
 ## Documentation
 
 - [L'éditeur](docs/fr/editor.md) : touches et souris, options, conditions, terminaux étroits
-- [Éléments](docs/fr/elements.md) : les 46, avec leurs options
+- [Éléments](docs/fr/elements.md) : les 47, avec leurs options, et les tiens en Python
 - [Couleurs et thèmes](docs/fr/themes.md)
 - [Usage, budgets et alertes](docs/fr/usage.md)
 - [Presets et projets](docs/fr/presets.md) : la galerie, le partage, un `.ccbar.json` par projet

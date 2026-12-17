@@ -18,7 +18,7 @@ Some of what Claude Code sends shows only when you ask for it. The folder elemen
 
 **The machine**: the battery element shows the battery's level (`bat 76%`, `↑` while it charges; **Only on battery**, `unplugged`, hides it while the computer is plugged in), in red under 15% and yellow under 30%. The processor element shows its load (`cpu 23%`: the load average of the last minute out of the number of processors on Linux and macOS, the share of time busy since the last refresh on Windows), the memory element the memory in use (`mem 58%`); both turn yellow and red at the usual thresholds and can show a bar. They read the system without a command on Linux (`/sys`, `/proc`) and Windows; on macOS, the battery and the memory come from `pmset` and `vm_stat`, kept a minute. Each hides where there is nothing to read (no battery on a desktop).
 
-Quotas and spend only appear for claude.ai subscribers (or behind a gateway with a spend limit), after the first response of a session. The `cmd` element runs its command with the session JSON on stdin and shows the first line it prints, so you can display anything.
+Quotas and spend only appear for claude.ai subscribers (or behind a gateway with a spend limit), after the first response of a session. The `cmd` element runs its command with the session JSON on stdin and shows the first line it prints, so you can display anything. It runs at each refresh, unless you give it a delay, **Run again after** (`every`, in seconds): it then keeps what the command printed that long, for each folder, in `~/.config/ccbar/commands.json`, and the refreshes in between show it without running anything. And the `py` element shows an element of yours written in Python, [below](#your-own-elements-in-python).
 
 The tables below are written from ccbar's code by `python3 tools/docs.py`: option names are the keys of the [config file](commands.md#configuration), and the editor shows the label next to them. An element's config only needs the options that differ from the defaults.
 
@@ -66,6 +66,7 @@ The tables below are written from ccbar's code by `python3 tools/docs.py`: optio
 | [`clock`](#clock) | Clock | Current time |
 | [`text`](#text) | Text | Any fixed text |
 | [`cmd`](#cmd) | Command | Output of a shell command (gets the JSON on stdin) |
+| [`py`](#py) | Python | An element of your own: render() of ~/.config/ccbar/elements/NAME.py |
 | [`spacer`](#spacer) | Spacer | Blank of a given width |
 | [`newline`](#newline) | Line break | Breaks the line here · alone or doubled: blank line |
 | [`rule`](#rule) | Rule | Horizontal line ─── filling the width, optional title |
@@ -524,6 +525,16 @@ Its own defaults: `color` `claude`.
 | Option | In the editor | Value | Default |
 | --- | --- | --- | --- |
 | `command` | Shell command | text | `date +%A` |
+| `every` | Run again after (s, 0 = each refresh) | a number | `0` |
+
+### py
+
+**Python**: An element of your own: render() of ~/.config/ccbar/elements/NAME.py.
+
+| Option | In the editor | Value | Default |
+| --- | --- | --- | --- |
+| `plugin` | Plugin (a file of ~/.config/ccbar/elements) | text | empty |
+| `arg` | Argument | text | empty |
 
 ### spacer
 
@@ -612,5 +623,35 @@ When a row is too wide for the terminal, ccbar makes its bars narrower, hides el
 | `subagents` | `◇ 2 agents` → `◇2` |
 | `compacts` | `⟲ 1 compaction (25m ago)` → `⟲1` |
 | `battery` | `bat 50% ↑` → `bat 50%↑` |
+| `py` | what its `render()` returns when `options["compact"]` is 1 |
 
 The last resort then cuts elements with `…`, a column at a time from the widest. Names and words go first: a folder, a branch, a repository, a worktree or an agent in its middle (`narr…orms`: its start and its end tell it from the others), and a prefix longer than 3 columns before the value it names (`ses… $1.84`, not `session…`). Numbers (quotas, context, cost, durations…) are cut only when that is not enough, since a cut number reads as another (`5h 6…`), fixed texts after them, and separators, rules and ornaments never.
+
+## Your own elements in Python
+
+When no element shows what you want, write one: a Python file in `~/.config/ccbar/elements/`, say `weather.py`, with a function `render(session, options)`. Then add the **Python** element (`py`) in the editor and give its **Plugin** option the file's name without `.py` (`weather`); `ccbar modules` lists your files.
+
+```python
+# ~/.config/ccbar/elements/tickets.py
+import os
+
+def render(session, options):
+    # session: the JSON Claude Code sent (a dict: model, workspace, cost...)
+    # options: {"arg": the element's Argument option, "compact": 0, or 1 on a narrow row,
+    #           "sample": True in a preview with the sample data, "now": the time, in seconds}
+    folder = session.get("workspace", {}).get("current_dir") or "."
+    try:
+        with open(os.path.join(folder, "TODO")) as f:
+            n = sum(1 for line in f if line.strip())
+    except OSError:
+        return None                          # nothing to show: the element hides
+    if options["compact"]:
+        return f"☐{n}"
+    return [("todo ", None, "dim"), (str(n), "yellow" if n else "green", "bold")]
+```
+
+It returns a text, or a list of parts, each `(text, color, style)` with the color and the style optional: a color is one of ccbar's names (`yellow`, `claude`…) or `#rrggbb`, the style `bold` or `dim`; a part without its own takes the element's. `None` or an empty text hides the element. The **Argument** option (`arg`) is a text the function gets in `options["arg"]`, so one file can serve several elements.
+
+- **It runs in ccbar's own process**, at each render: no shell starts, so it costs less than a `cmd` element, but it must be quick (Claude Code waits for the status line), and anything it imports is loaded at each refresh. `ccbar doctor --time` shows what it costs.
+- **It is your code**, as a command is: a layout you did not write (a project's `.ccbar.json` you have not trusted, a preset of the gallery, a preview of a downloaded layout) never runs it, and shows `‹py›` in its place; `ccbar trust` allows it as it allows a project's commands.
+- **When it goes wrong**, a file missing, one that cannot be compiled, without `render`, or a `render` that raises, the element shows nothing, and `ccbar doctor` says why. A file you change is read again at the next refresh.

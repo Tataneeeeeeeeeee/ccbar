@@ -1,4 +1,4 @@
-<!-- translated from docs/troubleshooting.md: source 0974ff8f6065 -->
+<!-- translated from docs/troubleshooting.md: source 2f8622840945 -->
 [ccbar](../../README.fr.md) · [Docs](README.md) · [English](../troubleshooting.md)
 
 # Dépannage
@@ -19,7 +19,8 @@ Claude Code lit le réglage de la status line à son démarrage : après `ccbar 
 
 Claude Code lance la commande de la status line à chaque rafraîchissement et l'attend, alors ccbar garde un rendu court : un nouveau processus Python, le code compilé de ccbar, les quelques fichiers qu'il lit, et seulement ce dont ta disposition a besoin (git seulement dans un dépôt, tes éléments `cmd`). Avec les presets fournis, il prend quelques millisecondes de plus que le démarrage de Python lui-même. `ccbar doctor` nomme un élément qui prend plus de 100 ms à lui seul, avec quoi faire :
 
-- **Un élément `cmd`** lance sa commande à chaque rafraîchissement : rends la commande plus rapide, ou fais écrire son résultat dans un fichier par une tâche plus lente et afficher ce fichier par la commande.
+- **Un élément `cmd`** lance sa commande à chaque rafraîchissement : donne-lui un délai, **Relancer après** (`every` : 60 la lance une fois par minute, et les rafraîchissements entre les deux affichent ce qu'elle a écrit), ou rends la commande plus rapide.
+- **Un élément `py`** lance ton code Python à chaque rafraîchissement, dans le processus de ccbar : garde `render()` rapide, et importe ce dont il a besoin à l'intérieur, seulement quand il en a besoin.
 - **Statut git** dans un très gros dépôt : `git config core.untrackedCache true` et `git config core.fsmonitor true` y accélèrent `git status`, ou affiche la branche seule, qui n'a pas besoin de `git status`.
 
 `ccbar doctor --time` ajoute de quoi le temps est fait : la commande que lance Claude Code (la médiane de 5 essais), répartie entre le démarrage de Python, le chargement de ccbar et le reste (le shell, les fichiers, les éléments, git), puis chaque élément de ta disposition tel qu'un nouveau processus le rend, du plus lent au plus rapide :

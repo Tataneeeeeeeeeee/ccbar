@@ -140,7 +140,7 @@ def check_layout(layout, source):
 
 
 def layout_commands(layout):
-    """Shell commands a layout would run (cmd elements)."""
+    """Shell commands a layout would run (cmd elements), and the Python elements it would run (py)."""
     out = []
     for line in layout.get("lines", []):
         zones = line if isinstance(line, dict) else {"left": line}
@@ -148,6 +148,8 @@ def layout_commands(layout):
             for item in zones.get(zone, []) if isinstance(zones.get(zone), list) else []:
                 if isinstance(item, dict) and item.get("type") == "cmd":
                     out.append(str(item.get("command") or MODULES["cmd"]["defaults"]["command"]))
+                elif isinstance(item, dict) and item.get("type") == "py":  # code of yours, run as a command is
+                    out.append(f"python: {item.get('plugin') or ''}")
     return out
 
 

@@ -14,6 +14,7 @@ from .elements import MODULES, parse_when
 from .helpers import Ctx, _git_cache, _status_cache, text_width
 from .i18n import _, _n
 from .paths import CONF_PATH, HISTORY, HOME, LAST_COLUMNS, LAST_INPUT, SELF, SETTINGS, WINDOWS
+from .plugins import load_plugin
 from .presets import PRESET_NAME, item_name
 from .project import effective_config, project_config
 from .render import ansi_code, load_last_input, no_color, render_item, render_text, sample_data
@@ -90,8 +91,10 @@ def slow_hint(item):
     """What to do about an element that slows the status line down."""
     kind = item.get("type")
     if kind == "cmd":
-        return _("{command}: it runs at each refresh; make it faster, or have it print a result it keeps in a "
-                 "file", command=item.get("command", ""))
+        if item.get("every"):
+            return _("{command}: it takes long each time it runs; make it faster", command=item.get("command", ""))
+        return _("{command}: it runs at each refresh; give it a delay (Run again after, every) or make it faster",
+                 command=item.get("command", ""))
     if kind == "git_status":
         return _("git status is slow in this repository: git config core.untrackedCache true and "
                  "core.fsmonitor true speed it up, or show the branch alone")
@@ -252,6 +255,12 @@ def doctor_checks(folder=None):
         except ValueError as e:
             add("warn", _("{element}: its condition '{condition}' is ignored",
                           element=item_name(it), condition=it["when"]), str(e))
+    for it in (it for line in cfg["lines"] for z in ZONES for it in line[z] if it.get("type") == "py"):
+        try:
+            load_plugin(it.get("plugin"))
+        except ValueError as e:
+            add("warn", _("{element} '{plugin}': it shows nothing", element=item_name(it),
+                          plugin=it.get("plugin") or ""), str(e))
     if not any(line[z] for line in cfg["lines"] for z in ZONES):
         add("fail", _("the layout is empty"), _("ccbar to add elements"))
 

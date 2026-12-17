@@ -144,6 +144,7 @@ class Spanish(English):
             "deleted": "borrado",
             "usage: ccbar export FILE": "uso: ccbar export ARCHIVO",
             "exported to": "exportado a",
+            "Your Python elements (py, Plugin: the name):": "Tus elementos en Python (py, Plugin: el nombre):",
 
             # src/ccbar/completion.py
             "no PowerShell found (pwsh, or powershell on Windows). Or add this line to your PowerShell profile by "
@@ -213,6 +214,9 @@ class Spanish(English):
             "Date format (strftime, empty = auto)": "Formato de fecha (strftime, vacío = auto)",
             "Text": "Texto",
             "Shell command": "Comando de shell",
+            "Run again after (s, 0 = each refresh)": "Volver a ejecutar tras (s, 0 = en cada refresco)",
+            "Plugin (a file of ~/.config/ccbar/elements)": "Plugin (un archivo de ~/.config/ccbar/elements)",
+            "Argument": "Argumento",
             "Rule pattern": "Patrón del divisor",
             "Title in the rule": "Título en el divisor",
             "Title position": "Posición del título",
@@ -325,9 +329,11 @@ class Spanish(English):
             "{minutes} min ago": "hace {minutes} min",
             "{hours} h ago": "hace {hours} h",
             "{days} days ago": "hace {days} días",
-            "{command}: it runs at each refresh; make it faster, or have it print a result it keeps in a file":
-                "{command}: este comando se ejecuta en cada refresco; hazlo más rápido, o que muestre un resultado "
-                "guardado en un archivo",
+            "{command}: it takes long each time it runs; make it faster":
+                "{command}: tarda en cada ejecución; hazlo más rápido",
+            "{command}: it runs at each refresh; give it a delay (Run again after, every) or make it faster":
+                "{command}: se ejecuta en cada refresco; dale una espera (Volver a ejecutar tras, every) o hazlo más "
+                "rápido",
             "git status is slow in this repository: git config core.untrackedCache true and core.fsmonitor true speed "
             "it up, or show the branch alone":
                 "git status es lento en este repositorio: git config core.untrackedCache true y core.fsmonitor true "
@@ -384,6 +390,7 @@ class Spanish(English):
             "ccbar themes lists them": "ccbar themes los lista",
             "theme '{theme}': ": "tema «{theme}»: ",
             "{element}: its condition '{condition}' is ignored": "{element}: su condición «{condition}» se ignora",
+            "{element} '{plugin}': it shows nothing": "{element} '{plugin}': no muestra nada",
             "the layout is empty": "el diseño está vacío",
             "ccbar to add elements": "ccbar para añadir elementos",
             "with sample data (no call from Claude Code yet)":
@@ -685,6 +692,7 @@ class Spanish(English):
             # src/ccbar/editor/options.py
             "(empty)": "(vacío)",
             "never": "nunca",
+            "each refresh": "cada refresco",
             ("Frame", "short"): "Marco",
             "Join previous": "Unir al anterior",
             "Left margin": "Margen izq.",
@@ -701,6 +709,8 @@ class Spanish(English):
             "Show from": "Mostrar desde",
             "Date format": "Formato de fecha",
             "Command": "Comando",
+            "Run again after": "Repetir tras",
+            "Plugin": "Plugin",
             "Pattern": "Patrón",
             "Title": "Título",
             "Symbol": "Símbolo",
@@ -782,6 +792,12 @@ class Spanish(English):
             "The text it shows.": "El texto que muestra.",
             "A shell command; it gets the session's JSON on stdin, its first line shows.":
                 "Un comando de shell; recibe el JSON de la sesión por stdin, y se muestra su primera línea.",
+            "The name of a file of ~/.config/ccbar/elements, without .py; its render() says what shows.":
+                "El nombre de un archivo de ~/.config/ccbar/elements, sin .py; su render() dice qué se muestra.",
+            'A text given to render() as options["arg"]: one file, several uses.':
+                'Un texto que render() recibe en options["arg"]: un archivo, varios usos.',
+            "Keep its output this many seconds instead of running it at each refresh; 0: each refresh.":
+                "Guardar su salida tantos segundos en lugar de ejecutarlo en cada refresco; 0: cada vez.",
             "The pattern the rule repeats.": "El patrón que repite el divisor.",
             "A title inside the rule; empty: none.": "Un título dentro del divisor; vacío: ninguno.",
             "Where the title sits in the rule.": "Dónde se coloca el título en el divisor.",
@@ -1278,6 +1294,9 @@ class Spanish(English):
             "Any fixed text": "Cualquier texto fijo",
             "Output of a shell command (gets the JSON on stdin)":
                 "Salida de un comando de shell (recibe el JSON por stdin)",
+            "Python": "Python",
+            "An element of your own: render() of ~/.config/ccbar/elements/NAME.py":
+                "Un elemento tuyo: render() de ~/.config/ccbar/elements/NOMBRE.py",
             "Spacer": "Espaciador",
             "Blank of a given width": "Un hueco del ancho que quieras",
             "Line break": "Salto de línea",
@@ -1319,6 +1338,8 @@ class Spanish(English):
             "subagents at work": "subagentes trabajando",
             "a compacted context": "un contexto compactado",
             "a battery": "una batería",
+            "a file of yours in ~/.config/ccbar/elements (Plugin: its name)":
+                "un archivo tuyo en ~/.config/ccbar/elements (Plugin: su nombre)",
             "k tokens": "k tokens",
             "lines": "líneas",
             "cannot read '{part}'": "no se puede leer «{part}»",
@@ -1339,6 +1360,12 @@ class Spanish(English):
 
             # src/ccbar/helpers.py
             "d": "d",
+
+            # src/ccbar/plugins.py
+            "'{name}' is not a plugin name (letters, digits, - and _)":
+                "'{name}' no es un nombre de plugin (letras, dígitos, - y _)",
+            "no file {path}": "no hay archivo {path}",
+            "{path} has no function render(session, options)": "{path} no tiene función render(session, options)",
 
             # src/ccbar/presets.py
             "A line each for the session, the context, the spend and the two quotas":

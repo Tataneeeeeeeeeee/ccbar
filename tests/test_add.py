@@ -47,13 +47,13 @@ class Add(EditorTest):
         _ed, scr = self.run_editor("a")
         text = scr.text()
         self.assertIn("── Add an element · it goes after Model on line 1, left zone ──", text)
-        self.assertIn("Search ▏ type to search all 46 elements", text)
+        self.assertIn("Search ▏ type to search all 47 elements", text)
         self.assertIn("Opus 5.5", text.splitlines()[3])  # the canvas stays
         self.assertLess(find(scr, "25m20s")[1], find(scr, "Add an element")[1])
         rows = self.below(scr, "Model & session")
         for row, (name, count) in zip(rows, (("Model & session", 10), ("Context & tokens", 4), ("Cost & time", 7),
                                              ("Project & git", 8), ("Claude at work", 4), ("Limits", 3),
-                                             ("This machine", 3), ("Text & layout", 7))):
+                                             ("This machine", 3), ("Text & layout", 8))):
             self.assertIn(f"{name:<18}{count:>3}", row)
         self.assertIn("❯ Model", rows[0])  # in the category of the selected element, on its first one
         self.assertIn("Model & session", self.hl(scr))

@@ -81,7 +81,7 @@
 <p><strong>What Claude is doing</strong> comes from the session&#x27;s transcript, the file whose path Claude Code sends (<code>transcript_path</code>), which ccbar reads a few new lines at a time: it keeps how far it read each transcript in <code>~/.config/ccbar/transcripts.json</code>, so a render reads only what was written since the last one, even when the transcript weighs tens of megabytes. The tasks element shows Claude&#x27;s task list (the one it keeps with its todo or task tools): <code>✓ 3/7 Running the tests</code>, the tasks done out of all of them, then the one in progress (<strong>Task in progress</strong>, <code>current</code>), with a bar if you give it a width; it hides once every task is done, unless <strong>Keep when all done</strong> (<code>done</code>) is on. The activity element shows the tool Claude is running, <code>▸ Edit render.py</code> (what it works on: a file, the first line of a command, a search&#x27;s pattern, a site), the last one without <code>▸</code> between two tools, and nothing once its turn is over; <strong>Number of calls</strong> (<code>calls</code>) adds how many tools it called in the session. The subagents element counts the subagents at work (<code>◇ 2 agents</code>), those that run in the background too, until their notice comes, or says what each does (<strong>What each one does</strong>, <code>descriptions</code>). The compactions element counts the times the context was compacted in the session (<code>⟲ 1 compaction</code>), and how long ago the last one was with <strong>Time since the last one</strong> (<code>since</code>). Each hides when it has nothing to say, and none reads anything outside a session.</p>
 <p><strong>The CI of a pull request</strong>: turn on <strong>CI checks</strong> (<code>checks</code>) of the PR element, and it adds the checks of the pull request: <code>CI ✓</code> when they all passed, <code>CI ● 3</code> while 3 still run, <code>CI ✗ 2</code> when 2 failed. They come from <a href="https://cli.github.com" rel="noopener">gh</a>, which must be installed and logged in, for a pull request on GitHub: a render never waits for it, it shows what the last check found (in <code>~/.config/ccbar/pr-checks.json</code>) and, when that is old, starts <code>gh pr view</code> in the background: every 20 seconds while checks run, every 90 seconds once they are over, every 10 minutes when gh cannot answer.</p>
 <p><strong>The machine</strong>: the battery element shows the battery&#x27;s level (<code>bat 76%</code>, <code>↑</code> while it charges; <strong>Only on battery</strong>, <code>unplugged</code>, hides it while the computer is plugged in), in red under 15% and yellow under 30%. The processor element shows its load (<code>cpu 23%</code>: the load average of the last minute out of the number of processors on Linux and macOS, the share of time busy since the last refresh on Windows), the memory element the memory in use (<code>mem 58%</code>); both turn yellow and red at the usual thresholds and can show a bar. They read the system without a command on Linux (<code>/sys</code>, <code>/proc</code>) and Windows; on macOS, the battery and the memory come from <code>pmset</code> and <code>vm_stat</code>, kept a minute. Each hides where there is nothing to read (no battery on a desktop).</p>
-<p>Quotas and spend only appear for claude.ai subscribers (or behind a gateway with a spend limit), after the first response of a session. The <code>cmd</code> element runs its command with the session JSON on stdin and shows the first line it prints, so you can display anything.</p>
+<p>Quotas and spend only appear for claude.ai subscribers (or behind a gateway with a spend limit), after the first response of a session. The <code>cmd</code> element runs its command with the session JSON on stdin and shows the first line it prints, so you can display anything. It runs at each refresh, unless you give it a delay, <strong>Run again after</strong> (<code>every</code>, in seconds): it then keeps what the command printed that long, for each folder, in <code>~/.config/ccbar/commands.json</code>, and the refreshes in between show it without running anything. And the <code>py</code> element shows an element of yours written in Python, <a href="#your-own-elements-in-python">below</a>.</p>
 <p>The tables below are written from ccbar&#x27;s code by <code>python3 tools/docs.py</code>: option names are the keys of the <a href="commands.html#configuration">config file</a>, and the editor shows the label next to them. An element&#x27;s config only needs the options that differ from the defaults.</p>
 <div class="table" role="region" tabindex="0" aria-label="Table: Element, Name, Shows"><table>
 <thead><tr><th>Element</th><th>Name</th><th>Shows</th></tr></thead>
@@ -127,6 +127,7 @@
 <tr><td><a href="#clock"><code>clock</code></a></td><td>Clock</td><td>Current time</td></tr>
 <tr><td><a href="#text"><code>text</code></a></td><td>Text</td><td>Any fixed text</td></tr>
 <tr><td><a href="#cmd"><code>cmd</code></a></td><td>Command</td><td>Output of a shell command (gets the JSON on stdin)</td></tr>
+<tr><td><a href="#py"><code>py</code></a></td><td>Python</td><td>An element of your own: render() of ~/.config/ccbar/elements/NAME.py</td></tr>
 <tr><td><a href="#spacer"><code>spacer</code></a></td><td>Spacer</td><td>Blank of a given width</td></tr>
 <tr><td><a href="#newline"><code>newline</code></a></td><td>Line break</td><td>Breaks the line here · alone or doubled: blank line</td></tr>
 <tr><td><a href="#rule"><code>rule</code></a></td><td>Rule</td><td>Horizontal line ─── filling the width, optional title</td></tr>
@@ -523,6 +524,16 @@
 <thead><tr><th>Option</th><th>In the editor</th><th>Value</th><th>Default</th></tr></thead>
 <tbody>
 <tr><td><code>command</code></td><td>Shell command</td><td>text</td><td><code>date +%A</code></td></tr>
+<tr><td><code>every</code></td><td>Run again after (s, 0 = each refresh)</td><td>a number</td><td><code>0</code></td></tr>
+</tbody>
+</table></div>
+<h3 id="py">py<a class="hash" href="#py" aria-label="Link to this section">#</a></h3>
+<p><strong>Python</strong>: An element of your own: render() of ~/.config/ccbar/elements/NAME.py.</p>
+<div class="table" role="region" tabindex="0" aria-label="Table: Option, In the editor, Value, Default"><table>
+<thead><tr><th>Option</th><th>In the editor</th><th>Value</th><th>Default</th></tr></thead>
+<tbody>
+<tr><td><code>plugin</code></td><td>Plugin (a file of ~/.config/ccbar/elements)</td><td>text</td><td>empty</td></tr>
+<tr><td><code>arg</code></td><td>Argument</td><td>text</td><td>empty</td></tr>
 </tbody>
 </table></div>
 <h3 id="spacer">spacer<a class="hash" href="#spacer" aria-label="Link to this section">#</a></h3>
@@ -603,9 +614,34 @@
 <tr><td><code>subagents</code></td><td><code>◇ 2 agents</code> → <code>◇2</code></td></tr>
 <tr><td><code>compacts</code></td><td><code>⟲ 1 compaction (25m ago)</code> → <code>⟲1</code></td></tr>
 <tr><td><code>battery</code></td><td><code>bat 50% ↑</code> → <code>bat 50%↑</code></td></tr>
+<tr><td><code>py</code></td><td>what its <code>render()</code> returns when <code>options[&quot;compact&quot;]</code> is 1</td></tr>
 </tbody>
 </table></div>
 <p>The last resort then cuts elements with <code>…</code>, a column at a time from the widest. Names and words go first: a folder, a branch, a repository, a worktree or an agent in its middle (<code>narr…orms</code>: its start and its end tell it from the others), and a prefix longer than 3 columns before the value it names (<code>ses… $1.84</code>, not <code>session…</code>). Numbers (quotas, context, cost, durations…) are cut only when that is not enough, since a cut number reads as another (<code>5h 6…</code>), fixed texts after them, and separators, rules and ornaments never.</p>
+<h2 id="your-own-elements-in-python">Your own elements in Python<a class="hash" href="#your-own-elements-in-python" aria-label="Link to this section">#</a></h2>
+<p>When no element shows what you want, write one: a Python file in <code>~/.config/ccbar/elements/</code>, say <code>weather.py</code>, with a function <code>render(session, options)</code>. Then add the <strong>Python</strong> element (<code>py</code>) in the editor and give its <strong>Plugin</strong> option the file&#x27;s name without <code>.py</code> (<code>weather</code>); <code>ccbar modules</code> lists your files.</p>
+<div class="copyable"><pre tabindex="0"><code class="language-python"># ~/.config/ccbar/elements/tickets.py
+import os
+
+def render(session, options):
+    # session: the JSON Claude Code sent (a dict: model, workspace, cost...)
+    # options: {&quot;arg&quot;: the element&#x27;s Argument option, &quot;compact&quot;: 0, or 1 on a narrow row,
+    #           &quot;sample&quot;: True in a preview with the sample data, &quot;now&quot;: the time, in seconds}
+    folder = session.get(&quot;workspace&quot;, {}).get(&quot;current_dir&quot;) or &quot;.&quot;
+    try:
+        with open(os.path.join(folder, &quot;TODO&quot;)) as f:
+            n = sum(1 for line in f if line.strip())
+    except OSError:
+        return None                          # nothing to show: the element hides
+    if options[&quot;compact&quot;]:
+        return f&quot;☐{n}&quot;
+    return [(&quot;todo &quot;, None, &quot;dim&quot;), (str(n), &quot;yellow&quot; if n else &quot;green&quot;, &quot;bold&quot;)]</code></pre><button type="button" class="copy" aria-label="Copy the code" hidden>copy</button></div>
+<p>It returns a text, or a list of parts, each <code>(text, color, style)</code> with the color and the style optional: a color is one of ccbar&#x27;s names (<code>yellow</code>, <code>claude</code>…) or <code>#rrggbb</code>, the style <code>bold</code> or <code>dim</code>; a part without its own takes the element&#x27;s. <code>None</code> or an empty text hides the element. The <strong>Argument</strong> option (<code>arg</code>) is a text the function gets in <code>options[&quot;arg&quot;]</code>, so one file can serve several elements.</p>
+<ul>
+<li><strong>It runs in ccbar&#x27;s own process</strong>, at each render: no shell starts, so it costs less than a <code>cmd</code> element, but it must be quick (Claude Code waits for the status line), and anything it imports is loaded at each refresh. <code>ccbar doctor --time</code> shows what it costs.</li>
+<li><strong>It is your code</strong>, as a command is: a layout you did not write (a project&#x27;s <code>.ccbar.json</code> you have not trusted, a preset of the gallery, a preview of a downloaded layout) never runs it, and shows <code>‹py›</code> in its place; <code>ccbar trust</code> allows it as it allows a project&#x27;s commands.</li>
+<li><strong>When it goes wrong</strong>, a file missing, one that cannot be compiled, without <code>render</code>, or a <code>render</code> that raises, the element shows nothing, and <code>ccbar doctor</code> says why. A file you change is read again at the next refresh.</li>
+</ul>
 <nav class="pager" aria-label="Previous and next pages"><a rel="prev" class="prev" href="editor.html">← editor</a><a rel="next" class="next" href="themes.html">themes →</a></nav>
 </article>
 <aside class="toc" aria-labelledby="toc-title">
@@ -613,10 +649,12 @@
 <ul>
 <li class="l1"><a href="#elements">Elements</a></li>
 <li class="l2"><a href="#narrow-terminals">Narrow terminals</a></li>
+<li class="l2"><a href="#your-own-elements-in-python">Your own elements in Python</a></li>
 </ul>
 </aside>
 </div>
 </main>
+<p class="sr-only" id="copy-status" role="status" aria-live="polite" data-copied="copied" data-copied-status="Copied to the clipboard" data-copy-failed="select it" data-copy-failed-status="Could not copy: the text is selected, copy it with the keyboard"></p>
 <footer class="foot">
 <div class="wrap foot-in">
 <span>ccbar 2.8.0 · <a href="https://github.com/Tataneeeeeeeeeee/ccbar/blob/main/LICENSE" rel="noopener">MIT</a></span>

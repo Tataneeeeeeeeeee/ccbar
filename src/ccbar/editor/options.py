@@ -23,6 +23,8 @@ def fmt_value(key, kind, value):
         return _("never")
     if kind == "num" and key in ("warn_at", "crit_at"):
         return _("off") if not value else fmt_num(value)
+    if key == "every":
+        return _("each refresh") if not value else f"{fmt_num(value)} s"
     if kind == "num" and key.startswith("budget_"):
         return _("none") if not value else "$" + fmt_num(value)
     if kind == "num":
@@ -62,7 +64,8 @@ OPT_SHORT = {
     "points": _("Points"), "show_value": _("Current value"),
     "how": _("Show the command"), "period_name": _("Period name"),
     "show_from": _("Show from"), "format": _("Date format"),
-    "command": _("Command"), "char": _("Pattern"), "title": _("Title"),
+    "command": _("Command"), "every": _("Run again after"), "plugin": _("Plugin"),
+    "char": _("Pattern"), "title": _("Title"),
     "title_pos": _("Title position"), "title_color": _("Title color"),
     "symbol": _("Symbol"), "sync": _("Ahead / behind"),
     "from_project": _("From the project"), "amount": _("Amount"),
@@ -119,6 +122,9 @@ OPT_HELP = {
     "format": _("A strftime format like %H:%M or %a %d; empty picks one."),
     "text": _("The text it shows."),
     "command": _("A shell command; it gets the session's JSON on stdin, its first line shows."),
+    "plugin": _("The name of a file of ~/.config/ccbar/elements, without .py; its render() says what shows."),
+    "arg": _("A text given to render() as options[\"arg\"]: one file, several uses."),
+    "every": _("Keep its output this many seconds instead of running it at each refresh; 0: each refresh."),
     "char": _("The pattern the rule repeats."),
     "title": _("A title inside the rule; empty: none."),
     "title_pos": _("Where the title sits in the rule."),

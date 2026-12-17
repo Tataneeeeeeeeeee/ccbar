@@ -8,7 +8,7 @@ Build your own [Claude Code](https://code.claude.com) status line in a visual te
 
 ![A framed status line made with ccbar](docs/screenshots/statusline-framed.png)
 
-- **46 elements**: model, effort, context window, tokens, cost and cost per hour, what you spent today or this week across sessions, sparklines of the context, cost rate and quotas, git branch and status, PR review state and CI checks, 5-hour and weekly quotas with a forecast at the current pace, prompt cache, Claude's task list, the tool it is running, its subagents and the compactions, battery, processor and memory, clock, custom text, any shell command, a notice when a newer ccbar is out…
+- **47 elements**: model, effort, context window, tokens, cost and cost per hour, what you spent today or this week across sessions, sparklines of the context, cost rate and quotas, git branch and status, PR review state and CI checks, 5-hour and weekly quotas with a forecast at the current pace, prompt cache, Claude's task list, the tool it is running, its subagents and the compactions, battery, processor and memory, clock, custom text, any shell command, a notice when a newer ccbar is out…
 - **Free layout**: as many lines as you want, each with a left, center and right zone; line breaks, spacers, rules that stretch to fill the width.
 - **Styling**: 20 colors (with automatic green / yellow / red thresholds), backgrounds, margins, bar styles, frames like `[ ]` or `⟨ ⟩`, separators, ornaments.
 - **Visual editor**: your status line drawn live as you edit it, with your real session data or a sample; move elements with the arrow keys or the mouse, change their options in place while the line follows, add them by category or by name, undo and redo. Themes, presets, usage and settings are views one `tab` away, and `?` lists every key.
@@ -18,6 +18,7 @@ Build your own [Claude Code](https://code.claude.com) status line in a visual te
 - **Fits narrow panes**: bars get narrower, then the least important elements (your hide order) drop out, then the rest gets shorter, so a row never goes past the edge and a frame stays closed.
 - **What you spend**: across sessions, per project and per model, with budgets, forecasts and desktop alerts.
 - **Presets**: save as many layouts as you want, switch between them, share them as JSON files; four built-in presets and an online [gallery](presets/) to start from, with [themes](presets/themes/) too.
+- **Your own elements**: any shell command, kept as long as you say, or a few lines of Python in `~/.config/ccbar/elements/`.
 - **No dependencies**: a single Python file (3.8+).
 
 ## Install
@@ -94,7 +95,7 @@ ccbar speaks English, French, Spanish and German: it follows your locale, or the
 ## Documentation
 
 - [The editor](docs/editor.md): keys and mouse, options, conditions, narrow terminals
-- [Elements](docs/elements.md): all 46, with their options
+- [Elements](docs/elements.md): all 47, with their options, and your own in Python
 - [Colors and themes](docs/themes.md)
 - [Usage, budgets and alerts](docs/usage.md)
 - [Presets and projects](docs/presets.md): the gallery, sharing, a `.ccbar.json` per project

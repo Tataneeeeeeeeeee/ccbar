@@ -18,7 +18,8 @@ Claude Code reads the status line setting when it starts: after `ccbar install`,
 
 Claude Code starts the status line command at each refresh and waits for it, so ccbar keeps a render short: a new Python process, ccbar's compiled code, the few files it reads, and only what your layout needs (git only in a repository, your `cmd` elements). With the built-in presets it takes a few milliseconds on top of Python's own start. `ccbar doctor` names an element that takes more than 100 ms on its own, with what to do about it:
 
-- **A `cmd` element** runs its command at each refresh: make the command faster, or have a slower job write its result to a file and the command print that file.
+- **A `cmd` element** runs its command at each refresh: give it a delay, **Run again after** (`every`: 60 runs it once a minute, and the refreshes in between show what it printed), or make the command faster.
+- **A `py` element** runs your Python code at each refresh, in ccbar's process: keep `render()` quick, and import what it needs inside it only when it needs it.
 - **Git status** in a very large repository: `git config core.untrackedCache true` and `git config core.fsmonitor true` speed `git status` up there, or show the branch alone, which needs no `git status`.
 
 `ccbar doctor --time` adds what the time is made of: the command Claude Code runs (the median of 5 runs), split into Python's start, loading ccbar and the rest (the shell, the files, the elements, git), then each element of your layout as a new process renders it, slowest first:

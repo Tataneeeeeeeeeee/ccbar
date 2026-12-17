@@ -24,6 +24,14 @@ All notable changes to ccbar. Versions follow [semantic versioning](https://semv
   share of time busy since the last refresh) and **Memory** (`memory`), in a new category, **This machine**. Read
   without a command on Linux and Windows; on macOS from `pmset` and `vm_stat`, kept a minute. The processor and
   the memory are values for **Show from** and the yellow and red thresholds.
+- **A delay for the `cmd` element**: **Run again after** (`every`, in seconds) keeps what the command printed that
+  long, per folder (`~/.config/ccbar/commands.json`), instead of running it at each refresh. `ccbar doctor`
+  suggests it for a slow command.
+- **Elements of your own in Python**: the **Python** element (`py`) runs `render(session, options)` of
+  `~/.config/ccbar/elements/NAME.py` (its **Plugin** option names the file, **Argument** gives it a text) and shows
+  the text or the colored parts it returns. It runs in ccbar's process, without a shell; a layout you did not
+  write never runs it, as it never runs a command (`‹py›`, `ccbar trust`); `ccbar doctor` says why one shows
+  nothing, and `ccbar modules` lists your files.
 
 ## [2.8.0] - 2026-12-14
 
