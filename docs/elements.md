@@ -14,6 +14,8 @@ Some of what Claude Code sends shows only when you ask for it. The folder elemen
 
 **What Claude is doing** comes from the session's transcript, the file whose path Claude Code sends (`transcript_path`), which ccbar reads a few new lines at a time: it keeps how far it read each transcript in `~/.config/ccbar/transcripts.json`, so a render reads only what was written since the last one, even when the transcript weighs tens of megabytes. The tasks element shows Claude's task list (the one it keeps with its todo or task tools): `✓ 3/7 Running the tests`, the tasks done out of all of them, then the one in progress (**Task in progress**, `current`), with a bar if you give it a width; it hides once every task is done, unless **Keep when all done** (`done`) is on. The activity element shows the tool Claude is running, `▸ Edit render.py` (what it works on: a file, the first line of a command, a search's pattern, a site), the last one without `▸` between two tools, and nothing once its turn is over; **Number of calls** (`calls`) adds how many tools it called in the session. The subagents element counts the subagents at work (`◇ 2 agents`), those that run in the background too, until their notice comes, or says what each does (**What each one does**, `descriptions`). The compactions element counts the times the context was compacted in the session (`⟲ 1 compaction`), and how long ago the last one was with **Time since the last one** (`since`). Each hides when it has nothing to say, and none reads anything outside a session.
 
+**The CI of a pull request**: turn on **CI checks** (`checks`) of the PR element, and it adds the checks of the pull request: `CI ✓` when they all passed, `CI ● 3` while 3 still run, `CI ✗ 2` when 2 failed. They come from [gh](https://cli.github.com), which must be installed and logged in, for a pull request on GitHub: a render never waits for it, it shows what the last check found (in `~/.config/ccbar/pr-checks.json`) and, when that is old, starts `gh pr view` in the background: every 20 seconds while checks run, every 90 seconds once they are over, every 10 minutes when gh cannot answer.
+
 Quotas and spend only appear for claude.ai subscribers (or behind a gateway with a spend limit), after the first response of a session. The `cmd` element runs its command with the session JSON on stdin and shows the first line it prints, so you can display anything.
 
 The tables below are written from ccbar's code by `python3 tools/docs.py`: option names are the keys of the [config file](commands.md#configuration), and the editor shows the label next to them. An element's config only needs the options that differ from the defaults.
@@ -381,6 +383,10 @@ Its own defaults: `style` `dim`.
 
 **PR**: Open PR + review state (clickable).
 
+| Option | In the editor | Value | Default |
+| --- | --- | --- | --- |
+| `checks` | CI checks (gh) | on / off | off |
+
 Its own defaults: `color` `blue`.
 
 ### quota_5h
@@ -549,7 +555,7 @@ When a row is too wide for the terminal, ccbar makes its bars narrower, hides el
 | `branch` | `feat/narrow-forms` → `narrow-forms` |
 | `git_status` | `●3 ↑1 ⚑1` → `●3 ↑1` (the stash goes, unless it is all there is) → `●3↑1` |
 | `repo` | `acme/my-app` → `my-app` |
-| `pr` | `PR #42 ✓` → `#42 ✓` |
+| `pr` | `PR #42 ✓ CI ● 2` → `#42 ✓ CI●2` |
 | `quota_5h`, `quota_7d`, `spend` | without a bar or a percentage, the reset stays: `↻ Sun 01h` → `↻ Sun`, `(in 3d11h)` → `(3d11h)` |
 | `clock` | day and month names abbreviated, no seconds: `Saturday 10:09:23` → `Sat 10:09` |
 | `tasks` | `✓ 3/7 Running the tests` → `✓ 3/7` (its shorter form) → `3/7` |

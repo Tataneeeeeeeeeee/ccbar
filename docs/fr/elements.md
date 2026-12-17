@@ -1,4 +1,4 @@
-<!-- translated from docs/elements.md: source 87c19fc1a0fd -->
+<!-- translated from docs/elements.md: source fb82b88cc310 -->
 [ccbar](../../README.fr.md) · [Docs](README.md) · [English](../elements.md)
 
 # Éléments
@@ -14,6 +14,8 @@ L'élément Statut git affiche `●3 ↑1 ↓2 ⚑1` : les fichiers modifiés (i
 Une partie de ce qu'envoie Claude Code ne s'affiche que si tu le demandes. L'élément Dossier peut afficher son chemin depuis le dossier du projet, celui où Claude Code a démarré, avec **Chemin depuis le dossier du projet** (`from_project`) : `my-app/src/api` une fois qu'une commande est allée dans `src/api`, et le dossier comme d'habitude hors du projet. L'élément Dossiers ajoutés compte les dossiers ajoutés par `/add-dir` ou `--add-dir` (`+2 dossiers`), ou les nomme (`+shared-lib +docs`), et n'affiche rien quand il n'y en a pas. L'élément Worktree affiche le worktree d'une session worktree, et sinon le worktree git où est le dossier, créé par `git worktree add` : désactive **Tout worktree git** (`linked`) pour celui de la session seulement. Le cache de prompt peut ajouter combien de requêtes l'ont raté (`2 ratés`, `✗2` quand la ligne est étroite) : des requêtes qui ont retraité ce que le cache avait déjà, ce qui coûte plus. Derrière une gateway avec une limite de dépense, l'élément Budget peut afficher les dollars (`$60/$500`) avec **Montant en dollars** (`amount`) ; Claude Code les envoie environ toutes les cinq minutes, après le pourcentage, donc ils peuvent apparaître un peu plus tard. L'élément Dépôt est un lien vers la page du dépôt, dans les terminaux qui ouvrent les liens.
 
 **Ce que fait Claude** vient du transcript de la session, le fichier dont Claude Code envoie le chemin (`transcript_path`), que ccbar lit quelques nouvelles lignes à la fois : il garde jusqu'où il a lu chaque transcript dans `~/.config/ccbar/transcripts.json`, si bien qu'un rendu ne lit que ce qui a été écrit depuis le précédent, même quand le transcript pèse des dizaines de mégaoctets. L'élément Tâches affiche la liste de tâches de Claude (celle qu'il tient avec ses outils de todo ou de tâches) : `✓ 3/7 Running the tests`, les tâches faites sur le total, puis celle en cours (**Tâche en cours**, `current`), avec une barre si tu lui donnes une largeur ; il se masque une fois toutes les tâches finies, sauf avec **Garder une fois tout fini** (`done`). L'élément Activité affiche l'outil que Claude utilise, `▸ Edit render.py` (ce sur quoi il travaille : un fichier, la première ligne d'une commande, le motif d'une recherche, un site), le dernier sans `▸` entre deux outils, et rien une fois son tour fini ; **Nombre d'appels** (`calls`) ajoute combien d'outils il a appelés dans la session. L'élément Sous-agents compte les sous-agents au travail (`◇ 2 agents`), ceux qui tournent en arrière-plan aussi, jusqu'à leur avis de fin, ou dit ce que fait chacun (**Ce que fait chacun**, `descriptions`). L'élément Compactions compte les fois où le contexte a été compacté dans la session (`⟲ 1 compaction`), et depuis quand avec **Temps depuis la dernière** (`since`). Chacun se masque quand il n'a rien à dire, et aucun ne lit quoi que ce soit hors d'une session.
+
+**La CI d'une pull request** : active **Checks de CI (gh)** (`checks`) de l'élément PR, et il ajoute les checks de la pull request : `CI ✓` quand ils sont tous passés, `CI ● 3` tant que 3 tournent encore, `CI ✗ 2` quand 2 ont échoué. Ils viennent de [gh](https://cli.github.com), qui doit être installé et connecté, pour une pull request sur GitHub : un rendu ne l'attend jamais, il affiche ce que la dernière vérification a trouvé (dans `~/.config/ccbar/pr-checks.json`) et, quand elle est ancienne, lance `gh pr view` en arrière-plan : toutes les 20 secondes tant que des checks tournent, toutes les 90 secondes une fois finis, toutes les 10 minutes quand gh ne peut pas répondre.
 
 Les quotas et la dépense n'apparaissent que pour les abonnés claude.ai (ou derrière une gateway avec une limite de dépense), après la première réponse d'une session. L'élément `cmd` lance sa commande avec le JSON de la session sur stdin et affiche la première ligne qu'elle écrit, donc tu peux afficher n'importe quoi.
 
@@ -382,6 +384,10 @@ Ses valeurs par défaut : `style` `dim`.
 
 **PR** : PR ouverte + état de review (cliquable).
 
+| Option | Dans l'éditeur | Valeur | Par défaut |
+| --- | --- | --- | --- |
+| `checks` | Checks de CI (gh) | oui / non | non |
+
 Ses valeurs par défaut : `color` `blue`.
 
 ### quota_5h
@@ -550,7 +556,7 @@ Quand une rangée est trop large pour le terminal, ccbar rétrécit ses barres, 
 | `branch` | `feat/narrow-forms` → `narrow-forms` |
 | `git_status` | `●3 ↑1 ⚑1` → `●3 ↑1` (le stash part, sauf s'il est seul) → `●3↑1` |
 | `repo` | `acme/my-app` → `my-app` |
-| `pr` | `PR #42 ✓` → `#42 ✓` |
+| `pr` | `PR #42 ✓ CI ● 2` → `#42 ✓ CI●2` |
 | `quota_5h`, `quota_7d`, `spend` | sans barre ni pourcentage, le reset reste : `↻ dim. 01h` → `↻ dim.`, `(dans 3j11h)` → `(3j11h)` |
 | `clock` | noms des jours et des mois abrégés, sans les secondes : `samedi 10:09:23` → `sam. 10:09` |
 | `tasks` | `✓ 3/7 Running the tests` → `✓ 3/7` (sa forme plus courte) → `3/7` |

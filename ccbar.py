@@ -78,6 +78,7 @@ TRUST_PATH = os.path.join(CONF_DIR, "trusted.json")  # project files allowed to 
 HISTORY = os.path.join(CONF_DIR, "history.json")  # cost per day, last cost and trend points per session
 THEMES_DIR = os.path.join(CONF_DIR, "themes")  # your own themes, NAME.json
 UPDATE_CHECK = os.path.join(CONF_DIR, "update-check.json")  # the update element's last check: when, what it found
+PR_CHECKS = os.path.join(CONF_DIR, "pr-checks.json")  # the CI checks of the pull requests shown, and when they were read
 TRANSCRIPTS = os.path.join(CONF_DIR, "transcripts.json")  # how far each session's transcript was read, what it said
 GIT_BRANCHES = os.path.join(CONF_DIR, "git-branches.json")  # the branch of each folder, while its HEAD file is unchanged
 STATE_PATH = os.path.join(CONF_DIR, "state.json")  # what the editor remembers: the last version whose news you saw
@@ -336,6 +337,7 @@ class German(English):
             "Number of calls": "Anzahl der Aufrufe",
             "What each one does": "Was jeder tut",
             "Time since the last one": "Zeit seit der letzten",
+            "CI checks (gh)": "CI-Checks (gh)",
             "Date format (strftime, empty = auto)": "Datumsformat (strftime, leer = auto)",
             "Text": "Text",
             "Shell command": "Shell-Befehl",
@@ -892,6 +894,8 @@ class German(English):
                 "Zeigen, wie viele Werkzeuge Claude in der Sitzung aufgerufen hat.",
             "What each subagent does instead of how many there are.": "Was jeder Subagent tut, statt ihrer Anzahl.",
             "Show how long ago the context was last compacted.": "Zeigen, wie lange die letzte Verdichtung her ist.",
+            "Show the CI checks of the pull request: ✓ passed, ● running, ✗ failed. Needs gh.":
+                "Die CI-Checks des Pull Requests zeigen: ✓ bestanden, ● laufen, ✗ fehlgeschlagen. Braucht gh.",
             "A strftime format like %H:%M or %a %d; empty picks one.":
                 "Ein strftime-Format wie %H:%M oder %a %d; leer wählt eins.",
             "The text it shows.": "Der Text, den es zeigt.",
@@ -2034,6 +2038,7 @@ class Spanish(English):
             "Number of calls": "Número de llamadas",
             "What each one does": "Qué hace cada uno",
             "Time since the last one": "Tiempo desde la última",
+            "CI checks (gh)": "Checks de CI (gh)",
             "Date format (strftime, empty = auto)": "Formato de fecha (strftime, vacío = auto)",
             "Text": "Texto",
             "Shell command": "Comando de shell",
@@ -2595,6 +2600,8 @@ class Spanish(English):
             "What each subagent does instead of how many there are.":
                 "Qué hace cada subagente en lugar de cuántos hay.",
             "Show how long ago the context was last compacted.": "Mostrar hace cuánto se compactó el contexto.",
+            "Show the CI checks of the pull request: ✓ passed, ● running, ✗ failed. Needs gh.":
+                "Mostrar los checks de CI de la pull request: ✓ pasados, ● en curso, ✗ fallidos. Necesita gh.",
             "A strftime format like %H:%M or %a %d; empty picks one.":
                 "Un formato strftime como %H:%M o %a %d; vacío elige uno.",
             "The text it shows.": "El texto que muestra.",
@@ -3732,6 +3739,7 @@ class French(English):
             "Number of calls": "Nombre d'appels",
             "What each one does": "Ce que fait chacun",
             "Time since the last one": "Temps depuis la dernière",
+            "CI checks (gh)": "Checks de CI (gh)",
             "Date format (strftime, empty = auto)": "Format de date (strftime, vide = auto)",
             "Text": "Texte",
             "Shell command": "Commande shell",
@@ -4290,6 +4298,8 @@ class French(English):
             "What each subagent does instead of how many there are.":
                 "Ce que fait chaque sous-agent au lieu de leur nombre.",
             "Show how long ago the context was last compacted.": "Afficher depuis quand le contexte a été compacté.",
+            "Show the CI checks of the pull request: ✓ passed, ● running, ✗ failed. Needs gh.":
+                "Afficher les checks de CI de la pull request : ✓ passés, ● en cours, ✗ échoués. Il faut gh.",
             "A strftime format like %H:%M or %a %d; empty picks one.":
                 "Un format strftime comme %H:%M ou %a %d ; vide en choisit un.",
             "The text it shows.": "Le texte qu'il affiche.",
@@ -7016,6 +7026,106 @@ def task_list(st):
     return [tuple(t) for t in st.get("todos") or [] if isinstance(t, list) and len(t) == 2]
 
 
+# --------------------------------------------------------------------------- src/ccbar/checks.py
+# The CI checks of the pull request the pr element shows, read by gh in the background.
+#
+# A render never waits for the network: it reads what the last check found in PR_CHECKS and, when that is old,
+# starts `ccbar check-pr URL` in the background, which asks gh and writes the answer for the next renders. Checks
+# still running are asked again sooner than finished ones.
+
+
+PENDING_AGAIN = 20  # seconds: how old an answer can be while checks run
+DONE_AGAIN = 90  # ...once they are all over (a push starts them again)
+FAILED_AGAIN = 600  # ...when gh could not answer (not installed, not logged in, offline)
+CHECKS_KEPT = 10  # pull requests whose checks are kept
+GITHUB_PR = re.compile(r"https://[A-Za-z0-9.-]+/[\w.-]+/[\w.-]+/pull/\d+")
+
+
+def read_checks():
+    try:
+        with open(PR_CHECKS, encoding="utf-8") as f:
+            known = json.load(f)
+    except (OSError, ValueError):
+        return {}
+    return known if isinstance(known, dict) else {}
+
+
+def write_checks(known):
+    tmp = f"{PR_CHECKS}.tmp{os.getpid()}"
+    try:
+        os.makedirs(os.path.dirname(PR_CHECKS), exist_ok=True)
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(dict(list(known.items())[-CHECKS_KEPT:]), f)
+        os.replace(tmp, PR_CHECKS)
+    except OSError:
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
+
+
+def pr_checks(url, now):
+    """{passed, failed, pending} of the pull request at url as the last check found them, or None; starts a check
+    in the background when that one is old."""
+    if not (isinstance(url, str) and GITHUB_PR.fullmatch(url)):
+        return None
+    known = read_checks()
+    entry = known.get(url) if isinstance(known.get(url), dict) else {}
+    found = entry.get("checks") if isinstance(entry.get("checks"), dict) else None
+    again = FAILED_AGAIN if found is None and "checks" in entry else \
+        PENDING_AGAIN if not found or found.get("pending") else DONE_AGAIN
+    started = entry.get("started")
+    if not (isinstance(started, (int, float)) and 0 <= now - started < again):
+        known.pop(url, None)
+        known[url] = dict(entry, started=now)  # first, so that the next renders do not start one too
+        write_checks(known)
+        try:
+            check_in_background("check-pr", url)
+        except OSError:
+            pass
+    return found
+
+
+def count_checks(rollup):
+    """{passed, failed, pending} from gh's statusCheckRollup: check runs (status, conclusion) and commit statuses
+    (state). A skipped or neutral check counts as passed."""
+    out = {"passed": 0, "failed": 0, "pending": 0}
+    for check in rollup if isinstance(rollup, list) else []:
+        if not isinstance(check, dict):
+            continue
+        state = str(check.get("conclusion") or check.get("state") or "").upper()
+        status = str(check.get("status") or "").upper()
+        if status and status != "COMPLETED" and not check.get("conclusion"):
+            out["pending"] += 1
+        elif state in ("SUCCESS", "NEUTRAL", "SKIPPED"):
+            out["passed"] += 1
+        elif state in ("PENDING", "EXPECTED", "QUEUED", "IN_PROGRESS", ""):
+            out["pending"] += 1
+        else:  # FAILURE, ERROR, CANCELLED, TIMED_OUT, ACTION_REQUIRED, STARTUP_FAILURE, STALE
+            out["failed"] += 1
+    return out
+
+
+def cmd_check_pr(args):
+    """The pr element's check (ccbar check-pr URL): asks gh, writes what it found for the next renders."""
+    import subprocess
+    url = args[0] if args else ""
+    if not GITHUB_PR.fullmatch(url):
+        return
+    found = None
+    try:
+        r = subprocess.run(["gh", "pr", "view", url, "--json", "statusCheckRollup"], capture_output=True, text=True,
+                           timeout=30, stdin=subprocess.DEVNULL, env=dict(os.environ, GH_PROMPT_DISABLED="1"))
+        if r.returncode == 0:
+            found = count_checks(json.loads(r.stdout).get("statusCheckRollup"))
+    except (OSError, ValueError, AttributeError, subprocess.SubprocessError):
+        pass
+    known = read_checks()
+    entry = known.pop(url, None)
+    known[url] = dict(entry if isinstance(entry, dict) else {}, checks=found, checked=time.time())
+    write_checks(known)
+
+
 # --------------------------------------------------------------------------- src/ccbar/alerts.py
 # Desktop notifications when a quota reaches the alert level, a budget is passed, a quota or the context will run
 # out soon at the current pace, or a quota that was nearly used up is available again.
@@ -7779,6 +7889,19 @@ def m_pr(c, o):
     }.get(get(c.d, "pr.review_state"))
     if state:
         out += [seg(" "), seg(*state)]
+    checks = None
+    if o.get("checks") and get(c.d, "pr.kind") != "mr":
+        checks = {"passed": 7, "failed": 0, "pending": 2} if c.sample else pr_checks(get(c.d, "pr.url"), c.now)
+    if checks:
+        if checks.get("failed"):
+            text, col = f"✗{checks['failed']}" if compact(o) else f"✗ {checks['failed']}", "red"
+        elif checks.get("pending"):
+            text, col = f"●{checks['pending']}" if compact(o) else f"● {checks['pending']}", "yellow"
+        elif checks.get("passed"):
+            text, col = "✓", "green"
+        else:  # no CI on this pull request
+            return out
+        out += [seg(" "), seg("CI" if compact(o) else "CI ", None, "dim"), seg(text, col)]
     return out
 
 
@@ -8069,8 +8192,8 @@ MODULES = {
                        ["linked"], color="teal", linked=True),
     "added_dirs": module(_("Added folders"), _("Folders added with /add-dir"),
                          m_added_dirs, ["names"], compact=levels(1), style="dim", names=False),
-    "pr": module(_("PR"), _("Open PR + review state (clickable)"), m_pr,
-                 compact=levels(1), color="blue"),
+    "pr": module(_("PR"), _("Open PR + review state (clickable)"), m_pr, ["checks"],
+                 compact=levels(1), color="blue", checks=False),
     # limits
     "quota_5h": module(_("5h quota"), _("5-hour window usage + reset"),
                        quota("rate_limits.five_hour", "%H:%M", "quota_5h"), WINDOW_OPTS, quota_shorter,
@@ -8362,6 +8485,7 @@ OPTS = {
     "calls": (_("Number of calls"), "bool", None),
     "descriptions": (_("What each one does"), "bool", None),
     "since": (_("Time since the last one"), "bool", None),
+    "checks": (_("CI checks (gh)"), "bool", None),
     "format": (_("Date format (strftime, empty = auto)"), "text", None),
     "text": (_("Text"), "text", None),
     "command": (_("Shell command"), "text", None),
@@ -9932,14 +10056,16 @@ def update_available(now):
     return None
 
 
-def check_in_background():
+def check_in_background(*args):
+    """Start ccbar with these arguments (check-update by default) in the background, detached: a render never
+    waits for it."""
     import subprocess
     kw = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
     if WINDOWS:
         kw["creationflags"] = 0x00000008 | 0x00000200  # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
     else:
         kw["start_new_session"] = True
-    subprocess.Popen([sys.executable, SELF, "check-update"], **kw)
+    subprocess.Popen([sys.executable, SELF, *(args or ("check-update",))], **kw)
 
 
 def cmd_check_update(_args):
@@ -12900,6 +13026,7 @@ OPT_HELP = {
     "calls": _("Show how many tools Claude called in the session."),
     "descriptions": _("What each subagent does instead of how many there are."),
     "since": _("Show how long ago the context was last compacted."),
+    "checks": _("Show the CI checks of the pull request: ✓ passed, ● running, ✗ failed. Needs gh."),
     "format": _("A strftime format like %H:%M or %a %d; empty picks one."),
     "text": _("The text it shows."),
     "command": _("A shell command; it gets the session's JSON on stdin, its first line shows."),
@@ -18311,7 +18438,7 @@ def main():
             move_to_launcher()
     elif cmd in ("preview", "presets", "save", "load", "delete", "export", "update", "gallery", "project", "trust",
                  "edit", "doctor", "usage", "stats", "share", "theme", "themes", "backup", "restore", "check-update",
-                 "complete", "completion", "whats-new", "demo", "reset-wait"):
+                 "complete", "completion", "whats-new", "demo", "reset-wait", "check-pr"):
         commands = {"preview": cmd_preview, "save": cmd_save, "load": cmd_load, "delete": cmd_delete,
                     "export": cmd_export, "update": cmd_update, "presets": lambda _args: cmd_presets(),
                     "gallery": lambda _args: cmd_gallery(), "project": cmd_project, "trust": cmd_trust,
@@ -18319,7 +18446,7 @@ def main():
                     "share": cmd_share, "theme": cmd_theme, "themes": cmd_themes, "backup": cmd_backup,
                     "restore": cmd_restore, "check-update": cmd_check_update, "complete": cmd_complete,
                     "completion": cmd_completion, "whats-new": cmd_whats_new, "demo": cmd_demo,
-                    "reset-wait": cmd_reset_wait}
+                    "reset-wait": cmd_reset_wait, "check-pr": cmd_check_pr}
         try:
             commands[cmd](args[1:])
         except ValueError as e:

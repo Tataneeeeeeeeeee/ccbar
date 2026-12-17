@@ -214,6 +214,7 @@ class German(English):
             "Number of calls": "Anzahl der Aufrufe",
             "What each one does": "Was jeder tut",
             "Time since the last one": "Zeit seit der letzten",
+            "CI checks (gh)": "CI-Checks (gh)",
             "Date format (strftime, empty = auto)": "Datumsformat (strftime, leer = auto)",
             "Text": "Text",
             "Shell command": "Shell-Befehl",
@@ -770,6 +771,8 @@ class German(English):
                 "Zeigen, wie viele Werkzeuge Claude in der Sitzung aufgerufen hat.",
             "What each subagent does instead of how many there are.": "Was jeder Subagent tut, statt ihrer Anzahl.",
             "Show how long ago the context was last compacted.": "Zeigen, wie lange die letzte Verdichtung her ist.",
+            "Show the CI checks of the pull request: ✓ passed, ● running, ✗ failed. Needs gh.":
+                "Die CI-Checks des Pull Requests zeigen: ✓ bestanden, ● laufen, ✗ fehlgeschlagen. Braucht gh.",
             "A strftime format like %H:%M or %a %d; empty picks one.":
                 "Ein strftime-Format wie %H:%M oder %a %d; leer wählt eins.",
             "The text it shows.": "Der Text, den es zeigt.",

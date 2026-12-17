@@ -112,6 +112,7 @@ OPT_HELP = {
     "calls": _("Show how many tools Claude called in the session."),
     "descriptions": _("What each subagent does instead of how many there are."),
     "since": _("Show how long ago the context was last compacted."),
+    "checks": _("Show the CI checks of the pull request: ✓ passed, ● running, ✗ failed. Needs gh."),
     "format": _("A strftime format like %H:%M or %a %d; empty picks one."),
     "text": _("The text it shows."),
     "command": _("A shell command; it gets the session's JSON on stdin, its first line shows."),

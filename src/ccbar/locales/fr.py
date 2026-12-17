@@ -213,6 +213,7 @@ class French(English):
             "Number of calls": "Nombre d'appels",
             "What each one does": "Ce que fait chacun",
             "Time since the last one": "Temps depuis la dernière",
+            "CI checks (gh)": "Checks de CI (gh)",
             "Date format (strftime, empty = auto)": "Format de date (strftime, vide = auto)",
             "Text": "Texte",
             "Shell command": "Commande shell",
@@ -771,6 +772,8 @@ class French(English):
             "What each subagent does instead of how many there are.":
                 "Ce que fait chaque sous-agent au lieu de leur nombre.",
             "Show how long ago the context was last compacted.": "Afficher depuis quand le contexte a été compacté.",
+            "Show the CI checks of the pull request: ✓ passed, ● running, ✗ failed. Needs gh.":
+                "Afficher les checks de CI de la pull request : ✓ passés, ● en cours, ✗ échoués. Il faut gh.",
             "A strftime format like %H:%M or %a %d; empty picks one.":
                 "Un format strftime comme %H:%M ou %a %d ; vide en choisit un.",
             "The text it shows.": "Le texte qu'il affiche.",
