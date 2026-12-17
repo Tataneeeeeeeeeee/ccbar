@@ -17,6 +17,10 @@ ctx ▁▁▂▂▂▂▃▃▃▃▄▄ 42%
 25m20s
 api 10m10s
 +156/-23
+✓ 3/7 Running the tests
+▸ Edit render.py 128 calls
+◇ review the auth flow, search the docs
+⟲ 1 compaction (25m ago)
 my-app
 main
 ●3 ↑1 ⚑1

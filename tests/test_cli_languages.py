@@ -54,6 +54,8 @@ GIVEN += [str(item[f]) for layout in ccbar.BUILTIN_PRESETS.values() for line in 
 # Lists of keys, as a file or a condition takes them: the bases of a theme file, the fields of a condition, the
 # formats of --format
 KEY_LISTS = [", ".join(ccbar.THEMES), ", ".join(ccbar.WHEN_FIELDS), ", ".join(ccbar.FORMATS)]  # ccbar theme import
+# What the sample's transcript says: Claude's own words, as a session's
+GIVEN += [text for _status, text in ccbar.TRANSCRIPT_SAMPLE["todos"]]
 # Names, not words to translate: products, and a key of the keyboard
 NAMES_TOO = {"Claude", "Code", "Python", "PowerShell", "GitHub", "JSON", "Tab", "NO_COLOR", "UTF", "ASCII", "Unicode",
              "Windows", "Terminal", "Alacritty", "Kitty", "iTerm2", "Xresources", "Ghostty", "base16"}

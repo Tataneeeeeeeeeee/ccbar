@@ -66,6 +66,8 @@ OPT_SHORT = {
     "title_pos": _("Title position"), "title_color": _("Title color"),
     "symbol": _("Symbol"), "sync": _("Ahead / behind"),
     "from_project": _("From the project"), "amount": _("Amount"),
+    "current": _("In progress"), "done": _("When all done"), "target": _("Target"),
+    "descriptions": _("Descriptions"), "since": _("Since"),
     "warn_at": _("Yellow from", context="short"), "crit_at": _("Red from", context="short"),
 }
 
@@ -104,6 +106,12 @@ OPT_HELP = {
     "linked": _("Also a worktree made with git worktree add, outside a worktree session."),
     "misses": _("Show how many requests missed the cache."),
     "amount": _("Show the amount spent and the limit, in dollars: $60/$500."),
+    "current": _("Show the task Claude is working on."),
+    "done": _("Keep the list once every task is done, in green."),
+    "target": _("Show what the tool works on: a file, a command, a search."),
+    "calls": _("Show how many tools Claude called in the session."),
+    "descriptions": _("What each subagent does instead of how many there are."),
+    "since": _("Show how long ago the context was last compacted."),
     "format": _("A strftime format like %H:%M or %a %d; empty picks one."),
     "text": _("The text it shows."),
     "command": _("A shell command; it gets the session's JSON on stdin, its first line shows."),

@@ -78,6 +78,7 @@ TRUST_PATH = os.path.join(CONF_DIR, "trusted.json")  # project files allowed to 
 HISTORY = os.path.join(CONF_DIR, "history.json")  # cost per day, last cost and trend points per session
 THEMES_DIR = os.path.join(CONF_DIR, "themes")  # your own themes, NAME.json
 UPDATE_CHECK = os.path.join(CONF_DIR, "update-check.json")  # the update element's last check: when, what it found
+TRANSCRIPTS = os.path.join(CONF_DIR, "transcripts.json")  # how far each session's transcript was read, what it said
 GIT_BRANCHES = os.path.join(CONF_DIR, "git-branches.json")  # the branch of each folder, while its HEAD file is unchanged
 STATE_PATH = os.path.join(CONF_DIR, "state.json")  # what the editor remembers: the last version whose news you saw
 BACKUPS_DIR = os.path.join(CONF_DIR, "backups")  # what ccbar restore replaced, to undo it (ccbar restore --undo)
@@ -329,6 +330,12 @@ class German(English):
             "Any git worktree": "Jeder Git-Worktree",
             "Cache misses": "Cache-Fehlgriffe",
             "Amount in dollars": "Betrag in Dollar",
+            "Task in progress": "Laufende Aufgabe",
+            "Keep when all done": "Behalten, wenn alles erledigt",
+            "What it works on": "Woran es arbeitet",
+            "Number of calls": "Anzahl der Aufrufe",
+            "What each one does": "Was jeder tut",
+            "Time since the last one": "Zeit seit der letzten",
             "Date format (strftime, empty = auto)": "Datumsformat (strftime, leer = auto)",
             "Text": "Text",
             "Shell command": "Shell-Befehl",
@@ -340,7 +347,6 @@ class German(English):
             "Repeat": "Wiederholungen",
             "Spaces around": "Abstand drumherum",
             "today": "heute",
-            ("today", "short"): "heute",
             "this week (from Monday)": "diese Woche (ab Montag)",
             "last 7 days": "letzte 7 Tage",
             "this month": "dieser Monat",
@@ -387,8 +393,7 @@ class German(English):
             "Alert when a quota reaches (%)": "Alarm, wenn ein Limit erreicht (%)",
             "Warn ahead of time (min, 0 = off)": "Vorwarnung (Min., 0 = aus)",
             "Pace for warning ahead": "Tempo der Vorwarnung",
-            "Alert when a quota is back after (%, 0 = off)":
-                "Alarm, wenn ein Limit zurück ist, ab (%, 0 = aus)",
+            "Alert when a quota is back after (%, 0 = off)": "Alarm, wenn ein Limit zurück ist, ab (%, 0 = aus)",
             "ASCII only (terminals without Unicode)": "Nur ASCII (Terminals ohne Unicode)",
             "Language (auto: the system's)": "Sprache (auto: die des Systems)",
             "Separator": "Trenner",
@@ -416,10 +421,11 @@ class German(English):
 
             # src/ccbar/demo.py
             "--delay takes a number of seconds, such as 2.5": "--delay erwartet Sekunden, etwa 2.5",
-            "usage: ccbar demo [--presets] [--themes] [--delay SECONDS] [--loop] [--no-gallery] "
-            "[--mine | --only-mine]":
-                "Aufruf: ccbar demo [--presets] [--themes] [--delay SEKUNDEN] [--loop] [--no-gallery] "
-                "[--mine | --only-mine]",
+            "usage: ccbar demo [--presets] [--themes] [--delay SECONDS] [--loop] [--no-gallery] [--mine | --only-mine]":
+                "Aufruf: ccbar demo [--presets] [--themes] [--delay SEKUNDEN] [--loop] [--no-gallery] [--mine | "
+                "--only-mine]",
+            "the gallery could not be downloaded: built-in presets and themes only":
+                "die Galerie ließ sich nicht laden: nur die eingebauten Presets und Themes",
             "the gallery could not be downloaded: it is left out": "die Galerie ließ sich nicht laden: sie fehlt",
             "you have no presets or themes of your own": "du hast keine eigenen Presets oder Themes",
             "you have no presets of your own": "du hast keine eigenen Presets",
@@ -428,14 +434,12 @@ class German(English):
             "your presets {names} cannot be read: left out": "deine Presets {names} sind nicht lesbar: ausgelassen",
             "your theme {names} has mistakes: left out": "dein Theme {names} hat Fehler: ausgelassen",
             "your themes {names} have mistakes: left out": "deine Themes {names} haben Fehler: ausgelassen",
-            "your preset": "dein Preset",
-            "your theme": "dein Theme",
-            "the gallery could not be downloaded: built-in presets and themes only":
-                "die Galerie ließ sich nicht laden: nur die eingebauten Presets und Themes",
             "built-in preset": "eingebautes Preset",
             "gallery preset": "Preset der Galerie",
             "built-in theme": "eingebautes Theme",
             "gallery theme": "Theme der Galerie",
+            "your preset": "dein Preset",
+            "your theme": "dein Theme",
             "to use a preset: ccbar load NAME, or gallery/NAME\n"
             "to use a theme: ccbar theme use NAME, or ccbar theme add gallery/NAME":
                 "ein Preset nutzen: ccbar load NAME oder gallery/NAME\n"
@@ -448,8 +452,8 @@ class German(English):
             "{hours} h ago": "vor {hours} h",
             "{days} days ago": "vor {days} Tagen",
             "{command}: it runs at each refresh; make it faster, or have it print a result it keeps in a file":
-                "{command}: dieser Befehl läuft bei jedem Refresh; mach ihn schneller, oder lass ihn ein in "
-                "einer Datei gespeichertes Ergebnis ausgeben",
+                "{command}: dieser Befehl läuft bei jedem Refresh; mach ihn schneller, oder lass ihn ein in einer "
+                "Datei gespeichertes Ergebnis ausgeben",
             "git status is slow in this repository: git config core.untrackedCache true and core.fsmonitor true speed "
             "it up, or show the branch alone":
                 "git status ist in diesem Repository langsam: git config core.untrackedCache true und core.fsmonitor "
@@ -536,9 +540,6 @@ class German(English):
                 "Hex-Farben oder ein Theme sind in Gebrauch, aber dieses Terminal meldet keine 24-Bit-Farben",
             "if colors look wrong, use theme none and named colors":
                 "wenn die Farben falsch aussehen, nimm das Theme keins und benannte Farben",
-            "{fails} problem(s) to fix": "{fails} Problem(e) zu beheben",
-            "everything looks fine": "alles sieht gut aus",
-            " ({warns} warning(s))": " ({warns} Warnung(en))",
             "the status line command": "der Befehl der Statuszeile",
             "median of {n} runs": "Median von {n} Läufen",
             "Python starts": "Start von Python",
@@ -549,6 +550,9 @@ class German(English):
             "each element as in a new process": "jedes Element wie in einem neuen Prozess",
             "{n} other element": "{n} weiteres Element",
             "{n} other elements": "{n} weitere Elemente",
+            "{fails} problem(s) to fix": "{fails} Problem(e) zu beheben",
+            "everything looks fine": "alles sieht gut aus",
+            " ({warns} warning(s))": " ({warns} Warnung(en))",
 
             # src/ccbar/editor/add_dialog.py
             "it goes at the start of line {line}, {where} zone":
@@ -793,8 +797,7 @@ class German(English):
             "show it in Claude Code": "in Claude Code zeigen",
             "back to the default": "zurück zum Standard",
             "New in 2.8:": "Neu in 2.8:",
-            "t, then i: a theme of your terminal's colors.":
-                "t, dann i: ein Theme aus den Farben deines Terminals.",
+            "t, then i: a theme of your terminal's colors.": "t, dann i: ein Theme aus den Farben deines Terminals.",
             "All keys": "Alle Tasten",
             "· the line at the bottom shows the ones for what you are doing":
                 "· die Zeile unten zeigt die für das, was du gerade tust",
@@ -830,6 +833,11 @@ class German(English):
             "Ahead / behind": "Voraus / zurück",
             "From the project": "Ab dem Projekt",
             "Amount": "Betrag",
+            "In progress": "Laufend",
+            "When all done": "Alles erledigt",
+            "Target": "Ziel",
+            "Descriptions": "Beschreibungen",
+            "Since": "Seit",
             "The text's color; auto follows the level: green, then yellow, then red.":
                 "Die Textfarbe; auto folgt dem Pegel: grün, dann gelb, dann rot.",
             "A background behind the element; none keeps the terminal's.":
@@ -875,6 +883,15 @@ class German(English):
             "Show how many requests missed the cache.": "Zeigen, wie viele Anfragen den Cache verfehlt haben.",
             "Show the amount spent and the limit, in dollars: $60/$500.":
                 "Ausgegebenen Betrag und Limit in Dollar zeigen: $60/$500.",
+            "Show the task Claude is working on.": "Die Aufgabe zeigen, an der Claude arbeitet.",
+            "Keep the list once every task is done, in green.":
+                "Die Liste behalten, wenn alle Aufgaben erledigt sind, in Grün.",
+            "Show what the tool works on: a file, a command, a search.":
+                "Zeigen, woran das Werkzeug arbeitet: eine Datei, ein Befehl, eine Suche.",
+            "Show how many tools Claude called in the session.":
+                "Zeigen, wie viele Werkzeuge Claude in der Sitzung aufgerufen hat.",
+            "What each subagent does instead of how many there are.": "Was jeder Subagent tut, statt ihrer Anzahl.",
+            "Show how long ago the context was last compacted.": "Zeigen, wie lange die letzte Verdichtung her ist.",
             "A strftime format like %H:%M or %a %d; empty picks one.":
                 "Ein strftime-Format wie %H:%M oder %a %d; leer wählt eins.",
             "The text it shows.": "Der Text, den es zeigt.",
@@ -1167,6 +1184,11 @@ class German(English):
             "Replace your theme '{name}'?": "Dein Theme „{name}“ ersetzen?",
             "theme '{name}' made from {base} · e edits its colors · ⏎ applies it":
                 "Theme „{name}“ aus {base} erstellt · e bearbeitet Farben · ⏎ wendet es an",
+            "Import a scheme, file:": "Schema importieren, Datei:",
+            "Name of the theme:": "Name des Themes:",
+            "theme '{name}' imported · ⏎ applies it": "Theme „{name}“ importiert · ⏎ wendet es an",
+            "{n} color made easier to read": "{n} Farbe besser lesbar gemacht",
+            "{n} colors made easier to read": "{n} Farben besser lesbar gemacht",
             "d deletes your own themes only": "d löscht nur deine eigenen Themes",
             "Delete theme '{name}'?": "Theme „{name}“ löschen?",
             "theme '{name}' deleted": "Theme „{name}“ gelöscht",
@@ -1197,11 +1219,6 @@ class German(English):
             "edit its colors": "seine Farben bearbeiten",
             "edit its colors in a copy of yours": "seine Farben in einer eigenen Kopie bearbeiten",
             "delete (yours only)": "löschen (nur deine)",
-            "Import a scheme, file:": "Schema importieren, Datei:",
-            "Name of the theme:": "Name des Themes:",
-            "theme '{name}' imported · ⏎ applies it": "Theme „{name}“ importiert · ⏎ wendet es an",
-            "{n} color made easier to read": "{n} Farbe besser lesbar gemacht",
-            "{n} colors made easier to read": "{n} Farben besser lesbar gemacht",
 
             # src/ccbar/editor/usage_view.py
             "Today": "Heute",
@@ -1276,13 +1293,20 @@ class German(English):
             ("med", "effort, short"): "mitt",
             ("hi", "effort, short"): "hoch",
             ("xhi", "effort, short"): "hoch+",
-            "cache": "Cache",
             "warm": "warm",
+            "cold": "kalt",
+            "cache": "Cache",
             "{n} miss": "{n} Fehlgriff",
             "{n} misses": "{n} Fehlgriffe",
             "+{n} folder": "+{n} Ordner",
             "+{n} folders": "+{n} Ordner",
-            "cold": "kalt",
+            "{n} call": "{n} Aufruf",
+            "{n} calls": "{n} Aufrufe",
+            "{n} agent": "{n} Agent",
+            "{n} agents": "{n} Agenten",
+            "{n} compaction": "{n} Verdichtung",
+            "{n} compactions": "{n} Verdichtungen",
+            "{time} ago": "vor {time}",
             "draft": "Entwurf",
             "in": "in",
             "Model": "Modell",
@@ -1332,6 +1356,15 @@ class German(English):
             "Time spent waiting for the API": "Wartezeit auf die API",
             "Lines +/-": "Zeilen +/-",
             "Lines added / removed": "Zeilen hinzugefügt / entfernt",
+            "Tasks": "Aufgaben",
+            "Claude's task list: done / total, the task in progress":
+                "Claudes Aufgabenliste: erledigt / gesamt, die laufende Aufgabe",
+            "Activity": "Aktivität",
+            "The tool Claude is running: ▸ Edit render.py": "Das Werkzeug, das Claude ausführt: ▸ Edit render.py",
+            "Subagents": "Subagenten",
+            "Subagents at work": "Arbeitende Subagenten",
+            "Compactions": "Verdichtungen",
+            "Times the context was compacted": "Wie oft der Kontext verdichtet wurde",
             "Folder": "Ordner",
             "Current folder": "Aktueller Ordner",
             "Git branch": "Git-Branch",
@@ -1373,6 +1406,7 @@ class German(English):
             "Context & tokens": "Kontext & Tokens",
             "Cost & time": "Kosten & Zeit",
             "Project & git": "Projekt & Git",
+            "Claude at work": "Claude arbeitet",
             "Limits": "Limits",
             "Text & layout": "Text & Layout",
             "a git repository; hidden elsewhere": "ein Git-Repository; sonst verborgen",
@@ -1385,12 +1419,17 @@ class German(English):
             "a context over 200k tokens": "einen Kontext über 200k Tokens",
             "a few refreshes of the session": "ein paar Refreshes der Sitzung",
             "a git repository with a remote": "ein Git-Repository mit einem Remote",
-            "an open pull request for the branch": "einen offenen Pull Request für den Branch",
             "a git worktree (a worktree session, git worktree add)":
                 "einen Git-Worktree (Worktree-Sitzung, git worktree add)",
             "folders added with /add-dir or --add-dir": "mit /add-dir oder --add-dir hinzugefügte Ordner",
+            "an open pull request for the branch": "einen offenen Pull Request für den Branch",
             "a claude.ai subscription, from the first response": "ein claude.ai-Abo, ab der ersten Antwort",
             "a gateway with a spend limit": "ein Gateway mit Ausgabenlimit",
+            "a task list Claude wrote in the session": "eine Aufgabenliste, die Claude angelegt hat",
+            "a tool Claude runs; hidden between two turns":
+                "ein Werkzeug, das Claude ausführt; zwischen zwei Zügen verborgen",
+            "subagents at work": "arbeitende Subagenten",
+            "a compacted context": "ein verdichteter Kontext",
             "k tokens": "k Tokens",
             "lines": "Zeilen",
             "cannot read '{part}'": "„{part}“ nicht lesbar",
@@ -1544,8 +1583,8 @@ class German(English):
             "--days takes a number of days, from 1 to {most}": "--days erwartet eine Anzahl Tage, von 1 bis {most}",
             "usage: ccbar stats [--days N] [--json] [--no-color]":
                 "Aufruf: ccbar stats [--days N] [--json] [--no-color]",
-            "No usage recorded yet: ccbar records it from now on, each time Claude Code renders the status line. "
-            "Come back after a few sessions.":
+            "No usage recorded yet: ccbar records it from now on, each time Claude Code renders the status line. Come "
+            "back after a few sessions.":
                 "Noch kein Verbrauch notiert: ccbar notiert ihn ab jetzt, wann immer Claude Code die Statuszeile "
                 "rendert. Schau nach ein paar Sitzungen wieder vorbei.",
 
@@ -1597,20 +1636,6 @@ class German(English):
             "you already have a theme named '{name}': add --force to replace it":
                 "du hast schon ein Theme namens „{name}“: --force ersetzt es",
             "no theme named '{base}'": "kein Theme namens „{base}“",
-            "theme '{name}' created: edit {path}, then ccbar theme use {name}":
-                "Theme „{name}“ erstellt: bearbeite {path}, dann ccbar theme use {name}",
-            "{src} is not JSON: {error}": "{src} ist kein JSON: {error}",
-            "{src} is not a ccbar theme:": "{src} ist kein ccbar-Theme:",
-            "theme '{name}' added: ccbar theme use {name}": "Theme „{name}“ hinzugefügt: ccbar theme use {name}",
-            "no theme named '{name}' (themes: {themes})": "kein Theme namens „{name}“ (Themes: {themes})",
-            "theme: {name}": "Theme: {name}",
-            "you have no theme named '{name}'": "du hast kein Theme namens „{name}“",
-            "  your config still names it: its colors are your terminal's until you pick another":
-                "  deine Config nennt es noch: es gelten die Farben deines Terminals, bis du ein anderes wählst",
-            "usage: ccbar theme [list | new NAME [BASE] | add FILE|URL|gallery/NAME [NAME] | import FILE | use NAME | "
-            "delete NAME]":
-                "Aufruf: ccbar theme [list | new NAME [BASIS] | add DATEI|URL|gallery/NAME [NAME] | import DATEI | "
-                "use NAME | delete NAME]",
             "usage: ccbar theme import FILE [--name NAME] [--format FORMAT] [--scheme NAME] [--use] [--exact] "
             "[--force]":
                 "Aufruf: ccbar theme import DATEI [--name NAME] [--format FORMAT] [--scheme NAME] [--use] [--exact] "
@@ -1628,6 +1653,20 @@ class German(English):
             "contrast {was} → {now}": "Kontrast {was} → {now}",
             "--exact keeps the scheme's colors as they are": "--exact lässt die Farben des Schemas, wie sie sind",
             "use it: ccbar theme use {name}": "zum Verwenden: ccbar theme use {name}",
+            "theme: {name}": "Theme: {name}",
+            "theme '{name}' created: edit {path}, then ccbar theme use {name}":
+                "Theme „{name}“ erstellt: bearbeite {path}, dann ccbar theme use {name}",
+            "{src} is not JSON: {error}": "{src} ist kein JSON: {error}",
+            "{src} is not a ccbar theme:": "{src} ist kein ccbar-Theme:",
+            "theme '{name}' added: ccbar theme use {name}": "Theme „{name}“ hinzugefügt: ccbar theme use {name}",
+            "no theme named '{name}' (themes: {themes})": "kein Theme namens „{name}“ (Themes: {themes})",
+            "you have no theme named '{name}'": "du hast kein Theme namens „{name}“",
+            "  your config still names it: its colors are your terminal's until you pick another":
+                "  deine Config nennt es noch: es gelten die Farben deines Terminals, bis du ein anderes wählst",
+            "usage: ccbar theme [list | new NAME [BASE] | add FILE|URL|gallery/NAME [NAME] | import FILE | use NAME | "
+            "delete NAME]":
+                "Aufruf: ccbar theme [list | new NAME [BASIS] | add DATEI|URL|gallery/NAME [NAME] | import DATEI | "
+                "use NAME | delete NAME]",
 
             # src/ccbar/update.py
             "no version in the latest release": "keine Version im neuesten Release",
@@ -1645,14 +1684,15 @@ class German(English):
             "Run ccbar to see what's new": "Starte ccbar, um die Neuigkeiten zu sehen",
 
             # src/ccbar/usage.py
+            ("today", "short"): "heute",
+            "week": "Woche",
+            "month": "Monat",
             "this week": "diese Woche",
             "7 days": "7 Tage",
             "project": "Projekt",
             "budget": "Budget",
             "model": "Modell",
             "No spending this month.": "Keine Ausgaben in diesem Monat.",
-            "week": "Woche",
-            "month": "Monat",
             "  … and {below} more": "  … und {below} weitere",
 
             # src/ccbar/whats_new.py
@@ -1679,10 +1719,10 @@ class German(English):
                 "auffällt: Tempo, in den Optionen eines Limits, und in den Einstellungen (g) für die Alarme.",
             "ccbar demo --mine adds your own presets and themes to the tour, and ccbar demo --only-mine shows only "
             "yours.":
-                "ccbar demo --mine nimmt deine eigenen Presets und Themes in die Tour auf, und ccbar demo "
-                "--only-mine zeigt nur deine.",
-            "On a narrow terminal, elements first take short forms that still read, such as Op5.5, hi and 25m, "
-            "before anything is cut.":
+                "ccbar demo --mine nimmt deine eigenen Presets und Themes in die Tour auf, und ccbar demo --only-mine "
+                "zeigt nur deine.",
+            "On a narrow terminal, elements first take short forms that still read, such as Op5.5, hi and 25m, before "
+            "anything is cut.":
                 "In einem schmalen Terminal nehmen die Elemente zuerst kurze, noch lesbare Formen an, etwa Op5.5, "
                 "hoch und 25m, bevor etwas abgeschnitten wird.",
             "The website's gallery shows every preset in every theme, live: ethanvertforest.fr/ccbar/gallery.html.":
@@ -1690,8 +1730,8 @@ class German(English):
                 "ethanvertforest.fr/ccbar/gallery.html.",
             "A preview no longer runs the shell commands of a layout whose lines are in the old format (a plain "
             "list): it shows them as ‹cmd›.":
-                "Eine Vorschau führt die Shell-Befehle eines Layouts mit Zeilen im alten Format (eine einfache "
-                "Liste) nicht mehr aus: Sie zeigt sie als ‹cmd›.",
+                "Eine Vorschau führt die Shell-Befehle eines Layouts mit Zeilen im alten Format (eine einfache Liste) "
+                "nicht mehr aus: Sie zeigt sie als ‹cmd›.",
             "It affected ccbar preview URL, ccbar demo and the gallery in the editor; loading a layout always asked "
             "first.":
                 "Betroffen waren ccbar preview URL, ccbar demo und die Galerie im Editor; beim Laden eines Layouts "
@@ -1708,8 +1748,8 @@ class German(English):
                 "Die Desktop-Alarme warnen jetzt auch, bevor ein Limit oder der Kontext bei deinem Tempo ausgeht: "
                 "Vorwarnung, in den Einstellungen (g), legt fest, wie viele Minuten vorher.",
             "ccbar restore shows what it changes, setting by setting, and ccbar restore --undo takes a restore back.":
-                "ccbar restore zeigt, was es ändert, Einstellung für Einstellung, und ccbar restore --undo macht "
-                "eine Wiederherstellung rückgängig.",
+                "ccbar restore zeigt, was es ändert, Einstellung für Einstellung, und ccbar restore --undo macht eine "
+                "Wiederherstellung rückgängig.",
             "ccbar backup lists the shell commands the file holds, so you can check them before you send it.":
                 "ccbar backup listet die Shell-Befehle in der Datei auf, damit du sie prüfen kannst, bevor du sie "
                 "verschickst.",
@@ -1988,6 +2028,12 @@ class Spanish(English):
             "Any git worktree": "Cualquier worktree de git",
             "Cache misses": "Fallos de caché",
             "Amount in dollars": "Importe en dólares",
+            "Task in progress": "Tarea en curso",
+            "Keep when all done": "Mantener al terminar todo",
+            "What it works on": "Sobre qué trabaja",
+            "Number of calls": "Número de llamadas",
+            "What each one does": "Qué hace cada uno",
+            "Time since the last one": "Tiempo desde la última",
             "Date format (strftime, empty = auto)": "Formato de fecha (strftime, vacío = auto)",
             "Text": "Texto",
             "Shell command": "Comando de shell",
@@ -1999,7 +2045,6 @@ class Spanish(English):
             "Repeat": "Repeticiones",
             "Spaces around": "Espacios alrededor",
             "today": "hoy",
-            ("today", "short"): "hoy",
             "this week (from Monday)": "esta semana (desde el lunes)",
             "last 7 days": "últimos 7 días",
             "this month": "este mes",
@@ -2046,8 +2091,7 @@ class Spanish(English):
             "Alert when a quota reaches (%)": "Alertar cuando una cuota llega a (%)",
             "Warn ahead of time (min, 0 = off)": "Avisar con antelación (min, 0 = no)",
             "Pace for warning ahead": "Ritmo para avisar antes",
-            "Alert when a quota is back after (%, 0 = off)":
-                "Alertar cuando una cuota vuelve, si llegó a (%, 0 = no)",
+            "Alert when a quota is back after (%, 0 = off)": "Alertar cuando una cuota vuelve, si llegó a (%, 0 = no)",
             "ASCII only (terminals without Unicode)": "Solo ASCII (terminales sin Unicode)",
             "Language (auto: the system's)": "Idioma (auto: el del sistema)",
             "Separator": "Separador",
@@ -2075,10 +2119,11 @@ class Spanish(English):
 
             # src/ccbar/demo.py
             "--delay takes a number of seconds, such as 2.5": "--delay toma un número de segundos, como 2.5",
-            "usage: ccbar demo [--presets] [--themes] [--delay SECONDS] [--loop] [--no-gallery] "
-            "[--mine | --only-mine]":
-                "uso: ccbar demo [--presets] [--themes] [--delay SEGUNDOS] [--loop] [--no-gallery] "
-                "[--mine | --only-mine]",
+            "usage: ccbar demo [--presets] [--themes] [--delay SECONDS] [--loop] [--no-gallery] [--mine | --only-mine]":
+                "uso: ccbar demo [--presets] [--themes] [--delay SEGUNDOS] [--loop] [--no-gallery] [--mine | "
+                "--only-mine]",
+            "the gallery could not be downloaded: built-in presets and themes only":
+                "no se pudo descargar la galería: solo los presets y temas incluidos",
             "the gallery could not be downloaded: it is left out": "no se pudo descargar la galería: se deja fuera",
             "you have no presets or themes of your own": "no tienes presets ni temas propios",
             "you have no presets of your own": "no tienes presets propios",
@@ -2087,14 +2132,12 @@ class Spanish(English):
             "your presets {names} cannot be read: left out": "tus presets {names} no se pueden leer: se dejan fuera",
             "your theme {names} has mistakes: left out": "tu tema {names} tiene errores: se deja fuera",
             "your themes {names} have mistakes: left out": "tus temas {names} tienen errores: se dejan fuera",
-            "your preset": "tu preset",
-            "your theme": "tu tema",
-            "the gallery could not be downloaded: built-in presets and themes only":
-                "no se pudo descargar la galería: solo los presets y temas incluidos",
             "built-in preset": "preset incluido",
             "gallery preset": "preset de la galería",
             "built-in theme": "tema incluido",
             "gallery theme": "tema de la galería",
+            "your preset": "tu preset",
+            "your theme": "tu tema",
             "to use a preset: ccbar load NAME, or gallery/NAME\n"
             "to use a theme: ccbar theme use NAME, or ccbar theme add gallery/NAME":
                 "para usar un preset: ccbar load NOMBRE, o gallery/NOMBRE\n"
@@ -2107,8 +2150,8 @@ class Spanish(English):
             "{hours} h ago": "hace {hours} h",
             "{days} days ago": "hace {days} días",
             "{command}: it runs at each refresh; make it faster, or have it print a result it keeps in a file":
-                "{command}: este comando se ejecuta en cada refresco; hazlo más rápido, o que muestre un "
-                "resultado guardado en un archivo",
+                "{command}: este comando se ejecuta en cada refresco; hazlo más rápido, o que muestre un resultado "
+                "guardado en un archivo",
             "git status is slow in this repository: git config core.untrackedCache true and core.fsmonitor true speed "
             "it up, or show the branch alone":
                 "git status es lento en este repositorio: git config core.untrackedCache true y core.fsmonitor true "
@@ -2195,9 +2238,6 @@ class Spanish(English):
                 "se usan colores hex o un tema, pero este terminal no dice que muestre color de 24 bits",
             "if colors look wrong, use theme none and named colors":
                 "si los colores se ven mal, usa el tema ninguno y colores con nombre",
-            "{fails} problem(s) to fix": "{fails} problema(s) que corregir",
-            "everything looks fine": "todo parece estar bien",
-            " ({warns} warning(s))": " ({warns} aviso(s))",
             "the status line command": "el comando de la status line",
             "median of {n} runs": "mediana de {n} ejecuciones",
             "Python starts": "arranque de Python",
@@ -2208,6 +2248,9 @@ class Spanish(English):
             "each element as in a new process": "cada elemento como en un proceso nuevo",
             "{n} other element": "{n} elemento más",
             "{n} other elements": "{n} elementos más",
+            "{fails} problem(s) to fix": "{fails} problema(s) que corregir",
+            "everything looks fine": "todo parece estar bien",
+            " ({warns} warning(s))": " ({warns} aviso(s))",
 
             # src/ccbar/editor/add_dialog.py
             "it goes at the start of line {line}, {where} zone": "va al principio de la línea {line}, zona {where}",
@@ -2452,8 +2495,7 @@ class Spanish(English):
             "show it in Claude Code": "mostrarlo en Claude Code",
             "back to the default": "volver al diseño por defecto",
             "New in 2.8:": "Novedades de 2.8:",
-            "t, then i: a theme of your terminal's colors.":
-                "t, luego i: un tema con los colores de tu terminal.",
+            "t, then i: a theme of your terminal's colors.": "t, luego i: un tema con los colores de tu terminal.",
             "All keys": "Todas las teclas",
             "· the line at the bottom shows the ones for what you are doing":
                 "· la línea de abajo muestra las de lo que estás haciendo",
@@ -2489,6 +2531,11 @@ class Spanish(English):
             "Ahead / behind": "Adelante / atrás",
             "From the project": "Desde el proyecto",
             "Amount": "Importe",
+            "In progress": "En curso",
+            "When all done": "Todo hecho",
+            "Target": "Objetivo",
+            "Descriptions": "Descripciones",
+            "Since": "Desde",
             "The text's color; auto follows the level: green, then yellow, then red.":
                 "El color del texto; auto sigue el nivel: verde, luego amarillo, luego rojo.",
             "A background behind the element; none keeps the terminal's.":
@@ -2538,6 +2585,16 @@ class Spanish(English):
             "Show how many requests missed the cache.": "Mostrar cuántas peticiones fallaron la caché.",
             "Show the amount spent and the limit, in dollars: $60/$500.":
                 "Mostrar lo gastado y el límite, en dólares: $60/$500.",
+            "Show the task Claude is working on.": "Mostrar la tarea en la que trabaja Claude.",
+            "Keep the list once every task is done, in green.":
+                "Mantener la lista cuando todas las tareas están hechas, en verde.",
+            "Show what the tool works on: a file, a command, a search.":
+                "Mostrar sobre qué trabaja la herramienta: un archivo, un comando, una búsqueda.",
+            "Show how many tools Claude called in the session.":
+                "Mostrar cuántas herramientas llamó Claude en la sesión.",
+            "What each subagent does instead of how many there are.":
+                "Qué hace cada subagente en lugar de cuántos hay.",
+            "Show how long ago the context was last compacted.": "Mostrar hace cuánto se compactó el contexto.",
             "A strftime format like %H:%M or %a %d; empty picks one.":
                 "Un formato strftime como %H:%M o %a %d; vacío elige uno.",
             "The text it shows.": "El texto que muestra.",
@@ -2705,8 +2762,8 @@ class Spanish(English):
             "An alert as a quota is available again: when its window resets after reaching this percentage, once per "
             "window, when the alerts are on; off sends none. A ccbar waits in the background for the reset.":
                 "Una alerta cuando una cuota vuelve a estar disponible: cuando su ventana se reinicia tras llegar a "
-                "este porcentaje, una vez por ventana, cuando las alertas están activadas; con «no», ninguna. Un ccbar "
-                "espera el reinicio en segundo plano.",
+                "este porcentaje, una vez por ventana, cuando las alertas están activadas; con «no», ninguna. Un "
+                "ccbar espera el reinicio en segundo plano.",
             "this folder has its own layout: you edit {path}": "esta carpeta tiene su propio diseño: editas {path}",
             "{path} applies here, but has commands not trusted or an error: you edit the global layout":
                 "{path} se aplica aquí, pero tiene comandos no aprobados o un error: editas el diseño global",
@@ -2826,6 +2883,11 @@ class Spanish(English):
             "Replace your theme '{name}'?": "¿Reemplazar tu tema «{name}»?",
             "theme '{name}' made from {base} · e edits its colors · ⏎ applies it":
                 "tema «{name}» creado a partir de {base} · e edita sus colores · ⏎ lo aplica",
+            "Import a scheme, file:": "Importar un esquema, archivo:",
+            "Name of the theme:": "Nombre del tema:",
+            "theme '{name}' imported · ⏎ applies it": "tema «{name}» importado · ⏎ lo aplica",
+            "{n} color made easier to read": "{n} color más legible",
+            "{n} colors made easier to read": "{n} colores más legibles",
             "d deletes your own themes only": "d solo borra tus propios temas",
             "Delete theme '{name}'?": "¿Borrar el tema «{name}»?",
             "theme '{name}' deleted": "tema «{name}» borrado",
@@ -2854,11 +2916,6 @@ class Spanish(English):
             "edit its colors": "editar sus colores",
             "edit its colors in a copy of yours": "editar sus colores en tu copia",
             "delete (yours only)": "borrar (los tuyos)",
-            "Import a scheme, file:": "Importar un esquema, archivo:",
-            "Name of the theme:": "Nombre del tema:",
-            "theme '{name}' imported · ⏎ applies it": "tema «{name}» importado · ⏎ lo aplica",
-            "{n} color made easier to read": "{n} color más legible",
-            "{n} colors made easier to read": "{n} colores más legibles",
 
             # src/ccbar/editor/usage_view.py
             "Today": "Hoy",
@@ -2933,13 +2990,20 @@ class Spanish(English):
             ("med", "effort, short"): "med",
             ("hi", "effort, short"): "alto",
             ("xhi", "effort, short"): "alto+",
-            "cache": "caché",
             "warm": "caliente",
+            "cold": "fría",
+            "cache": "caché",
             "{n} miss": "{n} fallo",
             "{n} misses": "{n} fallos",
             "+{n} folder": "+{n} carpeta",
             "+{n} folders": "+{n} carpetas",
-            "cold": "fría",
+            "{n} call": "{n} llamada",
+            "{n} calls": "{n} llamadas",
+            "{n} agent": "{n} agente",
+            "{n} agents": "{n} agentes",
+            "{n} compaction": "{n} compactación",
+            "{n} compactions": "{n} compactaciones",
+            "{time} ago": "hace {time}",
             "draft": "borrador",
             "in": "en",
             "Model": "Modelo",
@@ -2989,6 +3053,15 @@ class Spanish(English):
             "Time spent waiting for the API": "Tiempo esperando a la API",
             "Lines +/-": "Líneas +/-",
             "Lines added / removed": "Líneas añadidas / quitadas",
+            "Tasks": "Tareas",
+            "Claude's task list: done / total, the task in progress":
+                "La lista de tareas de Claude: hechas / total, la tarea en curso",
+            "Activity": "Actividad",
+            "The tool Claude is running: ▸ Edit render.py": "La herramienta que ejecuta Claude: ▸ Edit render.py",
+            "Subagents": "Subagentes",
+            "Subagents at work": "Subagentes trabajando",
+            "Compactions": "Compactaciones",
+            "Times the context was compacted": "Veces que se compactó el contexto",
             "Folder": "Carpeta",
             "Current folder": "Carpeta actual",
             "Git branch": "Rama git",
@@ -3029,6 +3102,7 @@ class Spanish(English):
             "Context & tokens": "Contexto y tokens",
             "Cost & time": "Costo y tiempo",
             "Project & git": "Proyecto y git",
+            "Claude at work": "Claude trabajando",
             "Limits": "Límites",
             "Text & layout": "Texto y diseño",
             "a git repository; hidden elsewhere": "un repositorio git; oculto en otro sitio",
@@ -3041,13 +3115,18 @@ class Spanish(English):
             "a context over 200k tokens": "un contexto de más de 200k tokens",
             "a few refreshes of the session": "unos cuantos refrescos de la sesión",
             "a git repository with a remote": "un repositorio git con un remoto",
-            "an open pull request for the branch": "una pull request abierta para la rama",
             "a git worktree (a worktree session, git worktree add)":
                 "un worktree de git (sesión worktree, git worktree add)",
             "folders added with /add-dir or --add-dir": "carpetas añadidas con /add-dir o --add-dir",
+            "an open pull request for the branch": "una pull request abierta para la rama",
             "a claude.ai subscription, from the first response":
                 "una suscripción a claude.ai, desde la primera respuesta",
             "a gateway with a spend limit": "una gateway con límite de gasto",
+            "a task list Claude wrote in the session": "una lista de tareas que Claude escribió en la sesión",
+            "a tool Claude runs; hidden between two turns":
+                "una herramienta que ejecuta Claude; oculto entre dos turnos",
+            "subagents at work": "subagentes trabajando",
+            "a compacted context": "un contexto compactado",
             "k tokens": "k tokens",
             "lines": "líneas",
             "cannot read '{part}'": "no se puede leer «{part}»",
@@ -3201,8 +3280,8 @@ class Spanish(English):
                 "Las cuotas, sesiones y horas solo se anotan desde el {day}.",
             "--days takes a number of days, from 1 to {most}": "--days toma un número de días, de 1 a {most}",
             "usage: ccbar stats [--days N] [--json] [--no-color]": "uso: ccbar stats [--days N] [--json] [--no-color]",
-            "No usage recorded yet: ccbar records it from now on, each time Claude Code renders the status line. "
-            "Come back after a few sessions.":
+            "No usage recorded yet: ccbar records it from now on, each time Claude Code renders the status line. Come "
+            "back after a few sessions.":
                 "Aún no hay uso anotado: ccbar lo anota a partir de ahora, cada vez que Claude Code renderiza la "
                 "status line. Vuelve tras unas cuantas sesiones.",
 
@@ -3252,20 +3331,6 @@ class Spanish(English):
             "you already have a theme named '{name}': add --force to replace it":
                 "ya tienes un tema llamado «{name}»: añade --force para reemplazarlo",
             "no theme named '{base}'": "no hay ningún tema llamado «{base}»",
-            "theme '{name}' created: edit {path}, then ccbar theme use {name}":
-                "tema «{name}» creado: edita {path}, luego ccbar theme use {name}",
-            "{src} is not JSON: {error}": "{src} no es JSON: {error}",
-            "{src} is not a ccbar theme:": "{src} no es un tema de ccbar:",
-            "theme '{name}' added: ccbar theme use {name}": "tema «{name}» añadido: ccbar theme use {name}",
-            "no theme named '{name}' (themes: {themes})": "no hay ningún tema llamado «{name}» (temas: {themes})",
-            "theme: {name}": "tema: {name}",
-            "you have no theme named '{name}'": "no tienes ningún tema llamado «{name}»",
-            "  your config still names it: its colors are your terminal's until you pick another":
-                "  tu config aún lo nombra: sus colores son los de tu terminal hasta que elijas otro",
-            "usage: ccbar theme [list | new NAME [BASE] | add FILE|URL|gallery/NAME [NAME] | import FILE | use NAME | "
-            "delete NAME]":
-                "uso: ccbar theme [list | new NOMBRE [BASE] | add ARCHIVO|URL|gallery/NOMBRE [NOMBRE] | import "
-                "ARCHIVO | use NOMBRE | delete NOMBRE]",
             "usage: ccbar theme import FILE [--name NAME] [--format FORMAT] [--scheme NAME] [--use] [--exact] "
             "[--force]":
                 "uso: ccbar theme import ARCHIVO [--name NOMBRE] [--format FORMATO] [--scheme NOMBRE] [--use] "
@@ -3282,6 +3347,20 @@ class Spanish(English):
             "contrast {was} → {now}": "contraste {was} → {now}",
             "--exact keeps the scheme's colors as they are": "--exact deja los colores del esquema como están",
             "use it: ccbar theme use {name}": "para usarlo: ccbar theme use {name}",
+            "theme: {name}": "tema: {name}",
+            "theme '{name}' created: edit {path}, then ccbar theme use {name}":
+                "tema «{name}» creado: edita {path}, luego ccbar theme use {name}",
+            "{src} is not JSON: {error}": "{src} no es JSON: {error}",
+            "{src} is not a ccbar theme:": "{src} no es un tema de ccbar:",
+            "theme '{name}' added: ccbar theme use {name}": "tema «{name}» añadido: ccbar theme use {name}",
+            "no theme named '{name}' (themes: {themes})": "no hay ningún tema llamado «{name}» (temas: {themes})",
+            "you have no theme named '{name}'": "no tienes ningún tema llamado «{name}»",
+            "  your config still names it: its colors are your terminal's until you pick another":
+                "  tu config aún lo nombra: sus colores son los de tu terminal hasta que elijas otro",
+            "usage: ccbar theme [list | new NAME [BASE] | add FILE|URL|gallery/NAME [NAME] | import FILE | use NAME | "
+            "delete NAME]":
+                "uso: ccbar theme [list | new NOMBRE [BASE] | add ARCHIVO|URL|gallery/NOMBRE [NOMBRE] | import "
+                "ARCHIVO | use NOMBRE | delete NOMBRE]",
 
             # src/ccbar/update.py
             "no version in the latest release": "no hay versión en la última release",
@@ -3300,14 +3379,15 @@ class Spanish(English):
             "Run ccbar to see what's new": "Ejecuta ccbar para ver las novedades",
 
             # src/ccbar/usage.py
+            ("today", "short"): "hoy",
+            "week": "semana",
+            "month": "mes",
             "this week": "esta semana",
             "7 days": "7 días",
             "project": "proyecto",
             "budget": "presupuesto",
             "model": "modelo",
             "No spending this month.": "Sin gastos este mes.",
-            "week": "semana",
-            "month": "mes",
             "  … and {below} more": "  … y {below} más",
 
             # src/ccbar/whats_new.py
@@ -3336,8 +3416,8 @@ class Spanish(English):
             "yours.":
                 "ccbar demo --mine añade tus propios presets y temas al recorrido, y ccbar demo --only-mine muestra "
                 "solo los tuyos.",
-            "On a narrow terminal, elements first take short forms that still read, such as Op5.5, hi and 25m, "
-            "before anything is cut.":
+            "On a narrow terminal, elements first take short forms that still read, such as Op5.5, hi and 25m, before "
+            "anything is cut.":
                 "En un terminal estrecho, los elementos toman primero formas cortas que se siguen leyendo, como "
                 "Op5.5, alto y 25m, antes de cortar nada.",
             "The website's gallery shows every preset in every theme, live: ethanvertforest.fr/ccbar/gallery.html.":
@@ -3353,11 +3433,10 @@ class Spanish(English):
                 "preguntaba antes.",
             "A narrow status line no longer goes past the edge: elements get shorter, then are cut with …, and a "
             "frame stays closed.":
-                "Una status line estrecha ya no se sale del borde: los elementos se acortan, luego se cortan con …, "
-                "y un marco queda cerrado.",
+                "Una status line estrecha ya no se sale del borde: los elementos se acortan, luego se cortan con …, y "
+                "un marco queda cerrado.",
             "The docs are in French too, in docs/fr and on the website: ethanvertforest.fr/ccbar/fr.":
-                "La documentación también está en francés, en docs/fr y en el sitio web: "
-                "ethanvertforest.fr/ccbar/fr.",
+                "La documentación también está en francés, en docs/fr y en el sitio web: ethanvertforest.fr/ccbar/fr.",
             "The desktop alerts also warn before a quota or the context runs out at your pace: Warn ahead, in "
             "Settings (g), says how many minutes ahead.":
                 "Las alertas de escritorio también avisan antes de que una cuota o el contexto se agoten a tu ritmo: "
@@ -3647,6 +3726,12 @@ class French(English):
             "Any git worktree": "Tout worktree git",
             "Cache misses": "Ratés du cache",
             "Amount in dollars": "Montant en dollars",
+            "Task in progress": "Tâche en cours",
+            "Keep when all done": "Garder une fois tout fini",
+            "What it works on": "Sur quoi il travaille",
+            "Number of calls": "Nombre d'appels",
+            "What each one does": "Ce que fait chacun",
+            "Time since the last one": "Temps depuis la dernière",
             "Date format (strftime, empty = auto)": "Format de date (strftime, vide = auto)",
             "Text": "Texte",
             "Shell command": "Commande shell",
@@ -3658,7 +3743,6 @@ class French(English):
             "Repeat": "Répétitions",
             "Spaces around": "Espaces autour",
             "today": "aujourd'hui",
-            ("today", "short"): "auj.",
             "this week (from Monday)": "cette semaine (depuis lundi)",
             "last 7 days": "7 derniers jours",
             "this month": "ce mois",
@@ -3705,8 +3789,7 @@ class French(English):
             "Alert when a quota reaches (%)": "Alerte quand un quota atteint (%)",
             "Warn ahead of time (min, 0 = off)": "Prévenir à l'avance (min, 0 = non)",
             "Pace for warning ahead": "Rythme pour prévenir avant",
-            "Alert when a quota is back after (%, 0 = off)":
-                "Alerte au retour d'un quota, s'il a atteint (%, 0 = non)",
+            "Alert when a quota is back after (%, 0 = off)": "Alerte au retour d'un quota, s'il a atteint (%, 0 = non)",
             "ASCII only (terminals without Unicode)": "ASCII seulement (terminaux sans Unicode)",
             "Language (auto: the system's)": "Langue (auto : celle du système)",
             "Separator": "Séparateur",
@@ -3734,10 +3817,11 @@ class French(English):
 
             # src/ccbar/demo.py
             "--delay takes a number of seconds, such as 2.5": "--delay prend un nombre de secondes, comme 2.5",
-            "usage: ccbar demo [--presets] [--themes] [--delay SECONDS] [--loop] [--no-gallery] "
-            "[--mine | --only-mine]":
-                "usage : ccbar demo [--presets] [--themes] [--delay SECONDES] [--loop] [--no-gallery] "
-                "[--mine | --only-mine]",
+            "usage: ccbar demo [--presets] [--themes] [--delay SECONDS] [--loop] [--no-gallery] [--mine | --only-mine]":
+                "usage : ccbar demo [--presets] [--themes] [--delay SECONDES] [--loop] [--no-gallery] [--mine | "
+                "--only-mine]",
+            "the gallery could not be downloaded: built-in presets and themes only":
+                "la galerie n'a pas pu être téléchargée : presets et thèmes fournis seulement",
             "the gallery could not be downloaded: it is left out":
                 "la galerie n'a pas pu être téléchargée : elle est laissée de côté",
             "you have no presets or themes of your own": "tu n'as ni preset ni thème à toi",
@@ -3748,14 +3832,12 @@ class French(English):
                 "tes presets {names} ne peuvent pas être lus : laissés de côté",
             "your theme {names} has mistakes: left out": "ton thème {names} a des erreurs : laissé de côté",
             "your themes {names} have mistakes: left out": "tes thèmes {names} ont des erreurs : laissés de côté",
-            "your preset": "ton preset",
-            "your theme": "ton thème",
-            "the gallery could not be downloaded: built-in presets and themes only":
-                "la galerie n'a pas pu être téléchargée : presets et thèmes fournis seulement",
             "built-in preset": "preset fourni",
             "gallery preset": "preset de la galerie",
             "built-in theme": "thème fourni",
             "gallery theme": "thème de la galerie",
+            "your preset": "ton preset",
+            "your theme": "ton thème",
             "to use a preset: ccbar load NAME, or gallery/NAME\n"
             "to use a theme: ccbar theme use NAME, or ccbar theme add gallery/NAME":
                 "pour un preset : ccbar load NOM, ou gallery/NOM\n"
@@ -3855,9 +3937,6 @@ class French(English):
                 "des couleurs hex ou un thème sont utilisés, mais ce terminal n'annonce pas les couleurs 24 bits",
             "if colors look wrong, use theme none and named colors":
                 "si les couleurs sont fausses, prends le thème aucun et des couleurs nommées",
-            "{fails} problem(s) to fix": "{fails} problème(s) à corriger",
-            "everything looks fine": "tout a l'air bon",
-            " ({warns} warning(s))": " ({warns} avertissement(s))",
             "the status line command": "la commande de la status line",
             "median of {n} runs": "médiane de {n} essais",
             "Python starts": "démarrage de Python",
@@ -3868,6 +3947,9 @@ class French(English):
             "each element as in a new process": "chaque élément comme dans un nouveau processus",
             "{n} other element": "{n} autre élément",
             "{n} other elements": "{n} autres éléments",
+            "{fails} problem(s) to fix": "{fails} problème(s) à corriger",
+            "everything looks fine": "tout a l'air bon",
+            " ({warns} warning(s))": " ({warns} avertissement(s))",
 
             # src/ccbar/editor/add_dialog.py
             "it goes at the start of line {line}, {where} zone": "il va au début de la ligne {line}, zone {where}",
@@ -4110,8 +4192,7 @@ class French(English):
             "show it in Claude Code": "l'afficher dans Claude Code",
             "back to the default": "revenir au défaut",
             "New in 2.8:": "Nouveau en 2.8 :",
-            "t, then i: a theme of your terminal's colors.":
-                "t, puis i : un thème aux couleurs de ton terminal.",
+            "t, then i: a theme of your terminal's colors.": "t, puis i : un thème aux couleurs de ton terminal.",
             "All keys": "Toutes les touches",
             "· the line at the bottom shows the ones for what you are doing":
                 "· la ligne du bas montre celles de ce que tu fais",
@@ -4147,6 +4228,11 @@ class French(English):
             "Ahead / behind": "Avance / retard",
             "From the project": "Depuis le projet",
             "Amount": "Montant",
+            "In progress": "En cours",
+            "When all done": "Tout fini",
+            "Target": "Cible",
+            "Descriptions": "Descriptions",
+            "Since": "Depuis",
             "The text's color; auto follows the level: green, then yellow, then red.":
                 "La couleur du texte ; auto suit le niveau : vert, puis jaune, puis rouge.",
             "A background behind the element; none keeps the terminal's.":
@@ -4194,6 +4280,16 @@ class French(English):
             "Show how many requests missed the cache.": "Afficher combien de requêtes ont raté le cache.",
             "Show the amount spent and the limit, in dollars: $60/$500.":
                 "Afficher le montant dépensé et la limite, en dollars : $60/$500.",
+            "Show the task Claude is working on.": "Afficher la tâche sur laquelle Claude travaille.",
+            "Keep the list once every task is done, in green.":
+                "Garder la liste une fois toutes les tâches finies, en vert.",
+            "Show what the tool works on: a file, a command, a search.":
+                "Afficher sur quoi l'outil travaille : un fichier, une commande, une recherche.",
+            "Show how many tools Claude called in the session.":
+                "Afficher combien d'outils Claude a appelés dans la session.",
+            "What each subagent does instead of how many there are.":
+                "Ce que fait chaque sous-agent au lieu de leur nombre.",
+            "Show how long ago the context was last compacted.": "Afficher depuis quand le contexte a été compacté.",
             "A strftime format like %H:%M or %a %d; empty picks one.":
                 "Un format strftime comme %H:%M ou %a %d ; vide en choisit un.",
             "The text it shows.": "Le texte qu'il affiche.",
@@ -4362,8 +4458,8 @@ class French(English):
             "An alert as a quota is available again: when its window resets after reaching this percentage, once per "
             "window, when the alerts are on; off sends none. A ccbar waits in the background for the reset.":
                 "Une alerte quand un quota est de nouveau disponible : quand sa fenêtre repart à zéro après avoir "
-                "atteint ce pourcentage, une fois par fenêtre, quand les alertes sont activées ; avec « non », aucune. "
-                "Un ccbar attend le reset en arrière-plan.",
+                "atteint ce pourcentage, une fois par fenêtre, quand les alertes sont activées ; avec « non », "
+                "aucune. Un ccbar attend le reset en arrière-plan.",
             "this folder has its own layout: you edit {path}":
                 "ce dossier a sa propre disposition : tu modifies {path}",
             "{path} applies here, but has commands not trusted or an error: you edit the global layout":
@@ -4492,6 +4588,11 @@ class French(English):
             "Replace your theme '{name}'?": "Remplacer ton thème « {name} » ?",
             "theme '{name}' made from {base} · e edits its colors · ⏎ applies it":
                 "thème « {name} » fait depuis {base} · e modifie ses couleurs · ⏎ l'applique",
+            "Import a scheme, file:": "Importer un schéma, fichier :",
+            "Name of the theme:": "Nom du thème :",
+            "theme '{name}' imported · ⏎ applies it": "thème « {name} » importé · ⏎ l'applique",
+            "{n} color made easier to read": "{n} couleur rendue plus lisible",
+            "{n} colors made easier to read": "{n} couleurs rendues plus lisibles",
             "d deletes your own themes only": "d ne supprime que tes propres thèmes",
             "Delete theme '{name}'?": "Supprimer le thème « {name} » ?",
             "theme '{name}' deleted": "thème « {name} » supprimé",
@@ -4522,11 +4623,6 @@ class French(English):
             "edit its colors": "modifier ses couleurs",
             "edit its colors in a copy of yours": "modifier ses couleurs dans une copie à toi",
             "delete (yours only)": "supprimer (les tiens seulement)",
-            "Import a scheme, file:": "Importer un schéma, fichier :",
-            "Name of the theme:": "Nom du thème :",
-            "theme '{name}' imported · ⏎ applies it": "thème « {name} » importé · ⏎ l'applique",
-            "{n} color made easier to read": "{n} couleur rendue plus lisible",
-            "{n} colors made easier to read": "{n} couleurs rendues plus lisibles",
 
             # src/ccbar/editor/usage_view.py
             "Today": "Aujourd'hui",
@@ -4599,13 +4695,20 @@ class French(English):
             ("med", "effort, short"): "moy",
             ("hi", "effort, short"): "élev",
             ("xhi", "effort, short"): "élev+",
-            "cache": "cache",
             "warm": "chaud",
+            "cold": "froid",
+            "cache": "cache",
             "{n} miss": "{n} raté",
             "{n} misses": "{n} ratés",
             "+{n} folder": "+{n} dossier",
             "+{n} folders": "+{n} dossiers",
-            "cold": "froid",
+            "{n} call": "{n} appel",
+            "{n} calls": "{n} appels",
+            "{n} agent": "{n} agent",
+            "{n} agents": "{n} agents",
+            "{n} compaction": "{n} compaction",
+            "{n} compactions": "{n} compactions",
+            "{time} ago": "il y a {time}",
             "draft": "brouillon",
             "in": "dans",
             "Model": "Modèle",
@@ -4655,6 +4758,15 @@ class French(English):
             "Time spent waiting for the API": "Temps passé à attendre l'API",
             "Lines +/-": "Lignes +/-",
             "Lines added / removed": "Lignes ajoutées / supprimées",
+            "Tasks": "Tâches",
+            "Claude's task list: done / total, the task in progress":
+                "La liste de tâches de Claude : faites / total, la tâche en cours",
+            "Activity": "Activité",
+            "The tool Claude is running: ▸ Edit render.py": "L'outil que Claude utilise : ▸ Edit render.py",
+            "Subagents": "Sous-agents",
+            "Subagents at work": "Sous-agents au travail",
+            "Compactions": "Compactions",
+            "Times the context was compacted": "Combien de fois le contexte a été compacté",
             "Folder": "Dossier",
             "Current folder": "Dossier courant",
             "Git branch": "Branche git",
@@ -4695,6 +4807,7 @@ class French(English):
             "Context & tokens": "Contexte et tokens",
             "Cost & time": "Coût et temps",
             "Project & git": "Projet et git",
+            "Claude at work": "Claude au travail",
             "Limits": "Limites",
             "Text & layout": "Texte et décor",
             "a git repository; hidden elsewhere": "un dépôt git ; masqué ailleurs",
@@ -4707,12 +4820,16 @@ class French(English):
             "a context over 200k tokens": "un contexte de plus de 200k tokens",
             "a few refreshes of the session": "quelques rafraîchissements de la session",
             "a git repository with a remote": "un dépôt git avec un remote",
-            "an open pull request for the branch": "une pull request ouverte pour la branche",
             "a git worktree (a worktree session, git worktree add)":
                 "un worktree git (session worktree, git worktree add)",
             "folders added with /add-dir or --add-dir": "des dossiers ajoutés par /add-dir ou --add-dir",
+            "an open pull request for the branch": "une pull request ouverte pour la branche",
             "a claude.ai subscription, from the first response": "un abonnement claude.ai, dès la 1re réponse",
             "a gateway with a spend limit": "une gateway avec une limite de dépense",
+            "a task list Claude wrote in the session": "une liste de tâches écrite par Claude dans la session",
+            "a tool Claude runs; hidden between two turns": "un outil que Claude utilise ; masqué entre deux tours",
+            "subagents at work": "des sous-agents au travail",
+            "a compacted context": "un contexte compacté",
             "k tokens": "k tokens",
             "lines": "lignes",
             "cannot read '{part}'": "illisible : « {part} »",
@@ -4869,8 +4986,8 @@ class French(English):
             "--days takes a number of days, from 1 to {most}": "--days prend un nombre de jours, de 1 à {most}",
             "usage: ccbar stats [--days N] [--json] [--no-color]":
                 "usage : ccbar stats [--days N] [--json] [--no-color]",
-            "No usage recorded yet: ccbar records it from now on, each time Claude Code renders the status line. "
-            "Come back after a few sessions.":
+            "No usage recorded yet: ccbar records it from now on, each time Claude Code renders the status line. Come "
+            "back after a few sessions.":
                 "Aucun usage noté pour l'instant : ccbar le note à partir de maintenant, à chaque rendu de la status "
                 "line. Reviens après quelques sessions.",
 
@@ -4921,21 +5038,6 @@ class French(English):
             "you already have a theme named '{name}': add --force to replace it":
                 "tu as déjà un thème nommé « {name} » : ajoute --force pour le remplacer",
             "no theme named '{base}'": "aucun thème nommé « {base} »",
-            "theme '{name}' created: edit {path}, then ccbar theme use {name}":
-                "thème « {name} » créé : modifie {path}, puis ccbar theme use {name}",
-            "{src} is not JSON: {error}": "{src} n'est pas du JSON : {error}",
-            "{src} is not a ccbar theme:": "{src} n'est pas un thème ccbar :",
-            "theme '{name}' added: ccbar theme use {name}": "thème « {name} » ajouté : ccbar theme use {name}",
-            "no theme named '{name}' (themes: {themes})": "aucun thème nommé « {name} » (thèmes : {themes})",
-            "theme: {name}": "thème : {name}",
-            "you have no theme named '{name}'": "tu n'as pas de thème nommé « {name} »",
-            "  your config still names it: its colors are your terminal's until you pick another":
-                "  ta config le nomme encore : ses couleurs sont celles du terminal tant que tu n'en choisis pas un "
-                "autre",
-            "usage: ccbar theme [list | new NAME [BASE] | add FILE|URL|gallery/NAME [NAME] | import FILE | use NAME | "
-            "delete NAME]":
-                "usage : ccbar theme [list | new NOM [BASE] | add FICHIER|URL|gallery/NOM [NOM] | import FICHIER | "
-                "use NOM | delete NOM]",
             "usage: ccbar theme import FILE [--name NAME] [--format FORMAT] [--scheme NAME] [--use] [--exact] "
             "[--force]":
                 "usage : ccbar theme import FICHIER [--name NOM] [--format FORMAT] [--scheme NOM] [--use] [--exact] "
@@ -4952,6 +5054,21 @@ class French(English):
             "contrast {was} → {now}": "contraste {was} → {now}",
             "--exact keeps the scheme's colors as they are": "--exact garde les couleurs du schéma telles quelles",
             "use it: ccbar theme use {name}": "pour l'utiliser : ccbar theme use {name}",
+            "theme: {name}": "thème : {name}",
+            "theme '{name}' created: edit {path}, then ccbar theme use {name}":
+                "thème « {name} » créé : modifie {path}, puis ccbar theme use {name}",
+            "{src} is not JSON: {error}": "{src} n'est pas du JSON : {error}",
+            "{src} is not a ccbar theme:": "{src} n'est pas un thème ccbar :",
+            "theme '{name}' added: ccbar theme use {name}": "thème « {name} » ajouté : ccbar theme use {name}",
+            "no theme named '{name}' (themes: {themes})": "aucun thème nommé « {name} » (thèmes : {themes})",
+            "you have no theme named '{name}'": "tu n'as pas de thème nommé « {name} »",
+            "  your config still names it: its colors are your terminal's until you pick another":
+                "  ta config le nomme encore : ses couleurs sont celles du terminal tant que tu n'en choisis pas un "
+                "autre",
+            "usage: ccbar theme [list | new NAME [BASE] | add FILE|URL|gallery/NAME [NAME] | import FILE | use NAME | "
+            "delete NAME]":
+                "usage : ccbar theme [list | new NOM [BASE] | add FICHIER|URL|gallery/NOM [NOM] | import FICHIER | "
+                "use NOM | delete NOM]",
 
             # src/ccbar/update.py
             "no version in the latest release": "pas de version dans la dernière release",
@@ -4970,14 +5087,15 @@ class French(English):
             "Run ccbar to see what's new": "Lance ccbar pour voir les nouveautés",
 
             # src/ccbar/usage.py
+            ("today", "short"): "auj.",
+            "week": "semaine",
+            "month": "mois",
             "this week": "cette semaine",
             "7 days": "7 jours",
             "project": "projet",
             "budget": "budget",
             "model": "modèle",
             "No spending this month.": "Aucune dépense ce mois-ci.",
-            "week": "semaine",
-            "month": "mois",
             "  … and {below} more": "  … et {below} autres",
 
             # src/ccbar/whats_new.py
@@ -5006,8 +5124,8 @@ class French(English):
             "yours.":
                 "ccbar demo --mine ajoute tes propres presets et thèmes à la visite, et ccbar demo --only-mine ne "
                 "montre que les tiens.",
-            "On a narrow terminal, elements first take short forms that still read, such as Op5.5, hi and 25m, "
-            "before anything is cut.":
+            "On a narrow terminal, elements first take short forms that still read, such as Op5.5, hi and 25m, before "
+            "anything is cut.":
                 "Dans un terminal étroit, les éléments prennent d'abord des formes courtes qui restent lisibles, "
                 "comme Op5.5, élev et 25m, avant que rien ne soit coupé.",
             "The website's gallery shows every preset in every theme, live: ethanvertforest.fr/ccbar/gallery.html.":
@@ -5015,16 +5133,16 @@ class French(English):
                 "ethanvertforest.fr/ccbar/fr/gallery.html.",
             "A preview no longer runs the shell commands of a layout whose lines are in the old format (a plain "
             "list): it shows them as ‹cmd›.":
-                "Un aperçu ne lance plus les commandes shell d'une disposition dont les lignes sont à l'ancien "
-                "format (une simple liste) : il les affiche en ‹cmd›.",
+                "Un aperçu ne lance plus les commandes shell d'une disposition dont les lignes sont à l'ancien format "
+                "(une simple liste) : il les affiche en ‹cmd›.",
             "It affected ccbar preview URL, ccbar demo and the gallery in the editor; loading a layout always asked "
             "first.":
-                "Cela concernait ccbar preview URL, ccbar demo et la galerie dans l'éditeur ; charger une "
-                "disposition demandait toujours avant.",
+                "Cela concernait ccbar preview URL, ccbar demo et la galerie dans l'éditeur ; charger une disposition "
+                "demandait toujours avant.",
             "A narrow status line no longer goes past the edge: elements get shorter, then are cut with …, and a "
             "frame stays closed.":
-                "Une status line étroite ne dépasse plus du bord : les éléments raccourcissent, puis sont coupés "
-                "avec …, et un cadre reste fermé.",
+                "Une status line étroite ne dépasse plus du bord : les éléments raccourcissent, puis sont coupés avec "
+                "…, et un cadre reste fermé.",
             "The docs are in French too, in docs/fr and on the website: ethanvertforest.fr/ccbar/fr.":
                 "La doc existe aussi en français, dans docs/fr et sur le site : ethanvertforest.fr/ccbar/fr.",
             "The desktop alerts also warn before a quota or the context runs out at your pace: Warn ahead, in "
@@ -5035,8 +5153,7 @@ class French(English):
                 "ccbar restore montre ce qu'il change, réglage par réglage, et ccbar restore --undo annule une "
                 "restauration.",
             "ccbar backup lists the shell commands the file holds, so you can check them before you send it.":
-                "ccbar backup liste les commandes shell que le fichier contient, pour les vérifier avant de "
-                "l'envoyer.",
+                "ccbar backup liste les commandes shell que le fichier contient, pour les vérifier avant de l'envoyer.",
             "ccbar demo shows every preset and theme in your terminal, one after the other.":
                 "ccbar demo montre chaque preset et chaque thème dans ton terminal, l'un après l'autre.",
             "ccbar has a website: the docs, the gallery and the changelog, at ethanvertforest.fr/ccbar.":
@@ -5529,7 +5646,7 @@ ASCII_MAP = {
     "│": "|", "┃": "|", "┆": "|", "┊": "|", "║": "|", "╱": "/", "╲": "\\",
     "╭": "+", "╮": "+", "╯": "+", "╰": "+", "├": "+", "┤": "+",
     "⟨": "<", "⟩": ">", "‹": "<", "›": ">", "«": "<", "»": ">", "⌈": "[", "⌋": "]",
-    "❯": ">", "▸": ">", "▶": ">", "➜": ">", "→": ">", "←": "<", "↑": "^", "↓": "v", "↻": "@", "↵": "<",
+    "❯": ">", "▸": ">", "▶": ">", "➜": ">", "→": ">", "←": "<", "↑": "^", "↓": "v", "↻": "@", "⟲": "@", "↵": "<",
     "⚑": "s", "⚠": "!", "✓": "v", "✗": "x", "≥": ">", "⎇": "&", "⏎": "<",
 }
 _ascii_cache = {}
@@ -6622,6 +6739,283 @@ def usage_table(h, now, group, heading, top=20):
         print(_("  … and {below} more", below=len(rows) - top))
 
 
+# --------------------------------------------------------------------------- src/ccbar/transcript.py
+# What the session's transcript says that Claude Code's JSON does not: Claude's task list, the tool it is running,
+# the subagents at work and the compactions. Read a few new lines at a time.
+#
+# Claude Code sends the path of the session's transcript (transcript_path), a JSON line per event that grows during
+# the session, up to tens of megabytes. A render is a new process, so reading it whole at each refresh would cost more
+# than the rest of the render: the state below is kept in TRANSCRIPTS with the offset it was read to, and the next
+# render reads only the lines written since. A transcript that shrank or was replaced is read again from its start.
+
+
+TRANSCRIPTS_KEPT = 8  # transcripts whose state is kept: one per session open at the same time
+READ_MAX = 64 * 1024 * 1024  # bytes read at most in one render; the rest waits for the next ones
+TEXT_MAX = 60  # characters kept of a task, a command or a file name
+DONE_STATUSES = ("completed", "failed", "killed", "stopped", "error", "cancelled")
+CONTROL = re.compile(r"[\x00-\x1f\x7f-\x9f]+")
+
+
+def empty_state():
+    return {"todos": None, "tasks": {}, "next_task": 1, "list": None, "pending": {}, "last": None, "calls": 0,
+            "agents": {}, "compacts": 0, "compact_at": None, "idle": False}
+
+
+def clean(text, limit=TEXT_MAX):
+    """One line of plain text: no control characters (a command could hold escape sequences), at most `limit`
+    characters."""
+    text = CONTROL.sub(" ", str(text or "")).strip()
+    text = " ".join(text.split())
+    return text if len(text) <= limit else text[:limit - 1] + "…"
+
+
+def epoch(stamp):
+    """Seconds since the epoch of a transcript's timestamp (2026-12-17T10:00:00.000Z), None if it is not one."""
+    if not isinstance(stamp, str):
+        return None
+    try:
+        return datetime.datetime.fromisoformat(stamp.replace("Z", "+00:00")).timestamp()
+    except ValueError:
+        return None
+
+
+def tool_target(name, args):
+    """What a tool works on, short: the file of an edit, the first line of a command, a search's pattern."""
+    if not isinstance(args, dict):
+        return ""
+    for key in ("file_path", "notebook_path", "path"):
+        if isinstance(args.get(key), str) and args[key]:
+            return clean(os.path.basename(args[key].rstrip("/\\")) or args[key])
+    if name == "Bash" and isinstance(args.get("command"), str):
+        return clean(args["command"].strip().splitlines()[0] if args["command"].strip() else "")
+    if isinstance(args.get("url"), str):
+        m = re.match(r"[a-z]+://([^/?#]+)", args["url"], re.I)
+        return clean(m.group(1) if m else args["url"])
+    for key in ("pattern", "query", "description", "skill", "subject", "prompt"):
+        if isinstance(args.get(key), str) and args[key]:
+            return clean(args[key])
+    return ""
+
+
+def tool_name(name):
+    """A tool's name as it shows: an MCP tool without its server's prefix (mcp__github__create_pr → create_pr)."""
+    name = str(name or "")
+    return clean(name.rsplit("__", 1)[-1] if name.startswith("mcp__") else name, 30)
+
+
+def on_tool_use(st, block):
+    name, args, use_id = block.get("name"), block.get("input"), block.get("id")
+    if not isinstance(name, str):
+        return
+    st["calls"] += 1
+    st["idle"] = False
+    st["last"] = [tool_name(name), tool_target(name, args), False]
+    if isinstance(use_id, str):
+        st["pending"][use_id] = name
+        if len(st["pending"]) > 50:  # results that never came (an interrupted session): forget the oldest
+            st["pending"] = dict(list(st["pending"].items())[-50:])
+    args = args if isinstance(args, dict) else {}
+    if name in ("Agent", "Task") and isinstance(use_id, str):  # a subagent, at work until its result comes
+        st["agents"][use_id] = clean(args.get("description") or args.get("subagent_type") or "agent", 40)
+    elif name == "TodoWrite" and isinstance(args.get("todos"), list):
+        st["todos"] = [[str(t.get("status") or "pending"), clean(t.get("activeForm") or t.get("content"))]
+                       for t in args["todos"] if isinstance(t, dict)]
+        st["list"] = "todos"
+    elif name == "TaskCreate":
+        tid = str(st["next_task"])
+        st["next_task"] += 1
+        st["tasks"][tid] = ["pending", clean(args.get("activeForm") or args.get("subject"))]
+        st["list"] = "tasks"
+    elif name == "TaskUpdate" and args.get("taskId") is not None:
+        task = st["tasks"].get(str(args["taskId"]))
+        if task is not None:
+            if args.get("status") == "deleted":
+                del st["tasks"][str(args["taskId"])]
+            elif isinstance(args.get("status"), str):
+                task[0] = args["status"]
+            if args.get("activeForm") or args.get("subject"):
+                task[1] = clean(args.get("activeForm") or args.get("subject"))
+            st["list"] = "tasks"
+
+
+def on_tool_result(st, block, result):
+    use_id = block.get("tool_use_id")
+    name = st["pending"].pop(use_id, None) if isinstance(use_id, str) else None
+    if st["last"] and not st["pending"]:
+        st["last"][2] = True  # done: nothing runs any more
+    if use_id in st["agents"]:
+        description = st["agents"].pop(use_id)
+        if isinstance(result, dict) and (result.get("isAsync") or result.get("status") == "async_launched") \
+                and isinstance(result.get("agentId"), str):
+            st["agents"][result["agentId"]] = description  # it goes on in the background, until its notice
+    if name == "TaskCreate" and isinstance(result, dict):
+        # the id Claude Code gave the task, when its result names it (else the count above stays right)
+        task = result.get("task") if isinstance(result.get("task"), dict) else {}
+        real = task.get("id")
+        last = str(st["next_task"] - 1)
+        if real is not None and str(real) != last and last in st["tasks"]:
+            st["tasks"][str(real)] = st["tasks"].pop(last)
+
+
+NOTICE = re.compile(r"<task-notification>.*?</task-notification>", re.S)
+
+
+def on_user_text(st, text):
+    """A user message: a background task's notice ends the subagent it names; a prompt starts a turn."""
+    if not end_agents(st, text):
+        st["idle"] = False
+
+
+def end_agents(st, text):
+    """End the subagents the background tasks' notices in text say are over; whether there was a notice."""
+    notices = NOTICE.findall(text)
+    for notice in notices:
+        status = re.search(r"<status>([^<]*)</status>", notice)
+        if status and status.group(1).strip() in DONE_STATUSES:
+            for tag in ("task-id", "tool-use-id"):
+                m = re.search(rf"<{tag}>([^<]*)</{tag}>", notice)
+                if m:
+                    st["agents"].pop(m.group(1).strip(), None)
+    return bool(notices)
+
+
+def read_line(st, line):
+    # most lines are of no interest here: skip them before decoding them
+    if '"tool_use' not in line and "compact_boundary" not in line and "turn_duration" not in line \
+            and '"user"' not in line and "task-notification" not in line:
+        return
+    try:
+        d = json.loads(line)
+    except ValueError:
+        return
+    if not isinstance(d, dict) or d.get("isSidechain"):
+        return
+    kind = d.get("type")
+    if kind == "queue-operation":  # a notice that came while Claude was busy waits in a queue
+        content = d.get("content")
+        text = content if isinstance(content, str) else json.dumps(content) if isinstance(content, list) else ""
+        if "<task-notification>" in text:
+            end_agents(st, text)
+        return
+    if kind == "system":
+        if d.get("subtype") == "compact_boundary":
+            st["compacts"] += 1
+            st["compact_at"] = epoch(d.get("timestamp"))
+        elif d.get("subtype") == "turn_duration":
+            st["idle"] = True
+            st["pending"] = {}
+            if st["last"]:
+                st["last"][2] = True
+        return
+    msg = d.get("message")
+    content = msg.get("content") if isinstance(msg, dict) else None
+    if kind == "assistant" and isinstance(content, list):
+        for block in content:
+            if isinstance(block, dict) and block.get("type") == "tool_use":
+                on_tool_use(st, block)
+    elif kind == "user":
+        if isinstance(content, str):
+            if not d.get("isMeta") and not d.get("isCompactSummary"):
+                on_user_text(st, content)
+        elif isinstance(content, list):
+            for block in content:
+                if not isinstance(block, dict):
+                    continue
+                if block.get("type") == "tool_result":
+                    on_tool_result(st, block, d.get("toolUseResult"))
+                elif block.get("type") == "text" and not d.get("isMeta"):
+                    on_user_text(st, str(block.get("text") or ""))
+
+
+def _read_states():
+    try:
+        with open(TRANSCRIPTS, encoding="utf-8") as f:
+            known = json.load(f)
+    except (OSError, ValueError):
+        return {}
+    return known if isinstance(known, dict) else {}
+
+
+def _write_states(known):
+    tmp = f"{TRANSCRIPTS}.tmp{os.getpid()}"
+    try:
+        os.makedirs(os.path.dirname(TRANSCRIPTS), exist_ok=True)
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(known, f, ensure_ascii=False)
+        os.replace(tmp, TRANSCRIPTS)
+    except OSError:  # a folder ccbar cannot write, or another render replacing it at the same time (Windows)
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
+
+
+def read_transcript(path):
+    """The state of the transcript at path, read on from where the last render stopped; None when there is no
+    such file."""
+    try:
+        info = os.stat(path)
+    except (OSError, TypeError, ValueError):
+        return None
+    known = _read_states()
+    entry = known.get(path)
+    fresh = not (isinstance(entry, dict) and isinstance(entry.get("state"), dict)
+                 and entry.get("ino") == info.st_ino and isinstance(entry.get("offset"), int)
+                 and 0 <= entry["offset"] <= info.st_size)
+    if fresh:
+        entry = {"ino": info.st_ino, "offset": 0, "state": empty_state()}
+    state = dict(empty_state(), **entry["state"])
+    if entry["offset"] == info.st_size and not fresh:
+        return state
+    try:
+        with open(path, "rb") as f:
+            f.seek(entry["offset"])
+            chunk = f.read(READ_MAX)
+    except OSError:
+        return state if not fresh else None
+    end = chunk.rfind(b"\n") + 1  # a line still being written waits for the next render
+    for line in chunk[:end].decode("utf-8", "replace").splitlines():
+        read_line(state, line)
+    entry = {"ino": info.st_ino, "offset": entry["offset"] + end, "state": state}
+    known.pop(path, None)
+    known[path] = entry
+    _write_states(dict(list(known.items())[-TRANSCRIPTS_KEPT:]))
+    return state
+
+
+TRANSCRIPT_SAMPLE = {
+    "todos": [["completed", "Reading the auth module"], ["completed", "Writing the token refresh"],
+              ["completed", "Updating the callers"], ["in_progress", "Running the tests"],
+              ["pending", "Fixing what fails"], ["pending", "Updating the docs"], ["pending", "Writing the changelog"]],
+    "tasks": {}, "next_task": 1, "list": "todos", "pending": {"toolu_sample": "Edit"},
+    "last": ["Edit", "render.py", False], "calls": 128,
+    "agents": {"toolu_a": "review the auth flow", "toolu_b": "search the docs"},
+    "compacts": 1, "compact_at": None, "idle": False,
+}
+
+
+def session_transcript(c):
+    """The transcript's state for this render (read once a render, whatever the number of elements using it);
+    the sample's in a preview with sample data."""
+    if c.sample:
+        return dict(TRANSCRIPT_SAMPLE, compact_at=c.now - 25 * 60)
+    cached = getattr(c, "_transcript", False)
+    if cached is False:
+        path = get(c.d, "transcript_path")
+        cached = read_transcript(path) if isinstance(path, str) and path else None
+        c._transcript = cached
+    return cached
+
+
+def task_list(st):
+    """[(status, text)] of Claude's task list: the last one it wrote, TodoWrite's or the task tools'."""
+    if not st:
+        return []
+    if st.get("list") == "tasks":
+        return [tuple(t) for t in st["tasks"].values() if isinstance(t, list) and len(t) == 2]
+    return [tuple(t) for t in st.get("todos") or [] if isinstance(t, list) and len(t) == 2]
+
+
 # --------------------------------------------------------------------------- src/ccbar/alerts.py
 # Desktop notifications when a quota reaches the alert level, a budget is passed, a quota or the context will run
 # out soon at the current pace, or a quota that was nearly used up is available again.
@@ -7238,6 +7632,74 @@ def m_worktree(c, o):
     return None if name in (None, "") else f"⎇ {name}"
 
 
+def m_tasks(c, o):
+    """Claude's task list: ✓ 3/7, a bar, the task in progress."""
+    items = task_list(session_transcript(c))
+    if not items:
+        return None
+    done, total = sum(1 for status, _text in items if status == "completed"), len(items)
+    if done == total and not o.get("done"):
+        return None
+    col = o["color"] if o["color"] != "auto" else ("green" if done == total else None)
+    parts = []
+    if int(o.get("width") or 0) > 0:
+        parts.append([seg(bar(done * 100 / total, o["width"], o["bar"]), col)])
+    parts.append([seg(f"{done}/{total}" if compact(o) else f"✓ {done}/{total}", col, o["style"])])
+    current = next((text for status, text in items if status == "in_progress" and text), None)
+    if o.get("current") and current and done < total:
+        parts.append([seg(current, None, "dim")])
+    return join_spaced(parts)
+
+
+def m_activity(c, o):
+    """What Claude is doing: ▸ Edit render.py while a tool runs, the last one between two; nothing once its turn
+    is over."""
+    st = session_transcript(c)
+    last = st.get("last") if st else None
+    if not (isinstance(last, list) and len(last) == 3):
+        return None
+    name, target, finished = last
+    parts = []
+    if not st.get("idle"):
+        col = None if finished else o["color"]
+        what = [seg(name if finished or compact(o) else f"▸ {name}", col, "dim" if finished else o["style"])]
+        if o.get("target") and target:
+            what += [seg(" "), seg(target, None, "dim")]
+        parts.append(what)
+    calls = st.get("calls") or 0
+    if o.get("calls") and calls:
+        parts.append([seg(_n("{n} call", "{n} calls", int(calls)), None, "dim")])
+    return join_spaced(parts) or None
+
+
+def m_subagents(c, o):
+    """The subagents at work, counted (◇ 2 agents) or named."""
+    st = session_transcript(c)
+    agents = [str(a) for a in (st.get("agents") or {}).values()] if st else []
+    if not agents:
+        return None
+    if compact(o):
+        return f"◇{len(agents)}"
+    if o.get("descriptions"):
+        return "◇ " + ", ".join(agents)
+    return "◇ " + _n("{n} agent", "{n} agents", len(agents))
+
+
+def m_compacts(c, o):
+    """How many times the context was compacted in the session, and how long ago the last time."""
+    st = session_transcript(c)
+    n = int(st.get("compacts") or 0) if st else 0
+    if not n:
+        return None
+    if compact(o):
+        return f"⟲{n}"
+    text = "⟲ " + _n("{n} compaction", "{n} compactions", n)
+    at = st.get("compact_at")
+    if o.get("since") and isinstance(at, (int, float)):
+        text += " (" + _("{time} ago", time=fmt_duration_short(max(0, c.now - at))) + ")"
+    return text
+
+
 def uses(cfg, kind):
     """Whether a line of the layout shows an element of this type."""
     return any(isinstance(item, dict) and item.get("type") == kind
@@ -7507,6 +7969,17 @@ def trend_compact(o):
     return ([{"points": max(4, points // 2)}] if points > 4 else []) + [{"show_name": False}]
 
 
+def tasks_shorter(o):
+    """The task list without the task in progress, then without its bar."""
+    return ([{"current": False}] if o.get("current") else []) + \
+        ([{"width": 0}] if int(o.get("width") or 0) > 0 else [])
+
+
+def activity_shorter(o):
+    """The activity without its count of calls, then without what the tool works on."""
+    return ([{"calls": False}] if o.get("calls") else []) + ([{"target": False}] if o.get("target") else [])
+
+
 def spend_shorter(o):
     """The spend limit without its amount in dollars (when the percentage or the bar says how much), then as a
     quota."""
@@ -7569,6 +8042,17 @@ MODULES = {
     "api_duration": module(_("API time"), _("Time spent waiting for the API"),
                            m_api_duration, compact=levels(1), style="dim"),
     "lines": module(_("Lines +/-"), _("Lines added / removed"), m_lines, compact=levels(1)),
+    # what Claude is doing, from the session's transcript
+    "tasks": module(_("Tasks"), _("Claude's task list: done / total, the task in progress"),
+                    m_tasks, ["width", "bar", "current", "done"], shorter=tasks_shorter, compact=levels(1),
+                    color="auto", width=0, bar="pills", current=True, done=False),
+    "activity": module(_("Activity"), _("The tool Claude is running: ▸ Edit render.py"),
+                       m_activity, ["target", "calls"], shorter=activity_shorter, compact=levels(1), color="claude",
+                       target=True, calls=False),
+    "subagents": module(_("Subagents"), _("Subagents at work"), m_subagents, ["descriptions"],
+                        compact=levels(1), color="purple", descriptions=False),
+    "compacts": module(_("Compactions"), _("Times the context was compacted"), m_compacts, ["since"],
+                       compact=levels(1), style="dim", since=False),
     # workspace
     "dir": module(_("Folder"), _("Current folder"), m_dir, ["full", "from_project"],
                   compact=lambda o: [{"_compact": 1}] if o.get("full") or o.get("from_project") else [],
@@ -7627,10 +8111,11 @@ MODULES = {
 # How the last resort cuts an element with "…" (see _cut_to_fit): a name in its middle (feat…forms: its start and
 # its end tell it from the others), a value only once the names and words of its row are cut (a cut number reads
 # as another: 5h 6…), the others at their end (auth refac…).
-for _key in ("dir", "added_dirs", "branch", "repo", "worktree", "agent"):
+for _key in ("dir", "added_dirs", "branch", "repo", "worktree", "agent", "activity", "subagents"):
     MODULES[_key]["cut"] = "middle"
 for _key in ("context", "over200k", "tokens", "cache", "cost", "burn", "spent", "trend", "duration", "api_duration",
-             "lines", "git_status", "pr", "quota_5h", "quota_7d", "spend", "clock", "version"):
+             "lines", "tasks", "compacts", "git_status", "pr", "quota_5h", "quota_7d", "spend", "clock",
+             "version"):
     MODULES[_key]["cut"] = "value"
 
 # The categories of the add dialog (a), in order: every element of MODULES is in exactly one (a test checks it)
@@ -7640,6 +8125,7 @@ CATEGORIES = [
     (_("Context & tokens"), ["context", "over200k", "tokens", "cache"]),
     (_("Cost & time"), ["cost", "burn", "spent", "trend", "duration", "api_duration", "clock"]),
     (_("Project & git"), ["dir", "branch", "git_status", "repo", "worktree", "added_dirs", "pr", "lines"]),
+    (_("Claude at work"), ["tasks", "activity", "subagents", "compacts"]),
     (_("Limits"), ["quota_5h", "quota_7d", "spend"]),
     (_("Text & layout"), ["text", "cmd", "spacer", "newline", "rule", "sep", "deco"]),
 ]
@@ -7662,6 +8148,10 @@ NEEDS = {
     "quota_5h": _("a claude.ai subscription, from the first response"),
     "quota_7d": _("a claude.ai subscription, from the first response"),
     "spend": _("a gateway with a spend limit"),
+    "tasks": _("a task list Claude wrote in the session"),
+    "activity": _("a tool Claude runs; hidden between two turns"),
+    "subagents": _("subagents at work"),
+    "compacts": _("a compacted context"),
 }
 
 # The value of an element, for its "show from" condition: (function of the context, unit)
@@ -7866,6 +8356,12 @@ OPTS = {
     "linked": (_("Any git worktree"), "bool", None),
     "misses": (_("Cache misses"), "bool", None),
     "amount": (_("Amount in dollars"), "bool", None),
+    "current": (_("Task in progress"), "bool", None),
+    "done": (_("Keep when all done"), "bool", None),
+    "target": (_("What it works on"), "bool", None),
+    "calls": (_("Number of calls"), "bool", None),
+    "descriptions": (_("What each one does"), "bool", None),
+    "since": (_("Time since the last one"), "bool", None),
     "format": (_("Date format (strftime, empty = auto)"), "text", None),
     "text": (_("Text"), "text", None),
     "command": (_("Shell command"), "text", None),
@@ -12358,6 +12854,8 @@ OPT_SHORT = {
     "title_pos": _("Title position"), "title_color": _("Title color"),
     "symbol": _("Symbol"), "sync": _("Ahead / behind"),
     "from_project": _("From the project"), "amount": _("Amount"),
+    "current": _("In progress"), "done": _("When all done"), "target": _("Target"),
+    "descriptions": _("Descriptions"), "since": _("Since"),
     "warn_at": _("Yellow from", context="short"), "crit_at": _("Red from", context="short"),
 }
 
@@ -12396,6 +12894,12 @@ OPT_HELP = {
     "linked": _("Also a worktree made with git worktree add, outside a worktree session."),
     "misses": _("Show how many requests missed the cache."),
     "amount": _("Show the amount spent and the limit, in dollars: $60/$500."),
+    "current": _("Show the task Claude is working on."),
+    "done": _("Keep the list once every task is done, in green."),
+    "target": _("Show what the tool works on: a file, a command, a search."),
+    "calls": _("Show how many tools Claude called in the session."),
+    "descriptions": _("What each subagent does instead of how many there are."),
+    "since": _("Show how long ago the context was last compacted."),
     "format": _("A strftime format like %H:%M or %a %d; empty picks one."),
     "text": _("The text it shows."),
     "command": _("A shell command; it gets the session's JSON on stdin, its first line shows."),

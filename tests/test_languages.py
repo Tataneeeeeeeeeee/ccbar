@@ -534,6 +534,7 @@ class Checks(unittest.TestCase):
             for name, layout in layouts.items():
                 given = [item.get(f) for line in layout["lines"] for zone in line.values() for item in zone
                          for f in ("label", "title", "text")] + ["main"]  # and the sample's branch
+                given += [text for _status, text in ccbar.TRANSCRIPT_SAMPLE["todos"]]  # and its tasks: Claude's words
                 data = dict(ccbar.sample_data(), effort=None, pr=None)  # ccbar words these two
                 for extra in [{}] + variants:
                     with self.subTest(code=code, layout=name, data=extra), frozen_time():
