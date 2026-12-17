@@ -1,4 +1,4 @@
-<!-- translated from README.md: source 27cd788b2fb9 -->
+<!-- translated from README.md: source 0610401401aa -->
 # ccbar
 
 [![CI](https://github.com/Tataneeeeeeeeeee/ccbar/actions/workflows/ci.yml/badge.svg)](https://github.com/Tataneeeeeeeeeee/ccbar/actions/workflows/ci.yml)
@@ -20,6 +20,7 @@ Construis ta propre status line pour [Claude Code](https://code.claude.com) dans
 - **Ce que tu dépenses** : sur toutes tes sessions, par projet et par modèle, avec des budgets, des prévisions et des alertes bureau.
 - **Presets** : sauve autant de dispositions que tu veux, passe de l'une à l'autre, partage-les en fichiers JSON ; quatre presets fournis et une [galerie](presets/) en ligne pour démarrer, avec des [thèmes](presets/themes/) aussi.
 - **Tes propres éléments** : n'importe quelle commande shell, gardée aussi longtemps que tu veux, ou quelques lignes de Python dans `~/.config/ccbar/elements/`.
+- **Au-delà de Claude Code** : la même status line dans tmux, waybar ou polybar (`ccbar render --format`), un tableau de bord en direct pour un second écran (`ccbar watch`), et une image à partager (`ccbar export ligne.svg`).
 - **Aucune dépendance** : un seul fichier Python (3.8+).
 
 ## Installation

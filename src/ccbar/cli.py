@@ -11,6 +11,7 @@ from .checks import cmd_check_pr
 from .completion import cmd_complete, cmd_completion
 from .demo import cmd_demo
 from .doctor import cmd_doctor
+from .formats import cmd_render_format
 from .gallery import cmd_gallery
 from .i18n import _
 from .paths import CONF_PATH, WINDOWS
@@ -21,6 +22,7 @@ from .stats import cmd_stats
 from .themes import cmd_theme, cmd_themes
 from .update import cmd_check_update, cmd_update, move_to_launcher
 from .usage import cmd_usage
+from .watch import cmd_watch
 from .whats_new import cmd_whats_new
 from .editor.editor import cmd_edit, cmd_editor
 
@@ -36,7 +38,13 @@ def main():
         sys.stdout = Uncolored(sys.stdout)
     args = sys.argv[1:]
     cmd = args[0] if args else ""
-    if cmd == "render":
+    if cmd == "render" and len(args) > 1:  # for another bar: ccbar render --format tmux
+        try:
+            cmd_render_format(args[1:])
+        except ValueError as e:
+            print(f"ccbar: {e}", file=sys.stderr)
+            sys.exit(1)
+    elif cmd == "render":
         try:
             cmd_render()
         except Exception as e:  # never break the status line
@@ -46,7 +54,7 @@ def main():
             move_to_launcher()
     elif cmd in ("preview", "presets", "save", "load", "delete", "export", "update", "gallery", "project", "trust",
                  "edit", "doctor", "usage", "stats", "share", "theme", "themes", "backup", "restore", "check-update",
-                 "complete", "completion", "whats-new", "demo", "reset-wait", "check-pr"):
+                 "complete", "completion", "whats-new", "demo", "reset-wait", "check-pr", "watch"):
         commands = {"preview": cmd_preview, "save": cmd_save, "load": cmd_load, "delete": cmd_delete,
                     "export": cmd_export, "update": cmd_update, "presets": lambda _args: cmd_presets(),
                     "gallery": lambda _args: cmd_gallery(), "project": cmd_project, "trust": cmd_trust,
@@ -54,7 +62,7 @@ def main():
                     "share": cmd_share, "theme": cmd_theme, "themes": cmd_themes, "backup": cmd_backup,
                     "restore": cmd_restore, "check-update": cmd_check_update, "complete": cmd_complete,
                     "completion": cmd_completion, "whats-new": cmd_whats_new, "demo": cmd_demo,
-                    "reset-wait": cmd_reset_wait, "check-pr": cmd_check_pr}
+                    "reset-wait": cmd_reset_wait, "check-pr": cmd_check_pr, "watch": cmd_watch}
         try:
             commands[cmd](args[1:])
         except ValueError as e:

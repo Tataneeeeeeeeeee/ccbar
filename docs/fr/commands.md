@@ -1,4 +1,4 @@
-<!-- translated from docs/commands.md: source 16625734f322 -->
+<!-- translated from docs/commands.md: source 8c6c18ddf350 -->
 [ccbar](../../README.fr.md) · [Docs](README.md) · [English](../commands.md)
 
 # Commandes et configuration
@@ -9,6 +9,10 @@
 ```
 ccbar                 open the visual editor
 ccbar render          render the status line (the command Claude Code runs; JSON on stdin)
+ccbar render --format tmux|waybar|polybar|plain  the status line for another bar, from the last session
+                      (--preset NAME, --line N, --width N, --join TEXT, -s: sample data)
+ccbar watch           a live dashboard: quotas, spending, what Claude is doing, the last days
+                      (--interval SECONDS, --once, -s: sample data)
 ccbar preview [-s]    print the status line in this terminal (-s: sample data, -w: follow changes)
 ccbar install         hook ccbar into ~/.claude/settings.json
 ccbar uninstall       restore the status line you had before ccbar
@@ -19,6 +23,8 @@ ccbar load NAME|FILE|URL  switch to a preset, a layout file, gallery/NAME or a U
 ccbar delete NAME     delete a saved preset
 ccbar gallery         list the presets of the online gallery (ccbar load gallery/NAME)
 ccbar export FILE     write the current layout to a file, to share it
+ccbar export FILE.svg [PRESET]  a picture of the status line, with the sample data
+                      (--theme NAME, --width N, --live: your last session's data)
 ccbar share NAME [PRESET]  propose your layout (or a preset) for the gallery (--theme NAME: a theme)
 ccbar themes          list the themes, yours too (ccbar theme new|add|import|use|delete)
 ccbar theme new|add|use|delete NAME  make, install, use or delete a theme of yours
@@ -65,6 +71,59 @@ ccbar demo --mine           # tes presets et thèmes aussi (--only-mine : seulem
 Dans un terminal, chaque étape prend l'écran, qui revient tel qu'il était à la fin ou sur Ctrl-C. Redirigé vers un pipe ou un fichier (`ccbar demo | less -R`), chaque étape s'affiche une fois, l'une après l'autre, sans attendre. Sans réseau, ou quand la galerie ne peut pas être téléchargée, il montre les presets et thèmes fournis et le dit. Les commandes d'un preset de la galerie ne sont jamais lancées (les presets de la galerie n'en ont aucune, et un élément `cmd` s'afficherait en `‹cmd›`). Il suit la largeur du terminal, `NO_COLOR` et le mode ASCII, comme la status line.
 
 Tes propres presets et thèmes sont laissés de côté, sauf si tu le demandes : `--mine` les ajoute, après ceux fournis et ceux de la galerie de leur sorte, avec « ton preset » et « ton thème » ; `--only-mine` ne montre que les tiens, et ne télécharge rien. Tes presets sont ceux que tu as enregistrés (`ccbar presets` les liste), sans `autosave`, la disposition que ccbar garde quand tu en charges une autre, que tu n'as pas choisi de garder. Ils s'affichent eux aussi avec les données d'exemple, jamais tes sessions, et **la démo ne lance jamais de commande** : un élément `cmd` à toi s'affiche en `‹cmd›`, comme celui d'un preset de la galerie. Un fichier de preset illisible, ou un thème qui a une erreur (`ccbar themes` la nomme), est laissé de côté avec une courte note ; quand tu n'en as aucun, la démo le dit et continue avec les autres. Il se combine avec le reste : `ccbar demo --only-mine --themes` passe en revue tes thèmes seulement.
+
+## Une autre barre : tmux, waybar, polybar
+
+Les quotas, ce que tu as dépensé aujourd'hui ou le contexte comptent aussi hors de Claude Code. `ccbar render --format` écrit ta status line pour une autre barre, avec la dernière entrée envoyée par Claude Code (elle suit donc la session qui s'est rafraîchie en dernier), dans le balisage de cette barre :
+
+```sh
+ccbar render --format tmux                  # #[fg=#a6e3a1]… : pour le status-right de tmux
+ccbar render --format waybar                # du JSON pour waybar : text, tooltip, class, percentage
+ccbar render --format polybar               # %{F#a6e3a1}…%{F-} : pour un module polybar
+ccbar render --format plain --line 2        # sans couleurs ; seulement la deuxième ligne de la disposition
+ccbar render --format tmux --preset minimal # une autre disposition que la tienne
+```
+
+Les trois zones d'une ligne viennent l'une après l'autre, et un trait qui remplit la ligne est omis, puisqu'une barre n'a pas de largeur de terminal sur laquelle les étaler ; `--width N` les dispose plutôt sur N colonnes. Les lignes de la disposition sont jointes par deux espaces (`--join TEXTE` pour un autre séparateur), ou une seule est choisie avec `--line N`. Il ne lit jamais l'entrée standard, si bien qu'une barre peut le lancer seule ; `-s` utilise les données d'exemple, pour essayer. Les couleurs sont celles du thème, en couleurs hex ; `NO_COLOR` ne s'applique pas, puisque c'est la barre qui les dessine.
+
+```sh
+# ~/.tmux.conf
+set -g status-interval 15
+set -g status-right '#(ccbar render --format tmux --preset minimal)'
+```
+
+```jsonc
+// ~/.config/waybar/config
+"custom/claude": {"exec": "ccbar render --format waybar --line 1", "return-type": "json", "interval": 30}
+```
+
+Pour waybar, `class` vaut `ok`, `warn` ou `crit`, selon le plus haut du quota 5h, du quota semaine et du contexte face à tes seuils, et `percentage` est cette valeur, pour ton CSS (`#custom-claude.crit { color: red; }`) ; l'infobulle contient toutes les lignes.
+
+## Un tableau de bord : ccbar watch
+
+`ccbar watch` remplit le terminal d'un tableau de bord qui suit tes sessions, pour un second écran ou un panneau à lui : ta status line, puis les quotas 5h et semaine, le contexte et la limite de dépense avec de longues barres et leurs prévisions, ce que tu as dépensé aujourd'hui, cette semaine et ce mois, ce que fait Claude (ses tâches, l'outil qu'il utilise, ses sous-agents, les compactions), la machine (batterie, processeur, mémoire), combien de sessions ont été actives ces 10 dernières minutes, et le coût de chacun des 7 derniers jours, comme le dessine [`ccbar stats`](usage.md#les-derniers-jours--ccbar-stats).
+
+```sh
+ccbar watch                   # redessiné toutes les 5 secondes, et tout de suite quand Claude Code envoie quelque chose
+ccbar watch --interval 2      # plus souvent
+ccbar watch --once            # une fois, puis retour au prompt (redirigé, il est dessiné une fois aussi)
+ccbar watch -s                # avec les données d'exemple
+```
+
+Il utilise la dernière entrée envoyée par Claude Code, ton thème, tes seuils, tes budgets et le mode ASCII. Il prend l'autre écran du terminal et le rend sur Ctrl-C.
+
+## Une image : ccbar export FICHIER.svg
+
+`ccbar export` avec un fichier qui finit par `.svg` écrit une image de ta status line au lieu de la disposition : pour la montrer dans un README, une issue ou une proposition pour la [galerie](presets.md#la-galerie-et-le-partage). C'est un SVG dessiné comme un terminal le dessine, une case par colonne, sur un fond sombre, ou clair pour un thème fait pour les terminaux clairs.
+
+```sh
+ccbar export ligne.svg                     # ta disposition, avec les données d'exemple
+ccbar export ligne.svg framed --theme nord # un preset (ou un fichier de disposition), dans un thème
+ccbar export ligne.svg --width 120         # 92 colonnes sinon
+ccbar export ligne.svg --live              # avec les données de ta dernière session
+```
+
+Par défaut il utilise les données d'exemple, si bien que l'image ne montre rien de toi : ni dossier, ni branche, ni coût, et tes éléments `cmd` et `py` s'affichent en `‹cmd›` et `‹py›`, puisque ce qu'ils écrivent est à toi. `--live` utilise la dernière entrée envoyée par Claude Code, et les lance.
 
 ## Complétion avec Tab
 

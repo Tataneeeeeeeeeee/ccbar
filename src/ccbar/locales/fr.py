@@ -1360,6 +1360,18 @@ class French(English):
             "one = is enough in '{part}'": "un seul = suffit dans « {part} »",
             "empty value in '{part}'": "valeur vide dans « {part} »",
 
+            # src/ccbar/formats.py
+            "{option} needs a value": "{option} attend une valeur",
+            "unknown option '{option}'": "option inconnue « {option} »",
+            "--format: one of {formats}": "--format : un de {formats}",
+            "{option} needs a number from 1": "{option} attend un nombre à partir de 1",
+            "the layout has {n} line": "la disposition a {n} ligne",
+            "the layout has {n} lines": "la disposition a {n} lignes",
+            "usage: ccbar export FILE.svg [PRESET|FILE] [--theme NAME] [--width N] [--live]":
+                "usage : ccbar export FICHIER.svg [PRESET|FICHIER] [--theme NOM] [--width N] [--live]",
+            "--width takes a number of columns, from 20 to 400": "--width prend un nombre de colonnes, de 20 à 400",
+            "picture of the status line written to {path}": "image de la status line écrite dans {path}",
+
             # src/ccbar/gallery.py
             "not a web address: {url}": "pas une adresse web : {url}",
             "cannot download {url}: {error}": "téléchargement impossible de {url} : {error}",
@@ -1571,7 +1583,6 @@ class French(English):
             "[--force]":
                 "usage : ccbar theme import FICHIER [--name NOM] [--format FORMAT] [--scheme NOM] [--use] [--exact] "
                 "[--force]",
-            "unknown option '{option}'": "option inconnue « {option} »",
             "name the theme: --name NAME": "nomme le thème : --name NOM",
             "a light scheme": "un schéma clair",
             "a dark scheme": "un schéma sombre",
@@ -1626,6 +1637,19 @@ class French(English):
             "model": "modèle",
             "No spending this month.": "Aucune dépense ce mois-ci.",
             "  … and {below} more": "  … et {below} autres",
+
+            # src/ccbar/watch.py
+            "every {n} s · Ctrl-C to stop": "toutes les {n} s · Ctrl-C pour arrêter",
+            "sample data": "données d'exemple",
+            "Claude Code has not shown ccbar yet: the dashboard fills in from its next refresh (ccbar install, then "
+            "start a session).":
+                "Claude Code n'a pas encore affiché ccbar : le tableau de bord se remplit à son prochain "
+                "rafraîchissement (ccbar install, puis lance une session).",
+            "{n} session active in the last 10 minutes": "{n} session active ces 10 dernières minutes",
+            "{n} sessions active in the last 10 minutes": "{n} sessions actives ces 10 dernières minutes",
+            "--interval takes a number of seconds, from 0.5": "--interval prend un nombre de secondes, à partir de 0.5",
+            "usage: ccbar watch [--interval SECONDS] [--sample] [--once]":
+                "usage : ccbar watch [--interval SECONDES] [--sample] [--once]",
 
             # src/ccbar/whats_new.py
             "ccbar theme import FILE makes a theme of your terminal's colors (Alacritty, Kitty, iTerm2, Ghostty…); i "

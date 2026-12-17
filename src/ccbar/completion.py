@@ -5,6 +5,7 @@ import sys
 
 from .i18n import _
 from .paths import HOME, WINDOWS
+from .formats import BAR_FORMATS
 from .presets import list_presets, saved_presets
 from .schemes import FORMATS
 from .style import all_themes, custom_themes
@@ -17,11 +18,13 @@ FILES = "@files"
 THEME_OPT = ["--theme"]
 IMPORT_OPTIONS = ["--name", "--format", "--scheme", "--use", "--exact", "--force"]
 COMPLETE = {  # command: (its options, what its arguments are)
-    "render": ([], None), "install": ([], None), "uninstall": ([], None), "presets": ([], None),
+    "render": (["--format", "--preset", "--line", "--width", "--join", "-s", "--sample"], None),
+    "watch": (["--interval", "--once", "-s", "--sample"], None),
+    "install": ([], None), "uninstall": ([], None), "presets": ([], None),
     "gallery": ([], None), "themes": ([], None), "doctor": (["--time"], None), "modules": ([], None), "path": ([], None),
     "preview": (["-s", "--sample", "-w", "--watch"] + THEME_OPT, "layouts"),
     "load": (["--force", "--allow-commands"], "layouts"),
-    "save": ([], "saved"), "delete": ([], "saved"), "export": ([], "files"),
+    "save": ([], "saved"), "delete": ([], "saved"), "export": (THEME_OPT + ["--width", "--live"], "files"),
     "share": (["--print"] + THEME_OPT, "presets"),
     "theme": (["--force"], "theme"), "project": ([], "project"),
     "trust": ([], "files"), "edit": ([], "files"),
@@ -43,8 +46,13 @@ def completions(words):
         return []
     if rest and rest[-1] == "--theme":
         return all_themes()
-    if rest and rest[-1] in ("--ref", "--delay", "--name", "--scheme", "--days"):
+    if rest and rest[-1] in ("--ref", "--delay", "--name", "--scheme", "--days", "--line", "--width", "--join",
+                             "--interval"):
         return []
+    if cmd == "render" and rest and rest[-1] == "--format":
+        return list(BAR_FORMATS)
+    if cmd == "render" and rest and rest[-1] == "--preset":
+        return [n for n, _k in list_presets()]
     if cmd == "theme" and rest and rest[-1] == "--format":
         return list(FORMATS)
     options, kind = COMPLETE[cmd]

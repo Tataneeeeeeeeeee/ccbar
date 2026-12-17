@@ -53,14 +53,15 @@ GIVEN += [str(item[f]) for layout in ccbar.BUILTIN_PRESETS.values() for line in 
           for zone in line.values() for item in zone for f in ("label", "title", "text") if item.get(f)]
 # Lists of keys, as a file or a condition takes them: the bases of a theme file, the fields of a condition, the
 # formats of --format
-KEY_LISTS = [", ".join(ccbar.THEMES), ", ".join(ccbar.WHEN_FIELDS), ", ".join(ccbar.FORMATS)]  # ccbar theme import
+KEY_LISTS = [", ".join(ccbar.THEMES), ", ".join(ccbar.WHEN_FIELDS), ", ".join(ccbar.FORMATS),  # ccbar theme import
+             ", ".join(ccbar.BAR_FORMATS)]  # ccbar render --format
 # What the sample's transcript says: Claude's own words, as a session's
 GIVEN += [text for _status, text in ccbar.TRANSCRIPT_SAMPLE["todos"]]
 # Names, not words to translate: products, and a key of the keyboard
 NAMES_TOO = {"Claude", "Code", "Python", "PowerShell", "GitHub", "JSON", "Tab", "NO_COLOR", "UTF", "ASCII", "Unicode",
              "Windows", "Terminal", "Alacritty", "Kitty", "iTerm2", "Xresources", "Ghostty", "base16"}
 SHELLS = {"bash", "zsh", "fish", "powershell", "pwsh"}
-UNCHECKED = {"usage --csv", "stats --json", "completion bash"}  # data and code
+UNCHECKED = {"usage --csv", "stats --json", "completion bash", "render --format waybar"}  # data and code
 
 
 def command_words():
@@ -181,6 +182,11 @@ COMMANDS = {
     "load gallery, commands": (["load", "gallery/risky"],),
     "delete": (["delete", "mine"],),
     "export": (["export", "layout.json"],),
+    "export a picture": (["export", "line.svg", "minimal"],),
+    "render --format plain": (["render", "--format", "plain", "-s", "--preset", "minimal"],),
+    "render --format waybar": (["render", "--format", "waybar", "-s", "--line", "1"],),
+    "watch --once": (["watch", "--once", "-s"],),
+    "watch --once, before Claude Code": (["watch", "--once"],),
     "modules, a Python element": (["modules"], text_file("x.py", "")),
     "doctor, a Python element": (["doctor"], write(lambda m: m.CONF_PATH, {"lines": [{"left": [
         {"type": "py", "plugin": "nowhere"}]}]})),
@@ -285,6 +291,13 @@ COMMANDS = {
     "stats, bad argument": (["stats", "--frob"],),
     "usage, nothing yet": (["usage"], write(lambda m: m.HISTORY, {})),
     "stats, nothing yet": (["stats"],),
+    "render --format, bad": (["render", "--format", "html"],),
+    "render --format, bad line": (["render", "--format", "plain", "--line", "9"],),
+    "render --format, no value": (["render", "--format", "tmux", "--preset"],),
+    "export a picture, bad width": (["export", "line.svg", "--width", "3"],),
+    "export a picture, too many": (["export", "line.svg", "a", "b"],),
+    "watch, bad interval": (["watch", "--interval", "0"],),
+    "watch, bad argument": (["watch", "--frob"],),
 }
 
 

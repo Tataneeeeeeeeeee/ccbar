@@ -5,6 +5,10 @@
 Usage:
   ccbar                 open the visual editor
   ccbar render          render the status line (the command Claude Code runs; JSON on stdin)
+  ccbar render --format tmux|waybar|polybar|plain  the status line for another bar, from the last session
+                        (--preset NAME, --line N, --width N, --join TEXT, -s: sample data)
+  ccbar watch           a live dashboard: quotas, spending, what Claude is doing, the last days
+                        (--interval SECONDS, --once, -s: sample data)
   ccbar preview [-s]    print the status line in this terminal (-s: sample data, -w: follow changes)
   ccbar install         hook ccbar into ~/.claude/settings.json
   ccbar uninstall       restore the status line you had before ccbar
@@ -15,6 +19,8 @@ Usage:
   ccbar delete NAME     delete a saved preset
   ccbar gallery         list the presets of the online gallery (ccbar load gallery/NAME)
   ccbar export FILE     write the current layout to a file, to share it
+  ccbar export FILE.svg [PRESET]  a picture of the status line, with the sample data
+                        (--theme NAME, --width N, --live: your last session's data)
   ccbar share NAME [PRESET]  propose your layout (or a preset) for the gallery (--theme NAME: a theme)
   ccbar themes          list the themes, yours too (ccbar theme new|add|import|use|delete)
   ccbar theme new|add|use|delete NAME  make, install, use or delete a theme of yours
@@ -1482,6 +1488,18 @@ class German(English):
             "one = is enough in '{part}'": "ein = reicht in „{part}“",
             "empty value in '{part}'": "leerer Wert in „{part}“",
 
+            # src/ccbar/formats.py
+            "{option} needs a value": "{option} braucht einen Wert",
+            "unknown option '{option}'": "unbekannte Option „{option}“",
+            "--format: one of {formats}": "--format: eines von {formats}",
+            "{option} needs a number from 1": "{option} braucht eine Zahl ab 1",
+            "the layout has {n} line": "das Layout hat {n} Zeile",
+            "the layout has {n} lines": "das Layout hat {n} Zeilen",
+            "usage: ccbar export FILE.svg [PRESET|FILE] [--theme NAME] [--width N] [--live]":
+                "Aufruf: ccbar export DATEI.svg [PRESET|DATEI] [--theme NAME] [--width N] [--live]",
+            "--width takes a number of columns, from 20 to 400": "--width erwartet eine Spaltenzahl von 20 bis 400",
+            "picture of the status line written to {path}": "Bild der Statuszeile geschrieben nach {path}",
+
             # src/ccbar/gallery.py
             "not a web address: {url}": "keine Webadresse: {url}",
             "cannot download {url}: {error}": "{url} nicht ladbar: {error}",
@@ -1691,7 +1709,6 @@ class German(English):
             "[--force]":
                 "Aufruf: ccbar theme import DATEI [--name NAME] [--format FORMAT] [--scheme NAME] [--use] [--exact] "
                 "[--force]",
-            "unknown option '{option}'": "unbekannte Option „{option}“",
             "name the theme: --name NAME": "gib dem Theme einen Namen: --name NAME",
             "a light scheme": "ein helles Schema",
             "a dark scheme": "ein dunkles Schema",
@@ -1745,6 +1762,19 @@ class German(English):
             "model": "Modell",
             "No spending this month.": "Keine Ausgaben in diesem Monat.",
             "  … and {below} more": "  … und {below} weitere",
+
+            # src/ccbar/watch.py
+            "every {n} s · Ctrl-C to stop": "alle {n} s · Strg-C beendet",
+            "sample data": "Beispieldaten",
+            "Claude Code has not shown ccbar yet: the dashboard fills in from its next refresh (ccbar install, then "
+            "start a session).":
+                "Claude Code hat ccbar noch nicht gezeigt: das Dashboard füllt sich ab seiner nächsten Aktualisierung "
+                "(ccbar install, dann eine Sitzung starten).",
+            "{n} session active in the last 10 minutes": "{n} Sitzung aktiv in den letzten 10 Minuten",
+            "{n} sessions active in the last 10 minutes": "{n} Sitzungen aktiv in den letzten 10 Minuten",
+            "--interval takes a number of seconds, from 0.5": "--interval erwartet Sekunden, ab 0.5",
+            "usage: ccbar watch [--interval SECONDS] [--sample] [--once]":
+                "Aufruf: ccbar watch [--interval SEKUNDEN] [--sample] [--once]",
 
             # src/ccbar/whats_new.py
             "ccbar theme import FILE makes a theme of your terminal's colors (Alacritty, Kitty, iTerm2, Ghostty…); i "
@@ -3225,6 +3255,18 @@ class Spanish(English):
             "one = is enough in '{part}'": "basta con un = en «{part}»",
             "empty value in '{part}'": "valor vacío en «{part}»",
 
+            # src/ccbar/formats.py
+            "{option} needs a value": "{option} necesita un valor",
+            "unknown option '{option}'": "opción desconocida «{option}»",
+            "--format: one of {formats}": "--format: uno de {formats}",
+            "{option} needs a number from 1": "{option} necesita un número desde 1",
+            "the layout has {n} line": "el diseño tiene {n} línea",
+            "the layout has {n} lines": "el diseño tiene {n} líneas",
+            "usage: ccbar export FILE.svg [PRESET|FILE] [--theme NAME] [--width N] [--live]":
+                "uso: ccbar export ARCHIVO.svg [PRESET|ARCHIVO] [--theme NOMBRE] [--width N] [--live]",
+            "--width takes a number of columns, from 20 to 400": "--width toma un número de columnas, de 20 a 400",
+            "picture of the status line written to {path}": "imagen de la línea de estado escrita en {path}",
+
             # src/ccbar/gallery.py
             "not a web address: {url}": "no es una dirección web: {url}",
             "cannot download {url}: {error}": "no se puede descargar {url}: {error}",
@@ -3432,7 +3474,6 @@ class Spanish(English):
             "[--force]":
                 "uso: ccbar theme import ARCHIVO [--name NOMBRE] [--format FORMATO] [--scheme NOMBRE] [--use] "
                 "[--exact] [--force]",
-            "unknown option '{option}'": "opción desconocida «{option}»",
             "name the theme: --name NAME": "ponle nombre al tema: --name NOMBRE",
             "a light scheme": "un esquema claro",
             "a dark scheme": "un esquema oscuro",
@@ -3486,6 +3527,19 @@ class Spanish(English):
             "model": "modelo",
             "No spending this month.": "Sin gastos este mes.",
             "  … and {below} more": "  … y {below} más",
+
+            # src/ccbar/watch.py
+            "every {n} s · Ctrl-C to stop": "cada {n} s · Ctrl-C para parar",
+            "sample data": "datos de ejemplo",
+            "Claude Code has not shown ccbar yet: the dashboard fills in from its next refresh (ccbar install, then "
+            "start a session).":
+                "Claude Code aún no ha mostrado ccbar: el panel se llena desde su próximo refresco (ccbar install, "
+                "luego inicia una sesión).",
+            "{n} session active in the last 10 minutes": "{n} sesión activa en los últimos 10 minutos",
+            "{n} sessions active in the last 10 minutes": "{n} sesiones activas en los últimos 10 minutos",
+            "--interval takes a number of seconds, from 0.5": "--interval toma un número de segundos, desde 0.5",
+            "usage: ccbar watch [--interval SECONDS] [--sample] [--once]":
+                "uso: ccbar watch [--interval SEGUNDOS] [--sample] [--once]",
 
             # src/ccbar/whats_new.py
             "ccbar theme import FILE makes a theme of your terminal's colors (Alacritty, Kitty, iTerm2, Ghostty…); i "
@@ -4976,6 +5030,18 @@ class French(English):
             "one = is enough in '{part}'": "un seul = suffit dans « {part} »",
             "empty value in '{part}'": "valeur vide dans « {part} »",
 
+            # src/ccbar/formats.py
+            "{option} needs a value": "{option} attend une valeur",
+            "unknown option '{option}'": "option inconnue « {option} »",
+            "--format: one of {formats}": "--format : un de {formats}",
+            "{option} needs a number from 1": "{option} attend un nombre à partir de 1",
+            "the layout has {n} line": "la disposition a {n} ligne",
+            "the layout has {n} lines": "la disposition a {n} lignes",
+            "usage: ccbar export FILE.svg [PRESET|FILE] [--theme NAME] [--width N] [--live]":
+                "usage : ccbar export FICHIER.svg [PRESET|FICHIER] [--theme NOM] [--width N] [--live]",
+            "--width takes a number of columns, from 20 to 400": "--width prend un nombre de colonnes, de 20 à 400",
+            "picture of the status line written to {path}": "image de la status line écrite dans {path}",
+
             # src/ccbar/gallery.py
             "not a web address: {url}": "pas une adresse web : {url}",
             "cannot download {url}: {error}": "téléchargement impossible de {url} : {error}",
@@ -5187,7 +5253,6 @@ class French(English):
             "[--force]":
                 "usage : ccbar theme import FICHIER [--name NOM] [--format FORMAT] [--scheme NOM] [--use] [--exact] "
                 "[--force]",
-            "unknown option '{option}'": "option inconnue « {option} »",
             "name the theme: --name NAME": "nomme le thème : --name NOM",
             "a light scheme": "un schéma clair",
             "a dark scheme": "un schéma sombre",
@@ -5242,6 +5307,19 @@ class French(English):
             "model": "modèle",
             "No spending this month.": "Aucune dépense ce mois-ci.",
             "  … and {below} more": "  … et {below} autres",
+
+            # src/ccbar/watch.py
+            "every {n} s · Ctrl-C to stop": "toutes les {n} s · Ctrl-C pour arrêter",
+            "sample data": "données d'exemple",
+            "Claude Code has not shown ccbar yet: the dashboard fills in from its next refresh (ccbar install, then "
+            "start a session).":
+                "Claude Code n'a pas encore affiché ccbar : le tableau de bord se remplit à son prochain "
+                "rafraîchissement (ccbar install, puis lance une session).",
+            "{n} session active in the last 10 minutes": "{n} session active ces 10 dernières minutes",
+            "{n} sessions active in the last 10 minutes": "{n} sessions actives ces 10 dernières minutes",
+            "--interval takes a number of seconds, from 0.5": "--interval prend un nombre de secondes, à partir de 0.5",
+            "usage: ccbar watch [--interval SECONDS] [--sample] [--once]":
+                "usage : ccbar watch [--interval SECONDES] [--sample] [--once]",
 
             # src/ccbar/whats_new.py
             "ccbar theme import FILE makes a theme of your terminal's colors (Alacritty, Kitty, iTerm2, Ghostty…); i "
@@ -9247,6 +9325,15 @@ def pruned(cfg):
     return c
 
 
+def write_text(path, text):
+    """Write a file whole, or not at all (a temporary file renamed)."""
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+    tmp = f"{path}.tmp{os.getpid()}"
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write(text)
+    os.replace(tmp, path)
+
+
 def write_json(path, obj):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     tmp = f"{path}.tmp{os.getpid()}"
@@ -10575,6 +10662,8 @@ def cmd_delete(args):
 def cmd_export(args):
     if not args:
         raise ValueError(_("usage: ccbar export FILE"))
+    if args[0].lower().endswith(".svg"):  # a picture, not the layout
+        return export_image(args)
     path = os.path.abspath(os.path.expanduser(args[0]))
     write_json(path, layout_of(load_config()))
     print("✓ " + _("exported to") + f" {path}")
@@ -10588,6 +10677,329 @@ def cmd_modules():
         print("\n" + _("Your Python elements (py, Plugin: the name):"))
         for name in mine:
             print(f"  \033[1m{name}\033[0m  \033[2m{plugin_path(name)}\033[0m")
+
+
+# --------------------------------------------------------------------------- src/ccbar/formats.py
+# The status line for other bars: ccbar render --format tmux|waybar|polybar|plain.
+#
+# The quotas, what you spent today or the session's context also matter outside Claude Code: in tmux's status line,
+# in waybar or polybar. These commands render your layout (or a preset) with the last input Claude Code sent, as the
+# editor's preview does, and turn its terminal colors into the bar's own markup. They never read the standard input:
+# a bar runs them on its own, with nothing to send. A line's three zones are put one after the other, since a bar
+# has no terminal width to spread them over, and a rule that fills the line is left out.
+
+
+BAR_FORMATS = ("tmux", "waybar", "polybar", "plain")
+
+CODES = re.compile(r"\033\[([0-9;]*)m|\033\]8;;[^\a\033]*(?:\a|\033\\)")
+
+
+def spans(line):
+    """[(text, fg, bg, bold, dim)] of a line with ANSI colors; fg and bg are #rrggbb, or None for the terminal's
+    own. Links are dropped (their text stays)."""
+    out, fg, bg, bold, dim, pos = [], None, None, False, False, 0
+    for m in CODES.finditer(line):
+        if m.start() > pos:
+            out.append((line[pos:m.start()], fg, bg, bold, dim))
+        pos = m.end()
+        if m.group(1) is None:  # a link
+            continue
+        params = [int(p) if p.isdigit() else 0 for p in m.group(1).split(";")]
+        i = 0
+        while i < len(params):
+            p = params[i]
+            if p == 0:
+                fg, bg, bold, dim = None, None, False, False
+            elif p == 1:
+                bold = True
+            elif p == 2:
+                dim = True
+            elif p == 22:
+                bold = dim = False
+            elif 30 <= p <= 37 or 90 <= p <= 97:
+                fg = XTERM16[p - 30 if p < 90 else p - 82]
+            elif 40 <= p <= 47 or 100 <= p <= 107:
+                bg = XTERM16[p - 40 if p < 100 else p - 92]
+            elif p == 39:
+                fg = None
+            elif p == 49:
+                bg = None
+            elif p in (38, 48):
+                if params[i + 1:i + 2] == [5] and i + 2 < len(params):
+                    color, i = xterm_hex(params[i + 2]), i + 2
+                elif params[i + 1:i + 2] == [2] and i + 4 < len(params):
+                    color, i = "#{:02x}{:02x}{:02x}".format(*params[i + 2:i + 5]), i + 4
+                else:
+                    color = None
+                if p == 38:
+                    fg = color
+                else:
+                    bg = color
+            i += 1
+    if pos < len(line):
+        out.append((line[pos:], fg, bg, bold, dim))
+    merged = []
+    for span in out:
+        if not span[0]:
+            continue
+        if merged and (span[1:] == merged[-1][1:] or (not span[0].strip() and span[2] == merged[-1][2])):
+            merged[-1] = (merged[-1][0] + span[0],) + merged[-1][1:]  # blanks need no color of their own
+        else:
+            merged.append(span)
+    return merged
+
+
+def to_plain(line):
+    return "".join(s[0] for s in spans(line))
+
+
+def to_tmux(line):
+    """tmux's style markup: #[fg=#rrggbb,bold]text#[default]; a # of the text is doubled."""
+    out = []
+    for text, fg, bg, bold, dim in spans(line):
+        style = [f"fg={fg}" if fg else "fg=default", f"bg={bg}" if bg else "bg=default"]
+        style += ["bold"] if bold else ["nobold"]
+        style += ["dim"] if dim else ["nodim"]
+        out.append(f"#[{','.join(style)}]{text.replace('#', '##')}")
+    return "".join(out) + ("#[default]" if out else "")
+
+
+def to_polybar(line):
+    """polybar's format tags: %{F#rrggbb}text%{F-}; a dim text is drawn half transparent, a % is doubled."""
+    out = []
+    for text, fg, bg, _bold, dim in spans(line):
+        text = text.replace("%", "%%")
+        if fg and dim:
+            fg = "#80" + fg[1:]  # polybar reads #aarrggbb
+        elif dim:
+            fg = "#80ffffff"
+        if bg:
+            text = f"%{{B{bg}}}{text}%{{B-}}"
+        if fg:
+            text = f"%{{F{fg}}}{text}%{{F-}}"
+        out.append(text)
+    return "".join(out)
+
+
+def to_pango(line):
+    """Pango markup, which waybar shows: <span foreground="#rrggbb">text</span>."""
+    out = []
+    for text, fg, bg, bold, dim in spans(line):
+        text = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+        attrs = []
+        if fg:
+            attrs.append(f'foreground="{fg}"')
+        if bg:
+            attrs.append(f'background="{bg}"')
+        if bold:
+            attrs.append('weight="bold"')
+        if dim:
+            attrs.append('alpha="60%"')
+        out.append(f"<span {' '.join(attrs)}>{text}</span>" if attrs else text)
+    return "".join(out)
+
+
+def flat_layout(cfg):
+    """The layout with each line's zones one after the other in its left zone, without the rules that fill a
+    line: a bar has no width to spread them over."""
+    lines = []
+    for line in cfg.get("lines") or []:
+        items = [i for z in ZONES for i in (line.get(z) or []) if isinstance(i, dict) and not is_fill(i)]
+        lines.append({"left": items, "center": [], "right": []})
+    return dict(cfg, lines=lines)
+
+
+def quota_level(data, cfg):
+    """(the highest of the 5-hour and weekly quotas and the context, in %; ok, warn or crit by the thresholds)."""
+    values = []
+    for path in ("rate_limits.five_hour.used_percentage", "rate_limits.seven_day.used_percentage",
+                 "context_window.used_percentage"):
+        node = data
+        for key in path.split("."):
+            node = node.get(key) if isinstance(node, dict) else None
+        if isinstance(node, (int, float)):
+            values.append(float(node))
+    if not values:
+        return None, "ok"
+    top = max(values)
+    level = "crit" if top >= float(cfg.get("crit") or 80) else "warn" if top >= float(cfg.get("warn") or 50) else "ok"
+    return top, level
+
+
+def parse_format_args(args):
+    opts = {"format": None, "preset": None, "line": None, "width": None, "sample": False, "join": "  "}
+    it = iter(args)
+    for a in it:
+        key, _sep, value = a.partition("=")
+        if key in ("--format", "--preset", "--line", "--width", "--join"):
+            value = value if _sep else next(it, None)
+            if value is None:
+                raise ValueError(_("{option} needs a value", option=key))
+            opts[key[2:]] = value
+        elif a in ("-s", "--sample"):
+            opts["sample"] = True
+        else:
+            raise ValueError(_("unknown option '{option}'", option=a))
+    if opts["format"] not in BAR_FORMATS:
+        raise ValueError(_("--format: one of {formats}", formats=", ".join(BAR_FORMATS)))
+    for key in ("line", "width"):
+        if opts[key] is not None:
+            if not str(opts[key]).isdigit() or int(opts[key]) < 1:
+                raise ValueError(_("{option} needs a number from 1", option="--" + key))
+            opts[key] = int(opts[key])
+    return opts
+
+
+def format_output(opts):
+    """What ccbar render --format prints."""
+    sample = opts["sample"]
+    if sample:
+        data = sample_data()
+        raw = json.dumps(data)
+    else:
+        data, raw = load_last_input()
+        if not isinstance(data, dict):  # Claude Code never ran ccbar: what needs no session shows (the clock…)
+            data, raw = {}, ""
+    cfg = effective_config(session_folder(data))[0]
+    if opts["preset"]:
+        cfg = apply_layout(cfg, read_preset(opts["preset"]))
+    if opts["width"]:
+        cfg["width"] = opts["width"]
+    else:
+        cfg = dict(flat_layout(cfg), width=1000)
+    if opts["line"]:
+        lines = cfg.get("lines") or []
+        if opts["line"] > len(lines):
+            raise ValueError(_n("the layout has {n} line", "the layout has {n} lines", len(lines)))
+        cfg["lines"] = [lines[opts["line"] - 1]]
+    old = os.environ.pop("NO_COLOR", None)  # the bar's markup, not the terminal's, decides the colors
+    try:
+        rows = [r for r in render_text(data, cfg, raw, sample).split("\n") if to_plain(r).strip()]
+    finally:
+        if old is not None:
+            os.environ["NO_COLOR"] = old
+    rows = [r.replace("\u2800", " ").rstrip() for r in rows]  # the blank that keeps Claude Code's rows in place
+    convert = {"tmux": to_tmux, "polybar": to_polybar, "plain": to_plain, "waybar": to_pango}[opts["format"]]
+    if opts["format"] == "plain" and not opts["line"]:
+        return "".join(to_plain(r) + "\n" for r in rows)
+    text = opts["join"].join(convert(r) for r in rows)
+    if opts["format"] != "waybar":
+        return text + "\n" if text else ""
+    pct, level = quota_level(data, cfg)
+    out = {"text": text, "tooltip": "\n".join(to_pango(r) for r in rows), "class": level}
+    if pct is not None:
+        out["percentage"] = round(pct)
+    return json.dumps(out, ensure_ascii=False) + "\n"
+
+
+def cmd_render_format(args):
+    """ccbar render --format FORMAT [--preset NAME] [--line N] [--width N] [--sample]."""
+    sys.stdout.write(format_output(parse_format_args(args)))
+
+
+# ---- an image of the status line: ccbar export FILE.svg
+
+SVG_FONT = "'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace"
+SVG_SIZE = 14  # px: a cell is 0.6 of it wide (monospace fonts), a row 1.45 of it high
+SVG_PAD = 16
+
+
+def light_theme(theme):
+    """Whether a theme is made for a light terminal: its text color (white) is dark."""
+    text = hex_rgb(theme_palette(theme or "none").get("white") or "") or (229, 229, 229)
+    return sum(text) / 3 < 128
+
+
+def xml(text):
+    return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
+
+
+def to_svg(rows, light=False):
+    """An SVG picture of rows with ANSI colors, as a terminal draws them: a cell per column, the backgrounds as
+    rectangles, on the terminal's own background (light or dark)."""
+    back, fore = ("#fafafa", "#383a42") if light else ("#1e1e2e", "#cdd6f4")
+    cw, lh = SVG_SIZE * 0.6, round(SVG_SIZE * 1.45)
+    columns = max([sum(text_width(s[0]) for s in spans(r)) for r in rows] + [1])
+    width, height = round(columns * cw + 2 * SVG_PAD), len(rows) * lh + 2 * SVG_PAD
+    out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
+           f'viewBox="0 0 {width} {height}" font-family="{xml(SVG_FONT)}" font-size="{SVG_SIZE}">',
+           f'<rect width="{width}" height="{height}" rx="8" fill="{back}"/>']
+    for k, r in enumerate(rows):
+        y = SVG_PAD + k * lh
+        col, texts = 0, []
+        for text, fg, bg, bold, dim in spans(r):
+            w = text_width(text)
+            x = SVG_PAD + col * cw
+            if bg:
+                out.append(f'<rect x="{x:.1f}" y="{y}" width="{w * cw:.1f}" height="{lh}" fill="{bg}"/>')
+            if text.strip():
+                attrs = f' fill="{fg or fore}"' + (' font-weight="bold"' if bold else "") + \
+                    (' fill-opacity="0.6"' if dim else "")
+                texts.append(f'<tspan x="{x:.1f}"{attrs}>{xml(text)}</tspan>')
+            col += w
+        if texts:
+            out.append(f'<text y="{y + lh * 0.72:.1f}" xml:space="preserve">' + "".join(texts) + "</text>")
+    out.append("</svg>")
+    return "\n".join(out) + "\n"
+
+
+def image_options(args):
+    opts = {"path": None, "layout": None, "theme": None, "width": 92, "live": False}
+    it = iter(args)
+    for a in it:
+        key, has, value = a.partition("=")
+        if key in ("--theme", "--width"):
+            value = value if has else next(it, None)
+            if value is None:
+                raise ValueError(_("{option} needs a value", option=key))
+            opts[key[2:]] = value
+        elif a == "--live":
+            opts["live"] = True
+        elif a.startswith("-"):
+            raise ValueError(_("unknown option '{option}'", option=a))
+        elif opts["path"] is None:
+            opts["path"] = a
+        elif opts["layout"] is None:
+            opts["layout"] = a
+        else:
+            raise ValueError(_("usage: ccbar export FILE.svg [PRESET|FILE] [--theme NAME] [--width N] [--live]"))
+    if not str(opts["width"]).isdigit() or not 20 <= int(opts["width"]) <= 400:
+        raise ValueError(_("--width takes a number of columns, from 20 to 400"))
+    opts["width"] = int(opts["width"])
+    return opts
+
+
+def export_image(args):
+    """ccbar export FILE.svg: a picture of your status line (or a preset's), with the sample data unless --live.
+    The sample's picture shows your commands and Python elements as ‹cmd› and ‹py›: what they print is yours."""
+    opts = image_options(args)
+    cfg = load_config()
+    if opts["layout"]:
+        cfg = apply_layout(cfg, read_preset(opts["layout"]))
+    elif not opts["live"]:
+        cfg = effective_config(os.getcwd())[0]
+    if opts["theme"] is not None:
+        theme = typed_theme(opts["theme"])
+        if theme not in all_themes():
+            raise ValueError(_("no theme named '{theme}' (themes: {themes})", theme=theme, themes=theme_names()))
+        cfg["theme"] = theme
+    data, raw = (None, "") if not opts["live"] else load_last_input()
+    sample = not isinstance(data, dict)
+    if sample:
+        data = sample_data()
+        raw = json.dumps(data)
+        cfg = dict(cfg, lines=without_commands(cfg)["lines"])
+    cfg["width"] = opts["width"]
+    old = os.environ.pop("NO_COLOR", None)  # a picture keeps its colors
+    try:
+        rows = [r.replace("\u2800", " ") for r in render_text(data, cfg, raw, sample).rstrip("\n").split("\n")]
+    finally:
+        if old is not None:
+            os.environ["NO_COLOR"] = old
+    path = os.path.abspath(os.path.expanduser(opts["path"]))
+    write_text(path, to_svg(rows, light_theme(cfg.get("theme"))))
+    print("✓ " + _("picture of the status line written to {path}", path=path)
+          + ("" if not sample else " " + _("(sample data)")))
 
 
 # --------------------------------------------------------------------------- src/ccbar/update.py
@@ -12857,6 +13269,179 @@ def cmd_stats(args, now=None):
     sys.stdout.write("\n".join(stats_lines(s, ascii_mode(cfg), color, columns, warn, crit)) + "\n")
 
 
+# --------------------------------------------------------------------------- src/ccbar/watch.py
+# ccbar watch: a dashboard that fills the terminal and follows your sessions, for a second screen.
+#
+# Its sections are layouts like any other, drawn by the elements (the quotas with their forecasts, what you spent,
+# what Claude is doing, the machine), with your theme, thresholds, budgets and ASCII mode; under them, the cost of
+# the last days as ccbar stats draws it. The data is the last input Claude Code sent, so it follows the session that
+# refreshed last; it is drawn again every few seconds, and at once when Claude Code sends something new.
+
+
+WATCH_INTERVAL = 5.0  # seconds between two drawings, unless Claude Code sends something sooner
+ACTIVE = 600  # seconds: a session seen this recently counts as active
+
+
+def section(title):
+    return {"left": [{"type": "rule", "title": title, "color": "gray", "title_color": "default"}],
+            "center": [], "right": []}
+
+
+def row(*items):
+    return {"left": list(items), "center": [], "right": []}
+
+
+def dashboard_lines():
+    """The sections of the dashboard, as a layout's lines."""
+    names = {"quota_5h": "5h", "quota_7d": _("7d"), "context": _("context"), "spend": _("spend")}
+    pad = max(text_width(n) for n in names.values()) + 1  # the bars start in the same column, in any language
+    bar = {"width": 24, "bar": "blocks"}
+
+    def gauge(kind, **more):
+        return row(dict(bar, type=kind, label=names[kind] + " " * (pad - text_width(names[kind]) - 1), **more))
+    return [
+        section(_("Limits")),
+        gauge("quota_5h", forecast=True, pace="sooner"),
+        gauge("quota_7d", forecast=True, pace="sooner"),
+        gauge("context", forecast=True),
+        gauge("spend", amount=True),
+        section(_("Spent")),
+        row({"type": "spent", "period": "today", "width": 0, "forecast": True},
+            {"type": "spent", "period": "week", "width": 0, "forecast": True},
+            {"type": "spent", "period": "month", "width": 0}),
+        section(_("Claude at work")),
+        row({"type": "model"}, {"type": "effort", "join": "space"}, {"type": "dir"}, {"type": "branch"},
+            {"type": "cost"}, {"type": "burn"}, {"type": "duration"}),
+        row({"type": "tasks"}, {"type": "activity", "calls": True}, {"type": "subagents"},
+            {"type": "compacts", "since": True}),
+        section(_("This machine")),
+        row({"type": "battery"}, {"type": "cpu"}, {"type": "memory"}, {"type": "clock", "format": "%H:%M:%S"}),
+    ]
+
+
+def active_sessions(h, now):
+    sessions = h.get("sessions") if isinstance(h.get("sessions"), dict) else {}
+    return sum(1 for s in sessions.values()
+               if isinstance(s, dict) and isinstance(s.get("seen"), (int, float)) and now - s["seen"] < ACTIVE)
+
+
+def watch_screen(columns, rows, sample=False, now=None, interval=WATCH_INTERVAL):
+    """The dashboard, as the lines of a screen of `columns` × `rows`."""
+    now = time.time() if now is None else now
+    if sample:
+        data = sample_data()
+        raw = json.dumps(data)
+    else:
+        data, raw = load_last_input()
+        if not isinstance(data, dict):
+            data, raw = {}, ""
+    base = load_config()
+    mine = effective_config(session_folder(data))[0] if data else base
+    width = max(20, columns - 2)
+    head = "✻ ccbar watch · " + time.strftime("%H:%M:%S", time.localtime(now)) + " · " + \
+        _("every {n} s · Ctrl-C to stop", n=f"{interval:g}")
+    if sample:
+        head += " · " + _("sample data")
+    out = [" " + "\033[1m" + fit(head, columns - 2) + "\033[0m", ""]
+    if not data:
+        out.append(" \033[2m" + _("Claude Code has not shown ccbar yet: the dashboard fills in from its next "
+                                  "refresh (ccbar install, then start a session).") + "\033[0m")
+        out.append("")
+    status = render_text(data, dict(mine, width=width), raw, sample).rstrip("\n")
+    if status.strip():
+        out += [" " + line for line in status.split("\n")] + [""]
+    dash = dict(base, lines=dashboard_lines(), width=width)
+    out += [" " + line for line in render_text(data, dash, raw, sample).rstrip("\n").split("\n")]
+    h = read_history()
+    n = 2 if sample else active_sessions(h, now)
+    out += ["", " \033[2m" + _n("{n} session active in the last 10 minutes",
+                                 "{n} sessions active in the last 10 minutes", n) + "\033[0m"]
+    days = stats_data(h, now, days=7)
+    if days["total"]["cost"] > 0:  # the cost of each day, as ccbar stats draws it, without its title and summary
+        report = stats_lines(days, ascii=ascii_mode(base), columns=columns - 1,
+                             warn=float(base.get("warn") or 50), crit=float(base.get("crit") or 80))
+        out += [""] + report[2:report.index("", 2)]
+    if ascii_mode(base):
+        out = [ascii_text(line) for line in out]
+    return out[:rows - 1]
+
+
+def watch_options(args):
+    opts = {"interval": WATCH_INTERVAL, "sample": False, "once": False}
+    it = iter(args)
+    for a in it:
+        if a in ("-s", "--sample"):
+            opts["sample"] = True
+        elif a == "--once":
+            opts["once"] = True
+        elif a == "--interval" or a.startswith("--interval="):
+            value = a.split("=", 1)[1] if "=" in a else next(it, "")
+            try:
+                opts["interval"] = float(value)
+            except ValueError:
+                opts["interval"] = -1.0
+            if not 0.5 <= opts["interval"] <= 3600:  # nan too
+                raise ValueError(_("--interval takes a number of seconds, from 0.5"))
+        else:
+            raise ValueError(_("usage: ccbar watch [--interval SECONDS] [--sample] [--once]"))
+    return opts
+
+
+def input_stamp():
+    """What tells that Claude Code sent something new: the last input's and the history's dates."""
+    out = []
+    for path in (LAST_INPUT, HISTORY):
+        try:
+            out.append(os.stat(path).st_mtime_ns)
+        except OSError:
+            out.append(None)
+    return out
+
+
+def run_watch(opts, out=None, sleep=time.sleep, clock=time.monotonic, tty=None):
+    """In a terminal: the dashboard on the terminal's other screen, drawn again every interval and when Claude
+    Code sends something; Ctrl-C gives the screen back. Elsewhere (a pipe), or with --once: drawn once."""
+    import shutil
+    out = out or sys.stdout
+    tty = out.isatty() if tty is None else tty
+    if not tty or opts["once"]:
+        size = shutil.get_terminal_size((100, 40))
+        out.write("\n".join(watch_screen(size.columns, 1000, opts["sample"], interval=opts["interval"])) + "\n")
+        return
+    out.write("\033[?1049h\033[?25l")
+    out.flush()
+    try:
+        drawn, seen, size = None, None, None
+        while True:
+            now_size = tuple(shutil.get_terminal_size((100, 40)))
+            stamp = input_stamp()
+            if drawn is None or clock() - drawn >= opts["interval"] or stamp != seen or now_size != size:
+                seen, size, drawn = stamp, now_size, clock()
+                lines = watch_screen(size[0], size[1], opts["sample"], interval=opts["interval"])
+                lines = [line if text_width(line) <= size[0] or "\033" in line else fit(line, size[0])
+                         for line in lines]
+                out.write("\033[H\033[2J" + "\n".join(lines))
+                out.flush()
+            sleep(min(0.5, opts["interval"]))
+    except KeyboardInterrupt:
+        pass
+    finally:
+        out.write("\033[?25h\033[?1049l")
+        out.flush()
+
+
+def cmd_watch(args):
+    opts = watch_options(args)
+    set_time_locale()
+    try:
+        run_watch(opts)
+    except BrokenPipeError:  # ccbar watch | head
+        try:
+            os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+        except (OSError, ValueError, AttributeError):
+            pass
+
+
 # --------------------------------------------------------------------------- src/ccbar/demo.py
 # ccbar demo: the presets and the themes, built-in and the gallery's (and yours with --mine), one after the other,
 # with sample data.
@@ -13140,11 +13725,13 @@ FILES = "@files"
 THEME_OPT = ["--theme"]
 IMPORT_OPTIONS = ["--name", "--format", "--scheme", "--use", "--exact", "--force"]
 COMPLETE = {  # command: (its options, what its arguments are)
-    "render": ([], None), "install": ([], None), "uninstall": ([], None), "presets": ([], None),
+    "render": (["--format", "--preset", "--line", "--width", "--join", "-s", "--sample"], None),
+    "watch": (["--interval", "--once", "-s", "--sample"], None),
+    "install": ([], None), "uninstall": ([], None), "presets": ([], None),
     "gallery": ([], None), "themes": ([], None), "doctor": (["--time"], None), "modules": ([], None), "path": ([], None),
     "preview": (["-s", "--sample", "-w", "--watch"] + THEME_OPT, "layouts"),
     "load": (["--force", "--allow-commands"], "layouts"),
-    "save": ([], "saved"), "delete": ([], "saved"), "export": ([], "files"),
+    "save": ([], "saved"), "delete": ([], "saved"), "export": (THEME_OPT + ["--width", "--live"], "files"),
     "share": (["--print"] + THEME_OPT, "presets"),
     "theme": (["--force"], "theme"), "project": ([], "project"),
     "trust": ([], "files"), "edit": ([], "files"),
@@ -13166,8 +13753,13 @@ def completions(words):
         return []
     if rest and rest[-1] == "--theme":
         return all_themes()
-    if rest and rest[-1] in ("--ref", "--delay", "--name", "--scheme", "--days"):
+    if rest and rest[-1] in ("--ref", "--delay", "--name", "--scheme", "--days", "--line", "--width", "--join",
+                             "--interval"):
         return []
+    if cmd == "render" and rest and rest[-1] == "--format":
+        return list(BAR_FORMATS)
+    if cmd == "render" and rest and rest[-1] == "--preset":
+        return [n for n, _k in list_presets()]
     if cmd == "theme" and rest and rest[-1] == "--format":
         return list(FORMATS)
     options, kind = COMPLETE[cmd]
@@ -19027,7 +19619,13 @@ def main():
         sys.stdout = Uncolored(sys.stdout)
     args = sys.argv[1:]
     cmd = args[0] if args else ""
-    if cmd == "render":
+    if cmd == "render" and len(args) > 1:  # for another bar: ccbar render --format tmux
+        try:
+            cmd_render_format(args[1:])
+        except ValueError as e:
+            print(f"ccbar: {e}", file=sys.stderr)
+            sys.exit(1)
+    elif cmd == "render":
         try:
             cmd_render()
         except Exception as e:  # never break the status line
@@ -19037,7 +19635,7 @@ def main():
             move_to_launcher()
     elif cmd in ("preview", "presets", "save", "load", "delete", "export", "update", "gallery", "project", "trust",
                  "edit", "doctor", "usage", "stats", "share", "theme", "themes", "backup", "restore", "check-update",
-                 "complete", "completion", "whats-new", "demo", "reset-wait", "check-pr"):
+                 "complete", "completion", "whats-new", "demo", "reset-wait", "check-pr", "watch"):
         commands = {"preview": cmd_preview, "save": cmd_save, "load": cmd_load, "delete": cmd_delete,
                     "export": cmd_export, "update": cmd_update, "presets": lambda _args: cmd_presets(),
                     "gallery": lambda _args: cmd_gallery(), "project": cmd_project, "trust": cmd_trust,
@@ -19045,7 +19643,7 @@ def main():
                     "share": cmd_share, "theme": cmd_theme, "themes": cmd_themes, "backup": cmd_backup,
                     "restore": cmd_restore, "check-update": cmd_check_update, "complete": cmd_complete,
                     "completion": cmd_completion, "whats-new": cmd_whats_new, "demo": cmd_demo,
-                    "reset-wait": cmd_reset_wait, "check-pr": cmd_check_pr}
+                    "reset-wait": cmd_reset_wait, "check-pr": cmd_check_pr, "watch": cmd_watch}
         try:
             commands[cmd](args[1:])
         except ValueError as e:
