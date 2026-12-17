@@ -677,8 +677,8 @@ class Spanish(English):
             "save as a preset": "guardar como preset",
             "show it in Claude Code": "mostrarlo en Claude Code",
             "back to the default": "volver al diseño por defecto",
-            "New in 2.8:": "Novedades de 2.8:",
-            "t, then i: a theme of your terminal's colors.": "t, luego i: un tema con los colores de tu terminal.",
+            "New in 2.9:": "Novedades de 2.9:",
+            "a, then Claude at work: what Claude is doing.": "a, luego Claude trabajando: lo que hace Claude.",
             "All keys": "Todas las teclas",
             "· the line at the bottom shows the ones for what you are doing":
                 "· la línea de abajo muestra las de lo que estás haciendo",
@@ -1634,6 +1634,24 @@ class Spanish(English):
                 "uso: ccbar watch [--interval SEGUNDOS] [--sample] [--once]",
 
             # src/ccbar/whats_new.py
+            "Claude at work, in the add dialog (a): Claude's task list, the tool it is running, its subagents and the "
+            "compactions.":
+                "Claude trabajando, en el diálogo para añadir (a): la lista de tareas de Claude, la herramienta que "
+                "usa, sus subagentes y las compactaciones.",
+            "The PR element can show the pull request's CI checks (CI checks, with gh), and the battery, processor "
+            "and memory have elements too.":
+                "El elemento PR puede mostrar los checks de CI de la pull request (Checks de CI, con gh), y la "
+                "batería, el procesador y la memoria también tienen elementos.",
+            "A cmd element can keep its output a while (Run again after), and the py element shows an element of "
+            "yours written in Python.":
+                "Un elemento cmd puede guardar su salida un rato (Volver a ejecutar tras), y el elemento py muestra "
+                "un elemento tuyo escrito en Python.",
+            "ccbar render --format puts the status line in tmux, waybar or polybar, and ccbar watch is a live "
+            "dashboard.":
+                "ccbar render --format pone la línea de estado en tmux, waybar o polybar, y ccbar watch es un panel "
+                "en directo.",
+            "ccbar export line.svg makes a picture of your status line, to share it.":
+                "ccbar export linea.svg hace una imagen de tu línea de estado, para compartirla.",
             "ccbar theme import FILE makes a theme of your terminal's colors (Alacritty, Kitty, iTerm2, Ghostty…); i "
             "in Themes (t) does the same.":
                 "ccbar theme import ARCHIVO hace un tema con los colores de tu terminal (Alacritty, Kitty, iTerm2, "
