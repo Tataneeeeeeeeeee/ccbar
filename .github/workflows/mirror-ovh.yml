@@ -1,0 +1,59 @@
+name: Mirror to ovh-home
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+concurrency:
+  group: mirror-ovh-home
+  cancel-in-progress: false
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout ccbar
+        uses: actions/checkout@v4
+
+      - name: Build site
+        run: python3 tools/site.py --build built-site
+
+      - name: Configure SSH
+        env:
+          DEPLOY_KEY: ${{ secrets.MIRROR_DEPLOY_KEY }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/mirror_key
+          chmod 600 ~/.ssh/mirror_key
+          ssh-keyscan -H github.com >> ~/.ssh/known_hosts 2>/dev/null
+
+      - name: Mirror into ovh-home/ccbar
+        env:
+          GIT_SSH_COMMAND: ssh -i ~/.ssh/mirror_key -o IdentitiesOnly=yes
+          SOURCE_SHA: ${{ github.sha }}
+        run: |
+          git clone --depth=1 --branch=main git@github.com:Tataneeeeeeeeeee/ovh-home.git target
+          mkdir -p target/ccbar
+          rsync -a --delete built-site/ target/ccbar/
+
+          cd target
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "No changes to mirror."
+            exit 0
+          fi
+
+          git add -A ccbar
+          git commit -m "mirror(ccbar): sync ${SOURCE_SHA::7}"
+
+          for attempt in 1 2 3; do
+            if git push origin main; then
+              exit 0
+            fi
+            git pull --rebase origin main
+          done
+          exit 1
